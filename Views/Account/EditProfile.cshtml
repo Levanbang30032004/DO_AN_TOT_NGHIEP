@@ -1,0 +1,9 @@
+@model StudentProfileEditForm
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Cập nhật thông tin cá nhân"; }
+<div class="admin-page-heading"><div><p class="page-eyebrow">HỒ SƠ SINH VIÊN</p><h1>Cập nhật thông tin cá nhân</h1><p>Mã sinh viên, lớp, họ tên, email và dữ liệu học tập do nhà trường quản lý.</p></div><a class="btn btn-default" asp-action="Profile">← Hồ sơ của tôi</a></div>
+<section class="x_panel"><div class="x_content"><form method="post" asp-action="EditProfile">
+    <div asp-validation-summary="All" class="account-errors" role="alert"></div>
+    <div class="account-field"><label asp-for="PhoneNumber">Điện thoại</label><input asp-for="PhoneNumber" class="form-control" maxlength="20" autocomplete="tel" /></div>
+    <div class="account-field"><label asp-for="Skills">Kỹ năng</label><textarea asp-for="Skills" class="form-control" rows="4" maxlength="500"></textarea></div>
+    <button class="btn btn-success" type="submit">Lưu thông tin cá nhân</button>
+</form></div></section>

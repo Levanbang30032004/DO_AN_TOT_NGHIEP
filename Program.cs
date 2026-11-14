@@ -1,0 +1,125 @@
+
+using Microsoft.EntityFrameworkCore;
+using DoAnTotNghiep.Data;
+using DoAnTotNghiep.Models.Entities;
+using DoAnTotNghiep.Security;
+using DoAnTotNghiep.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using System.Threading.RateLimiting;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. Đăng ký ASP.NET Core MVC
+builder.Services.AddControllersWithViews(options =>
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<PasswordRecoveryService>();
+builder.Services.AddScoped<AccountCookieEvents>();
+builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<RegistrationService>();
+builder.Services.AddScoped<AdminAccountService>();
+builder.Services.AddScoped<AdminCatalogService>();
+builder.Services.AddScoped<StudentAccountService>();
+builder.Services.AddScoped<InitialPasswordService>();
+builder.Services.AddSingleton<StudentExcelService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<StudentImportStore>();
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<StudentHandoverStore>();
+var protection = builder.Services.AddDataProtection().SetApplicationName("DoAnTotNghiep");
+if (builder.Configuration["Account:DataProtectionKeyDirectory"] is string keyDirectory)
+{
+    protection.PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
+    if (OperatingSystem.IsWindows()) protection.ProtectKeysWithDpapi();
+}
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+        options.Cookie.Name = "DoAnTotNghiep.Session";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+            ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        options.ExpireTimeSpan = TimeSpan.FromHours(2);
+        options.SlidingExpiration = false;
+        options.EventsType = typeof(AccountCookieEvents);
+    });
+builder.Services.AddAuthorization(options =>
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("account-login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 15, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("account-recovery", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+    options.AddPolicy("account-registration", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        await context.HttpContext.Response.WriteAsync("Bạn thao tác quá nhiều lần. Hãy đợi một lát rồi thử lại.", cancellationToken);
+    };
+});
+
+// 2. Kết nối SQL Server
+builder.Services.AddDbContext<DoAnDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")
+    )
+);
+
+var app = builder.Build();
+
+// Lệnh nội bộ, không mở một URL tạo Admin cho khách truy cập.
+if (args.Contains("--create-admin"))
+{
+    await AdminBootstrap.RunAsync(app.Services);
+    return;
+}
+
+// 3. Cấu hình xử lý lỗi
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
+// 4. Cấu hình định tuyến
+app.UseRouting();
+
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+// 5. Phục vụ CSS, JS, hình ảnh của template
+app.MapStaticAssets().AllowAnonymous();
+
+// 6. Cấu hình MVC
+// Area Admin dùng layout Gentelella riêng với các trang công khai Boldo.
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
+
+// 7. Chạy ứng dụng
+app.Run();
+
+// Cho phép bộ kiểm tra HTTP khởi động ứng dụng trong TestServer.
+public partial class Program { }

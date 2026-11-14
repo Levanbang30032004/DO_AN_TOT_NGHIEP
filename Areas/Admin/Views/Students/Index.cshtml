@@ -1,0 +1,35 @@
+@model StudentAccountListModel
+@{ ViewData["Title"] = "Quản lý sinh viên"; }
+<div class="admin-page-heading">
+    <div><p class="page-eyebrow">TÀI KHOẢN SINH VIÊN</p><h1>Quản lý sinh viên</h1><p>Cấp tài khoản và quản lý hồ sơ theo danh sách của nhà trường.</p></div>
+    <div><a class="btn btn-success" asp-action="Create"><i class="fa fa-plus" aria-hidden="true"></i> Thêm sinh viên</a><a class="btn btn-default" asp-action="Import"><i class="fa fa-file-excel-o" aria-hidden="true"></i> Import Excel</a></div>
+</div>
+<partial name="_ManagementMessages" />
+<section class="x_panel"><div class="x_title"><h2>Danh sách sinh viên</h2><div class="clearfix"></div></div><div class="x_content">
+    <form method="get" class="management-search">
+        <label for="search">Tìm theo mã sinh viên, họ tên hoặc email</label>
+        <div><input id="search" name="search" value="@Model.Search" class="form-control" maxlength="150" />
+            <select name="classId" class="form-control" aria-label="Lọc theo lớp"><option value="">Tất cả lớp</option>@foreach (var c in Model.Classes) { <option value="@c.Id" selected="@(Model.ClassId == c.Id)">@c.Label</option> }</select>
+            <button class="btn btn-default" type="submit">Tìm kiếm</button>
+        </div>
+    </form>
+    <div class="table-responsive"><table class="table admin-table"><thead><tr><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Lớp</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>
+    @foreach (var row in Model.Rows)
+    {
+        <tr><td><span class="record-code">@row.Code</span></td><td>@row.FullName</td><td>@row.Email</td><td>@row.ClassName</td>
+            <td>@(row.Active ? (row.HasStudentRole ? "Đang hoạt động" : "Đã thu hồi vai trò Student") : "Chưa hoạt động / đã khóa")</td>
+            <td><a asp-controller="Accounts" asp-action="Edit" asp-route-id="@row.Id">Hồ sơ / khóa, mở tài khoản</a>
+                @if (row.Active && row.HasStudentRole)
+                {
+                    <form method="post" asp-action="ReissuePassword" asp-route-id="@row.Id"><input type="hidden" name="passwordVersion" value="@row.PasswordVersion" /><button type="submit" class="btn btn-default btn-xs">Cấp lại mật khẩu</button></form>
+                }
+            </td></tr>
+    }
+    @if (Model.Rows.Count == 0) { <tr><td colspan="6">Chưa có sinh viên phù hợp. Bạn có thể thêm thủ công hoặc import Excel.</td></tr> }
+    </tbody></table></div>
+    <div class="table-pagination"><span>@Model.Total sinh viên · Trang @Model.Page/@Model.Pages</span><nav aria-label="Phân trang sinh viên">
+    @if (Model.Page > 1) { <a class="btn btn-default btn-sm" asp-route-search="@Model.Search" asp-route-classId="@Model.ClassId" asp-route-page="@(Model.Page - 1)">Trước</a> }
+    @if (Model.Page < Model.Pages) { <a class="btn btn-default btn-sm" asp-route-search="@Model.Search" asp-route-classId="@Model.ClassId" asp-route-page="@(Model.Page + 1)">Sau</a> }
+    </nav></div>
+</div></section>
+<p class="management-hint">Admin cấp mật khẩu ban đầu riêng và tải Excel bàn giao một lần. Sinh viên đăng nhập sử dụng ngay, đổi mật khẩu hoàn toàn tự nguyện trong Hồ sơ cá nhân. Cấp lại mật khẩu chỉ áp dụng khi Admin chủ động thao tác; mật khẩu và phiên cũ sẽ mất hiệu lực.</p>

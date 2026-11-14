@@ -1,0 +1,13 @@
+@model AccountListModel
+@{ ViewData["Title"] = "Quản lý tài khoản"; }
+<div class="admin-page-heading"><div><p class="page-eyebrow">TÀI KHOẢN & PHÂN QUYỀN</p><h1>Quản lý tài khoản</h1><p>Thông tin, hồ sơ và quyền truy cập của các thành viên trong hệ thống.</p></div><a class="btn btn-success" asp-action="CreateLecturer"><i class="fa fa-plus" aria-hidden="true"></i> Tạo giảng viên</a></div>
+<partial name="_ManagementMessages" />
+<p><a class="btn btn-default" asp-controller="Students" asp-action="Index">Quản lý sinh viên / Import Excel</a></p>
+<section class="x_panel"><div class="x_title"><h2>Danh sách tài khoản</h2><div class="clearfix"></div></div><div class="x_content">
+<form method="get" class="management-search"><label for="search">Tìm theo tên, email hoặc mã sinh viên/giảng viên</label><div><input id="search" name="search" value="@Model.Search" class="form-control" maxlength="150" /><button class="btn btn-default" type="submit">Tìm kiếm</button></div></form>
+<div class="table-responsive"><table class="table admin-table"><thead><tr><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>
+@foreach (var row in Model.Rows) { <tr><td>@row.Name</td><td>@row.Email</td><td>@string.Join(", ", row.Roles.Select(AppRoles.Label))</td><td><span class="label label-@(row.Active ? "success" : "default")">@(row.Active ? "Hoạt động" : "Chưa hoạt động")</span></td><td><a asp-action="Edit" asp-route-id="@row.Id">Quản lý hồ sơ →</a></td></tr> }
+@if (Model.Rows.Count == 0) { <tr><td colspan="5">Chưa có tài khoản phù hợp.</td></tr> }
+</tbody></table></div>
+<div class="table-pagination"><span>@Model.Total tài khoản · Trang @Model.Page/@Model.Pages</span><nav aria-label="Phân trang tài khoản">@if (Model.Page > 1) { <a class="btn btn-default btn-sm" asp-route-search="@Model.Search" asp-route-page="@(Model.Page - 1)">Trước</a> }@if (Model.Page < Model.Pages) { <a class="btn btn-default btn-sm" asp-route-search="@Model.Search" asp-route-page="@(Model.Page + 1)">Sau</a> }</nav></div>
+</div></section>

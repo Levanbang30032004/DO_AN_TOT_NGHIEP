@@ -1,0 +1,34 @@
+@{
+    var role = ViewData["DashboardRole"] as string ?? AppRoles.DefaultRole(User)!;
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var overview = action == "Index" && controller is not ("Registrations" or "Accounts" or "Catalogs" or "Students");
+    var roles = AppRoles.All.Where(User.IsInRole).ToArray();
+    var name = User.Identity?.Name ?? "Tài khoản";
+}
+<aside class="col-md-3 left_col" aria-label="Không gian tài khoản"><div class="left_col scroll-view">
+    <div class="navbar nav_title"><a class="site_title" href="@AppRoles.Dashboard(role)"><i class="fa fa-graduation-cap" aria-hidden="true"></i> <span>Đồ án tốt nghiệp</span></a></div><div class="clearfix"></div>
+    <div class="admin-profile"><span class="profile-monogram" aria-hidden="true">@(string.IsNullOrWhiteSpace(name) ? "B" : name[..1].ToUpperInvariant())</span><div class="profile-copy"><span>Xin chào,</span><strong>@name</strong><small>@AppRoles.Label(role)</small></div></div>
+    <nav id="sidebar-menu" class="main_menu_side hidden-print main_menu" aria-label="Điều hướng theo vai trò">
+        <div class="menu_section"><h3>KHÔNG GIAN CỦA BẠN</h3><ul class="nav side-menu">
+            <li class="@(overview ? "current-page" : "")"><a href="@AppRoles.Dashboard(role)" aria-current="@(overview ? "page" : null)"><i class="fa fa-dashboard" aria-hidden="true"></i> Tổng quan</a></li>
+            @if (role == AppRoles.Admin)
+            {
+                <li class="@(controller == "Accounts" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Accounts" asp-action="Index"><i class="fa fa-user" aria-hidden="true"></i> Quản lý tài khoản</a></li>
+                <li class="@(controller == "Catalogs" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Catalogs" asp-action="Index"><i class="fa fa-sitemap" aria-hidden="true"></i> Danh mục đào tạo</a></li>
+                <li class="@(controller == "Registrations" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Registrations" asp-action="Index"><i class="fa fa-user-plus" aria-hidden="true"></i> Duyệt doanh nghiệp</a></li>
+                <li class="@(controller == "Students" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Students" asp-action="Index"><i class="fa fa-users" aria-hidden="true"></i> Sinh viên</a></li>
+                <li class="@(action == "Internships" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Internships"><i class="fa fa-briefcase" aria-hidden="true"></i> Đợt thực tập</a></li>
+                <li class="@(action == "Theses" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Theses"><i class="fa fa-book" aria-hidden="true"></i> Đề tài khóa luận</a></li>
+            }
+            <li class="@(controller == "Account" && action == "Profile" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="Profile"><i class="fa fa-user" aria-hidden="true"></i> Hồ sơ của tôi</a></li>
+            <li class="@(action == "ChangePassword" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="ChangePassword"><i class="fa fa-lock" aria-hidden="true"></i> Đổi mật khẩu</a></li>
+        </ul></div>
+        @if (roles.Length > 1)
+        {
+            <div class="menu_section"><h3>CHUYỂN VAI TRÒ ĐƯỢC CẤP</h3><ul class="nav side-menu">@foreach (var availableRole in roles) { <li><a href="@AppRoles.Dashboard(availableRole)"><i class="fa fa-exchange" aria-hidden="true"></i> @AppRoles.Label(availableRole)</a></li> }</ul></div>
+        }
+        <div class="menu_section"><h3>THÔNG TIN & HỖ TRỢ</h3><ul class="nav side-menu"><li><a asp-area="" asp-controller="Home" asp-action="Guide"><i class="fa fa-question-circle" aria-hidden="true"></i> Hướng dẫn quy trình</a></li><li><a asp-area="" asp-controller="Home" asp-action="Index"><i class="fa fa-home" aria-hidden="true"></i> Về trang chủ</a></li></ul></div>
+    </nav>
+    <div class="sidebar-footer hidden-small"><a asp-area="" asp-controller="Home" asp-action="Index" aria-label="Trang chủ"><i class="fa fa-home" aria-hidden="true"></i></a><a href="@AppRoles.Dashboard(role)" aria-label="Tổng quan"><i class="fa fa-dashboard" aria-hidden="true"></i></a><a asp-area="" asp-controller="Account" asp-action="ChangePassword" aria-label="Đổi mật khẩu"><i class="fa fa-lock" aria-hidden="true"></i></a></div>
+</div></aside>

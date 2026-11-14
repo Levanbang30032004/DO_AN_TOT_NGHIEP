@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Tìm hiểu quy trình thực tập, đăng ký khóa luận và theo dõi các bước học tập cùng sinh viên, giảng viên và doanh nghiệp." />
+    <meta name="theme-color" content="#0a2640" />
+    <title>@ViewData["Title"] | Cổng thực tập & khóa luận</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="stylesheet" href="~/template/assets/css/theme.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Đến nội dung chính</a>
+    <partial name="_Header" />
+    <main id="main-content" tabindex="-1">
+        @RenderBody()
+    </main>
+    <partial name="_Footer" />
+    <script src="~/template/vendors/popper/popper.min.js" asp-append-version="true"></script>
+    <script src="~/template/vendors/bootstrap/bootstrap.min.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

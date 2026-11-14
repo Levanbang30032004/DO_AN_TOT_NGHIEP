@@ -1,0 +1,35 @@
+@model StudentImportModel
+@{ ViewData["Title"] = "Import Excel sinh viên"; var validCount = Model.Rows.Count(r => r.Valid); var savedCount = Model.Rows.Count(r => r.UserId is not null); }
+<div class="admin-page-heading"><div><p class="page-eyebrow">CẤP TÀI KHOẢN THEO DANH SÁCH</p><h1>Import Excel sinh viên</h1><p>Kiểm tra từng dòng trước khi xác nhận. Các dòng lỗi không được lưu.</p></div><a class="btn btn-default" asp-action="Index">← Danh sách sinh viên</a></div>
+<section class="x_panel"><div class="x_title"><h2>1. Tải danh sách và kiểm tra</h2><div class="clearfix"></div></div><div class="x_content">
+    <div asp-validation-summary="All" class="account-errors" role="alert"></div>
+    <p><a class="btn btn-default" asp-action="Template"><i class="fa fa-download" aria-hidden="true"></i> Tải file Excel mẫu</a></p>
+    <p>Điền worksheet đầu tiên theo 5 cột: <strong>MaSinhVien, HoTen, Email, Lop, SoDienThoai</strong>. Điện thoại có thể bỏ trống. Cột Lop dùng đúng tên lớp trong worksheet DanhSachLop của file mẫu.</p>
+    <p class="management-hint">Tối đa 10.000 dòng mỗi đợt, file .xlsx không quá 10 MB; danh sách lớn hơn có thể chia nhiều đợt. Giữ mã sinh viên và điện thoại ở định dạng Text để không mất số 0 đầu. Không dùng công thức trong các ô nhập.</p>
+    <form method="post" asp-action="Preview" enctype="multipart/form-data">
+        <div class="account-field"><label for="file">File danh sách sinh viên (.xlsx)</label><input type="file" id="file" name="file" accept=".xlsx" required /></div>
+        <button class="btn btn-success" type="submit">Kiểm tra dữ liệu</button>
+    </form>
+</div></section>
+@if (Model.Rows.Count > 0)
+{
+    <section class="x_panel"><div class="x_title"><h2>@(Model.Saved ? "Kết quả import" : "2. Xem trước và xác nhận")</h2><div class="clearfix"></div></div><div class="x_content">
+        @if (Model.Saved) { <div class="alert alert-success" role="status">Đã lưu @savedCount sinh viên; bỏ qua @(Model.Rows.Count - savedCount) dòng lỗi. @(Model.HandoverId is null ? "Chưa có tài khoản mới cần bàn giao." : "Tải Excel bàn giao để nhận danh sách tài khoản và mật khẩu ban đầu riêng.")</div> }
+        else { <p><strong>@validCount dòng hợp lệ</strong> · @(Model.Rows.Count - validCount) dòng lỗi · Chưa lưu dữ liệu. Bản xem trước có hạn 15 phút.</p> }
+        @if (Model.HandoverId is not null) { <partial name="_HandoverDownload" model="Model.HandoverId" /> }
+        <div class="table-responsive"><table class="table admin-table"><thead><tr><th scope="col">Dòng Excel</th><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Lớp</th><th scope="col">Điện thoại</th><th scope="col">Kết quả kiểm tra</th></tr></thead><tbody>
+        @foreach (var row in Model.Rows)
+        {
+            <tr><td>@row.Input.RowNumber</td><td>@row.Input.StudentCode</td><td>@row.Input.FullName</td><td>@row.Input.Email</td><td>@row.Input.ClassName</td><td>@row.Input.PhoneNumber</td>
+                <td>@if (!row.Valid) { <ul>@foreach (var error in row.Errors) { <li class="text-danger">@error</li> }</ul> }
+                    else if (row.UserId is not null) { <span class="label label-success">Đã lưu</span> }
+                    else { <span class="label label-success">Hợp lệ</span> }
+                </td></tr>
+        }
+        </tbody></table></div>
+        @if (!Model.Saved && validCount > 0)
+        {
+            <form method="post" asp-action="ConfirmImport"><input type="hidden" name="previewId" value="@Model.PreviewId" /><p>Hệ thống sẽ kiểm tra lại với dữ liệu hiện tại và chỉ lưu các dòng hợp lệ. Các dòng lỗi cần sửa trong Excel rồi tải lại.</p><button class="btn btn-success" type="submit">Xác nhận import các dòng hợp lệ</button></form>
+        }
+    </div></section>
+}

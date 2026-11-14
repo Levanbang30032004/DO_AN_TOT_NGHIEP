@@ -1,0 +1,21 @@
+@model DashboardViewModel
+<div class="admin-page-heading dashboard-welcome"><div><p class="page-eyebrow">@AppRoles.Label(Model.RoleCode).ToUpperInvariant()</p><h1>Chào bạn, @User.Identity?.Name</h1><p>@Model.Description</p></div><span class="heading-tag"><i class="fa fa-shield" aria-hidden="true"></i> @AppRoles.Label(Model.RoleCode)</span></div>
+<div class="row stats-row">
+    @foreach (var metric in Model.Metrics)
+    {
+        <div class="col-md-3 col-sm-6 col-xs-12"><div class="stat-card"><span class="stat-icon @metric.Color"><i class="fa fa-@metric.Icon" aria-hidden="true"></i></span><span class="stat-label">@metric.Label</span><strong data-dashboard-metric="@metric.Label">@metric.Value</strong><span class="stat-description">Theo dữ liệu thuộc phạm vi của bạn</span></div></div>
+    }
+</div>
+<div class="row">
+    <div class="col-md-8 col-sm-12 col-xs-12"><section class="x_panel"><div class="x_title"><h2>@Model.RecentHeading</h2><div class="clearfix"></div></div><div class="x_content">
+        @if (Model.Recent.Count == 0)
+        {
+            <div class="dashboard-empty"><i class="fa fa-folder-open-o" aria-hidden="true"></i><h2>Chưa có thông tin để hiển thị</h2><p>Khi có hồ sơ hoặc hoạt động thuộc phạm vi của bạn, thông tin sẽ xuất hiện tại đây.</p></div>
+        }
+        else
+        {
+            <div class="table-responsive"><table class="table admin-table"><caption class="sr-only">@Model.RecentHeading</caption><thead><tr><th scope="col">Nội dung</th><th scope="col">Thông tin liên quan</th><th scope="col">Trạng thái</th></tr></thead><tbody>@foreach (var entry in Model.Recent) { <tr><td>@entry.Title</td><td>@entry.Detail</td><td><span class="label label-info">@entry.Status</span></td></tr> }</tbody></table></div>
+        }
+    </div></section></div>
+    <div class="col-md-4 col-sm-12 col-xs-12"><section class="admin-guide-card"><span class="guide-icon"><i class="fa fa-compass" aria-hidden="true"></i></span><p>HÀNH TRÌNH CỦA BẠN</p><h2>Chủ động ở<br />từng bước nhỏ.</h2><p>Xem quy trình và trách nhiệm của từng vai trò để chuẩn bị cho chặng tiếp theo.</p><a asp-area="" asp-controller="Home" asp-action="Guide">Mở trang hướng dẫn <i class="fa fa-long-arrow-right" aria-hidden="true"></i></a></section></div>
+</div>

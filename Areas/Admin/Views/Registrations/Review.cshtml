@@ -1,0 +1,22 @@
+@model RegistrationReviewViewModel
+@{ ViewData["Title"] = "Xác minh đăng ký"; var request = Model.Request; }
+<div class="admin-page-heading"><div><p class="page-eyebrow">@AppRoles.Label(request.Role).ToUpperInvariant()</p><h1>Xác minh yêu cầu đăng ký</h1><p>Thông tin do người đăng ký cung cấp; cần đối chiếu với hồ sơ hợp lệ trước khi cấp quyền.</p></div><a class="btn btn-default" asp-action="Index">← Danh sách yêu cầu</a></div>
+@if (TempData["RegistrationSuccess"] is string success) { <div class="account-success" role="status">@success</div> }
+<div class="row"><div class="col-md-7 col-sm-12"><section class="x_panel"><div class="x_title"><h2>@request.FullName</h2><div class="clearfix"></div></div><div class="x_content"><dl class="profile-details"><dt>Loại tài khoản</dt><dd>@AppRoles.Label(request.Role)</dd><dt>Email</dt><dd>@request.Email</dd><dt>Điện thoại</dt><dd>@request.PhoneNumber</dd>@foreach (var field in request.Fields) { <dt>@field.Label</dt><dd>@field.Value</dd> }<dt>Ngày gửi (UTC+7)</dt><dd>@request.SubmittedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</dd></dl></div></section></div>
+<div class="col-md-5 col-sm-12"><section class="x_panel"><div class="x_title"><h2>Kết quả xác minh</h2><div class="clearfix"></div></div><div class="x_content">
+@if (request.Status == "Pending")
+{
+    <p class="review-explanation">Đối chiếu thông tin doanh nghiệp, mã tổ chức và email/người liên hệ.</p>
+    <form method="post" asp-action="Approve" asp-route-id="@request.UserId">
+        <div asp-validation-summary="All" class="account-errors" role="alert"></div>
+        <label class="review-verification"><input asp-for="Verified" /> <span>Tôi đã đối chiếu thông tin và xác nhận hồ sơ hợp lệ.</span></label>
+        <div class="account-field"><label asp-for="Note">Ghi chú xác minh / lý do từ chối</label><textarea asp-for="Note" class="form-control" rows="4" maxlength="500"></textarea><span asp-validation-for="Note"></span></div>
+        <div class="review-actions"><button type="submit" class="btn btn-success">Xác minh và kích hoạt</button><button type="submit" asp-action="Reject" asp-route-id="@request.UserId" class="btn btn-default">Từ chối yêu cầu</button></div>
+    </form>
+}
+else
+{
+    <div class="account-info"><strong>@(request.Status == "Approved" ? "Đã duyệt yêu cầu" : "Đã từ chối yêu cầu")</strong><p>@(request.IsActive ? "Tài khoản đang được phép đăng nhập." : "Tài khoản hiện chưa được phép đăng nhập.")</p></div>
+    <p class="review-note">@(string.IsNullOrWhiteSpace(request.ReviewNote) ? "Không có ghi chú bổ sung." : request.ReviewNote)</p>
+}
+</div></section></div></div>

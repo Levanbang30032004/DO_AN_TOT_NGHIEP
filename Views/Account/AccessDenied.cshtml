@@ -1,0 +1,5 @@
+@{ Layout = "_AuthLayout"; ViewData["Title"] = "Không có quyền truy cập"; }
+<p class="account-eyebrow">403 · QUYỀN TRUY CẬP</p><h2>Trang này chưa dành cho bạn</h2><p class="account-description">Tài khoản của bạn không có quyền mở khu vực này. Hãy quay về không gian phù hợp với vai trò được cấp.</p>
+@if (User.Identity?.IsAuthenticated == true) { <a class="btn btn-success account-submit" asp-action="Dashboard">Về khu vực của tôi <span aria-hidden="true">→</span></a> }
+else { <a class="btn btn-success account-submit" asp-action="Login">Đăng nhập <span aria-hidden="true">→</span></a> }
+<a class="account-back-link" asp-controller="Home" asp-action="Index">Về trang chủ công khai</a>

@@ -1,0 +1,16 @@
+@model CreateStudentForm
+@{ ViewData["Title"] = "Thêm sinh viên"; }
+<div class="admin-page-heading"><div><p class="page-eyebrow">CẤP TÀI KHOẢN</p><h1>Thêm sinh viên</h1><p>Tạo tài khoản, gán vai trò Student và liên kết hồ sơ sinh viên.</p></div><a class="btn btn-default" asp-action="Index">← Danh sách sinh viên</a></div>
+<section class="x_panel management-form-panel"><div class="x_content">
+    <form method="post" asp-action="Create">
+        <div asp-validation-summary="All" class="account-errors" role="alert"></div>
+        <partial name="/Areas/Admin/Views/Accounts/_Identity.cshtml" model="Model" />
+        <div class="management-grid">
+            <div class="account-field"><label asp-for="StudentCode">Mã sinh viên</label><input asp-for="StudentCode" class="form-control" maxlength="20" required /><span asp-validation-for="StudentCode"></span></div>
+            <div class="account-field"><label asp-for="ClassId">Lớp</label><select asp-for="ClassId" class="form-control" required><option value="">Chọn lớp</option>@foreach (var c in Model.Classes) { <option value="@c.Id">@c.Label</option> }</select><span asp-validation-for="ClassId"></span></div>
+        </div>
+        <p class="management-hint">Sau khi lưu, Admin tải Excel một lần chứa email và mật khẩu ban đầu riêng. Sinh viên đăng nhập sử dụng ngay và có thể tự đổi mật khẩu khi muốn. GPA và tín chỉ được Admin cập nhật sau khi đối chiếu.</p>
+        <button class="btn btn-success" type="submit" disabled="@(Model.Classes.Count == 0)">Thêm sinh viên</button>
+        @if (Model.Classes.Count == 0) { <p class="account-errors">Cần thêm lớp trong Danh mục đào tạo trước khi cấp tài khoản sinh viên.</p> }
+    </form>
+</div></section>

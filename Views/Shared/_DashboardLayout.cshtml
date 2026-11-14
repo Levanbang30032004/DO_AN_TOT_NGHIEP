@@ -1,0 +1,38 @@
+@{
+    var role = ViewData["DashboardRole"] as string ?? AppRoles.DefaultRole(User) ?? AppRoles.Student;
+    ViewData["DashboardRole"] = role;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>@ViewData["Title"] | @AppRoles.Label(role) — Đồ án tốt nghiệp</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/admin-template/vendors/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/admin-template/vendors/font-awesome/css/font-awesome.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/admin-template/vendors/nprogress/nprogress.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/admin-template/build/css/custom.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="nav-md admin-preview">
+    <a class="admin-skip-link" href="#admin-main">Đến nội dung chính</a>
+    <div class="container body"><div class="main_container">
+        <partial name="_DashboardSidebar" />
+        <partial name="_DashboardHeader" />
+        <main class="right_col" id="admin-main" tabindex="-1">@RenderBody()</main>
+        <partial name="_DashboardFooter" />
+    </div></div>
+    <script src="~/admin-template/vendors/jquery/dist/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/admin-template/vendors/bootstrap/dist/js/bootstrap.min.js" asp-append-version="true"></script>
+    <script src="~/admin-template/vendors/nprogress/nprogress.js" asp-append-version="true"></script>
+    <script src="~/admin-template/build/js/custom.min.js" asp-append-version="true"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
+    <script src="~/js/account.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

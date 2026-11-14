@@ -1,0 +1,3 @@
+@model DashboardViewModel
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Tổng quan"; ViewData["DashboardRole"] = Model.RoleCode; }
+<partial name="_DashboardOverview" model="Model" />

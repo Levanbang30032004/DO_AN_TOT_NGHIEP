@@ -1,0 +1,87 @@
+@{
+    ViewData["Title"] = "Trang chủ";
+}
+<section class="hero-section">
+    <div class="hero-orbit" aria-hidden="true"></div>
+    <div class="container position-relative">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <p class="eyebrow light"><span class="status-dot"></span> CỔNG THÔNG TIN THỰC TẬP & KHÓA LUẬN</p>
+                <h1>Từ giảng đường,<br />sẵn sàng cho<br /><span>chặng đường mới.</span></h1>
+                <p class="hero-description">Tìm hiểu hành trình thực tập và khóa luận tốt nghiệp. Kết nối sinh viên, giảng viên và doanh nghiệp trong một quy trình rõ ràng.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-success" asp-controller="Home" asp-action="Guide">Khám phá quy trình <span aria-hidden="true">↗</span></a>
+                    <a class="btn btn-outline-light" asp-controller="Home" asp-action="About">Về hệ thống</a>
+                </div>
+                <div class="hero-note"><span aria-hidden="true">✓</span> Thực tập thực tế <span class="note-divider">/</span> Khóa luận cá nhân & nhóm</div>
+            </div>
+            <div class="col-lg-5">
+                <div class="hero-visual">
+                    <div class="visual-caption"><span class="status-dot"></span> MỘT HÀNH TRÌNH, NHIỀU KẾT NỐI</div>
+                    <img class="img-fluid hero-graphic" src="~/template/assets/img/hero/hero-graphics.png" alt="Minh họa các bảng và biểu đồ kết nối trong hệ thống" width="494" height="423" />
+                    <div class="visual-footnote"><span>Định hướng</span><span>Trải nghiệm</span><span>Hoàn thành <span aria-hidden="true">↗</span></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="hero-audience" aria-label="Các bên tham gia">
+            <span>ĐỒNG HÀNH CÙNG</span><a asp-controller="Home" asp-action="Guide" asp-fragment="sinh-vien">Sinh viên</a><a asp-controller="Home" asp-action="Guide" asp-fragment="giang-vien">Giảng viên</a><a asp-controller="Home" asp-action="Guide" asp-fragment="doanh-nghiep">Doanh nghiệp</a><a asp-controller="Home" asp-action="Guide" asp-fragment="quan-tri">Nhà trường</a>
+        </div>
+    </div>
+</section>
+
+<section class="section-space" id="kham-pha">
+    <div class="container">
+        <div class="section-heading text-center">
+            <p class="eyebrow">HÀNH TRÌNH TỐT NGHIỆP</p>
+            <h2>Hai chặng đường.<br />Một mục tiêu trưởng thành.</h2>
+            <p>Hiểu từng bước để chủ động chuẩn bị, thực hiện và hoàn thành.</p>
+        </div>
+        <div class="row g-5 feature-grid">
+            <div class="col-md-4">
+                <article class="feature-card">
+                    <a asp-controller="Home" asp-action="Guide" asp-fragment="thuc-tap" class="feature-image-link" tabindex="-1" aria-hidden="true"><img src="~/template/assets/img/services/1.png" alt="" loading="lazy" width="300" height="354" /></a>
+                    <p class="card-kicker">01 / TRẢI NGHIỆM</p><h3>Thực tập doanh nghiệp</h3>
+                    <p>Từ chuẩn bị CV, ứng tuyển đến nhật ký và báo cáo tại đơn vị thực tập.</p>
+                    <a class="text-link" asp-controller="Home" asp-action="Guide" asp-fragment="thuc-tap">Tìm hiểu thực tập <span aria-hidden="true">↗</span></a>
+                </article>
+            </div>
+            <div class="col-md-4">
+                <article class="feature-card">
+                    <a asp-controller="Home" asp-action="Guide" asp-fragment="khoa-luan" class="feature-image-link" tabindex="-1" aria-hidden="true"><img src="~/template/assets/img/services/2.png" alt="" loading="lazy" width="300" height="354" /></a>
+                    <p class="card-kicker">02 / NGHIÊN CỨU</p><h3>Khóa luận tốt nghiệp</h3>
+                    <p>Lựa chọn đề tài, lập nhóm và thực hiện các mốc tiến độ cùng giảng viên hướng dẫn.</p>
+                    <a class="text-link" asp-controller="Home" asp-action="Guide" asp-fragment="khoa-luan">Tìm hiểu khóa luận <span aria-hidden="true">↗</span></a>
+                </article>
+            </div>
+            <div class="col-md-4">
+                <article class="feature-card">
+                    <a asp-controller="Home" asp-action="Guide" asp-fragment="vai-tro" class="feature-image-link" tabindex="-1" aria-hidden="true"><img src="~/template/assets/img/services/3.png" alt="" loading="lazy" width="300" height="354" /></a>
+                    <p class="card-kicker">03 / ĐỒNG HÀNH</p><h3>Kết nối đúng vai trò</h3>
+                    <p>Sinh viên, giảng viên, doanh nghiệp và nhà trường cùng phối hợp theo từng giai đoạn.</p>
+                    <a class="text-link" asp-controller="Home" asp-action="Guide" asp-fragment="vai-tro">Xem vai trò của bạn <span aria-hidden="true">↗</span></a>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="journey-section section-space">
+    <div class="container">
+        <div class="row g-5 align-items-start">
+            <div class="col-lg-5">
+                <p class="eyebrow">CHỦ ĐỘNG Ở TỪNG BƯỚC</p>
+                <h2>Mọi hành trình tốt<br />đều có một kế hoạch.</h2>
+                <p class="section-intro">Nắm rõ các mốc chính, chuẩn bị hồ sơ và trao đổi với người hướng dẫn để đi đúng tiến độ.</p>
+                <a class="text-link" asp-controller="Home" asp-action="Guide" asp-fragment="quy-trinh">Xem hướng dẫn chi tiết <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="col-lg-6 offset-lg-1">
+                <ol class="journey-list">
+                    <li><span class="step-number">01</span><div><h3>Chuẩn bị & đăng ký</h3><p>Tìm hiểu đợt triển khai, chuẩn bị hồ sơ và lựa chọn định hướng phù hợp.</p></div></li>
+                    <li><span class="step-number">02</span><div><h3>Thực hiện & trao đổi</h3><p>Thực tập hoặc nghiên cứu đề tài, cập nhật tiến độ và tiếp nhận góp ý.</p></div></li>
+                    <li><span class="step-number">03</span><div><h3>Báo cáo & đánh giá</h3><p>Hoàn thiện sản phẩm, nộp báo cáo và tham gia đánh giá theo yêu cầu của đợt.</p></div></li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</section>
+<partial name="_CallToAction" />

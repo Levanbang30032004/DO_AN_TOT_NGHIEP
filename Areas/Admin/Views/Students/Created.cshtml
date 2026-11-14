@@ -1,0 +1,8 @@
+@model StudentCreatedModel
+@{ ViewData["Title"] = "Bàn giao tài khoản sinh viên"; }
+<div class="admin-page-heading"><div><p class="page-eyebrow">BÀN GIAO TÀI KHOẢN</p><h1>Bàn giao tài khoản sinh viên</h1><p>@Model.FullName · @Model.Email</p></div><a class="btn btn-default" asp-action="Index">← Danh sách sinh viên</a></div>
+<section class="x_panel"><div class="x_content">
+    <div class="alert alert-success">Đã cấp tài khoản và mật khẩu ban đầu riêng. Sinh viên đăng nhập sử dụng ngay; đổi mật khẩu tự nguyện trong Hồ sơ cá nhân.</div>
+    <partial name="_HandoverDownload" model="Model.HandoverId" />
+    <a class="btn btn-success" asp-action="Create">Thêm sinh viên tiếp</a><a class="btn btn-default" asp-controller="Accounts" asp-action="Edit" asp-route-id="@Model.UserId">Xem hồ sơ tài khoản</a>
+</div></section>

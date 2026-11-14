@@ -1,0 +1,16 @@
+@model RegisterEmployerViewModel
+@{ Layout = "_AuthLayout"; ViewData["Title"] = "Đăng ký doanh nghiệp"; ViewData["WideForm"] = true; }
+<p class="account-eyebrow">KẾT NỐI CÙNG NHÀ TRƯỜNG</p><h2>Đăng ký doanh nghiệp</h2><p class="account-description">Gửi thông tin đơn vị. Admin sẽ kiểm tra hồ sơ trước khi kích hoạt tài khoản.</p>
+<p class="account-field-help">Chỉ doanh nghiệp tự đăng ký. Sinh viên và giảng viên nhận tài khoản do nhà trường cấp.</p>
+@if (!Model.RegistrationOpen && !Model.RegistrationLoadFailed) { <div class="account-info" role="status">Nhà trường chưa mở tiếp nhận đăng ký. Bạn hãy liên hệ để được hỗ trợ.</div> }
+<form method="post" asp-action="RegisterEmployer">
+    <div asp-validation-summary="ModelOnly" class="account-errors" role="alert"></div>
+    @if (Model.RegistrationLoadFailed) { <p class="account-field-help"><a asp-action="RegisterEmployer">Thử tải lại thông tin đăng ký →</a></p> }
+    <div class="account-field"><label asp-for="CompanyName">Tên doanh nghiệp</label><input asp-for="CompanyName" class="form-control" autocomplete="organization" required /><span asp-validation-for="CompanyName"></span></div>
+    <div class="registration-grid"><div class="account-field"><label asp-for="TaxCode">Mã số thuế / mã tổ chức</label><input asp-for="TaxCode" class="form-control" required /><span asp-validation-for="TaxCode"></span></div><div class="account-field"><label asp-for="Industry">Lĩnh vực hoạt động</label><input asp-for="Industry" class="form-control" /><span asp-validation-for="Industry"></span></div></div>
+    <div class="account-field"><label asp-for="Address">Địa chỉ doanh nghiệp</label><input asp-for="Address" class="form-control" autocomplete="street-address" required /><span asp-validation-for="Address"></span></div>
+    <partial name="_RegistrationIdentity" model="Model" />
+    <partial name="_RegistrationPassword" model="Model" />
+    <button class="btn btn-success account-submit" type="submit" disabled="@(!Model.RegistrationOpen)">Gửi đăng ký doanh nghiệp <span aria-hidden="true">→</span></button>
+</form>
+<a class="account-back-link" asp-action="Login">Đã có tài khoản? Đăng nhập →</a>

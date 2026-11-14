@@ -1,0 +1,22 @@
+@{
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<header class="site-header">
+    <nav class="navbar navbar-expand-lg navbar-dark container" aria-label="Điều hướng chính">
+        <a class="navbar-brand brand" asp-controller="Home" asp-action="Index" aria-label="Cổng thực tập và khóa luận — Trang chủ">
+            <span class="brand-mark" aria-hidden="true">b.</span>
+            <span class="brand-name">Bằng<span>THỰC TẬP & KHÓA LUẬN</span></span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-navigation" aria-controls="main-navigation" aria-expanded="false" aria-label="Mở menu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="main-navigation">
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+                <li class="nav-item"><a class="nav-link @(currentAction == "Index" ? "active" : "")" aria-current="@(currentAction == "Index" ? "page" : null)" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                <li class="nav-item"><a class="nav-link @(currentAction == "About" ? "active" : "")" aria-current="@(currentAction == "About" ? "page" : null)" asp-controller="Home" asp-action="About">Giới thiệu</a></li>
+                <li class="nav-item"><a class="nav-link @(currentAction == "Guide" ? "active" : "")" aria-current="@(currentAction == "Guide" ? "page" : null)" asp-controller="Home" asp-action="Guide">Hướng dẫn</a></li>
+                <li class="nav-item ms-lg-4"><a class="btn btn-light nav-cta" asp-area="" asp-controller="Account" asp-action="@(User.Identity?.IsAuthenticated == true ? "Dashboard" : "Login")">@(User.Identity?.IsAuthenticated == true ? "Khu vực của tôi" : "Đăng nhập") <span aria-hidden="true">↗</span></a></li>
+            </ul>
+        </div>
+    </nav>
+</header>

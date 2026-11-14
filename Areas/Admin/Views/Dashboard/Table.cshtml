@@ -1,0 +1,36 @@
+@model AdminTableViewModel
+@{
+    ViewData["Title"] = Model.Heading;
+}
+<div class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ ĐÀO TẠO</p><h1>@Model.Heading</h1><p>@Model.Description</p></div><a class="btn btn-default" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="fa fa-angle-left" aria-hidden="true"></i> Tổng quan</a></div>
+<section class="x_panel" data-admin-table data-page-size="5">
+    <div class="x_title"><h2>Danh sách @Model.Heading.ToLowerInvariant() <small>Thông tin hệ thống</small></h2><div class="clearfix"></div></div>
+    <div class="x_content">
+        <div class="table-toolbar">
+            <div class="search-field"><label for="table-search">Tìm trong danh sách</label><div class="input-icon"><i class="fa fa-search" aria-hidden="true"></i><input type="search" id="table-search" class="form-control" placeholder="Nhập mã, tên hoặc thông tin cần tìm…" data-table-search autocomplete="off" aria-controls="preview-table" /></div></div>
+            <div class="status-field"><label for="table-status">Trạng thái</label><select id="table-status" class="form-control" data-table-status aria-controls="preview-table"><option value="">Tất cả trạng thái</option>@foreach (var option in Model.StatusOptions) { <option value="@option.Value">@option.Label</option> }</select></div>
+            <button type="button" class="btn btn-default reset-filter" data-table-reset><i class="fa fa-repeat" aria-hidden="true"></i> Đặt lại</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover admin-table" id="preview-table">
+                <caption class="sr-only">Danh sách @Model.Heading.ToLowerInvariant() trong phạm vi quản lý của Admin</caption>
+                <thead><tr>@foreach (var column in Model.Columns) { <th scope="col">@column</th> }<th scope="col">Trạng thái</th></tr></thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr data-table-row data-status="@row.Status">
+                            @for (var i = 0; i < row.Cells.Count; i++)
+                            {
+                                <td>@if (i == 0) { <span class="record-code">@row.Cells[i]</span> } else { @row.Cells[i] }</td>
+                            }
+                            <td><span class="label label-@row.StatusCss">@row.StatusLabel</span></td>
+                        </tr>
+                    }
+                    <tr class="empty-table-row" data-table-empty hidden><td colspan="@(Model.Columns.Count + 1)"><i class="fa fa-search" aria-hidden="true"></i><strong>Không tìm thấy kết quả</strong><span>Thử từ khóa khác hoặc đặt lại bộ lọc.</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="table-pagination"><span data-table-count role="status" aria-live="polite"></span><nav aria-label="Phân trang danh sách"><button type="button" class="btn btn-default btn-sm" data-table-prev aria-label="Trang trước"><i class="fa fa-angle-left" aria-hidden="true"></i> Trước</button><span class="page-number" data-table-page></span><button type="button" class="btn btn-default btn-sm" data-table-next aria-label="Trang sau">Sau <i class="fa fa-angle-right" aria-hidden="true"></i></button></nav></div>
+    </div>
+</section>
+<p class="table-note"><i class="fa fa-info-circle" aria-hidden="true"></i> Tìm kiếm, bộ lọc và phân trang áp dụng cho các bản ghi đang được tải trên trang.</p>

@@ -1,0 +1,16 @@
+@model IReadOnlyList<RegistrationRequestDetail>
+@{ ViewData["Title"] = "Duyệt doanh nghiệp"; }
+<div class="admin-page-heading"><div><p class="page-eyebrow">XÁC MINH DOANH NGHIỆP</p><h1>Duyệt doanh nghiệp</h1><p>Chỉ doanh nghiệp gửi yêu cầu đăng ký và chờ phê duyệt. Sinh viên được Admin chủ động cấp tại Quản lý sinh viên. Hiển thị tối đa 200 yêu cầu doanh nghiệp gần nhất.</p></div><span class="heading-tag">@Model.Count(r => r.Status == "Pending") yêu cầu chờ xác minh</span></div>
+<section class="x_panel" data-admin-table data-page-size="5"><div class="x_title"><h2>Hồ sơ tiếp nhận</h2><div class="clearfix"></div></div><div class="x_content">
+    <div class="table-toolbar"><div class="search-field"><label for="table-search">Tìm người đăng ký</label><div class="input-icon"><i class="fa fa-search" aria-hidden="true"></i><input type="search" id="table-search" class="form-control" placeholder="Họ tên, email hoặc loại tài khoản…" data-table-search /></div></div><div class="status-field"><label for="table-status">Trạng thái</label><select id="table-status" class="form-control" data-table-status><option value="">Tất cả</option><option value="Pending">Chờ xác minh</option><option value="Approved">Đã duyệt</option><option value="Rejected">Đã từ chối</option></select></div><button type="button" class="btn btn-default reset-filter" data-table-reset>Đặt lại</button></div>
+    <div class="table-responsive"><table class="table admin-table"><caption class="sr-only">Danh sách yêu cầu cấp tài khoản</caption><thead><tr><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Loại tài khoản</th><th scope="col">Gửi lúc (UTC+7)</th><th scope="col">Trạng thái</th><th scope="col">Hồ sơ</th></tr></thead><tbody>
+    @foreach (var request in Model)
+    {
+        var label = request.Status == "Pending" ? "Chờ xác minh" : request.Status == "Approved" ? "Đã duyệt" : "Đã từ chối";
+        var color = request.Status == "Pending" ? "warning" : request.Status == "Approved" ? "success" : "danger";
+        <tr data-table-row data-status="@request.Status"><td>@request.FullName</td><td>@request.Email</td><td>@AppRoles.Label(request.Role)</td><td>@request.SubmittedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td><td><span class="label label-@color">@label</span></td><td><a asp-action="Review" asp-route-id="@request.UserId">Xem hồ sơ <i class="fa fa-angle-right" aria-hidden="true"></i></a></td></tr>
+    }
+    <tr data-table-empty class="empty-table-row" hidden><td colspan="6"><i class="fa fa-folder-open-o" aria-hidden="true"></i><strong>Chưa có yêu cầu phù hợp</strong><span>Thử đặt lại bộ lọc hoặc kiểm tra lại sau.</span></td></tr>
+    </tbody></table></div>
+    <div class="table-pagination"><span data-table-count role="status" aria-live="polite"></span><nav aria-label="Phân trang yêu cầu"><button type="button" class="btn btn-default btn-sm" data-table-prev>Trước</button><span class="page-number" data-table-page></span><button type="button" class="btn btn-default btn-sm" data-table-next>Sau</button></nav></div>
+</div></section>

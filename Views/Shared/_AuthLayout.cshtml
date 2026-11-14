@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>@ViewData["Title"] | Cổng thực tập & khóa luận</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/template/assets/css/theme.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+</head>
+<body class="account-page">
+    <a class="skip-link" href="#account-content">Đến nội dung chính</a>
+    <div class="account-shell">
+        <aside class="account-story">
+            <a class="brand" asp-area="" asp-controller="Home" asp-action="Index"><span class="brand-mark" aria-hidden="true">b.</span><span class="brand-name">Bằng<span>THỰC TẬP & KHÓA LUẬN</span></span></a>
+            <div class="account-story-content"><p class="eyebrow light">CÙNG BẠN ĐI ĐẾN ĐÍCH</p><h1>Một tài khoản.<br />Đúng không gian<br /><span>của bạn.</span></h1><p>Kết nối hành trình thực tập và khóa luận, từ những bước chuẩn bị đến ngày hoàn thành.</p><div class="account-role-list"><span>Sinh viên</span><span>Giảng viên</span><span>Doanh nghiệp</span><span>Admin</span></div></div>
+            <p class="account-story-footer">Kết nối tri thức. Mở lối trải nghiệm.</p>
+        </aside>
+        <div class="account-main">
+            <a class="account-home-link" asp-area="" asp-controller="Home" asp-action="Index"><span aria-hidden="true">←</span> Về trang chủ</a>
+            <main id="account-content" class="account-form-wrap @(ViewData["WideForm"] is true ? "registration-form-wrap" : "")" tabindex="-1">
+                @if (TempData["Success"] is string success) { <div class="account-success" role="status">@success</div> }
+                @RenderBody()
+            </main>
+            <p class="account-copyright">Cổng quản lý thực tập & khóa luận · Lê Văn Bằng</p>
+        </div>
+    </div>
+    <script src="~/js/account.js" asp-append-version="true"></script>
+</body>
+</html>

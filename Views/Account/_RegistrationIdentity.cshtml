@@ -1,0 +1,6 @@
+@model RegisterAccountViewModel
+<div class="account-field"><label asp-for="FullName">Họ tên người đăng ký</label><input asp-for="FullName" class="form-control" autocomplete="name" required /><span asp-validation-for="FullName"></span></div>
+<div class="registration-grid">
+    <div class="account-field"><label asp-for="Email">Email tài khoản</label><input asp-for="Email" class="form-control" autocomplete="email" required /><span asp-validation-for="Email"></span></div>
+    <div class="account-field"><label asp-for="PhoneNumber">Điện thoại liên hệ</label><input asp-for="PhoneNumber" class="form-control" autocomplete="tel" required /><span asp-validation-for="PhoneNumber"></span></div>
+</div>

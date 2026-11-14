@@ -1,0 +1,10 @@
+@model string
+<div class="alert alert-info">
+    <strong>File Excel bàn giao riêng cho Admin</strong>
+    <p>File chứa email và mật khẩu ban đầu riêng của từng sinh viên, chỉ tải được một lần trong 15 phút. Lưu file ngay sau khi tải.</p>
+    <p>Dùng sheet trộn thư hoặc kênh riêng của nhà trường để phát thông tin cho từng người; không gửi cả file vào nhóm lớp. Sinh viên đăng nhập sử dụng ngay, có thể tự đổi mật khẩu khi muốn.</p>
+    <form method="post" asp-area="Admin" asp-controller="Students" asp-action="DownloadHandover">
+        <input type="hidden" name="token" value="@Model" />
+        <button class="btn btn-success" type="submit"><i class="fa fa-download" aria-hidden="true"></i> Tải Excel bàn giao một lần</button>
+    </form>
+</div>

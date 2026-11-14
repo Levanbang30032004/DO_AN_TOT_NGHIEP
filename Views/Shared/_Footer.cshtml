@@ -1,0 +1,30 @@
+<footer class="site-footer">
+    <div class="container">
+        <div class="row g-4 justify-content-between">
+            <div class="col-lg-5">
+                <a class="brand footer-brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark" aria-hidden="true">b.</span>
+                    <span class="brand-name">Bằng<span>THỰC TẬP & KHÓA LUẬN</span></span>
+                </a>
+                <p class="footer-description">Kết nối học tập với trải nghiệm thực tế.<br />Đồng hành trên hành trình hoàn thành tốt nghiệp.</p>
+            </div>
+            <div class="col-6 col-lg-3">
+                <h2 class="footer-heading">Khám phá</h2>
+                <ul class="footer-links">
+                    <li><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                    <li><a asp-controller="Home" asp-action="About">Về hệ thống</a></li>
+                    <li><a asp-controller="Home" asp-action="Guide">Hướng dẫn sử dụng</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-lg-3">
+                <h2 class="footer-heading">Dành cho bạn</h2>
+                <ul class="footer-links">
+                    <li><a asp-controller="Home" asp-action="Guide" asp-fragment="sinh-vien">Sinh viên</a></li>
+                    <li><a asp-controller="Home" asp-action="Guide" asp-fragment="giang-vien">Giảng viên</a></li>
+                    <li><a asp-controller="Home" asp-action="Guide" asp-fragment="doanh-nghiep">Doanh nghiệp</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom"><span>© @DateTime.Now.Year · Đồ án tốt nghiệp — Lê Văn Bằng</span></div>
+    </div>
+</footer>
