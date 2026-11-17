@@ -88,9 +88,10 @@ public class AccountController(AccountService accounts, PasswordRecoveryService 
     }
 
     [AllowAnonymous, HttpGet]
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login(string? returnUrl = null, bool formExpired = false)
     {
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction(nameof(Dashboard));
+        ViewData["FormExpired"] = formExpired;
         return View(new LoginViewModel { ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null });
     }
 
@@ -263,12 +264,16 @@ public class AccountController(AccountService accounts, PasswordRecoveryService 
         var userId = User.UserId();
         var user = await db.Users.AsNoTracking().SingleAsync(u => u.UserId == userId);
         var fields = new List<ProfileField>();
+        StudentProfileDetails? studentProfile = null;
         if (User.IsInRole(AppRoles.Student))
         {
             var profile = await db.Students.AsNoTracking().Include(s => s.Class).ThenInclude(c => c.Major).ThenInclude(m => m.Department)
                 .SingleOrDefaultAsync(s => s.StudentId == userId);
             if (profile is not null)
             {
+                studentProfile = new StudentProfileDetails(profile.StudentCode, profile.Class.ClassName,
+                    profile.Class.Major.MajorName, profile.Class.Major.Department.DepartmentName,
+                    profile.Class.CohortYear, profile.Skills);
                 fields.Add(new("Mã sinh viên", profile.StudentCode));
                 fields.Add(new("Lớp", profile.Class.ClassName));
                 fields.Add(new("Ngành", profile.Class.Major.MajorName));
@@ -287,6 +292,7 @@ public class AccountController(AccountService accounts, PasswordRecoveryService 
             if (profile is not null) fields.Add(new("Doanh nghiệp", profile.CompanyName));
         }
         return View(new ProfileViewModel(user.FullName, user.Email, user.PhoneNumber,
-            AppRoles.All.Where(User.IsInRole).ToArray(), fields));
+            AppRoles.All.Where(User.IsInRole).ToArray(), fields) {
+                AvatarUrl = user.AvatarUrl, Student = studentProfile });
     }
 }

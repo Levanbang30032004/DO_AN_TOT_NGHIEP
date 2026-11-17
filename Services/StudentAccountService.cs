@@ -88,41 +88,41 @@ public sealed class StudentAccountService(DoAnDbContext db, IPasswordHasher<User
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
-        await LockAsync(db);
-        if (!await IsAdminAsync(db, actor)) throw new InvalidOperationException("Tài khoản quản trị không còn hợp lệ.");
-        var role = await db.Roles.SingleOrDefaultAsync(r => r.RoleCode == AppRoles.Student)
-            ?? throw new InvalidOperationException("Chưa cấu hình vai trò Student.");
-        // Kiểm tra lại sau xem trước để bắt email/mã trùng hoặc lớp đã thay đổi.
-        // Ràng buộc UNIQUE và transaction bảo vệ cả khi có yêu cầu đồng thời.
-        var rows = (await ValidateAsync(inputs)).ToArray();
-        var users = new Dictionary<int, User>();
-        var credentials = new List<StudentHandoverCredential>();
-        for (var i = 0; i < rows.Length; i++)
-        {
-            if (!rows[i].Valid) continue;
-            var row = rows[i];
-            var user = new User { FullName = row.Input.FullName, Email = row.Input.Email,
-                PhoneNumber = row.Input.PhoneNumber, IsActive = true, CreatedAt = DateTime.UtcNow };
-            var password = TemporaryStudentPassword.Generate();
-            user.PasswordHash = hasher.HashPassword(user, password);
-            credentials.Add(new(row.Input.StudentCode, user.FullName, user.Email, row.Input.ClassName, password));
-            user.UserRoles.Add(new UserRole { RoleId = role.RoleId, AssignedAt = DateTime.UtcNow });
-            user.Student = new Student { StudentCode = row.Input.StudentCode, ClassId = row.ClassId!.Value,
-                Gpa = null, AccumulatedCredits = 0 };
-            db.Users.Add(user);
-            users.Add(i, user);
-        }
-        await db.SaveChangesAsync();
-        foreach (var (index, user) in users)
-        {
-            rows[index] = rows[index] with { UserId = user.UserId };
-            Log(db, actor, "Account.CreateStudent", "Users", user.UserId, "Cấp tài khoản và mật khẩu ban đầu riêng; đổi mật khẩu tự nguyện.");
-        }
-        // Chuẩn bị và mã hóa file trước COMMIT để không để lại tài khoản thiếu thông tin bàn giao.
-        if (credentials.Count > 0) handoverId = handovers.Save(actor, StudentHandoverExcel.Create(credentials));
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return new(rows, handoverId);
+            await LockAsync(db);
+            if (!await IsAdminAsync(db, actor)) throw new InvalidOperationException("Tài khoản quản trị không còn hợp lệ.");
+            var role = await db.Roles.SingleOrDefaultAsync(r => r.RoleCode == AppRoles.Student)
+                ?? throw new InvalidOperationException("Chưa cấu hình vai trò Student.");
+            // Kiểm tra lại sau xem trước để bắt email/mã trùng hoặc lớp đã thay đổi.
+            // Ràng buộc UNIQUE và transaction bảo vệ cả khi có yêu cầu đồng thời.
+            var rows = (await ValidateAsync(inputs)).ToArray();
+            var users = new Dictionary<int, User>();
+            var credentials = new List<StudentHandoverCredential>();
+            for (var i = 0; i < rows.Length; i++)
+            {
+                if (!rows[i].Valid) continue;
+                var row = rows[i];
+                var user = new User { FullName = row.Input.FullName, Email = row.Input.Email,
+                    PhoneNumber = row.Input.PhoneNumber, IsActive = true, CreatedAt = DateTime.UtcNow };
+                var password = TemporaryStudentPassword.Generate();
+                user.PasswordHash = hasher.HashPassword(user, password);
+                credentials.Add(new(row.Input.StudentCode, user.FullName, user.Email, row.Input.ClassName, password));
+                user.UserRoles.Add(new UserRole { RoleId = role.RoleId, AssignedAt = DateTime.UtcNow });
+                user.Student = new Student { StudentCode = row.Input.StudentCode, ClassId = row.ClassId!.Value,
+                    Gpa = null, AccumulatedCredits = 0 };
+                db.Users.Add(user);
+                users.Add(i, user);
+            }
+            await db.SaveChangesAsync();
+            foreach (var (index, user) in users)
+            {
+                rows[index] = rows[index] with { UserId = user.UserId };
+                Log(db, actor, "Account.CreateStudent", "Users", user.UserId, "Cấp tài khoản và mật khẩu ban đầu riêng; đổi mật khẩu tự nguyện.");
+            }
+            // Chuẩn bị và mã hóa file trước COMMIT để không để lại tài khoản thiếu thông tin bàn giao.
+            if (credentials.Count > 0) handoverId = handovers.Save(actor, StudentHandoverExcel.Create(credentials));
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return new(rows, handoverId);
         }
         catch
         {
@@ -137,21 +137,21 @@ public sealed class StudentAccountService(DoAnDbContext db, IPasswordHasher<User
         await using var tx = await db.Database.BeginTransactionAsync();
         try
         {
-        await LockAsync(db);
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT UserId FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE UserId={id}");
-        if (!await IsAdminAsync(db, actor)) throw new InvalidOperationException("Tài khoản quản trị không còn hợp lệ.");
-        var user = await db.Users.Include(u => u.Student).ThenInclude(s => s!.Class).SingleOrDefaultAsync(u => u.UserId == id && u.IsActive && u.Student != null &&
-            u.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student));
-        if (user is null || AccountClaims.Version(user.PasswordHash) != passwordVersion) return null;
-        // Student do Admin cấp; không kiểm tra yêu cầu đăng ký hoặc phê duyệt.
-        var password = TemporaryStudentPassword.Generate();
-        user.PasswordHash = hasher.HashPassword(user, password);
-        handoverId = handovers.Save(actor, StudentHandoverExcel.Create([
-            new(user.Student!.StudentCode, user.FullName, user.Email, user.Student.Class.ClassName, password)]));
-        Log(db, actor, "Account.InitialPasswordReissued", "Users", id, "Cấp lại mật khẩu riêng; thu hồi mật khẩu, liên kết và phiên đăng nhập cũ. Đổi mật khẩu tự nguyện.");
-        await db.SaveChangesAsync();
-        await tx.CommitAsync();
-        return new(id, user.FullName, user.Email, handoverId);
+            await LockAsync(db);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT UserId FROM dbo.Users WITH (UPDLOCK, HOLDLOCK) WHERE UserId={id}");
+            if (!await IsAdminAsync(db, actor)) throw new InvalidOperationException("Tài khoản quản trị không còn hợp lệ.");
+            var user = await db.Users.Include(u => u.Student).ThenInclude(s => s!.Class).SingleOrDefaultAsync(u => u.UserId == id && u.IsActive && u.Student != null &&
+                u.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student));
+            if (user is null || AccountClaims.Version(user.PasswordHash) != passwordVersion) return null;
+            // Student do Admin cấp; không kiểm tra yêu cầu đăng ký hoặc phê duyệt.
+            var password = TemporaryStudentPassword.Generate();
+            user.PasswordHash = hasher.HashPassword(user, password);
+            handoverId = handovers.Save(actor, StudentHandoverExcel.Create([
+                new(user.Student!.StudentCode, user.FullName, user.Email, user.Student.Class.ClassName, password)]));
+            Log(db, actor, "Account.InitialPasswordReissued", "Users", id, "Cấp lại mật khẩu riêng; thu hồi mật khẩu, liên kết và phiên đăng nhập cũ. Đổi mật khẩu tự nguyện.");
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return new(id, user.FullName, user.Email, handoverId);
         }
         catch
         {

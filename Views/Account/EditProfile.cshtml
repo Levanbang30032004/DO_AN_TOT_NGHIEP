@@ -1,9 +1,38 @@
 @model StudentProfileEditForm
-@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Cập nhật thông tin cá nhân"; }
-<div class="admin-page-heading"><div><p class="page-eyebrow">HỒ SƠ SINH VIÊN</p><h1>Cập nhật thông tin cá nhân</h1><p>Mã sinh viên, lớp, họ tên, email và dữ liệu học tập do nhà trường quản lý.</p></div><a class="btn btn-default" asp-action="Profile">← Hồ sơ của tôi</a></div>
-<section class="x_panel"><div class="x_content"><form method="post" asp-action="EditProfile">
-    <div asp-validation-summary="All" class="account-errors" role="alert"></div>
-    <div class="account-field"><label asp-for="PhoneNumber">Điện thoại</label><input asp-for="PhoneNumber" class="form-control" maxlength="20" autocomplete="tel" /></div>
-    <div class="account-field"><label asp-for="Skills">Kỹ năng</label><textarea asp-for="Skills" class="form-control" rows="4" maxlength="500"></textarea></div>
-    <button class="btn btn-success" type="submit">Lưu thông tin cá nhân</button>
-</form></div></section>
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Chỉnh sửa hồ sơ cá nhân"; }
+@section Styles { <link rel="stylesheet" href="~/css/student-profile.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/student-profile.js" asp-append-version="true"></script> }
+<div class="student-profile-page">
+    <nav class="sp-breadcrumb" aria-label="Đường dẫn"><a asp-action="Profile">Hồ sơ cá nhân</a><span aria-hidden="true">/</span><span aria-current="page">Chỉnh sửa thông tin</span></nav>
+    <header class="sp-heading"><div><h1>Chỉnh sửa thông tin<span aria-hidden="true">.</span></h1><p>Cập nhật thông tin liên hệ và kỹ năng của bạn.</p></div><a class="sp-button sp-button-outline" asp-action="Profile"><i class="fa fa-arrow-left" aria-hidden="true"></i>Về hồ sơ cá nhân</a></header>
+    <div class="sp-edit-layout">
+        <section class="sp-card" aria-labelledby="sp-edit-title">
+            <div class="sp-card-heading"><h2 id="sp-edit-title"><i class="fa fa-pencil" aria-hidden="true"></i>Thông tin được phép chỉnh sửa</h2></div>
+            <form method="post" asp-action="EditProfile" class="sp-edit-form">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="sp-error-summary" role="alert" tabindex="-1" data-profile-errors aria-labelledby="sp-error-title">
+                        <h3 id="sp-error-title">Vui lòng kiểm tra thông tin sau:</h3>
+                        <ul>@foreach (var entry in ViewData.ModelState) { foreach (var error in entry.Value.Errors) {
+                            <li>@if (entry.Key is nameof(Model.PhoneNumber) or nameof(Model.Skills)) { <a href="#@entry.Key">@error.ErrorMessage</a> } else { @error.ErrorMessage }</li>
+                        } }</ul>
+                    </div>
+                }
+                <div class="sp-form-field">
+                    <label asp-for="PhoneNumber">Số điện thoại</label>
+                    <input asp-for="PhoneNumber" type="tel" maxlength="20" autocomplete="tel" placeholder="Nhập số điện thoại" aria-describedby="sp-phone-help sp-phone-error" aria-invalid="@(ViewData.ModelState[nameof(Model.PhoneNumber)]?.Errors.Count > 0 ? "true" : null)" />
+                    <small id="sp-phone-help">Bạn có thể để trống nếu chưa muốn cung cấp số điện thoại.</small>
+                    <span asp-validation-for="PhoneNumber" id="sp-phone-error" class="sp-field-error"></span>
+                </div>
+                <div class="sp-form-field">
+                    <label asp-for="Skills">Kỹ năng</label>
+                    <textarea asp-for="Skills" rows="5" maxlength="500" placeholder="Các kỹ năng bạn muốn giới thiệu với đơn vị thực tập" aria-describedby="sp-skills-help sp-skills-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Skills)]?.Errors.Count > 0 ? "true" : null)"></textarea>
+                    <small id="sp-skills-help">Tối đa 500 ký tự. Có thể phân tách các kỹ năng bằng dấu phẩy hoặc xuống dòng.</small>
+                    <span asp-validation-for="Skills" id="sp-skills-error" class="sp-field-error"></span>
+                </div>
+                <div class="sp-form-actions"><a class="sp-button sp-button-outline" asp-action="Profile">Hủy</a><button class="sp-button sp-button-primary" type="submit"><i class="fa fa-check" aria-hidden="true"></i>Lưu thay đổi</button></div>
+            </form>
+        </section>
+        <aside class="sp-card sp-edit-help" aria-labelledby="sp-help-title"><h2 id="sp-help-title"><i class="fa fa-lock" aria-hidden="true"></i>Thông tin nhà trường quản lý</h2><p>Họ tên, mã sinh viên, lớp, ngành, khoa và email đăng nhập do nhà trường quản lý.</p><p>Nếu cần điều chỉnh, vui lòng liên hệ nhà trường. Chức năng thay ảnh đại diện hiện chưa được hỗ trợ.</p><a class="sp-text-link" asp-action="Profile">Xem thông tin của bạn<i class="fa fa-arrow-right" aria-hidden="true"></i></a></aside>
+    </div>
+</div>

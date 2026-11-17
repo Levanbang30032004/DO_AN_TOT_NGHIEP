@@ -1,7 +1,26 @@
 @model ProfileViewModel
-@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Hồ sơ của tôi"; }
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = Model.Student is not null && User.IsInRole(AppRoles.Student) ? "Hồ sơ cá nhân" : "Hồ sơ của tôi"; }
+@if (User.IsInRole(AppRoles.Student) && Model.Student is not null)
+{
+    <partial name="_StudentProfile" model="Model" />
+}
+else
+{
 <div class="admin-page-heading"><div><p class="page-eyebrow">THÔNG TIN CÁ NHÂN</p><h1>Hồ sơ của tôi</h1><p>Thông tin thuộc tài khoản bạn đang đăng nhập.</p></div><a class="btn btn-default" asp-action="ChangePassword">Đổi mật khẩu</a></div>
 @if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@success</div> }
 @if (User.IsInRole(AppRoles.Student)) { <p class="management-hint">Bạn có thể sử dụng tài khoản ngay sau đăng nhập. Khi muốn, chọn Đổi mật khẩu; đây là thao tác hoàn toàn tự nguyện.</p> }
 @if (User.IsInRole(AppRoles.Student)) { <p><a class="btn btn-success" asp-action="EditProfile">Cập nhật điện thoại và kỹ năng</a></p> }
 <section class="x_panel"><div class="x_title"><h2>@Model.FullName</h2><div class="clearfix"></div></div><div class="x_content"><dl class="profile-details"><dt>Email</dt><dd>@Model.Email</dd><dt>Điện thoại</dt><dd>@(Model.PhoneNumber ?? "Chưa cập nhật")</dd><dt>Vai trò được cấp</dt><dd>@string.Join(", ", Model.Roles.Select(AppRoles.Label))</dd>@foreach (var field in Model.Fields) { <dt>@field.Label</dt><dd>@field.Value</dd> }</dl></div></section>
+}
+@section Styles {
+    @if (User.IsInRole(AppRoles.Student) && Model.Student is not null)
+    {
+        <link rel="stylesheet" href="~/css/student-profile.css" asp-append-version="true" />
+    }
+}
+@section Scripts {
+    @if (User.IsInRole(AppRoles.Student) && Model.Student is not null)
+    {
+        <script src="~/js/student-profile.js" asp-append-version="true"></script>
+    }
+}

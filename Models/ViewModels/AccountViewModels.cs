@@ -60,7 +60,13 @@ public sealed class ResetPasswordViewModel
 }
 
 public sealed record ProfileViewModel(string FullName, string Email, string? PhoneNumber,
-    IReadOnlyList<string> Roles, IReadOnlyList<ProfileField> Fields);
+    IReadOnlyList<string> Roles, IReadOnlyList<ProfileField> Fields)
+{
+    public string? AvatarUrl { get; init; }
+    public StudentProfileDetails? Student { get; init; }
+}
+public sealed record StudentProfileDetails(string StudentCode, string ClassName, string MajorName,
+    string DepartmentName, string? CohortYear, string? Skills);
 public sealed record ProfileField(string Label, string Value);
 
 public sealed class StudentProfileEditForm

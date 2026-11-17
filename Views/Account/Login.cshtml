@@ -4,6 +4,10 @@
     ViewData["Title"] = "Đăng nhập";
 }
 <p class="account-eyebrow">CHÀO MỪNG BẠN TRỞ LẠI</p><h2>Đăng nhập</h2><p class="account-description">Tiếp tục hành trình trong không gian dành cho bạn.</p>
+@if (ViewData["FormExpired"] is true)
+{
+    <div class="account-errors" role="alert">Biểu mẫu đăng nhập đã cũ hoặc phiên làm việc đã thay đổi. Vui lòng nhập lại thông tin để đăng nhập.</div>
+}
 <form method="post" asp-action="Login" asp-controller="Account" asp-area="">
     <input asp-for="ReturnUrl" type="hidden" />
     <div asp-validation-summary="ModelOnly" class="account-errors" role="alert"></div>

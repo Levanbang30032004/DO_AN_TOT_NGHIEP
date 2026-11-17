@@ -1,0 +1,16 @@
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Vui lòng mở lại biểu mẫu";
+}
+<p class="account-eyebrow">VUI LÒNG THỬ LẠI</p>
+<h2>Biểu mẫu không còn hợp lệ</h2>
+<p class="account-description" role="alert">Phiên làm việc có thể đã thay đổi hoặc biểu mẫu đã được mở từ trước. Thao tác vừa gửi chưa được thực hiện. Hãy mở lại trang để tiếp tục.</p>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <a class="btn btn-success account-submit" asp-area="" asp-controller="Account" asp-action="Dashboard">Về khu vực của tôi <span aria-hidden="true">→</span></a>
+}
+else
+{
+    <a class="btn btn-success account-submit" asp-area="" asp-controller="Account" asp-action="Login">Mở lại trang đăng nhập <span aria-hidden="true">→</span></a>
+}
+<a class="account-back-link" asp-area="" asp-controller="Home" asp-action="Index">Về trang chủ</a>

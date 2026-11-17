@@ -1,0 +1,65 @@
+@model ProfileViewModel
+@{
+    var student = Model.Student!;
+    var skills = (student.Skills ?? "").Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    // Existing avatar paths must be local images, never remote/query/endpoint URLs.
+    var avatar = Model.AvatarUrl?.Trim();
+    var safeAvatar = avatar is not null && Url.IsLocalUrl(avatar) &&
+        !avatar.Contains('?') && !avatar.Contains('#') && !avatar.Contains('\\') &&
+        new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" }.Contains(System.IO.Path.GetExtension(avatar), StringComparer.OrdinalIgnoreCase);
+    var avatarSource = safeAvatar ? Url.Content(avatar!) : Url.Content("~/images/default-student-avatar.svg");
+}
+<div class="student-profile-page">
+    <nav class="sp-breadcrumb" aria-label="Đường dẫn"><a asp-action="Dashboard" aria-label="Về tổng quan"><i class="fa fa-home" aria-hidden="true"></i></a><span aria-hidden="true">/</span><span aria-current="page">Hồ sơ cá nhân</span></nav>
+    <header class="sp-heading">
+        <div><h1>Hồ sơ cá nhân<span aria-hidden="true">.</span></h1><p>Xem và quản lý thông tin tài khoản, thông tin học tập của bạn.</p></div>
+        <div class="sp-actions"><a class="sp-button sp-button-outline" asp-action="ChangePassword"><i class="fa fa-key" aria-hidden="true"></i>Đổi mật khẩu</a><a class="sp-button sp-button-primary" asp-action="EditProfile"><i class="fa fa-pencil" aria-hidden="true"></i>Chỉnh sửa thông tin</a></div>
+    </header>
+    @if (TempData["Success"] is string success)
+    {
+        <div class="sp-success" role="status"><i class="fa fa-check-circle" aria-hidden="true"></i>@success</div>
+    }
+    <div class="sp-layout">
+        <section class="sp-card sp-identity" aria-labelledby="sp-name">
+            <div class="sp-cover" aria-hidden="true"><svg viewBox="0 0 400 180" preserveAspectRatio="none" focusable="false"><path d="M0 140C100 180 220 38 400 45V180H0Z" fill="#65e4a3" opacity=".65" /><path d="M0 156C150 210 245 100 400 105V180H0Z" fill="#c6efdf" /><path d="M0 170C160 210 290 145 400 120V180H0Z" fill="#ffffff" /></svg></div>
+            <div class="sp-identity-body">
+                <div class="sp-avatar"><img src="@avatarSource" alt="@(safeAvatar ? $"Ảnh đại diện của {Model.FullName}" : "Ảnh đại diện mặc định")" width="168" height="168" data-student-avatar data-fallback-src="@Url.Content("~/images/default-student-avatar.svg")" /></div>
+                <h2 id="sp-name">@Model.FullName</h2>
+                <span class="sp-role"><i class="fa fa-graduation-cap" aria-hidden="true"></i>Sinh viên</span>
+                <p class="sp-avatar-note">Chức năng thay ảnh đại diện chưa được hỗ trợ.</p>
+                <dl class="sp-identity-list">
+                    <div><dt><i class="fa fa-list-alt" aria-hidden="true"></i>Mã sinh viên</dt><dd>@student.StudentCode</dd></div>
+                    <div><dt><i class="fa fa-book" aria-hidden="true"></i>Lớp</dt><dd>@student.ClassName</dd></div>
+                    <div><dt><i class="fa fa-graduation-cap" aria-hidden="true"></i>Ngành</dt><dd>@student.MajorName</dd></div>
+                    <div><dt><i class="fa fa-university" aria-hidden="true"></i>Khoa</dt><dd>@student.DepartmentName</dd></div>
+                </dl>
+            </div>
+        </section>
+        <div class="sp-details">
+            <section class="sp-card" aria-labelledby="sp-academic-title">
+                <div class="sp-card-heading"><h2 id="sp-academic-title"><i class="fa fa-graduation-cap" aria-hidden="true"></i>Thông tin sinh viên</h2><span class="sp-permission"><i class="fa fa-lock" aria-hidden="true"></i>Nhà trường quản lý</span></div>
+                <div class="sp-academic-columns">
+                    <dl class="sp-data-list"><div><dt>Họ và tên</dt><dd>@Model.FullName</dd></div><div><dt>Mã sinh viên</dt><dd>@student.StudentCode</dd></div><div><dt>Lớp</dt><dd>@student.ClassName</dd></div></dl>
+                    <dl class="sp-data-list"><div><dt>Ngành học</dt><dd>@student.MajorName</dd></div><div><dt>Khoa</dt><dd>@student.DepartmentName</dd></div><div><dt>Khóa học</dt><dd>@(string.IsNullOrWhiteSpace(student.CohortYear) ? "Chưa cập nhật" : student.CohortYear)</dd></div></dl>
+                </div>
+                <p class="sp-managed-note"><i class="fa fa-info-circle" aria-hidden="true"></i>Nếu thông tin học tập chưa chính xác, vui lòng liên hệ nhà trường để được điều chỉnh.</p>
+            </section>
+            <section class="sp-card" aria-labelledby="sp-contact-title">
+                <div class="sp-card-heading"><h2 id="sp-contact-title"><i class="fa fa-user" aria-hidden="true"></i>Thông tin liên hệ</h2><a class="sp-text-link" asp-action="EditProfile"><i class="fa fa-pencil" aria-hidden="true"></i>Chỉnh sửa</a></div>
+                <dl class="sp-data-list sp-contact-list"><div><dt><i class="fa fa-envelope-o" aria-hidden="true"></i>Email <span class="sp-field-permission">Chỉ xem</span></dt><dd>@Model.Email</dd></div><div><dt><i class="fa fa-phone" aria-hidden="true"></i>Số điện thoại <span class="sp-field-permission sp-editable">Được sửa</span></dt><dd>@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "Chưa cập nhật" : Model.PhoneNumber)</dd></div></dl>
+            </section>
+            <section class="sp-card sp-skills-card" aria-labelledby="sp-skills-title">
+                <div class="sp-card-heading"><h2 id="sp-skills-title"><i class="fa fa-star-o" aria-hidden="true"></i>Kỹ năng</h2><span class="sp-permission sp-editable"><i class="fa fa-pencil" aria-hidden="true"></i>Bạn có thể cập nhật</span></div>
+                @if (skills.Length > 0)
+                {
+                    <ul class="sp-skills" aria-label="Kỹ năng cá nhân">@foreach (var skill in skills) { <li>@skill</li> }</ul>
+                }
+                else
+                {
+                    <p class="sp-empty">Chưa cập nhật kỹ năng. Bạn có thể bổ sung trong phần chỉnh sửa thông tin.</p>
+                }
+            </section>
+            <section class="sp-card sp-security-card" aria-labelledby="sp-security-title"><div><h2 id="sp-security-title"><i class="fa fa-shield" aria-hidden="true"></i>Bảo mật tài khoản</h2><p>Bạn có thể đổi mật khẩu bất cứ lúc nào. <strong>Hoàn toàn tự nguyện</strong>, không bắt buộc ở lần đăng nhập đầu.</p></div><a class="sp-button sp-button-outline" asp-action="ChangePassword"><i class="fa fa-lock" aria-hidden="true"></i>Đổi mật khẩu</a></section>
+        </div>
+    </div>
+</div>

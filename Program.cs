@@ -15,7 +15,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // 1. Đăng ký ASP.NET Core MVC
 builder.Services.AddControllersWithViews(options =>
-    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add<AntiforgeryFailureFilter>();
+});
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<PasswordRecoveryService>();
