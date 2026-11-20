@@ -6,6 +6,16 @@ Git root nằm tại đây, bên trong workspace đồ án. Khi bắt đầu cô
 không dựa vào việc Codex tự nạp file ngoài Git root. Nghiệp vụ chỉ định nghĩa ở
 file chung; file này bổ sung hướng dẫn kỹ thuật.
 
+## Bàn giao cuối ngày và GitHub
+
+Theo yêu cầu trực tiếp của chủ dự án ngày 20/11/2026, khi hoàn tất công việc trong ngày,
+cập nhật kết quả thực tế vào `README.md` tại Git root và [README workspace](../../README.md),
+rồi commit/push các thay đổi thuộc tác vụ lên `origin` ở nhánh hiện dùng `main`.
+Không cần hỏi lại quyền commit/push mỗi ngày. Đối chiếu và giữ các chỉnh sửa riêng của
+chủ dự án trong hai README; không gom thay đổi ngoài tác vụ, không đưa dữ liệu sinh viên
+hoặc thông tin bí mật lên GitHub. Xác minh push thành công và báo đường dẫn commit.
+Quy trình đầy đủ nằm ở mục "Kết thúc công việc và đồng bộ GitHub" trong quy tắc chung.
+
 ## Kiến trúc và dữ liệu
 
 - Giữ ASP.NET Core MVC .NET 10, C#, Razor Views, HTML, CSS, JavaScript và

@@ -2,9 +2,19 @@
 
 Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MVC .NET 10, EF Core 10, SQL Server; Boldo cho trang công khai/tài khoản, Gentelella cho dashboard.
 
+**Quy ước GitHub — 20/11/2026:** theo yêu cầu của chủ dự án, mỗi ngày khi hoàn tất công việc phải cập nhật README theo kết quả thực tế, commit và push các thay đổi thuộc tác vụ lên [repo đồ án](https://github.com/Levanbang30032004/DO_AN_TOT_NGHIEP), rồi báo đường dẫn commit sau khi xác minh đẩy thành công. Quy ước đã được lưu vào hai file `AGENTS.md` ở workspace và ứng dụng để áp dụng các phiên sau. Git root nằm tại `source/DoAnTotNghiep`; cần cập nhật cả README workspace này và README tại Git root, đối chiếu để giữ các chỉnh sửa riêng có sẵn. Chỉ đưa code/tài liệu phù hợp lên GitHub; dữ liệu SQL, thông tin đăng nhập và bản sao lưu vẫn lưu riêng tại máy.
+
 **Quy ước ghi chú công việc — 15/11/2026:** theo yêu cầu của chủ dự án, từ nay ghi kết quả thay đổi, file liên quan, kiểm thử và phần còn thiếu ngay trong `README.md` này để dễ tìm. Không tự lưu thêm ảnh chụp, bản preview hoặc báo cáo riêng khi chưa được yêu cầu. Vẫn thực hiện kiểm thử phù hợp và báo kết quả ngắn gọn trong cuộc trò chuyện.
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
+
+## Cập nhật GPA và quy ước bàn giao — 20/11/2026
+
+- Theo yêu cầu trực tiếp của chủ dự án, đã gán GPA ngẫu nhiên từ **2,00 đến 4,00**, hai chữ số thập phân, cho **318 sinh viên** hiện có trong `DO_AN_TOT_NGHIEP`. Trước cập nhật, cả 318 hồ sơ đều có GPA NULL. Chỉ cập nhật cột `dbo.Students.GPA`, có transaction Serializable và bản sao GPA cũ được mã hóa bằng Windows DPAPI tại máy, không đưa bản sao lên GitHub.
+- Đọc lại sau commit SQL: **318/318** hồ sơ có GPA trong khoảng cho phép, **0** giá trị thiếu hoặc ngoài khoảng, **159** giá trị GPA khác nhau, nhỏ nhất **2,00**, lớn nhất **4,00**. Đã đối chiếu tất cả các cột còn lại của `Students` trong transaction và xác nhận không đổi; không sửa schema.
+- Các GPA vừa gán là số minh họa theo yêu cầu, không phải điểm học vụ đã được nhà trường xác minh. Thao tác này không thay cấu hình ngưỡng GPA/tín chỉ để xét đăng ký thực tập hoặc cách lưu điều kiện theo đợt.
+- Đã rà soát mã bộ `Stage2.Checks`: runner hiện chỉ cho phép SQLite RAM; kiểm tra tiếp nhận đồng thời đang dùng SQLite, kiểm tra hạn mức và hai phiên bản báo cáo hiện có chưa chứng minh cạnh tranh native SQL Server. Việc xác minh SQL Server vẫn chờ server/database thử cụ thể được phép ghi; nghiệm thu Giai đoạn 2 vẫn chờ chủ dự án xác nhận. Chưa chạy kiểm tra SQL Server cho các luồng này.
+- File tài liệu cập nhật trong lượt bàn giao GitHub: `AGENTS.md` và `README.md` ở workspace, cùng `AGENTS.md` và `README.md` tại `source/DoAnTotNghiep`. Đã lấy commit README mới từ remote bằng fast-forward trước khi sửa, giữ các chỉnh sửa có sẵn. Lượt tài liệu này không thay code ứng dụng và không chạy lại build/bộ kiểm tra; các kết quả kiểm thử bên dưới giữ nguyên thời điểm ghi nhận. Kiểm tra diff và trạng thái Git trước khi commit/push; kết quả đẩy và đường dẫn commit được báo trong cuộc trò chuyện sau khi xác minh.
 
 ## Rà soát và sửa phân quyền SQL — 19/11/2026
 
