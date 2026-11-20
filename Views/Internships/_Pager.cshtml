@@ -1,0 +1,5 @@
+@model InternshipPaging
+<div class="internship-pager"><p>@Model.Total bản ghi · Trang @Model.Page / @Model.Pages</p><nav aria-label="Phân trang">
+@if (Model.Page > 1) { <a class="btn btn-default" href="?page=@(Model.Page - 1)&amp;search=@Uri.EscapeDataString(Model.Search ?? "")&amp;roundId=@Model.RoundId">Trang trước</a> }
+@if (Model.Page < Model.Pages) { <a class="btn btn-default" href="?page=@(Model.Page + 1)&amp;search=@Uri.EscapeDataString(Model.Search ?? "")&amp;roundId=@Model.RoundId">Trang sau</a> }
+</nav></div>

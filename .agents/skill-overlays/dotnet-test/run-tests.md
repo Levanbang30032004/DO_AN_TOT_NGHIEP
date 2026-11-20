@@ -15,7 +15,7 @@ Ngữ cảnh này bổ sung Skill gốc, không thay đổi package, runner hay 
 - Git/project root: `source/DoAnTotNghiep` trong workspace đồ án.
   Workspace root nằm hai cấp phía trên project root.
 - Solution ở workspace root: `DO_AN_TOT_NGHIEP.slnx`; hiện chỉ liệt kê ứng dụng web.
-- Hai project dưới `tests` là executable console `net10.0`, không phải project
+- Các project kiểm tra dưới `tests` là executable console `net10.0`, không phải project
   xUnit/MSTest/NUnit/TUnit đã cấu hình test adapter.
 - Không chọn `dotnet test` chỉ vì có thư mục `tests` hoặc package MVC.Testing.
   Exit code thành công của solution không chứng minh các console checks đã chạy.
@@ -47,6 +47,14 @@ Xác minh đích kết nối và chế độ interceptor trước khi chạy.
 
 ## Giới hạn database và báo cáo
 
+- `tests/Stage1.Checks` mặc định dùng SQLite RAM/TestServer; `browser-checks.cjs`
+  dùng Playwright/Chrome đã có và tự dừng bridge loopback sau khi kiểm tra.
+  Chế độ SQL của bộ này chỉ dành cho database `DO_AN_STAGE1_TEST_*` được cho phép,
+  có schema và chưa có Users, qua `STAGE1_SQL_TEST_CONNECTION` cùng hai cờ
+  `--sql-server --allow-test-database-writes`. Có cờ không đồng nghĩa đã có quyền chạy.
+  Runner không tự tạo SQL database/schema và từ chối database chính; ghi rõ test CLI core
+  và bộ đổi/khôi phục mật khẩu riêng cho bốn vai trò vẫn dùng RAM khi báo kết quả.
+  Lệnh/kết quả hiện hành nằm trong README ở workspace root.
 - Không tự thêm `--allow-main-rollback-tests` hoặc bỏ cơ chế bảo vệ.
   Chế độ ghi thử/rollback trên database chính cần được cho phép riêng cho thao tác đó.
 - Không tự tạo database SQL Server thử, seed fixtures, chạy script `.qa`, bootstrap Admin,

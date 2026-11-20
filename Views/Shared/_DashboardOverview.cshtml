@@ -1,5 +1,16 @@
 @model DashboardViewModel
 <div class="admin-page-heading dashboard-welcome"><div><p class="page-eyebrow">@AppRoles.Label(Model.RoleCode).ToUpperInvariant()</p><h1>Chào bạn, @User.Identity?.Name</h1><p>@Model.Description</p></div><span class="heading-tag"><i class="fa fa-shield" aria-hidden="true"></i> @AppRoles.Label(Model.RoleCode)</span></div>
+@if (Model.RoleCode == AppRoles.Employer)
+{
+    <section class="x_panel" aria-labelledby="employer-recruitment-heading">
+        <div class="x_title"><h2 id="employer-recruitment-heading">Tuyển sinh viên thực tập</h2><div class="clearfix"></div></div>
+        <div class="x_content">
+            <p>Đăng tin tuyển thực tập theo đợt nhà trường đang mở. Tin được gửi Admin duyệt trước khi sinh viên xem và ứng tuyển.</p>
+            <a class="btn btn-success" asp-area="" asp-controller="EmployerInternships" asp-action="Create"><i class="fa fa-plus-circle" aria-hidden="true"></i> Đăng tin thực tập</a>
+            <a class="btn btn-default" asp-area="" asp-controller="EmployerInternships" asp-action="Index">Quản lý tin đã đăng</a>
+        </div>
+    </section>
+}
 <div class="row stats-row">
     @foreach (var metric in Model.Metrics)
     {

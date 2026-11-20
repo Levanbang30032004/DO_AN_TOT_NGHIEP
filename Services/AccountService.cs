@@ -15,10 +15,23 @@ public sealed class AccountService(DoAnDbContext db, IPasswordHasher<User> hashe
 
     public async Task<User?> FindByEmailAsync(string email) =>
         await db.Users.Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+            .Include(u => u.Student).Include(u => u.Lecturer)
+            .Include(u => u.CompanyCompanyNavigation)
             .SingleOrDefaultAsync(u => u.Email == email.Trim());
 
     public static string[] Roles(User user) => AppRoles.All
         .Where(role => user.UserRoles.Any(ur => ur.Role.RoleCode == role)).ToArray();
+
+    // Roles giữ nguyên quyền được gán để Admin quản lý; AccessRoles chỉ cấp quyền đang đủ điều kiện.
+    // Tải đủ ba hồ sơ cùng User; role tác nghiệp chỉ có hiệu lực khi có hồ sơ tương ứng.
+    public static string[] AccessRoles(User user) => !user.IsActive ? [] : Roles(user)
+        .Where(role => role switch
+        {
+            AppRoles.Student => user.Student is not null,
+            AppRoles.Lecturer => user.Lecturer is not null,
+            AppRoles.Employer => user.CompanyCompanyNavigation is { VerificationStatus: "Approved" },
+            _ => true
+        }).ToArray();
 
     public PasswordVerificationResult Verify(User? user, string password)
     {
@@ -36,7 +49,7 @@ public sealed class AccountService(DoAnDbContext db, IPasswordHasher<User> hashe
             new(AccountClaims.SessionStartedAt, DateTime.UtcNow.Ticks.ToString()),
             new(AccountClaims.PasswordVersion, AccountClaims.Version(user.PasswordHash))
         };
-        claims.AddRange(Roles(user).Select(role => new Claim(ClaimTypes.Role, role)));
+        claims.AddRange(AccessRoles(user).Select(role => new Claim(ClaimTypes.Role, role)));
         return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
     }
 

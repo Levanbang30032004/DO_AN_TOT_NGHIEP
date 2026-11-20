@@ -26,7 +26,7 @@ public sealed record StudentImportModel(IReadOnlyList<StudentImportRow> Rows, st
 public sealed record StudentProvisionResult(IReadOnlyList<StudentImportRow> Rows, string? HandoverId);
 public sealed record StudentCreatedModel(int UserId, string FullName, string Email, string HandoverId);
 public sealed record StudentAccountRow(int Id, string Code, string FullName, string Email,
-    string ClassName, bool Active, bool HasStudentRole, string PasswordVersion);
+    string ClassName, string MajorName, string DepartmentName, bool Active, bool HasStudentRole, string PasswordVersion);
 public sealed record StudentAccountListModel(IReadOnlyList<StudentAccountRow> Rows, string? Search,
     int? ClassId, IReadOnlyList<ManagementOption> Classes, int Page, int Total)
 {

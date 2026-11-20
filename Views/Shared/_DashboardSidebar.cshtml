@@ -2,7 +2,7 @@
     var role = ViewData["DashboardRole"] as string ?? AppRoles.DefaultRole(User)!;
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-    var overview = action == "Index" && controller is not ("Registrations" or "Accounts" or "Catalogs" or "Students");
+    var overview = action == "Index" && controller is not ("Registrations" or "Accounts" or "Catalogs" or "Students" or "InternshipRounds" or "StudentInternships" or "EmployerInternships" or "LecturerInternships");
     var roles = AppRoles.All.Where(User.IsInRole).ToArray();
     var name = User.Identity?.Name ?? "Tài khoản";
 }
@@ -18,9 +18,15 @@
                 <li class="@(controller == "Catalogs" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Catalogs" asp-action="Index"><i class="fa fa-sitemap" aria-hidden="true"></i> Danh mục đào tạo</a></li>
                 <li class="@(controller == "Registrations" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Registrations" asp-action="Index"><i class="fa fa-user-plus" aria-hidden="true"></i> Duyệt doanh nghiệp</a></li>
                 <li class="@(controller == "Students" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Students" asp-action="Index"><i class="fa fa-users" aria-hidden="true"></i> Sinh viên</a></li>
-                <li class="@(action == "Internships" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Internships"><i class="fa fa-briefcase" aria-hidden="true"></i> Đợt thực tập</a></li>
+                <li class="@(controller == "InternshipRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="InternshipRounds" asp-action="Index"><i class="fa fa-briefcase" aria-hidden="true"></i> Quản lý thực tập</a></li>
                 <li class="@(action == "Theses" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Theses"><i class="fa fa-book" aria-hidden="true"></i> Đề tài khóa luận</a></li>
             }
+            @if (role == AppRoles.Employer)
+            {
+                <li class="@(controller == "EmployerInternships" && action != "Create" ? "current-page" : "")"><a asp-area="" asp-controller="EmployerInternships" asp-action="Index"><i class="fa fa-briefcase" aria-hidden="true"></i> Tin tuyển thực tập</a></li>
+                <li class="@(controller == "EmployerInternships" && action == "Create" ? "current-page" : "")"><a asp-area="" asp-controller="EmployerInternships" asp-action="Create" aria-current="@(controller == "EmployerInternships" && action == "Create" ? "page" : null)"><i class="fa fa-plus-circle" aria-hidden="true"></i> Đăng tin thực tập</a></li>
+            }
+            else if (role != AppRoles.Admin) { <li class="@(controller?.EndsWith("Internships") == true ? "current-page" : "")"><a href="/@role/Internships"><i class="fa fa-briefcase" aria-hidden="true"></i> Thực tập</a></li> }
             <li class="@(controller == "Account" && action == "Profile" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="Profile"><i class="fa fa-user" aria-hidden="true"></i> Hồ sơ của tôi</a></li>
             <li class="@(action == "ChangePassword" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="ChangePassword"><i class="fa fa-lock" aria-hidden="true"></i> Đổi mật khẩu</a></li>
         </ul></div>

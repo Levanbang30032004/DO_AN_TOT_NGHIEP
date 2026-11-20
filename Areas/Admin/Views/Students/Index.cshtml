@@ -13,10 +13,11 @@
             <button class="btn btn-default" type="submit">Tìm kiếm</button>
         </div>
     </form>
-    <div class="table-responsive"><table class="table admin-table"><thead><tr><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Lớp</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>
+    <p class="management-hint">Ngành và khoa được lấy từ lớp đã liên kết trong danh mục của nhà trường.</p>
+    <div class="table-responsive"><table class="table admin-table"><thead><tr><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Lớp</th><th scope="col">Ngành</th><th scope="col">Khoa</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>
     @foreach (var row in Model.Rows)
     {
-        <tr><td><span class="record-code">@row.Code</span></td><td>@row.FullName</td><td>@row.Email</td><td>@row.ClassName</td>
+        <tr><td><span class="record-code">@row.Code</span></td><td>@row.FullName</td><td>@row.Email</td><td>@row.ClassName</td><td>@row.MajorName</td><td>@row.DepartmentName</td>
             <td>@(row.Active ? (row.HasStudentRole ? "Đang hoạt động" : "Đã thu hồi vai trò Student") : "Chưa hoạt động / đã khóa")</td>
             <td><a asp-controller="Accounts" asp-action="Edit" asp-route-id="@row.Id">Hồ sơ / khóa, mở tài khoản</a>
                 @if (row.Active && row.HasStudentRole)
@@ -25,7 +26,7 @@
                 }
             </td></tr>
     }
-    @if (Model.Rows.Count == 0) { <tr><td colspan="6">Chưa có sinh viên phù hợp. Bạn có thể thêm thủ công hoặc import Excel.</td></tr> }
+    @if (Model.Rows.Count == 0) { <tr><td colspan="8">Chưa có sinh viên phù hợp. Bạn có thể thêm thủ công hoặc import Excel.</td></tr> }
     </tbody></table></div>
     <div class="table-pagination"><span>@Model.Total sinh viên · Trang @Model.Page/@Model.Pages</span><nav aria-label="Phân trang sinh viên">
     @if (Model.Page > 1) { <a class="btn btn-default btn-sm" asp-route-search="@Model.Search" asp-route-classId="@Model.ClassId" asp-route-page="@(Model.Page - 1)">Trước</a> }

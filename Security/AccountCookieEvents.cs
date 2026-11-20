@@ -25,12 +25,15 @@ public sealed class AccountCookieEvents(DoAnDbContext db) : CookieAuthentication
             try
             {
                 var user = await db.Users.AsNoTracking().Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+                    .Include(u => u.Student).Include(u => u.Lecturer)
+                    .Include(u => u.CompanyCompanyNavigation)
                     .SingleOrDefaultAsync(u => u.UserId == userId);
-                var currentRoles = user is null ? [] : AccountService.Roles(user);
+                var accessRoles = user is null ? [] : AccountService.AccessRoles(user);
                 var cookieRoles = context.Principal!.FindAll(ClaimTypes.Role).Select(c => c.Value).Order().ToArray();
-                valid = user is { IsActive: true } && currentRoles.Length > 0 &&
+                valid = user is { IsActive: true } && accessRoles.Length > 0 &&
                     AccountClaims.Version(user.PasswordHash) == context.Principal.FindFirstValue(AccountClaims.PasswordVersion) &&
-                    currentRoles.Order().SequenceEqual(cookieRoles);
+                    accessRoles.Where(role => role != AppRoles.Employer).Order()
+                        .SequenceEqual(cookieRoles.Where(role => role != AppRoles.Employer));
                 // Phiên cũ không được sống lại khi Admin khóa rồi mở tài khoản,
                 // hoặc đổi quyền rồi khôi phục quyền trước lần truy cập tiếp theo.
                 if (valid)
@@ -44,6 +47,17 @@ public sealed class AccountCookieEvents(DoAnDbContext db) : CookieAuthentication
                         valid = !await db.AuditLogs.AnyAsync(l => l.EntityName == "Users" && l.EntityId == id &&
                             (l.ActionType == "Account.Lock" || l.ActionType == "Account.Update") && l.CreatedAt >= issuedAt);
                     }
+                }
+                // Thu hồi/cấp quyền Employer theo trạng thái hiện tại, giữ các role hợp lệ còn lại.
+                // Không tạo lại thời điểm bắt đầu phiên hoặc phiên bản mật khẩu khi đổi claims.
+                if (valid && !accessRoles.Order().SequenceEqual(cookieRoles))
+                {
+                    var principal = new ClaimsPrincipal(context.Principal.Identities.Select(identity => new ClaimsIdentity(identity)));
+                    foreach (var identity in principal.Identities)
+                        foreach (var claim in identity.FindAll(ClaimTypes.Role).ToArray()) identity.RemoveClaim(claim);
+                    ((ClaimsIdentity)principal.Identity!).AddClaims(accessRoles.Select(role => new Claim(ClaimTypes.Role, role)));
+                    context.ReplacePrincipal(principal);
+                    // Đối chiếu lại ở mỗi request; không gia hạn cookie chỉ vì đổi quyền Employer.
                 }
             }
             catch (SqlException) { valid = false; }

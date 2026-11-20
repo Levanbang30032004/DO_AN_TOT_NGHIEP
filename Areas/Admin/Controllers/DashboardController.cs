@@ -12,6 +12,6 @@ public class DashboardController(DashboardService dashboards) : Controller
 {
     public async Task<IActionResult> Index() => View(await dashboards.GetAsync(AppRoles.Admin, User.UserId()));
     public IActionResult Students() => RedirectToAction("Index", "Students");
-    public async Task<IActionResult> Internships() => View("Table", await dashboards.InternshipsAsync());
+    public IActionResult Internships() => RedirectToAction("Index", "InternshipRounds");
     public async Task<IActionResult> Theses() => View("Table", await dashboards.ThesesAsync());
 }

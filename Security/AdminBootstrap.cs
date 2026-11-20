@@ -10,7 +10,7 @@ namespace DoAnTotNghiep.Security;
 
 public static class AdminBootstrap
 {
-    public static async Task RunAsync(IServiceProvider services)
+    public static async Task RunAsync(IServiceProvider services, TextReader? input = null)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DoAnDbContext>();
@@ -20,13 +20,14 @@ public static class AdminBootstrap
             return;
         }
         Console.Write("Email Admin: ");
-        var email = Console.ReadLine()?.Trim() ?? "";
+        var reader = input ?? Console.In;
+        var email = reader.ReadLine()?.Trim() ?? "";
         Console.Write("Họ và tên: ");
-        var name = Console.ReadLine()?.Trim() ?? "";
+        var name = reader.ReadLine()?.Trim() ?? "";
         Console.Write("Mật khẩu (10–128 ký tự, không hiển thị): ");
-        var password = ReadPassword();
+        var password = ReadPassword(input);
         Console.Write("Nhập lại mật khẩu: ");
-        var confirmation = ReadPassword();
+        var confirmation = ReadPassword(input);
         if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email) ||
             email.Length > 150 || string.IsNullOrWhiteSpace(name) || name.Length > 100 ||
             password.Length is < 10 or > 128 || password != confirmation)
@@ -49,9 +50,9 @@ public static class AdminBootstrap
         Console.WriteLine("Đã tạo Admin đầu tiên. Bạn có thể chạy website và đăng nhập bằng tài khoản vừa đặt.");
     }
 
-    private static string ReadPassword()
+    private static string ReadPassword(TextReader? input)
     {
-        if (Console.IsInputRedirected) return Console.ReadLine() ?? "";
+        if (input is not null || Console.IsInputRedirected) return (input ?? Console.In).ReadLine() ?? "";
         var value = new StringBuilder();
         while (true)
         {

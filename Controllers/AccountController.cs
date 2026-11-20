@@ -103,7 +103,8 @@ public class AccountController(AccountService accounts, PasswordRecoveryService 
         {
             var user = await accounts.FindByEmailAsync(model.Email);
             var verification = accounts.Verify(user, model.Password);
-            if (user is null || !user.IsActive || verification == PasswordVerificationResult.Failed || AccountService.Roles(user).Length == 0)
+            var accessRoles = user is null ? [] : AccountService.AccessRoles(user);
+            if (user is null || verification == PasswordVerificationResult.Failed || accessRoles.Length == 0)
             {
                 ModelState.AddModelError("", "Email hoặc mật khẩu chưa đúng, hoặc tài khoản chưa được phép đăng nhập.");
                 return View(model);
@@ -117,7 +118,7 @@ public class AccountController(AccountService accounts, PasswordRecoveryService 
             await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, accounts.Principal(user),
                 new AuthenticationProperties { IsPersistent = false });
             if (Url.IsLocalUrl(model.ReturnUrl)) return LocalRedirect(model.ReturnUrl!);
-            return LocalRedirect(AppRoles.Dashboard(AccountService.Roles(user)[0]));
+            return LocalRedirect(AppRoles.Dashboard(accessRoles[0]));
         }
         catch (SqlException)
         {
@@ -155,7 +156,9 @@ public class AccountController(AccountService accounts, PasswordRecoveryService 
     public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
-        var user = await db.Users.Include(u => u.UserRoles).ThenInclude(ur => ur.Role).SingleAsync(u => u.UserId == User.UserId());
+        var user = await db.Users.Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
+            .Include(u => u.Student).Include(u => u.Lecturer)
+            .Include(u => u.CompanyCompanyNavigation).SingleAsync(u => u.UserId == User.UserId());
         if (accounts.Verify(user, model.CurrentPassword) == PasswordVerificationResult.Failed)
             ModelState.AddModelError(nameof(model.CurrentPassword), "Mật khẩu hiện tại chưa đúng.");
         else if (accounts.Verify(user, model.NewPassword) != PasswordVerificationResult.Failed)

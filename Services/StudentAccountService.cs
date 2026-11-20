@@ -25,11 +25,12 @@ public sealed class StudentAccountService(DoAnDbContext db, IPasswordHasher<User
         var count = await query.CountAsync();
         page = Math.Clamp(page, 1, Math.Max(1, (count + 19) / 20));
         var students = await query.OrderBy(s => s.StudentCode).Skip((page - 1) * 20).Take(20)
-            .Select(s => new { s.StudentId, s.StudentCode, s.Class.ClassName, s.StudentNavigation.FullName,
+            .Select(s => new { s.StudentId, s.StudentCode, s.Class.ClassName,
+                s.Class.Major.MajorName, s.Class.Major.Department.DepartmentName, s.StudentNavigation.FullName,
                 s.StudentNavigation.Email, s.StudentNavigation.IsActive, s.StudentNavigation.PasswordHash,
                 HasRole = s.StudentNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student) }).ToListAsync();
         return new(students.Select(s => new StudentAccountRow(s.StudentId, s.StudentCode, s.FullName, s.Email,
-            s.ClassName, s.IsActive, s.HasRole, AccountClaims.Version(s.PasswordHash))).ToArray(), search, classId,
+            s.ClassName, s.MajorName, s.DepartmentName, s.IsActive, s.HasRole, AccountClaims.Version(s.PasswordHash))).ToArray(), search, classId,
             await ClassesAsync(), page, count);
     }
 
