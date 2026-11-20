@@ -8,6 +8,974 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+## Kiểm tra SQL Server và phương án DEMO — 20/11/2026
+
+**Trạng thái: chỉ kiểm tra và đề xuất, chờ chủ dự án duyệt.** Số liệu đọc lúc **20/11/2026 23:40:03 (UTC+7)**. Trong nhiệm vụ này chỉ dùng truy vấn SELECT; không INSERT/UPDATE/DELETE, không tạo/sửa/xóa database hoặc schema, không đổi connection string, không migration/scaffold/seed, không chạy website hay bộ kiểm tra có ghi. Phần cập nhật GPA ngày 20/11 ở mục khác là tác vụ trước đã được yêu cầu riêng, không phải hoạt động của lượt kiểm tra này.
+
+### 1. Đích kết nối và phạm vi kiểm tra
+
+- SQL Server thực tế: **`DESKTOP-MBJNK14`**, instance mặc định **`MSSQLSERVER`**; database **`DO_AN_TOT_NGHIEP`**.
+- SQL Server Developer Edition 64-bit, phiên bản **`16.0.1000.6`**, compatibility level **160**; collation **`SQL_Latin1_General_CP1_CI_AS`**, recovery **FULL**. Database hiện cho phép ghi, nhưng phiên rà soát này chỉ gửi SELECT; ApplicationIntent=ReadOnly là gợi ý kết nối, không phải cơ chế cấp quyền chỉ đọc độc lập.
+- Đích lấy từ DefaultConnection của dự án; appsettings.Development không ghi đè kết nối, không thấy biến môi trường ghi đè ConnectionStrings/Internship trong phiên công cụ. Không in connection string hoặc thông tin xác thực. Đây là cấu hình dự án/phiên rà soát, không phải xác nhận mọi biến môi trường riêng của một website đang chạy.
+- Có **30 bảng nghiệp vụ, 236 cột, 30 PK, 52 FK, 50 CHECK, 65 index vật lý** trong các bảng nghiệp vụ. Trong 65 index có 30 PK, 30 UNIQUE khác và 5 index không UNIQUE. Có thêm `dbo.sysdiagrams` của SSMS, 2 bảng hệ thống khả kiến và 36 bảng nội bộ do SQL Server quản lý.
+- Đã đọc hai AGENTS, README, toàn bộ entity/DbContext qua bộ dựng model offline, service tài khoản/danh mục/thực tập, dashboard, tài liệu nghiệp vụ hiện hành và script khởi tạo để đối chiếu. Không chạy script SQL trong database/archive, reference hoặc proposals.
+- Kiểm tra đọc hiện trạng: **52/52 FK không có dòng mồ côi; 50/50 CHECK không có dòng vi phạm; 62 index UNIQUE gồm PK và sysdiagrams không có nhóm khóa trùng**. Không có FK/CHECK bị vô hiệu hoặc không được tin cậy; không có trigger bảng hay trigger cấp database trong metadata đọc được. Đây là kiểm tra dữ liệu hiện có, không phải bằng chứng cạnh tranh SQL Server cho dữ liệu tương lai.
+- Đọc đối chiếu lại cuối lượt: số dòng của 31 bảng nghiệp vụ/phụ và metadata cấu trúc khớp giữa hai lượt đọc; không có thay đổi do nhiệm vụ này thực hiện.
+
+### 2. Toàn bộ bảng, số dòng và mục tiêu DEMO
+
+**Cột DEMO là số dòng dự kiến trong database DEMO mới, không phải số cần cộng vào database chính.** Hiện có **17 bảng nghiệp vụ rỗng**. Gói A phục vụ chức năng đang hoạt động; gói B là dữ liệu cho phần mới có schema/đọc thống kê, chỉ làm nếu được duyệt riêng. Số liệu và mối quan hệ cần được khóa lại trong manifest trước khi triển khai.
+
+| Bảng dbo | Hiện có | DEMO mới dự kiến | Mục đích / dữ liệu còn thiếu |
+| --- | --- | --- | --- |
+| Departments | 1 | 3 | Khoa DEMO A/B/C; kiểm tra phạm vi khoa và liên kết ngành. |
+| Majors | 1 | 4 | Ngành có mã DEMO riêng, phân bổ đúng ba khoa. |
+| Classes | 7 | 6 | Lớp DEMO độc lập; không tái sử dụng bảy lớp K63 thật. |
+| AcademicTerms | 1 | 3 | Học kỳ hiện hành, trước và sau; đúng một IsCurrent=1. |
+| Roles | 4 | 4 | Admin, Student, Lecturer, Employer; tra bằng RoleCode. |
+| Users | 321 | 76 | 2 Admin + 60 Student + 8 Lecturer + 6 Employer, hoàn toàn tổng hợp. |
+| UserRoles | 321 | 76 | Mỗi tài khoản DEMO một role trong gói cơ bản, đúng hồ sơ tác nghiệp. |
+| Students | 318 | 60 | 48 đủ điều kiện, 4 GPA dưới ngưỡng, 4 thiếu GPA, 4 thiếu tín chỉ; có tài khoản khóa để kiểm tra từ chối. |
+| Lecturers | 1 | 8 | Đúng khoa; có hạn mức 0, 1 và lớn hơn; hướng dẫn/phản biện dùng người khác nhau. |
+| Companies | 1 | 6 | 3 Approved hoạt động, 1 Approved nhưng tài khoản khóa, 1 Pending và 1 Rejected. |
+| InternshipRounds | 0 | 6 | 1 Draft, 2 Open, 2 InProgress, 1 Closed; có hai khoa để thử đúng/sai phạm vi. |
+| InternshipPositions | 0 | 24 | Approved/Pending/Rejected/Closed, tin hết hạn, tin đầy và tin còn chỉ tiêu; hơn 20 dòng cho danh sách quản trị/doanh nghiệp phù hợp. |
+| InternshipApplications | 0 | 48 | 24 Pending, 12 Confirmed, 8 Rejected, 4 Withdrawn; CV riêng và lịch sử phù hợp từng trạng thái. |
+| InternshipPlacements | 0 | 12 | Liên kết đúng 12 hồ sơ Confirmed; 10 Active, 1 Completed, 1 Dropped; để trống điểm cuối. |
+| InternshipDiaries | 0 | 36 | Ba tuần cho mỗi phân công; có chưa xác nhận, doanh nghiệp xác nhận và giảng viên nhận xét. |
+| InternshipReports | 0 | 24 | Outline/Midterm/Final, có nộp lại v2; Submitted/RevisionRequired/Approved, mỗi phiên bản một PDF thật. |
+| ThesisRounds | 0 | 5 (gói B) | Draft/Open/InProgress/Defense/Closed; mốc thời gian và học kỳ nhất quán. |
+| ThesisTopics | 0 | 12 (gói B) | 6 Approved, 3 Pending, 2 RevisionRequired, 1 Rejected; đề xuất bởi Lecturer hoặc Student DEMO hợp lệ. |
+| ThesisGroups | 0 | 8 (gói B) | 2 Individual + 6 Group, có nhóm hình thành/đăng ký/đang làm/được bảo vệ/hoàn thành/không đạt. |
+| ThesisGroupMembers | 0 | 24 (gói B) | 20 Active (8 Leader, 12 Member), 2 Invited, 2 Left; nhóm nhiều người có tối đa ba thành viên Active. |
+| ThesisRegistrations | 0 | 18 (gói B) | 6 Approved, 8 Cancelled, 3 Pending, 1 Rejected; tối đa ba nguyện vọng và một Approved mỗi nhóm. |
+| ThesisMilestones | 0 | 15 (gói B) | Ba mốc mỗi đợt; thứ tự và thời hạn phù hợp đợt. |
+| ThesisSubmissions | 0 | 18, có điều kiện | 12 cặp nhóm/mốc có bài đầu + 6 bản nộp lại; chỉ đại diện nộp. Cần duyệt phương án file/endpoint khóa luận trước. |
+| SubmissionFeedbacks | 0 | 16 + 8 có điều kiện | 16 phản hồi thực tập; thêm 8 phản hồi khóa luận khi có bài nộp hợp lệ. Mỗi dòng đúng một loại bài. |
+| RubricTemplates | 4 | 4 | Enterprise, InternshipLecturer, ThesisSupervisor, ThesisReviewer; đúng module và mục đích. |
+| RubricCriteria | 12 | 12 | Ba tiêu chí/mẫu, tổng trọng số mỗi mẫu 100%; thang tối đa 10. |
+| Evaluations | 0 | 16 (gói B) | 12 phiếu thực tập cho 6 phân công x 2 người chấm, 2 phiếu nhóm và 2 phiếu cá nhân khóa luận. |
+| EvaluationScores | 0 | 48 (gói B) | Ba điểm thành phần mỗi phiếu, cùng TemplateId với phiếu/tiêu chí; tính đúng TotalScore. |
+| Notifications | 0 | 24 (gói B) | Thông báo DEMO có nội dung thực, đúng người nhận, URL nội bộ tồn tại hoặc NULL; hiện chưa có luồng thông báo đầy đủ. |
+| AuditLogs | 651 | 1 + phát sinh thực | Một sự kiện áp dụng batch seed nếu có thay đổi, cộng audit phát sinh thực khi thao tác DEMO; không dựng lịch sử hành động của tài khoản thật. |
+
+| Bảng phụ/hệ thống | Số dòng hiện tại | Phương án |
+| --- | --- | --- |
+| dbo.sysdiagrams | 1 | Bảng sơ đồ SSMS; không đưa vào seed hoặc EF. |
+| sys.trace_xe_action_map | 22 | SQL Server quản lý; không seed. |
+| sys.trace_xe_event_map | 139 | SQL Server quản lý; không seed. |
+
+36 bảng nội bộ được liệt kê đầy đủ ở phụ lục; số dòng của chúng là ước lượng từ catalog, không phải COUNT_BIG trên nội dung bảng. Các catalog `sys.tables`, `sys.columns`, `sys.foreign_keys` là view hệ thống, không phải bảng nghiệp vụ cần làm đầy.
+
+### 3. Dữ liệu có sẵn và phần bắt buộc giữ nguyên
+
+**Tài khoản:** 321 Users đang hoạt động, 321 UserRoles, không có người dùng thiếu role. RoleId hiện tại: Student=1 (318), Lecturer=2 (1), Employer=4 (1), Admin=5 (1). Không có role tác nghiệp thiếu hồ sơ hoặc mã sinh viên/email trùng. Khoảng trống RoleId hợp lệ; không đánh lại số ID.
+
+**K63:** đúng 318 Students, 318 Users liên kết đang hoạt động, thuộc 7 lớp CohortYear=K63; tất cả Student có role tương ứng. Không đọc hoặc công bố tên, email, mã sinh viên từng người, mật khẩu, hash hay token.
+
+| Lớp K63 | Sinh viên / tài khoản hoạt động |
+| --- | --- |
+| 63K- CNTT CLC | 34 |
+| 63K1 CNTT | 51 |
+| 63K2 CNTT | 46 |
+| 63K3 CNTT | 49 |
+| 63K4 CNTT | 38 |
+| 63K5 CNTT | 49 |
+| 63K6 CNTT | 51 |
+
+Danh mục hiện có: 1 khoa CNTT, 1 ngành Công nghệ thông tin (mã ngành 7480201), 7 lớp K63, 1 học kỳ 1 năm 2026–2027 (01/09/2026–31/01/2027, đang hiện hành). Có 1 Lecturer thuộc CNTT, hạn mức thực tập 15/khóa luận 8; 1 Employer Approved đang hoạt động và có người duyệt. Bốn rubric đang hoạt động, mỗi mẫu 3 tiêu chí, tổng trọng số từng mẫu đúng 100%.
+
+**Điều kiện học vụ:** 318/318 đã có GPA 2,00–4,00 từ tác vụ trước, nhưng 318/318 có AccumulatedCredits=0. appsettings.json và appsettings.Development.json hiện không có cấu hình Internship:Eligibility; ngưỡng 2.0/60 chỉ có trong runner RAM. Vì vậy việc có GPA chưa làm luồng mở đợt/ứng tuyển trên cấu hình thật đủ điều kiện. Không tự thêm tín chỉ hay ngưỡng để vượt chặn.
+
+**Bảo toàn:** giữ toàn bộ 321 tài khoản và quyền/trạng thái/mật khẩu hiện tại, 318 hồ sơ K63 và GPA/tín chỉ đang có, hồ sơ giảng viên/doanh nghiệp, toàn bộ danh mục và học kỳ, 4 rubric/12 tiêu chí, 651 audit và sơ đồ SSMS. Không gắn dữ liệu DEMO vào các StudentId/UserId thật; không lấy dữ liệu người dùng hoặc audit chính sang DEMO. Hiện không có CV mặc định, CV ứng tuyển, PDF thực tập hoặc bài nộp khóa luận trong dữ liệu đọc được. Không mở file Excel bàn giao thật.
+
+### 4. Đối chiếu SQL với EF và chức năng thực tế
+
+- **Khớp:** 30 bảng/236 cột, tên cột, SQL type/độ dài/precision-scale, NULL, IDENTITY, PK, các khóa duy nhất tương đương và 52 FK (gồm FK ghép, hành vi xóa) không thấy lệch sau khi chuẩn hóa quy ước EF. sysdiagrams không có entity là đúng phạm vi. Companies.VerifiedByUserId trỏ Users và khớp source; không có yêu cầu thêm role hoặc cột ngưỡng/ép đổi mật khẩu.
+- **50 CHECK đang có ở SQL, 0 CHECK được khai báo trong EF model.** SQL vẫn thực thi đầy đủ. Vì vậy không được dùng EnsureCreated/migration từ model để thay bản schema SQL hiện hành.
+- **38 index không UNIQUE do EF tự sinh theo quy ước quan hệ chưa có index tương ứng trong SQL**; danh sách chính xác ở phụ lục. Đây là khác biệt metadata, chưa đo ảnh hưởng hiệu năng và không phải kết luận cần tự thêm index.
+- SQL có **INCLUDE (CreatedAt)** trên IX_Notifications_Recipient_Unread, còn EF chỉ khai báo khóa (RecipientUserId,IsRead), chưa khai báo cột INCLUDE này. Không thay index hoặc scaffold để xử lý khác biệt metadata.
+- **5 DEFAULT 0/false có ở SQL nhưng không khai báo tường minh trong model:** AcademicTerms.IsCurrent, InternshipDiaries.IsConfirmedByEnterprise, Notifications.IsRead, Students.AccumulatedCredits, SubmissionFeedbacks.RequireRevision. CLR mặc định cùng giá trị; chưa thấy khác biệt giá trị hiện có. Hai hạn mức Lecturer được partial model ValueGeneratedNever để gửi được số 0, dù SQL default là 15/8; giữ thiết kế đó.
+- **Chênh lệch tài liệu tại thời điểm rà soát:** mục chốt ngưỡng GPA/tín chỉ trong README tại Git root đã được đánh dấu `[X]` từ commit có sẵn, còn bản workspace vẫn `[ ]`; cấu hình thật đọc được vẫn chưa có ngưỡng. Giữ các dấu đã có của chủ dự án và ghi rõ kết quả đối chiếu, không suy diễn việc gán GPA ngẫu nhiên thành quyết định ngưỡng hoặc nghiệm thu.
+- Dựng model trong helper .NET offline từ DbContext/entity hiện tại, không khởi động ứng dụng hoặc mở EF connection. Helper kết thúc exit 0, có 30 cảnh báo CS8618 về DbSet chưa khởi tạo trong project phụ; không sửa source để dọn cảnh báo. Không chạy lại build/bộ kiểm thử ứng dụng trong nhiệm vụ này.
+
+
+| Nhóm chức năng | Hiện trạng source | Giá trị của dữ liệu DEMO |
+| --- | --- | --- |
+| Tài khoản, bốn role, danh mục | Đã có controller/service/cookie, cấp Student/Lecturer bởi Admin, Employer tự đăng ký/chờ duyệt. | Gói A kiểm tra đăng nhập, quyền, trạng thái và liên kết hồ sơ. |
+| Thực tập | Đã có mở đợt, tin/duyệt, ứng tuyển/CV, tiếp nhận/phân công, nhật ký, PDF phiên bản và phản hồi. | Gói A xem và thao tác được nếu đủ cấu hình, thời gian và phạm vi. |
+| Khóa luận | Có entity/schema; Admin xem bảng đề tài, dashboard đếm/đọc một số nhóm/bài. Chưa có luồng nhóm, nguyện vọng, ghép, mốc, nộp/nhận xét/file đầy đủ. | Gói B kiểm tra quan hệ SQL và phần đọc đã có, không chứng minh giao diện/quy trình hoàn tất. |
+| Rubric/đánh giá/công bố | Có 4 mẫu/12 tiêu chí và bảng điểm; chưa có service chấm/công bố điểm đầy đủ. | Phiếu/điểm DEMO chỉ là fixture có kiểm tra công thức, không công bố hay tự ghi FinalScore. |
+| Thông báo | Có bảng Notifications; chưa tìm thấy luồng tạo/danh sách/đánh dấu đã đọc đầy đủ. | Dữ liệu gói B chuẩn bị cho phát triển, không hứa xuất hiện trên màn hình hiện tại. |
+| Audit | Đã có service ghi các sự kiện tài khoản/danh mục/thực tập; lý do duyệt/từ chối tin được đọc từ audit. | Chỉ ghi sự kiện DEMO có thực trong database riêng, không tạo audit giả cho K63. |
+
+Bằng chứng code chính: [DbContext](Data/DoAnDbContext.cs), [partial model](Data/DoAnDbContext.Management.cs), [điều kiện thực tập](Services/InternshipSupport.cs), [tuyển thực tập](Services/InternshipRecruitmentService.cs), [phân công/báo cáo](Services/InternshipPlacementService.cs), [tệp riêng tư](Services/PrivateInternshipFiles.cs), [dashboard](Services/DashboardService.cs).
+
+### 5. Phân tích quan hệ, trạng thái và rủi ro theo từng bảng
+
+Cha/con lấy từ FK SQL thực tế; trạng thái và rủi ro bên dưới đối chiếu thêm service và CHECK. Danh sách FK ghép đầy đủ ở phụ lục. Các trạng thái có ở SQL nhưng chưa có thao tác chuyển trạng thái trên UI chỉ được dùng làm fixture nếu được duyệt.
+
+| Bảng | Cha trực tiếp | Con trực tiếp | Trạng thái / rủi ro cần kiểm tra |
+| --- | --- | --- | --- |
+| Departments | Không | InternshipRounds, Lecturers, Majors, ThesisRounds | Không trùng DepartmentCode; không di chuyển khoa thật. |
+| Majors | Departments | Classes | Không trùng MajorCode; DepartmentId phải đúng khoa dự kiến. |
+| Classes | Majors | Students | ClassName UNIQUE, varchar(50); dùng mã ASCII DEMO, đúng MajorId. |
+| AcademicTerms | Không | InternshipRounds, ThesisRounds | Semester 1/2/3; EndDate>=StartDate; UNIQUE năm/học kỳ và chỉ một kỳ hiện hành. |
+| Roles | Không | UserRoles | Chỉ bốn RoleCode; không giả định RoleId trong DEMO giống database chính. |
+| Users | Không | AuditLogs, Companies, Evaluations, Lecturers, Notifications, Students, SubmissionFeedbacks, UserRoles | Email UNIQUE theo collation không phân biệt hoa/thường; dùng example.invalid; PasswordHasher và mật khẩu bàn giao riêng. |
+| UserRoles | Roles, Users | Không | PK (UserId,RoleId); hồ sơ phải phù hợp role, không nâng quyền tài khoản cũ. |
+| Students | Classes, Users | Evaluations, InternshipApplications, InternshipPlacements, ThesisGroupMembers, ThesisSubmissions, ThesisTopics | StudentId đồng thời là Users.UserId; StudentCode UNIQUE; GPA NULL hoặc 0..4, tín chỉ không âm. Chỉ sinh dữ liệu học vụ cho người DEMO mới. |
+| Lecturers | Departments, Users | InternshipPlacements, ThesisGroups, ThesisTopics | LecturerId đồng thời là Users.UserId; LecturerCode UNIQUE; hạn mức >=0, giữ được giá trị 0. |
+| Companies | Users | InternshipPlacements, InternshipPositions | Pending/Approved/Rejected; VerifiedByUserId trỏ Users của Admin DEMO, không phải FK Lecturer. Approved còn cần User hoạt động và role Employer. |
+| InternshipRounds | AcademicTerms, Departments | InternshipPlacements, InternshipPositions | Draft/Open/InProgress/Closed. Cấu hình GPA/tín chỉ chưa có trong schema; thời gian UTC và ngày Việt Nam phải khớp. |
+| InternshipPositions | Companies, InternshipRounds | InternshipApplications | Pending/Approved/Rejected/Closed; Quota>0, hạn nằm trong thời gian đăng ký. Sửa tin gửi duyệt lại, giữ các phân công đã nhận. |
+| InternshipApplications | InternshipPositions, Students | InternshipPlacements | SQL cho Pending/Interview/Offered/Rejected/Confirmed/Withdrawn. Giao diện hiện tạo Pending, xác nhận/từ chối/rút; chưa có thao tác đưa vào Interview/Offered. UNIQUE (PositionId,StudentId). |
+| InternshipPlacements | Companies, InternshipApplications, InternshipRounds, Lecturers, Students | Evaluations, InternshipDiaries, InternshipReports | PendingApproval/Active/Completed/Dropped; UNIQUE (đợt,Student) kể cả Dropped; ApplicationId không dùng hai lần. CompanyId và công ty ngoài phải đúng CHECK XOR; kiểm tra chéo hồ sơ/công ty/đợt/sinh viên ở seed. |
+| InternshipDiaries | InternshipPlacements | Không | UNIQUE (PlacementId,WeekNumber); tuần 1..52, ngày đúng tuần/đợt, không tương lai. Lecturer không xác nhận thay Employer. |
+| InternshipReports | InternshipPlacements | SubmissionFeedbacks | Outline/Midterm/Final; Submitted/RevisionRequired/Approved; UNIQUE (phân công,loại,version>=1), không ghi đè PDF/phản hồi cũ. |
+| ThesisRounds | AcademicTerms, Departments | ThesisGroups, ThesisMilestones, ThesisTopics | Draft/Open/InProgress/Defense/Closed; MaxGroupSize>=1. Chưa có service tổ chức đợt khóa luận đầy đủ. |
+| ThesisTopics | Lecturers, Students, ThesisRounds | ThesisRegistrations | Pending/RevisionRequired/Approved/Rejected; có ít nhất LecturerId hoặc ProposedByStudentId. DepartmentHeadNote là tên cột lịch sử, không tạo role thứ năm. |
+| ThesisGroups | Lecturers, ThesisRounds | Evaluations, ThesisGroupMembers, ThesisRegistrations, ThesisSubmissions | Forming/Registered/InProgress/DefenseAllowed/Completed/Failed; Individual/Group. Kiểm tra đúng khoa và người hướng dẫn khác người phản biện; SQL chưa tự bảo đảm các quy tắc này. |
+| ThesisGroupMembers | Students, ThesisGroups | Không | Leader/Member, Invited/Active/Left; tối đa một Active Leader/nhóm và một nhóm Active/sinh viên/đợt. Seed phải bảo đảm có đúng một Leader, không chỉ dựa vào UNIQUE. |
+| ThesisRegistrations | ThesisGroups, ThesisTopics | Không | Pending/Approved/Rejected/Cancelled; PriorityOrder 1..3, không trùng đề tài/nguyện vọng; FK ghép bảo đảm cùng đợt, không tự bảo đảm chỉ tiêu đề tài/giảng viên. |
+| ThesisMilestones | ThesisRounds | ThesisSubmissions | OrderIndex>=1, đúng đợt; thứ tự và hạn hợp lý phải do validator xác nhận. |
+| ThesisSubmissions | Students, ThesisGroups, ThesisMilestones | SubmissionFeedbacks | Submitted/NeedsRevision/Approved, khác tên RevisionRequired của thực tập. FK ghép đúng đợt; người nộp phải là Active Leader cùng nhóm, version duy nhất nhóm/mốc. |
+| SubmissionFeedbacks | InternshipReports, ThesisSubmissions, Users | Không | AuthorUserId hợp lệ; đúng một trong InternshipReportId/ThesisSubmissionId. Người phản hồi đúng chủ doanh nghiệp hoặc giảng viên được giao. |
+| RubricTemplates | Không | Evaluations, RubricCriteria | ModuleType Internship/Thesis; EvaluatorType Enterprise/InternshipLecturer/ThesisSupervisor/ThesisReviewer. TemplateName không UNIQUE, phải có manifest nhận diện. |
+| RubricCriteria | RubricTemplates | EvaluationScores | MaxScore (0,10], WeightPercent (0,100], OrderIndex>=1; tổng trọng số 100% là quy tắc liên dòng, SQL không tự kiểm tra. |
+| Evaluations | InternshipPlacements, RubricTemplates, Students, ThesisGroups, Users | EvaluationScores | InternshipStudent/ThesisGroup/ThesisIndividual và CHECK cột đích tương ứng; TotalScore 0..10, UNIQUE theo người/mẫu/đối tượng. Vai trò và phân công người chấm phải được kiểm tra riêng. |
+| EvaluationScores | Evaluations, RubricCriteria | Không | FK ghép bảo đảm cùng rubric; UNIQUE (EvaluationId,CriteriaId). Score<=MaxScore và công thức tổng phải được validator kiểm tra, CHECK chỉ chặn ngoài 0..10. |
+| Notifications | Users | Không | IsRead true/false; không dùng URL hoặc nội dung bịa về hoạt động thật. Chưa có dịch vụ tạo/đọc/đánh dấu thông báo hoàn chỉnh. |
+| AuditLogs | Users | Không | Chỉ ghi sự kiện có thực của batch DEMO hoặc thao tác kiểm thử DEMO. Không sao chép 651 audit thật, không ghi mật khẩu/hash/token trong chi tiết. |
+
+### 6. Phương án database riêng và cấu hình
+
+Đề xuất tên **DO_AN_TOT_NGHIEP_DEMO** trên server hiện tại, database độc lập và chỉ chứa người dùng tổng hợp. Chưa kiểm tra/khẳng định tên này còn trống, chưa tạo database hoặc tài khoản SQL. Tên cuối cùng và quyền tạo schema phải được chủ dự án duyệt.
+
+Sau khi có phép, xuất **schema only** từ 30 bảng nghiệp vụ SQL hiện hành (cột/default/identity/PK/FK/CHECK/index), loại sysdiagrams và các đối tượng hệ thống. Duyệt một bản DDL có guard tên đích trước khi chạy trên database DEMO mới. Không dùng backup/restore database chính làm DEMO vì sẽ mang dữ liệu thật theo. Không chạy nguyên file database/DO_AN_TOT_NGHIEP_30_BANG.sql: file có CREATE/USE tên database chính và có INSERT danh mục/rubric; chỉ đọc làm tham chiếu, không coi là lệnh seed được phê duyệt.
+
+Phương án cấu hình sau duyệt: khởi chạy phiên website DEMO riêng với biến môi trường tạm ConnectionStrings__DefaultConnection trỏ đúng DEMO; không sửa appsettings hoặc kết nối của website hiện có. Dùng cổng loopback đã kiểm tra trống, browser profile riêng, thư mục PDF, Data Protection keys và DevMail riêng; tắt gửi SMTP thật. Cookie mặc định cùng tên và không phân biệt theo cổng nên không dùng chung phiên trình duyệt với website chính. Nếu cấp login SQL riêng cho DEMO, chỉ cho quyền trên database DEMO để giảm khả năng ghi nhầm.
+
+Đề xuất chỉ cho DEMO: Internship:Eligibility:Default:MinimumGpa=2.0, MinimumCredits=60, chờ chủ dự án chốt; không phải quy định nhà trường. Nếu cấu hình theo Rounds:{id}, phải đủ cả hai giá trị; id lấy từ manifest sau seed, không giả định identity. Chính sách này thuộc thực tập, không suy diễn thành điều kiện khóa luận chưa lập trình. GPA minh họa của phần lớn Student DEMO là 2,00–4,00 và tín chỉ 90; bốn ca dưới ngưỡng/thiếu GPA chỉ dùng kiểm tra từ chối nếu được duyệt.
+
+Thời gian lấy mốc T0 là ngày chạy DEMO ở Asia/Saigon, lưu T0 vào manifest để chạy lại không trôi lịch. Open có RegistrationStart<=Now<=Deadline<=RegistrationEnd; tin Approved, công ty Approved/hoạt động/đúng role và khoa sinh viên khớp đợt. InProgress bắt đầu khoảng T0-28 ngày, kết thúc khoảng T0+28 ngày để có nhật ký tuần 1–3 trong quá khứ. Đợt Closed nằm ở quá khứ; kỳ học bao phủ thời gian dự kiến. Các trường datetime2 sự kiện/hạn lưu UTC, các ngày thực tập dùng ngày Việt Nam. Lịch DEMO sẽ hết hạn theo thời gian; không tự sửa batch đã có để kéo hạn.
+
+Gói A gồm dữ liệu cho chức năng hiện hành; tạo Pending/Rejected Employer với trạng thái tài khoản phù hợp nhưng không cấp quyền sử dụng Approved. Hồ sơ Confirmed phải có đúng một Placement, cùng Student/Company/Round; các đơn còn chờ khác trong cùng đợt của người đã tiếp nhận chuyển Withdrawn như service. Chỉ tiêu và hạn mức kiểm tra theo đúng trạng thái đếm của code; Completed/Dropped là dữ liệu lịch sử nếu có, chưa khẳng định đã có nút UI tạo các trạng thái này.
+
+Gói B chỉ có ý nghĩa chuẩn bị quan hệ SQL/dashboard cho phần chưa hoàn thiện. Với 8 nhóm khóa luận, 20 thành viên Active gồm 2 nhóm một người và 6 nhóm ba người; mỗi nhóm đúng một Leader. Hai Invited và hai Left là người khác với bản ghi đang Active trong cùng nhóm. Sáu nhóm có đề tài Approved; hai nhóm còn lại phục vụ trường hợp đang hình thành/chờ xử lý. Reviewer khác Supervisor và đúng khoa; nguyện vọng/đề tài/mốc/bài phải cùng đợt.
+
+**Bài nộp khóa luận có điều kiện:** hiện PrivateInternshipFiles chỉ hiểu CV/báo cáo thực tập, chưa có kho/endpoint tải khóa luận có phân quyền. Mục tiêu 18 ThesisSubmissions và 8 feedback tương ứng chỉ thực hiện sau khi duyệt cách lưu/tải PDF khóa luận hoặc chấp nhận rõ fixture chỉ dùng kiểm tra SQL. Với lựa chọn chỉ xem UI đang có, giữ các mục này ở 0; không gắn đường dẫn không được ứng dụng hỗ trợ. Không thêm endpoint hoặc thay nghiệp vụ trong lượt phân tích này.
+
+### 7. Phương án PDF DEMO hợp lệ
+
+Sau khi được duyệt, dùng Chromium/Playwright đã có trong bộ kiểm tra để xuất HTML DEMO thành PDF đọc được, không tải nội dung hoặc font từ dịch vụ ngoài. Mỗi file ghi rõ DEMO, chỉ có tên/mã tổng hợp, ngày và nội dung kiểm thử. Kiểm tra cấu trúc, số trang, mở bằng trình đọc PDF, dung lượng và hash; header %PDF- riêng lẻ không đủ chứng minh file xem được.
+
+- Gói A: dự kiến **48 CV và 24 báo cáo thực tập**, mỗi hồ sơ/phiên bản có file thật; DefaultCvUrl, AcceptanceLetterUrl, InternshipPlanUrl có thể NULL nếu không có chức năng/tệp tương ứng.
+- Dùng PrivateInternshipFiles.SaveAsync cho phần được hỗ trợ để lấy khóa internship/cv/{guid}.pdf hoặc internship/reports/{guid}.pdf. File nằm ngoài wwwroot; CV <=5 MB, báo cáo <=10 MB; tải qua endpoint kiểm tra quyền và trả attachment/no-store/nosniff như hiện tại.
+- Gói B: dự kiến 18 PDF khóa luận khi đã duyệt điều kiện ở mục trên. SourceCodeUrl để NULL đến khi có gói mã nguồn thật và cách tải riêng tư phù hợp.
+- Manifest ghi rõ bảng/bản ghi DEMO/khóa tệp/hash và file do batch sở hữu. Chuẩn bị và kiểm tra file trước commit dữ liệu tham chiếu; khi rollback chỉ dọn file mới của batch. Không dùng SQL path giả, file thật của K63 hoặc thư mục upload chính.
+
+### 8. Thứ tự tạo dữ liệu đúng FK và chạy lại không trùng
+
+Chỉ thực hiện sau duyệt, trên đích DEMO đã xác minh:
+
+1. Tạo/đối chiếu schema DEMO và khóa batch; kiểm tra đúng server, đúng tên database được duyệt, từ chối tuyệt đối DO_AN_TOT_NGHIEP.
+2. Departments, AcademicTerms, Roles, RubricTemplates và Users DEMO cơ sở; Users băm bằng PasswordHasher, không sao chép hash thật, không in mật khẩu.
+3. Majors -> Classes; Students/Lecturers/Companies sau Users và khoa/lớp. VerifiedByUserId dùng Admin DEMO đã có. UserRoles sau Users/Roles; hoàn tất role và profile trong cùng transaction của giai đoạn tài khoản.
+4. RubricCriteria sau RubricTemplates. InternshipRounds và ThesisRounds sau AcademicTerms/Departments.
+5. InternshipPositions -> InternshipApplications kèm CV -> InternshipPlacements -> InternshipDiaries/InternshipReports kèm PDF -> SubmissionFeedbacks thực tập.
+6. ThesisTopics và ThesisGroups sau đợt/người đề xuất; ThesisGroupMembers sau Groups/Students; ThesisMilestones sau Rounds; ThesisRegistrations sau Groups/Topics. ThesisSubmissions sau Groups/Milestones/Members, rồi feedback khóa luận, nếu điều kiện tệp đã được duyệt.
+7. Evaluations sau mẫu/người chấm/đối tượng; EvaluationScores sau phiếu/tiêu chí, cùng TemplateId. Notifications sau người nhận và URL đích có thật. Audit sự kiện batch sau khi xác nhận thay đổi cần commit.
+
+Không chốt ID bằng hằng số, không IDENTITY_INSERT. Users và hồ sơ liên kết theo ID server trả về; role tra RoleCode. Prefix nhận diện batch như DEMO_V1 cho mã khoa/ngành/lớp/sinh viên/giảng viên/tên đợt và email miền example.invalid; đây là dữ liệu tổng hợp, không phải danh sách tài khoản thật.
+
+Chạy lại theo manifest lưu ngoài database và ngoài Git: batch key + natural key + ID đã tạo + fingerprint nội dung DEMO + file hash + T0. Bảng không có khóa tự nhiên UNIQUE (tin, nhóm, mẫu rubric, thông báo...) dùng ID manifest cùng dấu nhận diện; phát hiện hơn một kết quả hoặc dữ liệu bị sửa thì dừng, không đoán bản ghi để ghi đè. Không thêm bảng/cột quản lý seed trong schema khi chưa duyệt.
+
+Lần đầu dry-run đọc và tính số sẽ tạo/tái sử dụng/xung đột; sau duyệt mới có chế độ apply. Apply dùng transaction, kiểm tra FK/CHECK/UNIQUE luôn bật, khóa batch khi chạy đồng thời; không disable constraint. Chạy lại cùng manifest hợp lệ phải có **0 INSERT, 0 UPDATE, 0 DELETE**, không reset mật khẩu, không tạo lại PDF/audit nếu không có thay đổi. Nếu manifest mất nhưng database đã có dữ liệu, dừng để đối chiếu, không tự tạo batch mới chồng lên.
+
+### 9. Kiểm tra kết quả và khôi phục sau khi được phép chạy
+
+- Trước chạy: xác minh danh tính server/database, schema fingerprint, các số đếm ban đầu, trạng thái constraint, quyền login và thư mục; sao lưu riêng database DEMO nếu đã có dữ liệu cần giữ. Không sao chép database chính sang DEMO.
+- Sau seed: đối chiếu số tạo/tổng số từng bảng với manifest; 0 orphan ở 52 FK, 0 CHECK false, 0 duplicate ở mọi unique index; role/profile nhất quán, riêng các trường hợp tài khoản khóa/Pending/Rejected được thiết kế rõ.
+- Kiểm tra nghiệp vụ ngoài FK: đúng khoa, đúng đợt, Confirmed khớp Placement, một phân công/sinh viên/đợt, chỉ tiêu/hạn mức không vượt; một Active Leader/nhóm; người nộp đúng Leader; cùng đợt group/topic/milestone; người chấm đúng role/phân công; tổng trọng số 100%, Score<=MaxScore và TotalScore=ROUND(SUM(Score/MaxScore*WeightPercent/100*10),2). Không tự tính/công bố FinalScore của ứng dụng.
+- Kiểm tra file: mọi khóa tệp bắt buộc trỏ file tồn tại/hash đúng/PDF đọc được; người ngoài không tải được; kiểm tra riêng CV quá cỡ/sai nội dung và phiên bản cũ vẫn còn.
+- HTTP/Chrome chỉ trên phiên DEMO: bốn vai trò, lọc/tìm/phân trang, dữ liệu của mình, từ chối sai role/khoa/chủ sở hữu, thời gian hết hạn, thiếu GPA/tín chỉ, công ty chưa Approved, hạn mức 0, form cũ và đường dẫn file riêng tư.
+- Native SQL concurrency cần runner bổ sung được duyệt hoặc harness riêng: hai tiếp nhận tranh một chỉ tiêu, hai phân công tranh một hạn mức, hai lần nộp cùng loại báo cáo tranh số phiên bản. Hiện Stage2.Checks chủ động chặn SQL Server; tạo DEMO không làm runner tự có chế độ SQL. Không dùng database chính hoặc suy luận kết quả từ SQLite. Có thể cần database QA riêng ngoài DEMO để không làm hỏng bộ dữ liệu xem giao diện; chỉ tạo khi được cho phép cụ thể.
+- Chưa commit SQL: rollback transaction và chỉ dọn file mới trong manifest. Đã commit: ưu tiên phục hồi backup DEMO được duyệt hoặc gỡ đúng batch theo thứ tự con -> cha; không đụng dữ liệu ngoài batch, không xóa audit lịch sử để làm sạch. Nếu đã có thao tác UI sau seed, kiểm tra tham chiếu mới và dừng trước khi gỡ; không tự DROP/RECREATE/reset/reseed identity.
+- Kết thúc phiên DEMO: dừng đúng tiến trình/cổng đã khởi chạy và bỏ các biến cấu hình tạm của phiên, không thay cấu hình/tiến trình website chính. Lượt kiểm tra hiện tại chưa khởi chạy phiên website nào.
+
+### 10. Các điểm cần chủ dự án quyết định
+
+1. Duyệt tên/server/quyền tạo schema cho DO_AN_TOT_NGHIEP_DEMO, và có cần database QA native riêng hay không. Chưa có quyền tạo/seed từ nhiệm vụ này.
+2. Chọn gói A (UI đang có) hoặc A+B (cả fixture cho phần mới có SQL); duyệt các số lượng dự kiến trong bảng, đặc biệt 60 Student DEMO mới thay vì gắn vào 318 K63.
+3. Chốt ngưỡng chỉ cho DEMO, GPA/tín chỉ minh họa và các ca GPA thiếu/thấp; điều kiện nghiệp vụ thật vẫn là quyết định riêng.
+4. Chốt T0/thời hạn sử dụng DEMO và cách làm mới khi lịch hết hạn; không tự kéo ngày của dữ liệu đã có.
+5. Chốt phương án tệp khóa luận: triển khai kho/endpoint có quyền ở tác vụ khác, chấp nhận fixture SQL không có UI tải, hoặc tạm không tạo ThesisSubmissions/feedback liên quan.
+6. Chốt có cần dữ liệu điểm/thông báo trước khi các màn hình hoàn thiện; nếu có, chỉ dùng fixture tổng hợp, không coi là đã chấm/công bố thật. Chốt cách bàn giao riêng mật khẩu DEMO.
+7. Duyệt riêng bản DDL/manifest/dry-run và thao tác apply/backup/khôi phục trước bất kỳ thay đổi database nào.
+
+**Dừng tại báo cáo này. Chưa tạo database DEMO, chưa đổi connection string, chưa tạo file PDF, chưa triển khai seed hoặc ghi dữ liệu.** Các phụ lục dưới đây là metadata cấu trúc và số liệu tổng hợp, không chứa dữ liệu cá nhân hay thông tin xác thực.
+
+
+<details>
+<summary>Phụ lục A — toàn bộ cột của 30 bảng nghiệp vụ và bảng sơ đồ SSMS</summary>
+
+
+
+**dbo.AcademicTerms**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| TermId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| AcademicYear | varchar(20) | NOT NULL | Không | Không |
+| Semester | int | NOT NULL | Không | Không |
+| TermName | nvarchar(100) | NOT NULL | Không | Không |
+| StartDate | date | NOT NULL | Không | Không |
+| EndDate | date | NOT NULL | Không | Không |
+| IsCurrent | bit | NOT NULL | Không | ((0)) |
+
+
+**dbo.AuditLogs**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| LogId | bigint | NOT NULL | IDENTITY(1,1); PK | Không |
+| ActorUserId | int | NULL | Không | Không |
+| ActionType | varchar(100) | NOT NULL | Không | Không |
+| EntityName | varchar(100) | NOT NULL | Không | Không |
+| EntityId | varchar(50) | NULL | Không | Không |
+| DetailDescription | nvarchar(max) | NULL | Không | Không |
+| CreatedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+
+
+**dbo.Classes**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| ClassId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| MajorId | int | NOT NULL | Không | Không |
+| ClassName | varchar(50) | NOT NULL | Không | Không |
+| CohortYear | varchar(20) | NULL | Không | Không |
+
+
+**dbo.Companies**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| CompanyId | int | NOT NULL | Không; PK | Không |
+| CompanyName | nvarchar(200) | NOT NULL | Không | Không |
+| TaxCode | varchar(50) | NULL | Không | Không |
+| Industry | nvarchar(150) | NULL | Không | Không |
+| Address | nvarchar(300) | NULL | Không | Không |
+| Website | varchar(200) | NULL | Không | Không |
+| ContactPerson | nvarchar(100) | NULL | Không | Không |
+| ContactPosition | nvarchar(100) | NULL | Không | Không |
+| Description | nvarchar(max) | NULL | Không | Không |
+| VerificationStatus | varchar(30) | NOT NULL | Không | ('Pending') |
+| VerifiedByUserId | int | NULL | Không | Không |
+
+
+**dbo.Departments**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| DepartmentId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| DepartmentCode | varchar(20) | NOT NULL | Không | Không |
+| DepartmentName | nvarchar(150) | NOT NULL | Không | Không |
+| Description | nvarchar(500) | NULL | Không | Không |
+
+
+**dbo.EvaluationScores**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| ScoreId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| EvaluationId | int | NOT NULL | Không | Không |
+| CriteriaId | int | NOT NULL | Không | Không |
+| TemplateId | int | NOT NULL | Không | Không |
+| Score | decimal(4,2) | NOT NULL | Không | Không |
+| Note | nvarchar(300) | NULL | Không | Không |
+
+
+**dbo.Evaluations**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| EvaluationId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| TemplateId | int | NOT NULL | Không | Không |
+| EvaluatorUserId | int | NOT NULL | Không | Không |
+| EvaluationTarget | varchar(30) | NOT NULL | Không | Không |
+| InternshipPlacementId | int | NULL | Không | Không |
+| ThesisGroupId | int | NULL | Không | Không |
+| StudentId | int | NULL | Không | Không |
+| TotalScore | decimal(4,2) | NOT NULL | Không | Không |
+| GeneralComment | nvarchar(max) | NULL | Không | Không |
+| EvaluatedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+
+
+**dbo.InternshipApplications**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| ApplicationId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| PositionId | int | NOT NULL | Không | Không |
+| StudentId | int | NOT NULL | Không | Không |
+| CvFileUrl | varchar(500) | NOT NULL | Không | Không |
+| CoverLetter | nvarchar(max) | NULL | Không | Không |
+| AppliedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+| Status | varchar(30) | NOT NULL | Không | ('Pending') |
+| EmployerNote | nvarchar(500) | NULL | Không | Không |
+
+
+**dbo.InternshipDiaries**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| DiaryId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| PlacementId | int | NOT NULL | Không | Không |
+| WeekNumber | int | NOT NULL | Không | Không |
+| StartDate | date | NOT NULL | Không | Không |
+| EndDate | date | NOT NULL | Không | Không |
+| TasksPerformed | nvarchar(max) | NOT NULL | Không | Không |
+| ResultsAchieved | nvarchar(max) | NULL | Không | Không |
+| Difficulties | nvarchar(max) | NULL | Không | Không |
+| SubmittedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+| EnterpriseComment | nvarchar(500) | NULL | Không | Không |
+| IsConfirmedByEnterprise | bit | NOT NULL | Không | ((0)) |
+| LecturerFeedback | nvarchar(500) | NULL | Không | Không |
+
+
+**dbo.InternshipPlacements**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| PlacementId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| InternshipRoundId | int | NOT NULL | Không | Không |
+| StudentId | int | NOT NULL | Không | Không |
+| CompanyId | int | NULL | Không | Không |
+| ApplicationId | int | NULL | Không | Không |
+| ExternalCompanyName | nvarchar(200) | NULL | Không | Không |
+| ExternalCompanyAddress | nvarchar(300) | NULL | Không | Không |
+| EnterpriseSupervisorName | nvarchar(100) | NULL | Không | Không |
+| EnterpriseSupervisorEmail | varchar(150) | NULL | Không | Không |
+| EnterpriseSupervisorPhone | varchar(20) | NULL | Không | Không |
+| SupervisorLecturerId | int | NULL | Không | Không |
+| AcceptanceLetterUrl | varchar(500) | NULL | Không | Không |
+| InternshipPlanUrl | varchar(500) | NULL | Không | Không |
+| Status | varchar(30) | NOT NULL | Không | ('PendingApproval') |
+| FinalScore | decimal(4,2) | NULL | Không | Không |
+
+
+**dbo.InternshipPositions**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| PositionId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| InternshipRoundId | int | NOT NULL | Không | Không |
+| CompanyId | int | NOT NULL | Không | Không |
+| Title | nvarchar(250) | NOT NULL | Không | Không |
+| Description | nvarchar(max) | NOT NULL | Không | Không |
+| Requirements | nvarchar(max) | NOT NULL | Không | Không |
+| Benefits | nvarchar(max) | NULL | Không | Không |
+| WorkLocation | nvarchar(250) | NULL | Không | Không |
+| Quota | int | NOT NULL | Không | ((1)) |
+| Deadline | datetime2(7) | NOT NULL | Không | Không |
+| ApprovalStatus | varchar(30) | NOT NULL | Không | ('Pending') |
+| CreatedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+
+
+**dbo.InternshipReports**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| ReportId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| PlacementId | int | NOT NULL | Không | Không |
+| ReportType | varchar(30) | NOT NULL | Không | Không |
+| VersionNumber | int | NOT NULL | Không | ((1)) |
+| FileUrl | varchar(500) | NOT NULL | Không | Không |
+| StudentNote | nvarchar(500) | NULL | Không | Không |
+| SubmittedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+| Status | varchar(30) | NOT NULL | Không | ('Submitted') |
+
+
+**dbo.InternshipRounds**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| InternshipRoundId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| TermId | int | NOT NULL | Không | Không |
+| DepartmentId | int | NOT NULL | Không | Không |
+| RoundName | nvarchar(150) | NOT NULL | Không | Không |
+| RegistrationStart | datetime2(7) | NOT NULL | Không | Không |
+| RegistrationEnd | datetime2(7) | NOT NULL | Không | Không |
+| InternshipStart | date | NOT NULL | Không | Không |
+| InternshipEnd | date | NOT NULL | Không | Không |
+| Status | varchar(30) | NOT NULL | Không | ('Draft') |
+
+
+**dbo.Lecturers**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| LecturerId | int | NOT NULL | Không; PK | Không |
+| LecturerCode | varchar(20) | NOT NULL | Không | Không |
+| DepartmentId | int | NOT NULL | Không | Không |
+| AcademicDegree | nvarchar(50) | NULL | Không | Không |
+| Specialization | nvarchar(300) | NULL | Không | Không |
+| MaxInternshipQuota | int | NOT NULL | Không | ((15)) |
+| MaxThesisQuota | int | NOT NULL | Không | ((8)) |
+
+
+**dbo.Majors**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| MajorId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| DepartmentId | int | NOT NULL | Không | Không |
+| MajorCode | varchar(20) | NOT NULL | Không | Không |
+| MajorName | nvarchar(150) | NOT NULL | Không | Không |
+
+
+**dbo.Notifications**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| NotificationId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| RecipientUserId | int | NOT NULL | Không | Không |
+| Title | nvarchar(200) | NOT NULL | Không | Không |
+| Message | nvarchar(max) | NOT NULL | Không | Không |
+| TargetUrl | varchar(500) | NULL | Không | Không |
+| IsRead | bit | NOT NULL | Không | ((0)) |
+| CreatedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+
+
+**dbo.Roles**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| RoleId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| RoleCode | varchar(50) | NOT NULL | Không | Không |
+| RoleName | nvarchar(100) | NOT NULL | Không | Không |
+
+
+**dbo.RubricCriteria**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| CriteriaId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| TemplateId | int | NOT NULL | Không | Không |
+| CriteriaName | nvarchar(250) | NOT NULL | Không | Không |
+| MaxScore | decimal(4,2) | NOT NULL | Không | ((10.00)) |
+| WeightPercent | decimal(5,2) | NOT NULL | Không | Không |
+| OrderIndex | int | NOT NULL | Không | ((1)) |
+
+
+**dbo.RubricTemplates**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| TemplateId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| TemplateName | nvarchar(200) | NOT NULL | Không | Không |
+| ModuleType | varchar(20) | NOT NULL | Không | Không |
+| EvaluatorType | varchar(30) | NOT NULL | Không | Không |
+| IsActive | bit | NOT NULL | Không | ((1)) |
+
+
+**dbo.Students**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| StudentId | int | NOT NULL | Không; PK | Không |
+| StudentCode | varchar(20) | NOT NULL | Không | Không |
+| ClassId | int | NOT NULL | Không | Không |
+| GPA | decimal(3,2) | NULL | Không | Không |
+| AccumulatedCredits | int | NOT NULL | Không | ((0)) |
+| Skills | nvarchar(500) | NULL | Không | Không |
+| DefaultCvUrl | varchar(500) | NULL | Không | Không |
+
+
+**dbo.SubmissionFeedbacks**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| FeedbackId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| AuthorUserId | int | NOT NULL | Không | Không |
+| InternshipReportId | int | NULL | Không | Không |
+| ThesisSubmissionId | int | NULL | Không | Không |
+| FeedbackContent | nvarchar(max) | NOT NULL | Không | Không |
+| RequireRevision | bit | NOT NULL | Không | ((0)) |
+| CreatedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+
+
+**dbo.ThesisGroupMembers**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| GroupMemberId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| GroupId | int | NOT NULL | Không | Không |
+| ThesisRoundId | int | NOT NULL | Không | Không |
+| StudentId | int | NOT NULL | Không | Không |
+| MemberRole | varchar(20) | NOT NULL | Không | ('Member') |
+| MemberStatus | varchar(20) | NOT NULL | Không | ('Active') |
+| FinalIndividualScore | decimal(4,2) | NULL | Không | Không |
+| JoinedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+| LeftAt | datetime2(7) | NULL | Không | Không |
+
+
+**dbo.ThesisGroups**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| GroupId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| ThesisRoundId | int | NOT NULL | Không | Không |
+| GroupName | nvarchar(150) | NOT NULL | Không | Không |
+| GroupType | varchar(20) | NOT NULL | Không | Không |
+| SupervisorLecturerId | int | NULL | Không | Không |
+| ReviewerLecturerId | int | NULL | Không | Không |
+| Status | varchar(30) | NOT NULL | Không | ('Forming') |
+| CreatedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+
+
+**dbo.ThesisMilestones**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| MilestoneId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| ThesisRoundId | int | NOT NULL | Không | Không |
+| MilestoneName | nvarchar(150) | NOT NULL | Không | Không |
+| Description | nvarchar(max) | NULL | Không | Không |
+| DueDate | datetime2(7) | NOT NULL | Không | Không |
+| OrderIndex | int | NOT NULL | Không | ((1)) |
+
+
+**dbo.ThesisRegistrations**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| RegistrationId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| ThesisRoundId | int | NOT NULL | Không | Không |
+| GroupId | int | NOT NULL | Không | Không |
+| TopicId | int | NOT NULL | Không | Không |
+| PriorityOrder | int | NOT NULL | Không | ((1)) |
+| LecturerPreferenceRank | int | NULL | Không | Không |
+| Status | varchar(30) | NOT NULL | Không | ('Pending') |
+| RegisteredAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+| ApprovedAt | datetime2(7) | NULL | Không | Không |
+
+
+**dbo.ThesisRounds**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| ThesisRoundId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| TermId | int | NOT NULL | Không | Không |
+| DepartmentId | int | NOT NULL | Không | Không |
+| RoundName | nvarchar(150) | NOT NULL | Không | Không |
+| MaxGroupSize | int | NOT NULL | Không | ((3)) |
+| TopicProposalEnd | datetime2(7) | NOT NULL | Không | Không |
+| RegistrationStart | datetime2(7) | NOT NULL | Không | Không |
+| RegistrationEnd | datetime2(7) | NOT NULL | Không | Không |
+| DefenseDate | date | NULL | Không | Không |
+| Status | varchar(30) | NOT NULL | Không | ('Draft') |
+
+
+**dbo.ThesisSubmissions**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| SubmissionId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| ThesisRoundId | int | NOT NULL | Không | Không |
+| GroupId | int | NOT NULL | Không | Không |
+| MilestoneId | int | NOT NULL | Không | Không |
+| SubmittedByStudentId | int | NOT NULL | Không | Không |
+| VersionNumber | int | NOT NULL | Không | ((1)) |
+| ReportFileUrl | varchar(500) | NOT NULL | Không | Không |
+| SourceCodeUrl | varchar(500) | NULL | Không | Không |
+| ChangeLogNote | nvarchar(500) | NULL | Không | Không |
+| SubmittedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+| Status | varchar(30) | NOT NULL | Không | ('Submitted') |
+
+
+**dbo.ThesisTopics**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| TopicId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| ThesisRoundId | int | NOT NULL | Không | Không |
+| LecturerId | int | NULL | Không | Không |
+| ProposedByStudentId | int | NULL | Không | Không |
+| Title | nvarchar(300) | NOT NULL | Không | Không |
+| Description | nvarchar(max) | NOT NULL | Không | Không |
+| Requirements | nvarchar(max) | NULL | Không | Không |
+| Technologies | nvarchar(300) | NULL | Không | Không |
+| MaxGroupCount | int | NOT NULL | Không | ((1)) |
+| MaxStudentsPerGroup | int | NOT NULL | Không | ((1)) |
+| ApprovalStatus | varchar(30) | NOT NULL | Không | ('Pending') |
+| DepartmentHeadNote | nvarchar(500) | NULL | Không | Không |
+| CreatedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+
+
+**dbo.UserRoles**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| UserId | int | NOT NULL | Không; PK | Không |
+| RoleId | int | NOT NULL | Không; PK | Không |
+| AssignedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+
+
+**dbo.Users**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| UserId | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| Email | varchar(150) | NOT NULL | Không | Không |
+| PasswordHash | varchar(255) | NOT NULL | Không | Không |
+| FullName | nvarchar(100) | NOT NULL | Không | Không |
+| PhoneNumber | varchar(20) | NULL | Không | Không |
+| AvatarUrl | varchar(500) | NULL | Không | Không |
+| IsActive | bit | NOT NULL | Không | ((1)) |
+| CreatedAt | datetime2(7) | NOT NULL | Không | (sysutcdatetime()) |
+
+
+**dbo.sysdiagrams**
+
+| Cột | Kiểu SQL | NULL | IDENTITY / PK | DEFAULT |
+| --- | --- | --- | --- | --- |
+| name | sysname | NOT NULL | Không | Không |
+| principal_id | int | NOT NULL | Không | Không |
+| diagram_id | int | NOT NULL | IDENTITY(1,1); PK | Không |
+| version | int | NULL | Không | Không |
+| definition | varbinary(max) | NULL | Không | Không |
+
+
+Không có cột computed trong các bảng được liệt kê. Các dòng PasswordHash/DetailDescription... ở đây chỉ mô tả cột, không chứa giá trị dữ liệu.
+
+</details>
+
+
+<details>
+<summary>Phụ lục B — toàn bộ 52 khóa ngoại SQL</summary>
+
+
+| FK | Bảng/cột con | Bảng/cột cha | ON DELETE | ON UPDATE |
+| --- | --- | --- | --- | --- |
+| FK__AuditLogs__Actor__10216507 | AuditLogs(ActorUserId) | Users(UserId) | NO_ACTION | NO_ACTION |
+| FK__Classes__MajorId__3F466844 | Classes(MajorId) | Majors(MajorId) | NO_ACTION | NO_ACTION |
+| FK_Companies_VerifiedByUser | Companies(VerifiedByUserId) | Users(UserId) | NO_ACTION | NO_ACTION |
+| FK__Companies__Compa__6477ECF3 | Companies(CompanyId) | Users(UserId) | CASCADE | NO_ACTION |
+| FK_Scores_Criteria_Template | EvaluationScores(CriteriaId,TemplateId) | RubricCriteria(CriteriaId,TemplateId) | NO_ACTION | NO_ACTION |
+| FK_Scores_Evaluation_Template | EvaluationScores(EvaluationId,TemplateId) | Evaluations(EvaluationId,TemplateId) | CASCADE | NO_ACTION |
+| FK__Evaluatio__Evalu__7C1A6C5A | Evaluations(EvaluatorUserId) | Users(UserId) | NO_ACTION | NO_ACTION |
+| FK__Evaluatio__Inter__7E02B4CC | Evaluations(InternshipPlacementId) | InternshipPlacements(PlacementId) | NO_ACTION | NO_ACTION |
+| FK__Evaluatio__Stude__7FEAFD3E | Evaluations(StudentId) | Students(StudentId) | NO_ACTION | NO_ACTION |
+| FK__Evaluatio__Templ__7B264821 | Evaluations(TemplateId) | RubricTemplates(TemplateId) | NO_ACTION | NO_ACTION |
+| FK__Evaluatio__Thesi__7EF6D905 | Evaluations(ThesisGroupId) | ThesisGroups(GroupId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__Posit__7A672E12 | InternshipApplications(PositionId) | InternshipPositions(PositionId) | CASCADE | NO_ACTION |
+| FK__Internshi__Stude__7B5B524B | InternshipApplications(StudentId) | Students(StudentId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__Place__0E6E26BF | InternshipDiaries(PlacementId) | InternshipPlacements(PlacementId) | CASCADE | NO_ACTION |
+| FK__Internshi__Appli__04E4BC85 | InternshipPlacements(ApplicationId) | InternshipApplications(ApplicationId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__Compa__03F0984C | InternshipPlacements(CompanyId) | Companies(CompanyId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__Inter__02084FDA | InternshipPlacements(InternshipRoundId) | InternshipRounds(InternshipRoundId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__Stude__02FC7413 | InternshipPlacements(StudentId) | Students(StudentId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__Super__05D8E0BE | InternshipPlacements(SupervisorLecturerId) | Lecturers(LecturerId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__Compa__71D1E811 | InternshipPositions(CompanyId) | Companies(CompanyId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__Inter__70DDC3D8 | InternshipPositions(InternshipRoundId) | InternshipRounds(InternshipRoundId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__Place__160F4887 | InternshipReports(PlacementId) | InternshipPlacements(PlacementId) | CASCADE | NO_ACTION |
+| FK__Internshi__Depar__6B24EA82 | InternshipRounds(DepartmentId) | Departments(DepartmentId) | NO_ACTION | NO_ACTION |
+| FK__Internshi__TermI__6A30C649 | InternshipRounds(TermId) | AcademicTerms(TermId) | NO_ACTION | NO_ACTION |
+| FK__Lecturers__Depar__5DCAEF64 | Lecturers(DepartmentId) | Departments(DepartmentId) | NO_ACTION | NO_ACTION |
+| FK__Lecturers__Lectu__5CD6CB2B | Lecturers(LecturerId) | Users(UserId) | CASCADE | NO_ACTION |
+| FK__Majors__Departme__3B75D760 | Majors(DepartmentId) | Departments(DepartmentId) | NO_ACTION | NO_ACTION |
+| FK__Notificat__Recip__0B5CAFEA | Notifications(RecipientUserId) | Users(UserId) | CASCADE | NO_ACTION |
+| FK__RubricCri__Templ__72910220 | RubricCriteria(TemplateId) | RubricTemplates(TemplateId) | CASCADE | NO_ACTION |
+| FK__Students__ClassI__5629CD9C | Students(ClassId) | Classes(ClassId) | NO_ACTION | NO_ACTION |
+| FK__Students__Studen__5535A963 | Students(StudentId) | Users(UserId) | CASCADE | NO_ACTION |
+| FK__Submissio__Autho__65370702 | SubmissionFeedbacks(AuthorUserId) | Users(UserId) | NO_ACTION | NO_ACTION |
+| FK__Submissio__Inter__662B2B3B | SubmissionFeedbacks(InternshipReportId) | InternshipReports(ReportId) | NO_ACTION | NO_ACTION |
+| FK__Submissio__Thesi__671F4F74 | SubmissionFeedbacks(ThesisSubmissionId) | ThesisSubmissions(SubmissionId) | CASCADE | NO_ACTION |
+| FK_GroupMembers_Group_SameRound | ThesisGroupMembers(GroupId,ThesisRoundId) | ThesisGroups(GroupId,ThesisRoundId) | CASCADE | NO_ACTION |
+| FK__ThesisGro__Stude__3F115E1A | ThesisGroupMembers(StudentId) | Students(StudentId) | NO_ACTION | NO_ACTION |
+| FK__ThesisGro__Revie__3864608B | ThesisGroups(ReviewerLecturerId) | Lecturers(LecturerId) | NO_ACTION | NO_ACTION |
+| FK__ThesisGro__Super__37703C52 | ThesisGroups(SupervisorLecturerId) | Lecturers(LecturerId) | NO_ACTION | NO_ACTION |
+| FK__ThesisGro__Thesi__3587F3E0 | ThesisGroups(ThesisRoundId) | ThesisRounds(ThesisRoundId) | NO_ACTION | NO_ACTION |
+| FK__ThesisMil__Thesi__55F4C372 | ThesisMilestones(ThesisRoundId) | ThesisRounds(ThesisRoundId) | CASCADE | NO_ACTION |
+| FK_Registrations_Group_SameRound | ThesisRegistrations(GroupId,ThesisRoundId) | ThesisGroups(GroupId,ThesisRoundId) | CASCADE | NO_ACTION |
+| FK_Registrations_Topic_SameRound | ThesisRegistrations(TopicId,ThesisRoundId) | ThesisTopics(TopicId,ThesisRoundId) | NO_ACTION | NO_ACTION |
+| FK__ThesisRou__Depar__1F98B2C1 | ThesisRounds(DepartmentId) | Departments(DepartmentId) | NO_ACTION | NO_ACTION |
+| FK__ThesisRou__TermI__1EA48E88 | ThesisRounds(TermId) | AcademicTerms(TermId) | NO_ACTION | NO_ACTION |
+| FK_Submissions_Group_SameRound | ThesisSubmissions(GroupId,ThesisRoundId) | ThesisGroups(GroupId,ThesisRoundId) | CASCADE | NO_ACTION |
+| FK_Submissions_Milestone_SameRound | ThesisSubmissions(MilestoneId,ThesisRoundId) | ThesisMilestones(MilestoneId,ThesisRoundId) | NO_ACTION | NO_ACTION |
+| FK__ThesisSub__Submi__5BAD9CC8 | ThesisSubmissions(SubmittedByStudentId) | Students(StudentId) | NO_ACTION | NO_ACTION |
+| FK__ThesisTop__Lectu__29221CFB | ThesisTopics(LecturerId) | Lecturers(LecturerId) | NO_ACTION | NO_ACTION |
+| FK__ThesisTop__Propo__2A164134 | ThesisTopics(ProposedByStudentId) | Students(StudentId) | NO_ACTION | NO_ACTION |
+| FK__ThesisTop__Thesi__282DF8C2 | ThesisTopics(ThesisRoundId) | ThesisRounds(ThesisRoundId) | NO_ACTION | NO_ACTION |
+| FK__UserRoles__RoleI__5070F446 | UserRoles(RoleId) | Roles(RoleId) | CASCADE | NO_ACTION |
+| FK__UserRoles__UserI__4F7CD00D | UserRoles(UserId) | Users(UserId) | CASCADE | NO_ACTION |
+
+
+Tất cả FK đang bật và trusted; kiểm tra SELECT không thấy orphan. Hành vi ON DELETE chỉ được mô tả, chưa thực hiện xóa.
+
+</details>
+
+
+<details>
+<summary>Phụ lục C — 67 index SQL (gồm PK/UNIQUE và sysdiagrams), 38 index chỉ có trong EF</summary>
+
+
+| Bảng | Index | Loại | Cột khóa | Filter | INCLUDE |
+| --- | --- | --- | --- | --- | --- |
+| AcademicTerms | PK__Academic__410A21A5E209E49E | PK | TermId | Không | Không |
+| AcademicTerms | UQ_AcademicTerms_OneCurrent | UNIQUE index | IsCurrent | ([IsCurrent]=(1)) | Không |
+| AcademicTerms | UQ_AcademicYear_Semester | UNIQUE constraint | AcademicYear,Semester | Không | Không |
+| AuditLogs | PK__AuditLog__5E54864898337FA4 | PK | LogId | Không | Không |
+| Classes | PK__Classes__CB1927C0179AF0B3 | PK | ClassId | Không | Không |
+| Classes | UQ__Classes__F8BF561B72C1999B | UNIQUE constraint | ClassName | Không | Không |
+| Companies | PK__Companie__2D971CACF8A67B73 | PK | CompanyId | Không | Không |
+| Departments | PK__Departme__B2079BEDD18F5A99 | PK | DepartmentId | Không | Không |
+| Departments | UQ__Departme__6EA8896D7742D6F9 | UNIQUE constraint | DepartmentCode | Không | Không |
+| Evaluations | PK__Evaluati__36AE68F324029918 | PK | EvaluationId | Không | Không |
+| Evaluations | UQ_Eval_Internship_ByEvaluator | UNIQUE index | InternshipPlacementId,EvaluatorUserId,TemplateId | ([EvaluationTarget]='InternshipStudent') | Không |
+| Evaluations | UQ_Eval_ThesisGroup_ByEvaluator | UNIQUE index | ThesisGroupId,EvaluatorUserId,TemplateId | ([EvaluationTarget]='ThesisGroup') | Không |
+| Evaluations | UQ_Eval_ThesisStudent_ByEvaluator | UNIQUE index | ThesisGroupId,StudentId,EvaluatorUserId,TemplateId | ([EvaluationTarget]='ThesisIndividual') | Không |
+| Evaluations | UQ_Evaluation_Template | UNIQUE constraint | EvaluationId,TemplateId | Không | Không |
+| EvaluationScores | PK__Evaluati__7DD229D1C5D6FFB7 | PK | ScoreId | Không | Không |
+| EvaluationScores | UQ_Evaluation_Criteria | UNIQUE constraint | EvaluationId,CriteriaId | Không | Không |
+| InternshipApplications | PK__Internsh__C93A4C992D5F5759 | PK | ApplicationId | Không | Không |
+| InternshipApplications | UQ_InternshipApp | UNIQUE constraint | PositionId,StudentId | Không | Không |
+| InternshipDiaries | IX_InternshipDiaries_Placement | Index | PlacementId,WeekNumber | Không | Không |
+| InternshipDiaries | PK__Internsh__267B56F494E2BFDE | PK | DiaryId | Không | Không |
+| InternshipDiaries | UQ_InternshipDiary_Week | UNIQUE constraint | PlacementId,WeekNumber | Không | Không |
+| InternshipPlacements | PK__Internsh__2E328C65131FF34F | PK | PlacementId | Không | Không |
+| InternshipPlacements | UQ_Placement_Application | UNIQUE index | ApplicationId | ([ApplicationId] IS NOT NULL) | Không |
+| InternshipPlacements | UQ_Student_InternshipRound | UNIQUE constraint | InternshipRoundId,StudentId | Không | Không |
+| InternshipPositions | IX_InternshipPositions_Round_Status | Index | InternshipRoundId,ApprovalStatus | Không | Không |
+| InternshipPositions | PK__Internsh__60BB9A7974C2F1FF | PK | PositionId | Không | Không |
+| InternshipReports | PK__Internsh__D5BD4805AAE6D082 | PK | ReportId | Không | Không |
+| InternshipReports | UQ_InternshipReport_Version | UNIQUE constraint | PlacementId,ReportType,VersionNumber | Không | Không |
+| InternshipRounds | PK__Internsh__86831D65C8056AD7 | PK | InternshipRoundId | Không | Không |
+| Lecturers | PK__Lecturer__5A78B93DB3ED9AC1 | PK | LecturerId | Không | Không |
+| Lecturers | UQ__Lecturer__BB9CDAB35EE4656F | UNIQUE constraint | LecturerCode | Không | Không |
+| Majors | PK__Majors__D5B8BF91B391A1FE | PK | MajorId | Không | Không |
+| Majors | UQ__Majors__64E58F94075B6710 | UNIQUE constraint | MajorCode | Không | Không |
+| Notifications | IX_Notifications_Recipient_Unread | Index | RecipientUserId,IsRead | Không | CreatedAt |
+| Notifications | PK__Notifica__20CF2E1205010F49 | PK | NotificationId | Không | Không |
+| Roles | PK__Roles__8AFACE1AC7D2A423 | PK | RoleId | Không | Không |
+| Roles | UQ__Roles__D62CB59CD80AE62F | UNIQUE constraint | RoleCode | Không | Không |
+| RubricCriteria | PK__RubricCr__FE6ADBCD4D19F7B8 | PK | CriteriaId | Không | Không |
+| RubricCriteria | UQ_RubricCriterion_Template | UNIQUE constraint | CriteriaId,TemplateId | Không | Không |
+| RubricTemplates | PK__RubricTe__F87ADD272D4E4FF2 | PK | TemplateId | Không | Không |
+| Students | PK__Students__32C52B991ED62C6D | PK | StudentId | Không | Không |
+| Students | UQ__Students__1FC886048C26C903 | UNIQUE constraint | StudentCode | Không | Không |
+| SubmissionFeedbacks | PK__Submissi__6A4BEDD69C8A27D0 | PK | FeedbackId | Không | Không |
+| sysdiagrams | PK__sysdiagr__C2B05B611066C00F | PK | diagram_id | Không | Không |
+| sysdiagrams | UK_principal_name | UNIQUE constraint | principal_id,name | Không | Không |
+| ThesisGroupMembers | PK__ThesisGr__34481292F75878C5 | PK | GroupMemberId | Không | Không |
+| ThesisGroupMembers | UQ_ActiveStudent_Per_ThesisRound | UNIQUE index | ThesisRoundId,StudentId | ([MemberStatus]='Active') | Không |
+| ThesisGroupMembers | UQ_GroupMembers_Student | UNIQUE constraint | GroupId,StudentId | Không | Không |
+| ThesisGroupMembers | UQ_OneActiveLeader_Per_Group | UNIQUE index | GroupId | ([MemberRole]='Leader' AND [MemberStatus]='Active') | Không |
+| ThesisGroups | PK__ThesisGr__149AF36A060BACF0 | PK | GroupId | Không | Không |
+| ThesisGroups | UQ_Group_Round | UNIQUE constraint | GroupId,ThesisRoundId | Không | Không |
+| ThesisMilestones | PK__ThesisMi__09C480784E019ADE | PK | MilestoneId | Không | Không |
+| ThesisMilestones | UQ_Milestone_Round | UNIQUE constraint | MilestoneId,ThesisRoundId | Không | Không |
+| ThesisRegistrations | PK__ThesisRe__6EF58810DEB0C0F6 | PK | RegistrationId | Không | Không |
+| ThesisRegistrations | UQ_OneApprovedTopic_Per_Group | UNIQUE index | GroupId | ([Status]='Approved') | Không |
+| ThesisRegistrations | UQ_Registration_Group_Priority | UNIQUE constraint | GroupId,PriorityOrder | Không | Không |
+| ThesisRegistrations | UQ_Registration_Group_Topic | UNIQUE constraint | GroupId,TopicId | Không | Không |
+| ThesisRounds | PK__ThesisRo__6DF8CD783B8068C4 | PK | ThesisRoundId | Không | Không |
+| ThesisSubmissions | IX_ThesisSubmissions_Group_Milestone | Index | GroupId,MilestoneId,SubmittedAt | Không | Không |
+| ThesisSubmissions | PK__ThesisSu__449EE125628F2011 | PK | SubmissionId | Không | Không |
+| ThesisSubmissions | UQ_ThesisSubmission_Version | UNIQUE constraint | GroupId,MilestoneId,VersionNumber | Không | Không |
+| ThesisTopics | IX_ThesisTopics_Round_Status | Index | ThesisRoundId,ApprovalStatus | Không | Không |
+| ThesisTopics | PK__ThesisTo__022E0F5D3AFEA3F9 | PK | TopicId | Không | Không |
+| ThesisTopics | UQ_Topic_Round | UNIQUE constraint | TopicId,ThesisRoundId | Không | Không |
+| UserRoles | PK__UserRole__AF2760AD80D4E76A | PK | UserId,RoleId | Không | Không |
+| Users | PK__Users__1788CC4CDA213C9E | PK | UserId | Không | Không |
+| Users | UQ__Users__A9D1053465D46ADB | UNIQUE constraint | Email | Không | Không |
+
+
+**Index theo quy ước EF chưa có trong SQL (không tự thêm):**
+
+
+| Bảng | Tên index EF |
+| --- | --- |
+| AuditLogs | IX_AuditLogs_ActorUserId |
+| Classes | IX_Classes_MajorId |
+| Companies | IX_Companies_VerifiedByUserId |
+| EvaluationScores | IX_EvaluationScores_CriteriaId_TemplateId |
+| EvaluationScores | IX_EvaluationScores_EvaluationId_TemplateId |
+| Evaluations | IX_Evaluations_EvaluatorUserId |
+| Evaluations | IX_Evaluations_StudentId |
+| Evaluations | IX_Evaluations_TemplateId |
+| InternshipApplications | IX_InternshipApplications_StudentId |
+| InternshipPlacements | IX_InternshipPlacements_CompanyId |
+| InternshipPlacements | IX_InternshipPlacements_StudentId |
+| InternshipPlacements | IX_InternshipPlacements_SupervisorLecturerId |
+| InternshipPositions | IX_InternshipPositions_CompanyId |
+| InternshipRounds | IX_InternshipRounds_DepartmentId |
+| InternshipRounds | IX_InternshipRounds_TermId |
+| Lecturers | IX_Lecturers_DepartmentId |
+| Majors | IX_Majors_DepartmentId |
+| RubricCriteria | IX_RubricCriteria_TemplateId |
+| Students | IX_Students_ClassId |
+| SubmissionFeedbacks | IX_SubmissionFeedbacks_AuthorUserId |
+| SubmissionFeedbacks | IX_SubmissionFeedbacks_InternshipReportId |
+| SubmissionFeedbacks | IX_SubmissionFeedbacks_ThesisSubmissionId |
+| ThesisGroupMembers | IX_ThesisGroupMembers_GroupId_ThesisRoundId |
+| ThesisGroupMembers | IX_ThesisGroupMembers_StudentId |
+| ThesisGroups | IX_ThesisGroups_ReviewerLecturerId |
+| ThesisGroups | IX_ThesisGroups_SupervisorLecturerId |
+| ThesisGroups | IX_ThesisGroups_ThesisRoundId |
+| ThesisMilestones | IX_ThesisMilestones_ThesisRoundId |
+| ThesisRegistrations | IX_ThesisRegistrations_GroupId_ThesisRoundId |
+| ThesisRegistrations | IX_ThesisRegistrations_TopicId_ThesisRoundId |
+| ThesisRounds | IX_ThesisRounds_DepartmentId |
+| ThesisRounds | IX_ThesisRounds_TermId |
+| ThesisSubmissions | IX_ThesisSubmissions_GroupId_ThesisRoundId |
+| ThesisSubmissions | IX_ThesisSubmissions_MilestoneId_ThesisRoundId |
+| ThesisSubmissions | IX_ThesisSubmissions_SubmittedByStudentId |
+| ThesisTopics | IX_ThesisTopics_LecturerId |
+| ThesisTopics | IX_ThesisTopics_ProposedByStudentId |
+| UserRoles | IX_UserRoles_RoleId |
+
+
+**Khác biệt cột INCLUDE ở index cùng tên:**
+
+
+| Bảng | Index | SQL INCLUDE | EF INCLUDE |
+| --- | --- | --- | --- |
+| Notifications | IX_Notifications_Recipient_Unread | CreatedAt | Không |
+
+
+Các UNIQUE constraint được EF biểu diễn bằng unique index hoặc alternate key được đối chiếu theo cột/tính duy nhất; khác cách biểu diễn đó không bị báo nhầm là thiếu ràng buộc.
+
+</details>
+
+
+<details>
+<summary>Phụ lục D — toàn bộ 50 CHECK, DEFAULT khác metadata EF và trigger</summary>
+
+
+| Bảng | CHECK | Biểu thức SQL |
+| --- | --- | --- |
+| AcademicTerms | CHK_AcademicTerms_Dates | ([EndDate]>=[StartDate]) |
+| AcademicTerms | CK__AcademicT__Semes__4316F928 | ([Semester]=(3) OR [Semester]=(2) OR [Semester]=(1)) |
+| Companies | CK__Companies__Verif__66603565 | ([VerificationStatus]='Rejected' OR [VerificationStatus]='Approved' OR [VerificationStatus]='Pending') |
+| Evaluations | CHK_Evaluations_Logic | ([EvaluationTarget]='InternshipStudent' AND [InternshipPlacementId] IS NOT NULL AND [StudentId] IS NULL AND [ThesisGroupId] IS NULL OR [EvaluationTarget]='ThesisGroup' AND [ThesisGroupId] IS NOT NULL AND [StudentId] IS NULL AND [InternshipPlacementId] IS NULL OR [EvaluationTarget]='ThesisIndividual' AND [ThesisGroupId] IS NOT NULL AND [StudentId] IS NOT NULL AND [InternshipPlacementId] IS NULL) |
+| Evaluations | CK__Evaluatio__Evalu__7D0E9093 | ([EvaluationTarget]='ThesisIndividual' OR [EvaluationTarget]='ThesisGroup' OR [EvaluationTarget]='InternshipStudent') |
+| Evaluations | CK__Evaluatio__Total__00DF2177 | ([TotalScore]>=(0) AND [TotalScore]<=(10.00)) |
+| EvaluationScores | CK__Evaluatio__Score__0697FACD | ([Score]>=(0) AND [Score]<=(10.00)) |
+| InternshipApplications | CK__Internshi__Statu__7E37BEF6 | ([Status]='Withdrawn' OR [Status]='Confirmed' OR [Status]='Rejected' OR [Status]='Offered' OR [Status]='Interview' OR [Status]='Pending') |
+| InternshipDiaries | CHK_InternshipDiary_Dates | ([EndDate]>=[StartDate]) |
+| InternshipDiaries | CK__Internshi__WeekN__0F624AF8 | ([WeekNumber]>=(1) AND [WeekNumber]<=(52)) |
+| InternshipPlacements | CHK_Placement_Application | ([ApplicationId] IS NULL OR [CompanyId] IS NOT NULL) |
+| InternshipPlacements | CHK_Placement_CompanySource | ([CompanyId] IS NOT NULL AND [ExternalCompanyName] IS NULL OR [CompanyId] IS NULL AND nullif(ltrim(rtrim([ExternalCompanyName])),N'') IS NOT NULL) |
+| InternshipPlacements | CK__Internshi__Final__08B54D69 | ([FinalScore] IS NULL OR [FinalScore]>=(0) AND [FinalScore]<=(10.00)) |
+| InternshipPlacements | CK__Internshi__Statu__07C12930 | ([Status]='Dropped' OR [Status]='Completed' OR [Status]='Active' OR [Status]='PendingApproval') |
+| InternshipPositions | CK__Internshi__Appro__75A278F5 | ([ApprovalStatus]='Closed' OR [ApprovalStatus]='Rejected' OR [ApprovalStatus]='Approved' OR [ApprovalStatus]='Pending') |
+| InternshipPositions | CK__Internshi__Quota__73BA3083 | ([Quota]>(0)) |
+| InternshipReports | CK__Internshi__Repor__17036CC0 | ([ReportType]='Final' OR [ReportType]='Midterm' OR [ReportType]='Outline') |
+| InternshipReports | CK__Internshi__Statu__1BC821DD | ([Status]='Approved' OR [Status]='RevisionRequired' OR [Status]='Submitted') |
+| InternshipReports | CK__Internshi__Versi__18EBB532 | ([VersionNumber]>=(1)) |
+| InternshipRounds | CHK_InternshipRounds_Dates | ([InternshipEnd]>=[InternshipStart] AND [RegistrationEnd]>=[RegistrationStart]) |
+| InternshipRounds | CK__Internshi__Statu__6D0D32F4 | ([Status]='Closed' OR [Status]='InProgress' OR [Status]='Open' OR [Status]='Draft') |
+| Lecturers | CK__Lecturers__MaxIn__5FB337D6 | ([MaxInternshipQuota]>=(0)) |
+| Lecturers | CK__Lecturers__MaxTh__619B8048 | ([MaxThesisQuota]>=(0)) |
+| RubricCriteria | CK__RubricCri__MaxSc__74794A92 | ([MaxScore]>(0) AND [MaxScore]<=(10.00)) |
+| RubricCriteria | CK__RubricCri__Order__7755B73D | ([OrderIndex]>=(1)) |
+| RubricCriteria | CK__RubricCri__Weigh__756D6ECB | ([WeightPercent]>(0) AND [WeightPercent]<=(100.00)) |
+| RubricTemplates | CK__RubricTem__Evalu__6DCC4D03 | ([EvaluatorType]='ThesisReviewer' OR [EvaluatorType]='ThesisSupervisor' OR [EvaluatorType]='InternshipLecturer' OR [EvaluatorType]='Enterprise') |
+| RubricTemplates | CK__RubricTem__Modul__6CD828CA | ([ModuleType]='Thesis' OR [ModuleType]='Internship') |
+| Students | CK__Students__Accumu__59063A47 | ([AccumulatedCredits]>=(0)) |
+| Students | CK__Students__GPA__571DF1D5 | ([GPA]>=(0) AND [GPA]<=(4.00)) |
+| SubmissionFeedbacks | CHK_Feedback_Target | ([InternshipReportId] IS NOT NULL AND [ThesisSubmissionId] IS NULL OR [InternshipReportId] IS NULL AND [ThesisSubmissionId] IS NOT NULL) |
+| ThesisGroupMembers | CHK_GroupMembers_LeftAt | ([LeftAt] IS NULL OR [LeftAt]>=[JoinedAt]) |
+| ThesisGroupMembers | CK__ThesisGro__Final__43D61337 | ([FinalIndividualScore] IS NULL OR [FinalIndividualScore]>=(0) AND [FinalIndividualScore]<=(10.00)) |
+| ThesisGroupMembers | CK__ThesisGro__Membe__40F9A68C | ([MemberRole]='Member' OR [MemberRole]='Leader') |
+| ThesisGroupMembers | CK__ThesisGro__Membe__42E1EEFE | ([MemberStatus]='Left' OR [MemberStatus]='Active' OR [MemberStatus]='Invited') |
+| ThesisGroups | CK__ThesisGro__Group__367C1819 | ([GroupType]='Group' OR [GroupType]='Individual') |
+| ThesisGroups | CK__ThesisGro__Statu__3A4CA8FD | ([Status]='Failed' OR [Status]='Completed' OR [Status]='DefenseAllowed' OR [Status]='InProgress' OR [Status]='Registered' OR [Status]='Forming') |
+| ThesisMilestones | CK__ThesisMil__Order__57DD0BE4 | ([OrderIndex]>=(1)) |
+| ThesisRegistrations | CK__ThesisReg__Lectu__4D5F7D71 | ([LecturerPreferenceRank] IS NULL OR [LecturerPreferenceRank]>=(1)) |
+| ThesisRegistrations | CK__ThesisReg__Prior__4C6B5938 | ([PriorityOrder]>=(1) AND [PriorityOrder]<=(3)) |
+| ThesisRegistrations | CK__ThesisReg__Statu__4F47C5E3 | ([Status]='Cancelled' OR [Status]='Rejected' OR [Status]='Approved' OR [Status]='Pending') |
+| ThesisRounds | CHK_ThesisRounds_Dates | ([RegistrationEnd]>=[RegistrationStart]) |
+| ThesisRounds | CK__ThesisRou__MaxGr__2180FB33 | ([MaxGroupSize]>=(1)) |
+| ThesisRounds | CK__ThesisRou__Statu__236943A5 | ([Status]='Closed' OR [Status]='Defense' OR [Status]='InProgress' OR [Status]='Open' OR [Status]='Draft') |
+| ThesisSubmissions | CK__ThesisSub__Statu__607251E5 | ([Status]='Approved' OR [Status]='NeedsRevision' OR [Status]='Submitted') |
+| ThesisSubmissions | CK__ThesisSub__Versi__5D95E53A | ([VersionNumber]>=(1)) |
+| ThesisTopics | CHK_Topic_Proposer | ([LecturerId] IS NOT NULL OR [ProposedByStudentId] IS NOT NULL) |
+| ThesisTopics | CK__ThesisTop__Appro__2FCF1A8A | ([ApprovalStatus]='Rejected' OR [ApprovalStatus]='Approved' OR [ApprovalStatus]='RevisionRequired' OR [ApprovalStatus]='Pending') |
+| ThesisTopics | CK__ThesisTop__MaxGr__2BFE89A6 | ([MaxGroupCount]>=(1)) |
+| ThesisTopics | CK__ThesisTop__MaxSt__2DE6D218 | ([MaxStudentsPerGroup]>=(1)) |
+
+
+Tất cả CHECK đang bật/trusted và không có dòng hiện tại trả FALSE; NULL/UNKNOWN được xử lý theo quy tắc CHECK SQL Server, không tự coi là NOT NULL.
+
+
+| Bảng.cột | DEFAULT SQL | EF khai báo tường minh |
+| --- | --- | --- |
+| AcademicTerms.IsCurrent | ((0)) | Không |
+| InternshipDiaries.IsConfirmedByEnterprise | ((0)) | Không |
+| Notifications.IsRead | ((0)) | Không |
+| Students.AccumulatedCredits | ((0)) | Không |
+| SubmissionFeedbacks.RequireRevision | ((0)) | Không |
+
+
+Trigger DML bảng: **0**. Trigger cấp database: **0** trong metadata đọc được. Không kiểm tra/sửa trigger cấp server vì không thuộc schema ứng dụng được giao.
+
+</details>
+
+
+<details>
+<summary>Phụ lục E — 36 bảng nội bộ SQL Server, chỉ thống kê catalog</summary>
+
+
+| Bảng sys | Loại nội bộ | Đối tượng cha | Số dòng ước lượng catalog |
+| --- | --- | --- | --- |
+| backup_metadata_store | CONTAINED_FEATURES | — | 0 |
+| db_ledger_blocks | CONTAINED_FEATURES | — | 0 |
+| db_ledger_digest_locations | CONTAINED_FEATURES | — | 0 |
+| db_ledger_transactions | CONTAINED_FEATURES | — | 0 |
+| filestream_tombstone_2073058421 | FILESTREAM_TOMBSTONE | — | 0 |
+| filetable_updates_2105058535 | FILETABLE_UPDATES | — | 0 |
+| ledger_columns_history_internal | CONTAINED_FEATURES | — | 0 |
+| ledger_columns_history_internal_history | CONTAINED_FEATURES | — | 0 |
+| ledger_tables_history_internal | CONTAINED_FEATURES | — | 0 |
+| ledger_tables_history_internal_history | CONTAINED_FEATURES | — | 0 |
+| persistent_version_store | CONTAINED_FEATURES | — | 0 |
+| persistent_version_store_long_term | CONTAINED_FEATURES | — | 0 |
+| plan_persist_context_settings | QUERY_CONTEXT_SETTINGS | — | 6 |
+| plan_persist_plan | QUERY_DISK_STORE_PLAN | — | 73 |
+| plan_persist_plan_feedback | QUERY_DISK_STORE_PLAN_FEEDBACK | — | 15 |
+| plan_persist_plan_forcing_locations | QUERY_DISK_STORE_PLAN_FORCING_LOCATIONS | — | 0 |
+| plan_persist_query | QUERY_DISK_STORE_QUERY | — | 69 |
+| plan_persist_query_hints | QUERY_DISK_STORE_QUERY_HINTS | — | 0 |
+| plan_persist_query_template_parameterization | QUERY_DISK_STORE_QUERY_TEMPLATE_PARAMETERIZATION | — | 0 |
+| plan_persist_query_text | QUERY_DISK_STORE_QUERY_TEXT | — | 69 |
+| plan_persist_query_variant | PLAN_PERSIST_QUERY_VARIANT_TABLE | — | 0 |
+| plan_persist_replicas | QUERY_DISK_STORE_REPLICAS | — | 0 |
+| plan_persist_runtime_stats | QUERY_DISK_STORE_RUNTIME_STATS | — | 0 |
+| plan_persist_runtime_stats_interval | QUERY_DISK_STORE_RUNTIME_STATS_INTERVAL | — | 26 |
+| plan_persist_runtime_stats_v2 | QUERY_DISK_STORE_RUNTIME_STATS_V2 | — | 256 |
+| plan_persist_wait_stats | QUERY_DISK_STORE_WAIT_STATS | — | 0 |
+| plan_persist_wait_stats_v2 | QUERY_DISK_STORE_WAIT_STATS_V2 | — | 372 |
+| queue_messages_1977058079 | QUEUE_MESSAGES | QueryNotificationErrorsQueue | 0 |
+| queue_messages_2009058193 | QUEUE_MESSAGES | EventNotificationErrorsQueue | 0 |
+| queue_messages_2041058307 | QUEUE_MESSAGES | ServiceBrokerQueue | 0 |
+| sqlagent_job_history | CONTAINED_FEATURES | — | 0 |
+| sqlagent_jobs | CONTAINED_FEATURES | — | 0 |
+| sqlagent_jobsteps | CONTAINED_FEATURES | — | 0 |
+| sqlagent_jobsteps_logs | CONTAINED_FEATURES | — | 0 |
+| syscommittab | TRACKED_COMMITTED_TRANSACTIONS | — | 0 |
+| wpr_bucket_table | CONTAINED_FEATURES | — | 0 |
+
+
+Số liệu này có thể thay đổi do Query Store và hoạt động nội bộ của SQL Server ngay cả khi người rà soát chỉ gửi SELECT. Không đọc nội dung nghiệp vụ từ các bảng nội bộ và không coi chúng là đối tượng seed.
+
+</details>
+
+
 ## Cập nhật GPA và quy ước bàn giao — 20/11/2026
 
 - Theo yêu cầu trực tiếp của chủ dự án, đã gán GPA ngẫu nhiên từ **2,00 đến 4,00**, hai chữ số thập phân, cho **318 sinh viên** hiện có trong `DO_AN_TOT_NGHIEP`. Trước cập nhật, cả 318 hồ sơ đều có GPA NULL. Chỉ cập nhật cột `dbo.Students.GPA`, có transaction Serializable và bản sao GPA cũ được mã hóa bằng Windows DPAPI tại máy, không đưa bản sao lên GitHub.
