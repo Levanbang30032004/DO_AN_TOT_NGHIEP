@@ -2,13 +2,1042 @@
 
 Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MVC .NET 10, EF Core 10, SQL Server; Boldo cho trang công khai/tài khoản, Gentelella cho dashboard.
 
-**Quy ước GitHub — 20/11/2026:** theo yêu cầu của chủ dự án, mỗi ngày khi hoàn tất công việc phải cập nhật README theo kết quả thực tế, commit và push các thay đổi thuộc tác vụ lên [repo đồ án](https://github.com/Levanbang30032004/DO_AN_TOT_NGHIEP), rồi báo đường dẫn commit sau khi xác minh đẩy thành công. Quy ước đã được lưu vào hai file `AGENTS.md` ở workspace và ứng dụng để áp dụng các phiên sau. Git root nằm tại `source/DoAnTotNghiep`; cần cập nhật cả README workspace này và README tại Git root, đối chiếu để giữ các chỉnh sửa riêng có sẵn. Chỉ đưa code/tài liệu phù hợp lên GitHub; dữ liệu SQL, thông tin đăng nhập và bản sao lưu vẫn lưu riêng tại máy.
+**Quy ước cập nhật README — 20/11/2026, theo yêu cầu mới nhất:** mỗi ngày khi hoàn tất công việc, ghi thay đổi, file liên quan, kết quả kiểm tra thực tế và phần còn chờ vào README. **Chủ dự án tự commit và đẩy lên GitHub; trợ lý không tự stage, commit hoặc push nếu chưa được yêu cầu rõ lại cho tác vụ cụ thể.** Quy ước này thay thế yêu cầu tự commit/push trước đó và đã được cập nhật vào hai file `AGENTS.md`. Git root nằm tại `source/DoAnTotNghiep`; cập nhật cả README workspace này và README tại Git root, giữ các chỉnh sửa riêng có sẵn. Dữ liệu SQL, thông tin đăng nhập và bản sao lưu vẫn lưu riêng tại máy.
 
 **Quy ước ghi chú công việc — 15/11/2026:** theo yêu cầu của chủ dự án, từ nay ghi kết quả thay đổi, file liên quan, kiểm thử và phần còn thiếu ngay trong `README.md` này để dễ tìm. Không tự lưu thêm ảnh chụp, bản preview hoặc báo cáo riêng khi chưa được yêu cầu. Vẫn thực hiện kiểm thử phù hợp và báo kết quả ngắn gọn trong cuộc trò chuyện.
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+## Giai đoạn 3 — Hoàn thiện ghép tự động — 22/11/2026
+
+**Đã triển khai phần chức năng còn thiếu: Admin xem trước và xác nhận ghép đề tài tự động, nối với luồng thủ công/nhóm/nguyện vọng/phân công/mốc/báo cáo/nộp cuối đã có.** Yêu cầu ngày 22/11 “làm hết các chức năng ở giai đoạn 3” cho phép tiếp tục triển khai; thay điểm dừng chờ triển khai ở các mục ngày 21/11 bên dưới. Chưa tự xác nhận nghiệm thu thay chủ dự án. Chấm điểm/rubric/công bố điểm tiếp tục thuộc Giai đoạn 4.
+
+### Cách sử dụng và quy tắc ghép
+
+- Vào **Admin → Điều phối khóa luận → chọn đợt → Lọc → Ghép tự động**. Endpoint xem trước: `GET /Admin/ThesisWorkflow/Matching/{roundId}`; xác nhận: `POST /Admin/ThesisWorkflow/Matching/{roundId}/Confirm`.
+- GPA nhóm là trung bình đầy đủ của mọi thành viên Active, xếp giảm dần rồi GroupId tăng dần khi bằng GPA. Không làm tròn trước khi xếp; giao diện hiển thị bốn số thập phân. Thiếu GPA hợp lệ ở bất kỳ thành viên Active thì để nhóm chưa ghép và giải thích lý do.
+- Lần lượt thử nguyện vọng Pending 1→3; kiểm tra nhóm/đại diện/tài khoản Student cùng khoa, đề tài Approved cùng đợt, sĩ số, chỉ tiêu và quota hướng dẫn theo đợt. **Giảng viên đề xuất đề tài làm hướng dẫn**, phải có tài khoản Lecturer hoạt động cùng khoa; thiếu/không hợp lệ thì thử nguyện vọng kế tiếp. Phản biện được Admin phân công sau bằng chức năng hiện có.
+- Giữ nguyên mọi nhóm đã có đề tài Approved hoặc phân công; các nhóm này vẫn chiếm chỉ tiêu/quota hiện tại. Hết chỗ thì giữ nguyện vọng Pending, không tự chuyển đề tài hoặc giảng viên. Lần chạy tiếp chỉ ghép nhóm còn trống khi có thêm chỗ hợp lệ.
+- Chỉ xác nhận sau `now > RegistrationEnd`, đợt Open/InProgress. Xem trước không ghi database hoặc audit. Xác nhận tính lại trên server trong transaction Serializable, dùng cùng khóa quản trị/đợt với ghép thủ công; token bao phủ GPA/roster/đại diện/nguyện vọng/đề tài/giảng viên/quota/trạng thái đợt. Dữ liệu đổi thì HTTP 409 kèm bản xem trước mới để đối chiếu lại. Client không được gửi danh sách kết quả để áp đặt lên server.
+- Một batch chốt toàn bộ kết quả mới và audit cùng transaction; lỗi thì rollback toàn bộ. Nguyện vọng được chọn thành Approved, các nguyện vọng khác của nhóm thành Cancelled, lưu hướng dẫn và thời điểm server; không ghi đè các nhóm đã chốt. Đợt đang InProgress chỉ chuyển nhóm vừa ghép sang InProgress.
+- Học lực tối thiểu vẫn chỉ kiểm tra khi gửi/sửa nguyện vọng. **Ngưỡng GPA/tín chỉ thật chưa được chủ dự án chốt**, không tự thêm ngưỡng vào cấu hình thật hoặc sửa dữ liệu sinh viên. Các ngưỡng trong kiểm thử chỉ là fixture RAM.
+
+### File và kiểm tra thực tế
+
+File mới: [ThesisMatchingService.cs](Services/ThesisMatchingService.cs), [ThesisMatchingViewModels.cs](Models/ViewModels/ThesisMatchingViewModels.cs), [Matching.cshtml](Views/ThesisWorkflow/Matching.cshtml), [AutomaticMatching.cs](../../tests/ThesisWorkflow.Checks/AutomaticMatching.cs), [Chrome workflow](../../tests/ThesisWorkflow.Checks/browser-checks.cjs). Tích hợp hẹp tại `Program.cs`, `Areas/Admin/Controllers/ThesisWorkflowController.cs`, `Views/ThesisWorkflow/Index.cshtml`, `tests/ThesisWorkflow.Checks/Program.cs`; sửa nhãn phiên bản ở `Views/ThesisWorkflow/Reports.cshtml` và `Progress.cshtml`; cập nhật riêng cả hai README, giữ các thay đổi có sẵn.
+
+| Kiểm tra chạy lại ngày 22/11 | Kết quả |
+| --- | --- |
+| Build ứng dụng/Razor và các runner khóa luận | Exit 0; 0 warning, 0 error |
+| ThesisWorkflow.Checks — thủ công + tự động | **Passed: 169, Failed: 0, Skipped: 0**, exit 0 |
+| ThesisGroups.Checks | **Passed: 97, Failed: 0, Skipped: 0**, exit 0 |
+| ThesisRounds.Checks | **Passed: 97, Failed: 0, Skipped: 0**, exit 0 |
+| ThesisTopics.Checks | **Passed: 129, Failed: 0, Skipped: 0**, exit 0 |
+| Chrome — tự động → phân công → báo cáo | **Passed: 33, Failed: 0, Skipped: 0**, exit 0; host kiểm tra dừng và cổng loopback 59578 đã đóng |
+
+Các số là assertion (gồm đăng nhập chuẩn bị), không phải số quy trình độc lập. Ca tự động bao phủ trung bình/bằng/thiếu GPA, nhóm một người, chuyển đại diện, nguyện vọng 1/2/3, hết chỉ tiêu/quota, topic/lecturer thay đổi, CSRF/phân quyền/ID route, form cũ, hai Admin đồng thời, rollback batch/audit và giữ kết quả đã chốt. Bộ thủ công tiếp tục bao phủ hết hạn, nộp lại/version/feedback, sai nhóm và tệp riêng tư.
+
+Chrome đi qua đại diện gửi nguyện vọng → xem trước/chưa hết hạn → hủy/xác nhận ghép → phản biện → tạo mốc → bắt đầu đợt → PDF/ba nội dung → thành viên xem/tải → giảng viên yêu cầu sửa → nộp lại giữ lịch sử → nộp cuối PDF + ZIP → tổng hợp. Đã kiểm tra preview tại 320/390/768/1440 px và báo cáo/tổng hợp tại 320 px; không có lỗi JavaScript hoặc static asset. Browser phát hiện nhãn `v@report.Version`/`v@cell.Version` bị Razor coi là văn bản; đã đổi sang biểu thức tường minh `v@(…)`, kiểm tra lại nhãn tải PDF và tải bằng Chrome đạt. Không lưu ảnh/preview riêng. Dùng các quy tắc lỗi/focus của Skill `ui-ux-pro-max`, giữ nguyên template navy–mint.
+
+Lệnh từ workspace `F:\DO_AN_TOT_NGHIEP`, output riêng `.qa/stage3-20261122/artifacts`:
+
+```powershell
+dotnet build tests/ThesisWorkflow.Checks/ThesisWorkflow.Checks.csproj --artifacts-path .qa/stage3-20261122/artifacts --no-restore --nologo -v minimal
+dotnet .qa/stage3-20261122/artifacts/bin/ThesisWorkflow.Checks/debug/ThesisWorkflow.Checks.dll
+$env:THESIS_WORKFLOW_CHECKS_DLL = (Resolve-Path .qa/stage3-20261122/artifacts/bin/ThesisWorkflow.Checks/debug/ThesisWorkflow.Checks.dll).Path
+node tests/ThesisWorkflow.Checks/browser-checks.cjs
+```
+
+Restore thông thường ban đầu gặp khóa NuGetScratch/quyền mạng; đã restore thành công bằng cache gói có sẵn trên máy, config/source/package/scratch riêng trong `.qa/stage3-20261122`, giữ nguyên phiên bản dependency. Lượt kiểm tra workflow đầu dùng binary cũ có assertion chưa cập nhật; build lại rồi cả 169 assertion đạt. Không đổi package, schema/Entity/DbContext hoặc cấu hình thật; không kết nối SQL Server chính và không chạy seed/migration/script SQL. Native SQL Server, dữ liệu thật/ngưỡng trường và nghiệm thu của chủ dự án còn chờ; SQLite không chứng minh khóa/cạnh tranh SQL Server. Không stage/commit/push. Phiên website có sẵn PID 24676 được giữ nguyên; cần build/khởi động lại phiên đó để nạp code mới, không có host kiểm tra còn chạy.
+
+## Giai đoạn 3 — Luồng khóa luận thủ công — 21/11/2026
+
+**Đã triển khai và kiểm thử kỹ thuật luồng nguyện vọng → Admin chốt đề tài/phân công → mốc → báo cáo chung/nộp lại/phản hồi → nộp cuối PDF + ZIP. Chưa thay chủ dự án nghiệm thu; chưa triển khai ghép tự động.** Mục này cập nhật các ghi chú “chưa có endpoint nguyện vọng/báo cáo” trong các mục lịch sử bên dưới.
+
+### Các quyết định của chủ dự án trong phiên
+
+- Ba nội dung tiến độ được lưu bằng **JSON riêng theo từng phiên bản**, cùng kho tệp riêng tư với PDF/ZIP; giữ nguyên schema và các Entity Database First. Không dùng `ChangeLogNote` để nhét ba nội dung hoặc dùng audit làm nơi lưu báo cáo.
+- `MaxThesisQuota` là **số nhóm hướng dẫn tối đa trong từng đợt**. Không tự đặt hạn mức phản biện; hướng dẫn và phản biện phải khác người, cùng khoa, tài khoản Lecturer còn hoạt động.
+- Quy tắc ghép tự động đã chốt: GPA nhóm là trung bình tất cả thành viên hoạt động; thiếu GPA thì không ghép; GPA giảm dần, bằng điểm thì GroupId tăng dần; thử nguyện vọng 1→3 theo chỉ tiêu đề tài và hạn mức hướng dẫn; hết chỗ để chưa ghép; xem trước rồi Admin xác nhận, không ghi đè kết quả đã chốt. **Chỉ triển khai sau khi chủ dự án nghiệm thu luồng thủ công. Chưa có code/endpoint ghép tự động hoặc xem trước tự động trong lượt này.**
+- Ngưỡng GPA/tín chỉ thật vẫn chưa được chốt. Giữ chính sách server đã có, không thêm ngưỡng vào cấu hình thật và không sửa GPA/tín chỉ của sinh viên để vượt điều kiện. Chỉ kiểm tra học lực lúc gửi/sửa nguyện vọng, không kiểm tra khi thao tác nhóm, phân công hoặc nộp báo cáo.
+
+### Hành vi đã triển khai
+
+- **Student `/Student/Thesis`:** đại diện gửi và sắp xếp 1–3 nguyện vọng khác nhau, không bỏ trống thứ tự giữa; kiểm tra server cho mọi thành viên, Student hoạt động/cùng khoa, GPA/tín chỉ theo cấu hình hợp lệ, đề tài Approved/cùng đợt và nhận đủ sĩ số. Thiếu cấu hình hoặc học lực thì hiển thị lý do, từ chối POST. Khoảng đăng ký là `RegistrationStart <= now < RegistrationEnd`, đợt Open. Không giới hạn thêm ngành/khóa/lớp.
+- Đổi thứ tự chỉ thay các hàng nguyện vọng chưa Approved trong cùng transaction, lưu audit thứ tự trước/sau; dùng hai bước xóa/thêm để tuân thủ cả unique priority/topic và CHECK priority 1..3. Không xóa hoặc đổi đề tài chính thức. Khi đã gửi nguyện vọng, nhóm Registered và không đổi roster.
+- **Admin `/Admin/ThesisWorkflow`:** sau `now > RegistrationEnd`, chọn một nguyện vọng Pending của nhóm để chốt; kiểm tra lại đề tài, sĩ số, một đề tài chính thức, chỉ tiêu nhóm và hạn mức hướng dẫn theo đợt. Các nguyện vọng còn lại thành Cancelled. Có thể phân công phản biện sau; đổi phân công giữ nguyên đề tài. Đợt/nhóm kết thúc không sửa phân công.
+- Các ghi SQL và audit dùng transaction Serializable, khóa bản ghi đợt; duyệt/phân công còn dùng điểm khóa quản trị chung khi kiểm tra quota. Role và phạm vi được đọc lại từ database; các ID trên URL của controller mới dùng `FromRoute`, form không thay được đợt/nhóm/bài đích. Có CSRF và token chống form cũ gồm dữ liệu, roster, nguyện vọng, bài nộp/feedback và revision audit phù hợp từng thao tác.
+- Khi Admin bắt đầu thực hiện đợt, chỉ nhóm Registered đã có đề tài Approved và giảng viên hướng dẫn được chuyển sang InProgress; không tự đưa nhóm chưa ghép vào làm. Giữ kiểm tra đại diện/sĩ số/tài khoản và quy tắc mở/chuyển trạng thái trước đó.
+- **Mốc:** Admin tạo/sửa/xóa tên, mô tả, hạn (nhập UTC+7) và thứ tự. Hạn tăng theo thứ tự, sau đăng ký và không sau ngày bảo vệ. Mốc lớn nhất là mốc nộp cuối. Khi đợt đã có bất kỳ bài nộp, không thêm/xóa/đổi thứ tự để tránh đổi ý nghĩa bài cũ; còn sửa tên/mô tả hoặc gia hạn, không rút ngắn hạn. Khi sang bảo vệ/đóng thì khóa sửa mốc.
+- **Báo cáo:** chỉ đại diện hoạt động nộp một báo cáo chung khi nhóm đã chốt đề tài/có hướng dẫn và đợt InProgress/Defense; kiểm tra đúng nhóm/đợt/mốc. Mỗi lần tạo một hàng/version và bundle mới; không ghi đè tệp, nội dung hoặc feedback phiên bản cũ. Bản Submitted/NeedsRevision được nộp lại; bản Approved cần giảng viên yêu cầu sửa trước. Sau hạn vẫn nhận và ghi trễ theo timestamp server, đợt Closed khóa nộp.
+- **Lecturer `/Lecturer/Thesis`:** hướng dẫn/phản biện chỉ xem/tải và phản hồi nhóm đang được phân công. Chỉ phản hồi/xác nhận/yêu cầu sửa phiên bản hiện hành; mỗi phản hồi là hàng mới gắn đúng version. Admin không dùng quyền quản trị để nộp thay hoặc phản hồi thay Lecturer. Thành viên Active cùng nhóm xem mọi phiên bản và feedback. Người hướng dẫn cũ mất quyền ngay khi đổi phân công.
+- **Tổng hợp Admin:** đúng hạn/trễ/chưa nộp và chưa nộp đã quá hạn được suy từ mốc và phiên bản mới nhất của từng nhóm đã chốt đề tài; không thêm cột trạng thái tiến độ. Danh sách nhóm, lịch sử báo cáo và bảng tổng hợp phân trang server 20 nhóm/phiên bản.
+
+### Kho tệp và ba nội dung báo cáo
+
+`Thesis:FileDirectory` mặc định là `App_Data/ThesisFiles` ngoài `wwwroot`. Mỗi bundle GUID chứa `report.pdf`, `progress.json` và `source.zip` nếu có. Database chỉ giữ khóa tệp trong `ReportFileUrl`/`SourceCodeUrl` có sẵn. JSON giữ WorkCompleted/Difficulties/NextPlan, schema version, GroupId/MilestoneId/version/người nộp/thời gian và SHA-256 của các tệp. `App_Data` đã nằm trong `.gitignore`.
+
+PDF tối đa 20 MiB, ZIP tối đa 25 MiB; mốc cuối bắt buộc cả hai. Kiểm tra extension/header, dung lượng/độ đầy đủ và cấu trúc ZIP; ZIP tối đa 5000 mục, tổng dung lượng khai báo sau giải nén tối đa 200 MiB, chặn tên đường dẫn thoát thư mục; server không giải nén. Endpoint tải kiểm tra phạm vi hiện tại, metadata/version và hash, trả attachment + nosniff/no-store; không phát đường dẫn kho tệp công khai.
+
+**Phải sao lưu/khôi phục database cùng toàn bộ kho tệp, gồm JSON**, để không mất ba nội dung theo version. Tệp được ghi trước khi commit SQL; khi rollback đã xác minh không có hàng tham chiếu thì dọn riêng bundle mới. Nếu không xác định được kết quả commit/kết nối lỗi thì giữ bundle thay vì mạo hiểm xóa tệp đã được tham chiếu; chưa có tác vụ tự quét bundle mồ côi. Không sửa hoặc chuyển đổi bài lịch sử không có JSON; giao diện ghi rõ phần nội dung chưa có trong kho.
+
+### File liên quan
+
+- Service: [ThesisWorkflowSupport.cs](Services/ThesisWorkflowSupport.cs), [ThesisRegistrationService.cs](Services/ThesisRegistrationService.cs), [ThesisAssignmentService.cs](Services/ThesisAssignmentService.cs), [ThesisMilestoneService.cs](Services/ThesisMilestoneService.cs), [ThesisReportService.cs](Services/ThesisReportService.cs), [PrivateThesisFiles.cs](Services/PrivateThesisFiles.cs).
+- MVC: `Controllers/ThesisWorkflowControllerBase.cs`, `Controllers/StudentThesisController.cs`, `Controllers/LecturerThesisController.cs`, `Areas/Admin/Controllers/ThesisWorkflowController.cs`, `Models/ViewModels/ThesisWorkflowViewModels.cs`, `Views/ThesisWorkflow/`, `wwwroot/css/thesis-workflow.css`, `wwwroot/js/thesis-workflow.js`.
+- Tích hợp hẹp: `Program.cs`, `Services/ThesisRoundService.cs`, `Views/Shared/_DashboardSidebar.cshtml`, `Views/ThesisGroups/Details.cshtml`. Giữ các thay đổi có sẵn; không sửa Entity/DbContext scaffold, dependency, account hoặc SQL.
+- Kiểm thử: [ThesisWorkflow.Checks/Program.cs](../../tests/ThesisWorkflow.Checks/Program.cs), project console tương ứng và [BrowserHost.cs](../../tests/ThesisWorkflow.Checks/BrowserHost.cs); dùng lại harness/dependency hiện có của Stage1.Checks, không thêm test SDK/package.
+
+### Kết quả thực tế và cách xem bản RAM
+
+Build và các runner chạy từ workspace root, output riêng `.qa/thesis-workflow-20261121/artifacts`, không dừng hoặc build đè phiên website có sẵn:
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Build ứng dụng/Razor và ThesisWorkflow.Checks | Exit 0; 0 warning, 0 error |
+| ThesisWorkflow.Checks — luồng thủ công | Exit 0; Passed: 106, Failed: 0, Skipped: 0 |
+| Hồi quy ThesisGroups.Checks | Exit 0; Passed: 97, Failed: 0, Skipped: 0 |
+| Hồi quy ThesisRounds.Checks | Exit 0; Passed: 97, Failed: 0, Skipped: 0 |
+| Hồi quy ThesisTopics.Checks | Exit 0; Passed: 129, Failed: 0, Skipped: 0 |
+| Smoke HTTP của demo loopback | 7 kiểm tra đạt: trang điều khiển/login/CSS, yêu cầu đăng nhập, clock RAM, dừng sạch và cổng đã đóng |
+
+Số trên là assertion, gồm cả đăng nhập chuẩn bị phiên, không phải số quy trình độc lập. Bộ mới kiểm tra học lực từng thành viên, sai role/nhóm/khoa/đợt, đề tài chưa duyệt/thiếu chỗ, quota 0/hết quota, trường giả/FromRoute, CSRF/form cũ, đổi thứ tự nguyện vọng, hai Admin tranh chỉ tiêu, hai upload tranh version, nộp lại/feedback/bài cũ, PDF/ZIP giả hoặc quá giới hạn, ZIP traversal, JSON đủ ba nội dung, rollback SQL/audit và dọn file mới, hash hỏng, quyền sau đổi phân công, tiến độ đúng/trễ/chưa nộp, đóng đợt và bảo toàn hồ sơ học tập fixture. Ca sửa mốc qua HTTP đã phát hiện lỗi binding form lấn route; đã sửa bằng FromRoute và xác nhận lại.
+
+```powershell
+$thesisArtifacts = '.qa/thesis-workflow-20261121/artifacts'
+dotnet restore tests/ThesisWorkflow.Checks/ThesisWorkflow.Checks.csproj --artifacts-path $thesisArtifacts --ignore-failed-sources -p:NuGetAudit=false --nologo
+dotnet build tests/ThesisWorkflow.Checks/ThesisWorkflow.Checks.csproj --artifacts-path $thesisArtifacts --no-restore --nologo -v minimal
+dotnet "$thesisArtifacts/bin/ThesisWorkflow.Checks/debug/ThesisWorkflow.Checks.dll"
+```
+
+Để tự nghiệm thu giao diện trên dữ liệu RAM, sau build chạy tại terminal riêng:
+
+```powershell
+dotnet .qa/thesis-workflow-20261121/artifacts/bin/ThesisWorkflow.Checks/debug/ThesisWorkflow.Checks.dll --browser-host
+```
+
+Mở URL loopback sau `THESIS_WORKFLOW_BROWSER_READY`, thêm `/__checks` để vào trang điều khiển. Tài khoản fixture được định nghĩa trong [TestApp.cs](../../tests/Stage1.Checks/TestApp.cs) và runner mới; dùng phiên trình duyệt riêng cho Student/Admin/Lecturer, không dùng tài khoản thật. Chọn nguyện vọng bằng Student; Admin tạo mốc, dùng nút clock RAM qua hạn đăng ký, chốt/phân công rồi chuyển đợt sang InProgress; Student nộp, Lecturer yêu cầu sửa/xác nhận, thành viên xem/tải, Admin xem tổng hợp. **Ngưỡng 2.5/90 chỉ có trong fixture RAM**, không phải quy định trường.
+
+Nhấn Enter tại terminal để dừng; TestServer/RAM và tệp TEMP được dispose/dọn. Lần smoke đã kiểm tra host dừng exit 0 và cổng loopback đóng. Hiện không để host kiểm thử chạy. Chưa chạy Chrome/kiểm tra trực quan hoặc native SQL Server; SQLite không chứng minh khóa/giao dịch SQL Server. Không tự tạo database thử hoặc dùng database chính để kiểm tra ghi.
+
+**Điểm dừng:** chờ chủ dự án nghiệm thu luồng thủ công. Chưa triển khai ghép tự động; chấm điểm/rubric/công bố điểm vẫn ở Giai đoạn 4. Không tự đánh dấu nghiệm thu, stage, commit hoặc push. Không đọc/ghi SQL Server chính, sửa dữ liệu K63, chạy seed/migration/script SQL; hai README cập nhật riêng và giữ nội dung lịch sử.
+
+## Giai đoạn 3 — Nhóm khóa luận của sinh viên — 21/11/2026
+
+**Đã triển khai luồng nhóm tại `/Student/ThesisGroups`: tạo nhóm hoặc nhóm cá nhân → đại diện mời bằng mã sinh viên → người nhận chấp nhận/từ chối → rời nhóm → chuyển đại diện. Chưa triển khai đăng ký nguyện vọng; chưa nghiệm thu toàn bộ Giai đoạn 3.**
+
+### Quy tắc mới nhất đã chốt
+
+- Chỉ tài khoản đang hoạt động, còn vai trò Student và thuộc khoa của đợt được thao tác. Không giới hạn thêm ngành, khóa hoặc lớp; sinh viên từ các ngành/lớp/khóa khác nhau trong cùng khoa được lập nhóm.
+- **Không kiểm tra GPA/tín chỉ khi tạo nhóm, mời, nhận/từ chối lời mời, rời nhóm hoặc chuyển đại diện.** GPA của 318 sinh viên K63 là minh họa, tín chỉ hiện bằng 0; lượt này không đọc hoặc sửa dữ liệu SQL Server chính, không tự điền điểm/tín chỉ.
+- Ngưỡng GPA/tín chỉ thật vẫn chưa có quy định chính thức. `ThesisEligibilityPolicy` đọc `Thesis:Eligibility:Default:MinimumGpa`/`MinimumCredits`, cho phép bộ giá trị riêng tại `Thesis:Eligibility:Rounds:{id}`. Thiếu, sai hoặc chỉ có một giá trị trong override thì không đủ cấu hình để đăng ký nguyện vọng; không kế thừa ngầm phần còn thiếu. Chưa đặt ngưỡng cho hệ thống thật. Chính sách được chuẩn bị và kiểm tra riêng, **chưa có endpoint gửi nguyện vọng để tích hợp trong nhiệm vụ này**; trang nhóm giải thích rõ việc thiếu cấu hình không cản lập nhóm.
+
+### Hành vi nhóm và bảo vệ phía server
+
+- Người tạo là đại diện đầu tiên. Nhóm `Individual` luôn có một thành viên; nhóm `Group` có thể làm một mình hoặc mời thêm trong giới hạn `MaxGroupSize`. Mỗi Student chỉ có một tư cách thành viên `Active` trong cùng đợt.
+- Đại diện gửi lời mời cho Student hoạt động cùng khoa, chưa có nhóm trong đợt; không ép người được mời vào nhóm. Chỉ người nhận được chấp nhận/từ chối lời mời của mình. Lời mời không giữ chỗ; chấp nhận kiểm tra lại sĩ số, thời gian và tư cách thành viên hiện tại. Mời lại dùng bản ghi thành viên đã `Left`, giữ đúng khóa duy nhất có sẵn.
+- Tạo nhóm, mời, nhận lời và rời nhóm chỉ trong khoảng `RegistrationStart <= now < RegistrationEnd`, đợt `Open`; thay thành viên còn yêu cầu nhóm `Forming`, chưa có đăng ký đề tài/bài nộp/phân công. Từ chối lời mời vẫn được phép khi hết hạn. Chuyển đại diện được phép trong các trạng thái đang hoạt động, kể cả đang thực hiện/bảo vệ; nhóm/đợt kết thúc thì khóa.
+- Đại diện rời nhóm còn người phải chọn thành viên hoạt động khác làm người thay. Người cuối cùng rời thì giữ lịch sử nhóm rỗng và hủy lời mời đang chờ bằng `Left`; không xóa bản ghi hoặc thêm trạng thái SQL.
+- Thao tác ghi và audit cùng transaction Serializable. SQL Server khóa chung bản ghi đợt bằng `UPDLOCK, HOLDLOCK`; đổi đại diện lưu bước bỏ Leader cũ rồi gán Leader mới trong cùng transaction để tuân thủ unique filtered index. Lỗi ghi rollback toàn bộ và xóa dữ liệu tracking đã rollback trước khi dựng lại form.
+- Có CSRF, kiểm tra tài khoản/quyền tại database, StudentId từ claim, phiên bản dữ liệu/roster/revision audit và lỗi form cũ. Người ngoài nhóm và người mới được mời chưa được xem roster riêng. Razor encode nội dung; giao diện giữ layout Gentelella, navy–mint, biểu mẫu có nhãn/lỗi và bố cục responsive.
+- Khi Admin chuyển đợt sang `InProgress`, kiểm tra nhóm có sĩ số hợp lệ và đúng một đại diện đang hoạt động, cùng khoa; nhóm rỗng chỉ còn lịch sử được bỏ qua. Không xét học lực trong bước này. `RequireRepresentativeAsync` là guard dùng lại cho phần nộp báo cáo sau này, chưa tạo chức năng nộp bài.
+
+### File liên quan
+
+- Service: [ThesisGroupService.cs](Services/ThesisGroupService.cs), [ThesisGroupRules.cs](Services/ThesisGroupRules.cs), [ThesisEligibilityPolicy.cs](Services/ThesisEligibilityPolicy.cs).
+- MVC: [StudentThesisGroupsController.cs](Controllers/StudentThesisGroupsController.cs), [ThesisGroupViewModels.cs](Models/ViewModels/ThesisGroupViewModels.cs), `Views/ThesisGroups/`, `wwwroot/css/thesis-groups.css`, `wwwroot/js/thesis-groups.js`.
+- Tích hợp: [Program.cs](Program.cs), [sidebar](Views/Shared/_DashboardSidebar.cshtml), [ThesisRoundService.cs](Services/ThesisRoundService.cs). Giữ nguyên các chỉnh sửa có sẵn ngoài phạm vi; không đổi entity, DbContext scaffold, schema hoặc dependency ứng dụng.
+- Bộ kiểm tra: [ThesisGroups.Checks](../../tests/ThesisGroups.Checks/Program.cs) và project console tương ứng; tái sử dụng TestApp/Checks và dependency kiểm tra hiện có từ Stage1.Checks.
+
+### Kết quả kiểm tra thực tế
+
+Chạy từ workspace `F:\DO_AN_TOT_NGHIEP`, dùng output riêng để không dừng phiên website có sẵn:
+
+```powershell
+dotnet restore tests/ThesisGroups.Checks/ThesisGroups.Checks.csproj --artifacts-path .qa/thesis-groups-20261121/artifacts --ignore-failed-sources -p:NuGetAudit=false --nologo
+dotnet build tests/ThesisGroups.Checks/ThesisGroups.Checks.csproj --artifacts-path .qa/thesis-groups-20261121/artifacts --no-restore --nologo -v minimal
+dotnet .qa/thesis-groups-20261121/artifacts/bin/ThesisGroups.Checks/debug/ThesisGroups.Checks.dll
+```
+
+| Kiểm tra | Kết quả cuối |
+| --- | --- |
+| Build ứng dụng/Razor và runner nhóm tại output riêng | Exit 0; 0 warning, 0 error |
+| ThesisGroups.Checks, SQLite RAM/TestServer | Exit 0; Passed: 97, Failed: 0, Skipped: 0 |
+| Hồi quy ThesisRounds.Checks trên code hiện tại | Build exit 0, 0 warning/error; runner exit 0; Passed: 97, Failed: 0, Skipped: 0 |
+
+Đây là số assertion, gồm cả đăng nhập chuẩn bị phiên, không phải số quy trình độc lập. Bộ nhóm đã kiểm tra quyền/CSRF, khác khoa/khác nhóm, trường giả, nhóm một người, mời/nhận/từ chối/mời lại, thiếu GPA và tín chỉ 0 vẫn lập nhóm, khác ngành/lớp/khóa trong cùng khoa, sĩ số khi nhận lời, form cũ, chuyển/rời đại diện, rollback khi audit lỗi, hai yêu cầu tạo nhóm cạnh tranh, biên hết hạn, guard khi bắt đầu thực hiện và giữ nguyên toàn bộ hồ sơ sinh viên/role fixture. Ngưỡng học lực minh họa chỉ xuất hiện trong kiểm tra RAM của policy, không phải quy định của trường.
+
+Restore ban đầu trong sandbox bị chặn khóa NuGet ngoài workspace; restore với quyền đã cấp thành công. Build output mặc định gặp apphost đang được phiên ứng dụng có sẵn sử dụng; chuyển sang output riêng và không dừng tiến trình đó. Hai lỗi thiết lập scope/options trong runner mới đã được sửa trước kết quả cuối ở trên.
+
+**Còn chờ:** kiểm chứng khóa/transaction trên SQL Server thử được cho phép và kiểm tra trực quan bằng trình duyệt; SQLite không chứng minh hành vi khóa native SQL Server. Đăng ký nguyện vọng, kiểm tra học lực tại endpoint đó và tích hợp guard khi nộp báo cáo là nhiệm vụ sau; không mở rộng trong lượt này. Không tự đánh dấu nghiệm thu thay chủ dự án.
+
+Hai runner đã kết thúc và dispose TestServer; không mở TCP website kiểm thử. Không truy cập/ghi SQL Server chính, sửa dữ liệu K63, chạy seed/migration hoặc stage/commit/push. Hai README được cập nhật riêng, không chép đè toàn bộ bản còn lại.
+
+## Giai đoạn 3 — Đề xuất và xét duyệt đề tài — 21/11/2026
+
+**Đã triển khai và kiểm thử kỹ thuật luồng Giảng viên đề xuất → Admin từ chối → Giảng viên chỉnh sửa/gửi lại → Admin duyệt.** Chưa hoàn thành toàn bộ Giai đoạn 3; các mục đã làm được tách riêng và tích trong checklist phía dưới theo yêu cầu chủ dự án.
+
+### Quy tắc đã chốt trong phiên này
+
+- Giảng viên tạo/sửa/gửi lại đề xuất của mình khi đợt thuộc cùng khoa còn Draft và now < TopicProposalEnd. Đề tài gửi lên luôn là Pending; không nhận người đề xuất, trạng thái, ghi chú hoặc thời gian tạo do form tự quyết định.
+- Admin phải xét duyệt xong **trước RegistrationStart**: đúng giờ bắt đầu đăng ký và sau đó đều bị chặn tại server, kể cả đợt chưa được chuyển sang Open. Admin được duyệt sau hạn đề xuất nếu vẫn trước giờ bắt đầu đăng ký.
+- Chỉ xét duyệt đề tài Pending. Từ chối bắt buộc có lý do (tối đa 500 ký tự); giảng viên được sửa đề tài Rejected và gửi lại Pending trước hạn đề xuất. Giữ ghi chú gần nhất và lịch sử quyết định trong audit.
+- Dùng cột có sẵn ThesisTopics.DepartmentHeadNote làm ghi chú xét duyệt của Admin; không tạo vai trò thứ năm hoặc sửa schema.
+- Chỉ tiêu đề tài: MaxGroupCount >= 1; 1 <= MaxStudentsPerGroup <= MaxGroupSize của đợt. Duyệt kiểm tra lại giảng viên hoạt động/có quyền/cùng khoa. Đề tài Approved không được giảng viên sửa hoặc gửi lại quyết định duyệt qua POST.
+- Có CSRF, kiểm tra quyền/sở hữu ở server, chống gửi trùng tên trong cùng giảng viên/đợt, phiên bản gồm dữ liệu đề tài/đợt và revision audit. Transaction giữ đề tài và audit cùng thành công/rollback; SQL Server có khóa đợt UPDLOCK/HOLDLOCK.
+- Bảo vệ liên kết khi sửa Draft: đợt đã có đề tài không được chuyển khoa; không giảm sĩ số nhóm xuống dưới mức của đề tài Approved. Khóa cùng bản ghi đợt với luồng đề xuất/xét duyệt.
+- Thời gian xử lý bằng clock UTC hiện có, giao diện hiển thị UTC+7. Không tự thêm điều kiện lịch phải nằm trọn trong học kỳ.
+
+### Giao diện và file
+
+- Giảng viên: /Lecturer/ThesisTopics — danh sách đề xuất của mình, tìm/lọc/phân trang 20 bản ghi, chi tiết, tạo/sửa/gửi lại và đọc phản hồi.
+- Admin: /Admin/ThesisTopics — xem đề xuất giảng viên, tìm/lọc/phân trang, chi tiết và duyệt/từ chối kèm ghi chú. Đường dẫn cũ /Admin/Dashboard/Theses chuyển sang luồng mới.
+- Giữ Gentelella, navy/mint, thẻ trắng, bố cục responsive và trạng thái rỗng thật. Menu P3 đã sửa: chỉ đánh dấu đúng Tổng quan/Đợt khóa luận/Đề tài theo trang đang mở.
+- Mới: Services/ThesisTopicService.cs; Models/ViewModels/ThesisTopicViewModels.cs.
+- Mới: Controllers/{ThesisTopicControllerBase,LecturerThesisTopicsController}.cs; Areas/Admin/Controllers/ThesisTopicsController.cs.
+- Mới: Views/ThesisTopics/{Index,Form,Details,_Feedback}.cshtml; wwwroot/css/thesis-topics.css; wwwroot/js/thesis-topics.js.
+- Sửa bổ sung: Services/ThesisRoundService.cs; Program.cs; Views/Shared/_DashboardSidebar.cshtml; Areas/Admin/Controllers/DashboardController.cs.
+- Mới: ../../tests/ThesisTopics.Checks/{ThesisTopics.Checks.csproj,Program.cs,BrowserHost.cs,browser-checks.cjs}. Tests vẫn nằm ngoài Git root ứng dụng theo cấu trúc workspace hiện có.
+- Cập nhật riêng README workspace và README Git root; giữ các nội dung riêng và thay đổi có sẵn. Không đổi entity/DbContext, SQL script hoặc dependency trong tác vụ đề tài.
+
+### Kiểm tra thực tế
+
+Chạy từ workspace F:/DO_AN_TOT_NGHIEP:
+
+| Lệnh | Kết quả |
+| --- | --- |
+| dotnet run --project ./tests/ThesisTopics.Checks/ThesisTopics.Checks.csproj --no-restore | Exit 0; Passed: 129, Failed: 0, Skipped: 0. |
+| dotnet run --project ./tests/ThesisRounds.Checks/ThesisRounds.Checks.csproj --no-restore | Exit 0; Passed: 97, Failed: 0, Skipped: 0; hồi quy đợt khóa luận sau bổ sung liên kết đề tài. |
+| node ./tests/ThesisTopics.Checks/browser-checks.cjs | Exit 0; Passed: 43, Failed: 0, Skipped: 0. |
+| dotnet build ./DO_AN_TOT_NGHIEP.slnx --no-restore --nologo -v:q | Exit 0; 0 cảnh báo, 0 lỗi. |
+| dotnet build ./DO_AN_TOT_NGHIEP.slnx --no-restore --nologo -v:q -c Release | Exit 0; 0 cảnh báo, 0 lỗi. |
+
+129 assertion kiểm tra quyền bốn vai trò/khách và service, CSRF, sửa sai chủ sở hữu/cross-faculty, form giả trạng thái/người đề xuất, validation/chỉ tiêu, tạo trùng, stale form sau chỉnh sửa cùng giá trị, lý do từ chối, gửi lại, Approved chỉ đọc, audit/rollback tạo và duyệt, hai Admin xét đồng thời chỉ một kết quả/audit, biên hạn đề xuất và trước/đúng/sau RegistrationStart, bảo vệ khoa/sĩ số đợt, tìm/lọc/phân trang và bảo toàn dữ liệu tài khoản/học tập fixture.
+
+43 assertion Chrome kiểm tra toàn luồng đề xuất → từ chối → gửi lại → duyệt, ghi chú bắt buộc, giới hạn sĩ số, đúng menu, bố cục 1440/768/390/320 px và không có lỗi JavaScript/tài nguyên. Cầu nối chỉ tới SQLite RAM/TestServer đã dừng, cổng kiểm thử 64698 được giải phóng; không lưu ảnh chụp hoặc báo cáo riêng.
+
+Skills áp dụng: aspnet-core (MVC/security), ui-ux-pro-max (giao diện/accessibility/responsive) và run-tests cùng overlay dự án.
+
+**Còn chờ:** điều kiện tham gia GPA/tín chỉ, nhóm/đại diện, nguyện vọng, ghép, phân công/hạn mức giảng viên thực tế, tiến độ và bài nộp. Chỉ tiêu đề tài hiện không tự phân công nhóm hoặc thay hạn mức do Admin cấp. Chưa kiểm chứng native SQL Server/concurrency SQL hoặc nghiệm thu tổng thể thay chủ dự án. Không truy cập database chính/318 K63, chạy migration/seed, sửa dữ liệu tài khoản đang có hoặc stage/commit/push.
+
+
+## Hoàn thiện Profile bốn vai trò và upload ảnh đại diện — 21/11/2026
+
+Đã triển khai giao diện và thao tác hồ sơ cho Admin, Student, Lecturer, Employer. Giữ bố cục Sinh viên làm mẫu: ảnh bìa navy/mint, avatar tròn, thẻ trắng, liên hệ và bảo mật; ba vai trò còn lại hiển thị dữ liệu từ entity hiện có. Không thêm cột SQL, không thay nghiệp vụ khóa luận hoặc luồng xét duyệt doanh nghiệp.
+
+| Vai trò | Thông tin tự chỉnh sửa |
+| --- | --- |
+| Admin | Số điện thoại và ảnh đại diện. |
+| Student | Số điện thoại, kỹ năng và ảnh đại diện; giữ thẻ thông tin học tập hiện có. |
+| Lecturer | Số điện thoại và ảnh đại diện; xem mã, khoa, học vị, chuyên môn, cả hai hạn mức (kể cả 0). |
+| Employer | Điện thoại, người/chức vụ liên hệ, website HTTP/HTTPS, mô tả và ảnh đại diện. |
+
+Họ tên/email đăng nhập, vai trò, mã sinh viên/giảng viên, thông tin học tập, hạn mức, định danh và trạng thái xác minh doanh nghiệp chỉ đọc tại Profile. Server lấy tài khoản từ phiên đăng nhập, áp dụng whitelist theo quyền thực tế, không tin UserId/AvatarUrl hoặc trường quản trị gửi thêm từ form. Các nút chỉnh sửa/đổi mật khẩu có ở cả bốn vai trò; đổi mật khẩu vẫn theo luồng hiện có.
+
+### Ảnh đại diện
+
+- Nhận JPG/JPEG, PNG, WebP từ 1 byte đến 2 MB; kiểm tra tên, MIME, định dạng giải mã, giới hạn đọc stream và kích thước tối đa 4096 × 4096 pixel ở server. Không nhận SVG, tên chứa đường dẫn, ảnh hỏng hoặc định dạng giả.
+- Dùng [SkiaSharp 4.155.0](https://www.nuget.org/packages/SkiaSharp/4.155.0) để giải mã pixel thực tế, áp dụng hướng EXIF của ảnh điện thoại, chuẩn hóa PNG tối đa 512 × 512 và loại bỏ metadata/payload gốc. Đây là dependency mới phục vụ upload; các package ứng dụng khác giữ nguyên khai báo.
+- Chọn ảnh, xem trước, Lưu ảnh/Hủy; thông báo lỗi và trạng thái rõ ràng, có hỗ trợ bàn phím. Đã bỏ thông báo Student chưa hỗ trợ thay ảnh.
+- Mặc định lưu tại App_Data/Avatars ngoài wwwroot; có thể cấu hình Account:AvatarDirectory, từ chối thư mục nằm trong wwwroot. Users.AvatarUrl lưu khóa riêng dạng avatars/{userId}/{guid}.png, không dùng tên file người dùng gửi.
+- GET /Account/Avatar chỉ phục vụ ảnh của phiên hiện tại, no-store và nosniff; có ảnh mặc định/fallback. POST upload có CSRF và giới hạn multipart. Ảnh cũ chỉ được dọn sau commit; lỗi transaction dọn file mới và giữ ảnh cũ. Không xóa các ảnh tĩnh cũ ngoài vùng file do chức năng này sở hữu.
+
+### File liên quan
+
+Đường dẫn dưới đây tính từ Git root ứng dụng:
+
+- Controllers/AccountController.cs; Models/ViewModels/AccountViewModels.cs; Program.cs; DoAnTotNghiep.csproj.
+- Mới: Services/AccountProfileService.cs; Services/PrivateAvatarFiles.cs.
+- Views/Account/Profile.cshtml, EditProfile.cshtml, _StudentProfile.cshtml; mới: _RoleProfile.cshtml, _ProfileAvatar.cshtml, _AvatarUpload.cshtml, _ProfileFeedback.cshtml trong cùng thư mục.
+- wwwroot/css/student-profile.css; wwwroot/js/student-profile.js.
+- Mới: ../../tests/Profile.Checks/{Profile.Checks.csproj,Program.cs,BrowserHost.cs,browser-checks.cjs}. Bộ kiểm tra nằm ngoài Git root ứng dụng, theo cấu trúc tests hiện có của workspace.
+- Cập nhật riêng README workspace và README Git root, giữ nội dung/lịch sử riêng; không sửa các thay đổi chưa commit có sẵn của chủ dự án.
+
+### Kết quả thực tế
+
+Các lệnh chạy từ workspace F:\DO_AN_TOT_NGHIEP:
+
+| Lệnh | Kết quả |
+| --- | --- |
+| dotnet run --project .\tests\Profile.Checks\Profile.Checks.csproj --no-restore | Exit 0; Passed: 155, Failed: 0, Skipped: 0. |
+| node .\tests\Profile.Checks\browser-checks.cjs | Exit 0; Passed: 96, Failed: 0, Skipped: 0; Chrome headless. |
+| dotnet run --project .\tests\Stage1.Checks\Stage1.Checks.csproj --no-restore | Exit 0; Passed: 241, Failed: 0, Skipped: 0; hồi quy tài khoản/phân quyền/xét duyệt. |
+| dotnet build .\DO_AN_TOT_NGHIEP.slnx --no-restore --nologo -v:q | Exit 0; 0 cảnh báo, 0 lỗi. |
+| dotnet build .\DO_AN_TOT_NGHIEP.slnx --no-restore --nologo -v:q -c Release | Exit 0; 0 cảnh báo, 0 lỗi. |
+| git diff --check tại Git root | Exit 0; không có lỗi whitespace. |
+
+155 assertion kiểm tra cả bốn Profile/edit, ba định dạng ảnh cho từng vai trò, CSRF/khách chưa đăng nhập, overposting/nhắm tài khoản khác, trường chỉ đọc, URL website không an toàn, SVG/ảnh giả/hỏng/tên traversal/quá 2 MB/quá kích thước, loại payload, EXIF và rollback hồ sơ/ảnh khi ghi database thất bại. So sánh dữ liệu được bảo vệ trong fixture trước/sau; doanh nghiệp mất quyền khi chuyển về Pending và không thể tự duyệt qua Profile.
+
+96 assertion Chrome kiểm tra màu mẫu, avatar tròn, vị trí thẻ/không tràn ngang tại 1440/768/390/320 px, preview/Hủy, báo lỗi SVG/quá dung lượng, upload thực tế, lưu chỉnh sửa và không có lỗi JavaScript/tài nguyên. Cầu nối loopback chỉ tới SQLite RAM/TestServer đã dừng; cổng cuối 59968 đã giải phóng. Không lưu ảnh chụp hay báo cáo riêng.
+
+Skills áp dụng: aspnet-core (MVC và security-and-identity), ui-ux-pro-max (UX/accessibility/responsive, tìm kiếm cục bộ về lỗi form/upload), run-tests và overlay dự án.
+
+**Giới hạn:** chưa kiểm thử với dữ liệu SQL Server thực tế hoặc thao tác người dùng thủ công trên thiết bị thật; các phép thử ghi chỉ dùng SQLite RAM và thư mục tạm riêng đã dọn. Không truy cập database chính/318 sinh viên K63, chạy seed/migration, đổi schema hoặc tài khoản đang có. Chưa đánh dấu nghiệm thu tổng thể thay chủ dự án. Không stage/commit/push.
+
+
+## Tiếp nhận bàn giao và sửa điều kiện mở đợt khóa luận — 21/11/2026
+
+Đã kiểm tra nhanh theo bản bàn giao và hoàn thành phần còn thiếu của `Draft → Open`: server chỉ cho mở khi `RegistrationStart <= now < RegistrationEnd`, có ngày bảo vệ và lịch hợp lệ. Dùng clock UTC hiện có và quy đổi giờ Việt Nam UTC+7; không bổ sung ràng buộc toàn bộ lịch trong học kỳ.
+
+- File sửa: `Services/ThesisRoundService.cs`, `../../tests/ThesisRounds.Checks/Program.cs` và mục ghi nhận này trong hai README. Giữ nguyên các thay đổi chưa commit đã có.
+- Sửa assertion từng chấp nhận mở sớm; bổ sung ca trước giờ bắt đầu, trước 1 giây, đúng giờ bắt đầu, đúng/sau hạn kết thúc, thiếu ngày bảo vệ trong thời gian đăng ký và bảo toàn trạng thái/audit khi bị từ chối.
+- Kiểm tra thực tế từ workspace: `dotnet run --project .\tests\ThesisRounds.Checks\ThesisRounds.Checks.csproj --no-restore` exit **0**, **Passed: 97, Failed: 0, Skipped: 0** bằng SQLite RAM/TestServer. Chưa kiểm thử browser/native SQL Server; chưa nghiệm thu toàn bộ Giai đoạn 3.
+- Build sau sửa: `dotnet build .\DO_AN_TOT_NGHIEP.slnx --no-restore --nologo -v:q` exit **0**, **0 cảnh báo, 0 lỗi**; `git diff --check` không phát hiện lỗi whitespace.
+- Khi tiếp nhận: nhánh `main`, HEAD `92539de`; Git có 4 file tracked đã sửa (`AGENTS.md`, `Program.cs`, `README.md`, sidebar) và 7 file mới của ThesisRounds chưa tracked; index trống. Các file kiểm tra và README workspace nằm ngoài Git root ứng dụng.
+- Còn chờ: P3 sidebar đánh dấu đồng thời Tổng quan/Đợt khóa luận; Profile ba vai trò ngoài Student còn đơn giản, upload avatar chưa triển khai. Profile chờ tác vụ riêng theo bản bàn giao.
+- Skills áp dụng: `aspnet-core` (MVC), `run-tests` và overlay dự án. Không truy cập database chính, seed, migration, đổi dependency, stage/commit/push hoặc khởi chạy website qua TCP.
+
+## Sửa phiên đăng nhập khi clock kiểm thử khóa luận nhảy nhiều ngày — 21/11/2026
+
+**Bộ ThesisRounds.Checks gốc đã chạy hết: Passed: 88, Failed: 0, Skipped: 0, exit 0.** Chỉ khắc phục phiên trong harness; chưa nghiệm thu Giai đoạn 3 vì vẫn còn kỳ vọng mở đợt sớm trái nghiệp vụ đã chốt.
+
+- **Nguyên nhân:** TestApp dùng ChecksClock chung cho nghiệp vụ và xác thực. Cookie thật của ứng dụng có hạn 2 giờ, SlidingExpiration=false; hai lần nhảy đến hạn đăng ký và ngày bảo vệ khiến phiên Admin cũ hết hạn. Lượt P2 trước dừng ở 71/1/0 khi GET danh sách bị chuyển về Login, trước khi gửi POST kiểm tra mốc thời gian.
+- **Sửa tối thiểu:** chỉ thêm hai dòng tại `tests/ThesisRounds.Checks/Program.cs:108` và `:114`. Sau mỗi lần tăng clock dài, gọi `Checks.LoginInto(admin, "admin")` rồi kiểm tra đăng nhập thành công. Dùng lại chính HttpClient của Admin và luồng đăng nhập cookie/CSRF bằng mật khẩu fixture hiện hành; không giả claims hoặc bỏ qua authentication.
+- Clock vẫn ở đúng mốc đã tăng: giữ kiểm tra tại **đúng hạn đăng ký**, sau hạn **1 giây**, trước ngày bảo vệ và **00:00 giờ Việt Nam của ngày bảo vệ**. Không lùi clock để đăng nhập, không tăng thời hạn cookie trong test hoặc ứng dụng thật.
+- Giữ nguyên toàn bộ assertion/fixture trước đó, helper FormUrlEncodedContent và test kiểm tra quyền. Số 88 gồm 86 assertion hiện có và 2 assertion đăng nhập lại được thêm trong lượt này. Không thay TestApp/Checks dùng chung, Controller, Service, giao diện, csproj/package hoặc cấu hình bảo mật.
+
+### Kết quả kiểm tra thực tế
+
+Chạy từ workspace `F:\DO_AN_TOT_NGHIEP`:
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `dotnet run --project .\tests\ThesisRounds.Checks\ThesisRounds.Checks.csproj --no-restore` | Exit **0**; **Passed: 88, Failed: 0, Skipped: 0**; chạy hết bộ gốc bằng SQLite RAM/TestServer. |
+| `dotnet build .\DO_AN_TOT_NGHIEP.slnx --no-restore --nologo` | Exit **0**, **0 cảnh báo, 0 lỗi**. |
+
+Lần này bộ gốc đã đi qua toàn bộ các bước trước đây chưa chạy hết: biên hạn đăng ký, chuyển InProgress/Defense/Closed, không mở lại Closed, tìm/lọc/phân trang, kiểm tra Admin tại Service và rollback khi ghi audit lỗi, bảo toàn hồ sơ sinh viên fixture, không tạo đề tài/nhóm/nguyện vọng/mốc. Trigger mô phỏng lỗi chỉ nằm trong SQLite RAM; không thực thi SQL trên database chính. Không chạy lại các bộ không liên quan sau khi các kiểm tra trên đạt.
+
+### Lỗi nghiệp vụ và giới hạn còn giữ nguyên
+
+**Assertion tại dòng 100 vẫn mong Open thành công trước RegistrationStart** (fixture đặt ngày bắt đầu đăng ký sau hiện tại hai ngày), trái quy tắc đã chốt: **Admin không được mở đợt trước thời điểm bắt đầu đăng ký**. Nhánh Open của `source/DoAnTotNghiep/Services/ThesisRoundService.cs:139–143` hiện kiểm tra ngày bảo vệ tồn tại và chưa hết hạn đăng ký, chưa kiểm tra now >= RegistrationStart. Assertion này thực tế vẫn đạt theo code hiện tại; không tự đổi kỳ vọng, fixture hoặc sửa nghiệp vụ trong lượt khắc phục phiên.
+
+Quy tắc **phải có ngày bảo vệ hợp lệ trước khi mở đợt** tiếp tục được ghi nhận; các ca hiện có về thiếu ngày bảo vệ/ngày bảo vệ cùng ngày kết thúc đăng ký đều đạt. Kết quả bộ hiện hành không thay thế việc cập nhật các ca theo quy tắc Open mới. P3 menu, vấn đề lịch/học kỳ và kiểm thử native SQL Server/browser vẫn chưa xử lý.
+
+Đã đọc AGENTS và áp dụng **aspnet-core** (TestServer/xác thực) cùng **run-tests** và overlay dự án. Không cài Skill hoặc đổi dependency. Phạm vi đối chiếu cục bộ 300 file và bản test trước sửa nằm tại `.qa/thesis-rounds-session-20261121/`; chỉ thêm hai dòng harness và cập nhật riêng hai README, giữ lịch sử/nội dung riêng có sẵn và không thay dấu nghiệm thu/checklist. Không truy cập SQL Server, chạy seed/backup/migration hoặc thay đổi dữ liệu K63. Runner đã kết thúc, TestServer dispose, không mở cổng website. Không stage/commit/push; dừng để chủ dự án kiểm tra.
+
+## Sửa P2: helper POST của bộ ThesisRounds.Checks gốc — 21/11/2026
+
+**Đã sửa sáu lỗi biên dịch CS1503; bộ kiểm thử gốc chạy được nhưng chưa đạt toàn bộ: Passed: 71, Failed: 1, Skipped: 0. Chưa nghiệm thu Giai đoạn 3.** Lượt này chỉ sửa helper kiểm thử; không sửa Controller, Service, nghiệp vụ, database hoặc giao diện.
+
+- File code hiện có duy nhất sửa: `tests/ThesisRounds.Checks/Program.cs:151`. Helper `WithToken` giữ dictionary và CSRF đầu vào, đổi kiểu trả về thành `FormUrlEncodedContent` và trả `new(values)`, đúng `HttpContent` mà HttpClient.PostAsync yêu cầu. Giữ nguyên sáu caller và toàn bộ kỳ vọng/assertion.
+- Trước sửa đã chạy `dotnet build .\tests\ThesisRounds.Checks\ThesisRounds.Checks.csproj --no-restore --nologo`: exit **1**, đúng **6 CS1503** tại dòng 88/90/92/101/104/148; đây là lỗi build, không phải sáu test assertion thất bại.
+- Sau sửa chạy bộ **gốc**, không dùng bản sao audit: `dotnet run --project .\tests\ThesisRounds.Checks\ThesisRounds.Checks.csproj --no-restore`: exit **1**, **Passed: 71, Failed: 1, Skipped: 0**. Các lỗi CS1503 đã hết. Runner dừng sớm, nên con số Skipped=0 do runner in không chứng minh các assertion sau điểm dừng đã được chạy.
+
+### Lỗi còn lại sau khi bộ gốc biên dịch được
+
+1. **Runner dùng phiên đã hết hạn sau khi tăng clock.** Tại `Program.cs:107`, clock nhảy tới hết hạn đăng ký (hơn ba ngày sau thời điểm đăng nhập). Lời gọi ở dòng 108 đi vào `Status` dòng 147, nhưng GET danh sách nhận **302**; GetStringAsync ném HttpRequestException trước khi gửi POST kiểm tra biên thời gian. Ứng dụng hiện đặt cookie **2 giờ**, SlidingExpiration=false (`source/DoAnTotNghiep/Program.cs:59–60`); TestApp dùng cùng ChecksClock cho TimeProvider của ứng dụng/xác thực. Probe riêng `SessionProbe` tái hiện GET trước tăng clock = **200**, sau tăng khoảng **72 giờ** = **302 → /Account/Login**, exit **0**. Đây là lỗi tổ chức phiên trong bộ kiểm thử, chưa phải bằng chứng điều kiện InProgress tại đúng hạn bị xử lý sai. Chưa tự sửa đăng nhập lại hoặc thời hạn cookie; các bước từ kiểm tra biên hết hạn trở đi của bộ gốc chưa hoàn tất.
+
+2. **Kỳ vọng mở trước lịch không còn đúng với nghiệp vụ đã chốt.** Fixture đặt RegistrationStart ở hai ngày sau hiện tại (dòng 60), nhưng dòng 100 vẫn mong Open thành công ngay và assertion này thực tế **đạt**. Nhánh Open trong `ThesisRoundService.cs:139–143` chỉ yêu cầu có ngày bảo vệ và chưa hết RegistrationEnd, chưa kiểm tra now >= RegistrationStart. Vì vậy bộ gốc đang chấp nhận hành vi trái quy tắc mới “Admin không được mở đợt trước thời điểm bắt đầu đăng ký”. Không thay assertion, fixture hoặc Service trong nhiệm vụ P2; phải xử lý riêng theo nghiệp vụ đã chốt.
+
+Các ca từ chối lịch nhập sai/ngày bảo vệ cùng ngày kết thúc đăng ký, mở thiếu ngày bảo vệ, bỏ bước và InProgress quá sớm đã đạt trước điểm dừng. Chưa kết luận bộ gốc đã kiểm chứng đầy đủ các mốc Defense/Closed hoặc rollback/phân trang phía sau điểm dừng. P3 menu, vấn đề lịch/học kỳ và các giới hạn native SQL Server vẫn giữ nguyên, chưa sửa.
+
+### Build và hồi quy thực tế
+
+Các lệnh từ workspace `F:\DO_AN_TOT_NGHIEP`; mọi runner dưới đây chỉ dùng SQLite RAM/TestServer, không truyền cờ SQL hoặc chạy browser-host:
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `dotnet build .\DO_AN_TOT_NGHIEP.slnx --no-restore --nologo` | Exit **0**, **0 cảnh báo, 0 lỗi**. |
+| `dotnet run --project .\tests\ThesisRounds.Checks\ThesisRounds.Checks.csproj --no-restore` | **Passed: 71, Failed: 1, Skipped: 0**, exit **1**; bộ gốc dừng vì phiên hết hạn như trên. |
+| `dotnet run --project .\tests\Stage1.Checks\Stage1.Checks.csproj --no-restore` | **Passed: 241, Failed: 0, Skipped: 0**, exit **0**. |
+| `dotnet run --project .\tests\Stage2.Checks\Stage2.Checks.csproj --no-restore` | **Passed: 109, Failed: 0, Skipped: 0**, exit **0**. |
+| `dotnet run --project .\tests\EmployerAccess.Checks\EmployerAccess.Checks.csproj --no-restore` | **Passed: 55, Failed: 0, Skipped: 0**, exit **0**. |
+| `dotnet run --project .\.qa\thesis-rounds-p1-20261121\ThesisRoundsP1.Checks.csproj --no-restore` | **Passed: 111, Failed: 0, Skipped: 0**, exit **0**; bộ P1 riêng, không cộng vào số bộ gốc. |
+| `dotnet run --project .\.qa\thesis-rounds-p2-20261121\SessionProbe.csproj --no-restore` | Exit **0**; xác minh riêng chuyển về Login sau tăng clock, không thay hoặc làm cho bộ gốc vượt qua điểm lỗi. |
+
+Đã dùng **aspnet-core** (MVC/TestServer) và **run-tests** cùng overlay dự án; không thêm framework/adapter kiểm thử, không đổi dependency ứng dụng hoặc cài Skill. Restore chỉ phục hồi dependency đã có cho probe riêng. Không chạy StudentAccounts.Checks chế độ SQL, browser hoặc native SQL Server trong lượt này. Chỉ xác nhận hồi quy đúng các bộ liệt kê.
+
+Bằng chứng cục bộ ở `.qa/thesis-rounds-p2-20261121/`: bản Program trước sửa, fingerprint phạm vi 300 file, SessionProbe và kết quả xác minh. Các README được bổ sung riêng, giữ nội dung cũ và khác biệt có sẵn; không đổi dấu nghiệm thu/checklist. Không truy cập SQL Server, không sửa SQL/script/schema, không chạy seed/backup/migration hoặc tác động dữ liệu K63. Các runner kết thúc và TestServer đã dispose; không mở cổng website. Không stage, commit hoặc push. Dừng để chủ dự án kiểm tra.
+
+## Sửa P1: trả lỗi chuyển trạng thái đợt khóa luận — 21/11/2026
+
+**Đã sửa riêng nhánh render lỗi POST SetStatus; chờ chủ dự án kiểm tra.** File ứng dụng duy nhất sửa trong lượt này: `source/DoAnTotNghiep/Areas/Admin/Controllers/ThesisRoundsController.cs:81–82`. Không thay các dấu nghiệm thu hoặc kết quả lịch sử bên dưới.
+
+- **Nguyên nhân:** gọi trực tiếp `Index(search, status, page)` không thay action hiện tại của MVC. `Index` trả `View(model)` không chỉ tên nên khi thực thi từ POST SetStatus, MVC tìm View SetStatus không tồn tại và trả 500.
+- **Bản sửa:** cuối nhánh thất bại gọi lại `rounds.ListAsync(Actor, search, status, page)` rồi trả `View(nameof(Index), model)`; giữ cách xử lý ThesisRoundRuleException khi tải danh sách. Không sửa GET Index, nhánh thành công, View/ViewModel, Service, validation, transaction, quyền hoặc CSRF. Không clear ModelState hoặc redirect nhánh lỗi, nên giữ thông báo và mã 409/422; danh sách, khoa/học kỳ, bộ lọc/trang, phiên bản hiện tại và biểu mẫu CSRF được nạp đầy đủ.
+- **Tái hiện trước sửa:** bộ độc lập `ThesisRoundsP1.Checks` trong `.qa/thesis-rounds-p1-20261121/` dừng với **Passed: 2, Failed: 1, Skipped: 0**, exit 1: bỏ bước trạng thái mong đợi HTTP 409 nhưng thực tế 500.
+- **Build sau sửa:** từ workspace chạy `dotnet build .\DO_AN_TOT_NGHIEP.slnx --no-restore --nologo`: exit **0**, **0 cảnh báo, 0 lỗi**.
+- **Kiểm thử sau sửa:** `dotnet run --project .\.qa\thesis-rounds-p1-20261121\ThesisRoundsP1.Checks.csproj --no-restore`: exit **0**, **Passed: 111, Failed: 0, Skipped: 0**. Đây là bộ P1 riêng, liên kết TestApp/Checks hiện có, dùng SQLite RAM/TestServer và cookie/CSRF fixture thật; không phải bộ ThesisRounds.Checks gốc.
+- **Phạm vi 111 assertion:** bỏ bước/trạng thái không hợp lệ/lặp trạng thái/mở lại Closed; thiếu ngày bảo vệ, InProgress/Defense quá sớm; thiếu Version/Decision/cả hai; gửi lại form đã cũ sau một lần đổi trạng thái thành công; lỗi ghi audit giả lập để xác minh rollback; Student/Lecturer/Employer có CSRF hợp lệ vẫn bị từ chối, khách bị từ chối và thiếu CSRF trả 400. Mỗi ca lỗi nghiệp vụ xác nhận đúng HTTP 409/422, ModelState hiện trên Index, các dòng/khoa/học kỳ cùng bộ lọc P1/Draft/trang 2 còn đầy đủ, token hiện tại và no-store được giữ; fingerprint **toàn bộ dữ liệu bảng SQLite và sqlite_sequence không đổi** sau thất bại. Có ca thành công đối chứng để xác nhận PRG vẫn hoạt động.
+- Trigger lỗi chỉ tồn tại trong SQLite RAM của runner và được dọn tại đó; không kết nối SQL Server, không sửa SQL script/schema hoặc dữ liệu chính, không chạy seed/backup/migration, không tác động 318 tài khoản K63. TestServer đã dispose, runner kết thúc; không mở cổng website.
+- **Skills đã áp dụng:** aspnet-core (MVC và TestServer), run-tests cùng overlay dự án. Restore đúng dependency có sẵn của bộ kiểm tra riêng; không đổi csproj/package ứng dụng hoặc cài Skill.
+- **Phần còn lại giữ nguyên:** P2 gồm 6 CS1503 trong bộ `tests/ThesisRounds.Checks`, P3 menu đánh dấu hai mục và quan sát về lịch/học kỳ. Không sửa hoặc tuyên bố bộ gốc đã đạt; chưa kiểm thử native SQL Server hoặc browser trong lượt này.
+- **Ghi nhận chính thức cho nhiệm vụ tiếp theo:** Admin **không được mở đợt trước thời điểm bắt đầu đăng ký**; **ngày bảo vệ hợp lệ phải được thiết lập trước khi mở đợt**. Chưa mở rộng sửa hai quy tắc trong lượt P1 này; nhánh Service hiện có được giữ nguyên. Quy tắc Open trước RegistrationStart còn chờ triển khai; kiểm tra thiếu ngày bảo vệ hiện có vẫn trả 422 và đã được kiểm thử.
+- Cập nhật riêng mục này vào cả hai README, giữ nguyên khác biệt/nội dung cũ. Bộ chẩn đoán và bản Controller trước sửa lưu cục bộ tại `.qa/thesis-rounds-p1-20261121/`, nằm ngoài Git root ứng dụng. Không stage, commit hoặc push; dừng để chủ dự án kiểm tra.
+
+## Audit tiếp nhận công việc Codex khác — 21/11/2026
+
+**Kết luận lúc 16:31 (UTC+7): Giai đoạn 2 đã có batch TEST thực tế; phần quản lý đợt khóa luận đã được viết nhưng chưa đủ điều kiện nghiệm thu.** Ứng dụng build đạt; bộ kiểm thử khóa luận gốc không biên dịch, và công cụ chẩn đoán riêng tái hiện HTTP 500 khi chuyển trạng thái bị từ chối. Đây là audit, chưa sửa lỗi ứng dụng hoặc triển khai nghiệp vụ mới. Không thay các dấu nghiệm thu/checklist bên dưới.
+
+### A. Thay đổi thực tế và phạm vi quy thuộc
+
+Git root là `source/DoAnTotNghiep`. HEAD, nhánh main trên máy và main đọc trực tiếp từ GitHub đều là `92539dea879655fa5ab06e6bbbd37af69143abef` (20/11/2026 23:41:53 +07). Không có commit mới ngày 21/11 trong lịch sử nhánh này. Index trống; không có file tracked bị xóa. Chưa có chức năng khóa luận mới trên remote main này.
+
+Trạng thái **đã có trước audit**, so với HEAD:
+
+| Loại | File trong Git root | Nội dung |
+| --- | --- | --- |
+| Modified | `Program.cs` | Đăng ký scoped ThesisRoundService. |
+| Modified | `Views/Shared/_DashboardSidebar.cshtml` | Thêm menu Đợt khóa luận. |
+| Modified | `AGENTS.md` | Đổi quy ước bàn giao sang chủ dự án tự commit/push; không quy thuộc thay đổi hướng dẫn này cho một tài khoản Codex cụ thể. |
+| Modified | `README.md` | Các ghi nhận kiểm tra/backup/seed Giai đoạn 2; trước audit chưa ghi nhận phần khóa luận mới. |
+| Untracked | `Areas/Admin/Controllers/ThesisRoundsController.cs` | GET/POST danh sách, tạo, sửa, chuyển trạng thái. |
+| Untracked | `Areas/Admin/Views/ThesisRounds/Index.cshtml` | Danh sách, tìm/lọc, phân trang và thao tác. |
+| Untracked | `Areas/Admin/Views/ThesisRounds/Form.cshtml` | Biểu mẫu bản nháp và lịch. |
+| Untracked | `Models/ViewModels/ThesisRoundViewModels.cs` | Form, validation, danh sách và nhãn trạng thái. |
+| Untracked | `Services/ThesisRoundService.cs` | Quyền, lịch, trạng thái, phiên bản biểu mẫu, transaction và audit. |
+| Untracked | `wwwroot/css/thesis-rounds.css` | CSS có phạm vi, navy/mint, responsive. |
+| Untracked | `wwwroot/js/thesis-rounds.js` | Focus lỗi, chặn bấm submit lặp và khôi phục nút khi quay lại trang. |
+
+Ngoài Git root còn có `tests/ThesisRounds.Checks/{ThesisRounds.Checks.csproj,Program.cs}`, `.qa/thesis-rounds-20261121/inspect-readonly.ps1` và metadata; các công cụ/kết quả trong `.qa/stage2-main-preflight-20261121`, `.qa/stage2-handover-review-20261121`, `.qa/stage2-approved-apply-20261121`; hai SQL nháp `database/proposals/20261121_stage2_{backup,test_data}_DRAFT.sql`; README workspace và các artifact TEST riêng dưới App_Data. Những đường dẫn ngoài Git root không thể được đưa vào commit chỉ bằng Git tại project; chúng không được chứng minh bằng git diff của ứng dụng. Không có baseline Git toàn workspace để xác định mọi file ngoài Git đã sửa/xóa kể từ bàn giao.
+
+Chưa đủ bằng chứng quy thuộc từng file cho một **tài khoản Codex**: Git không lưu danh tính phiên Codex và các file mới chưa commit. Nội dung, timestamp, manifest và nhật ký cục bộ phù hợp với công việc đã mô tả, nhưng không thay thế lịch sử phiên/phê duyệt. Không coi author Git của các commit cũ là bằng chứng nhận diện tài khoản Codex.
+
+### B. SQL, backup, 31 dòng TEST và sáu PDF
+
+- Đọc đúng `DESKTOP-MBJNK14 / DO_AN_TOT_NGHIEP`; chỉ SELECT/metadata. Không chạy lại các script backup/seed, RESTORE VERIFYONLY, RESTORE DATABASE, migration, DML hoặc DDL.
+- msdb có các backup trước TEST số 3, 4, 5. Bản số **5** hoàn tất **21/11/2026 01:04:20**, cùng database GUID, COPY_ONLY/CHECKSUM, không đánh dấu damaged. File hiện tồn tại, **1.593.344 byte**, khớp kích thước lưu trong bằng chứng.
+- Đường dẫn bản số 5: `C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Backup\DO_AN_TOT_NGHIEP_before_TEST_S2_20261121_20261120T1804203000291_4CD02824-831D-45E7-B3AC-26A4F0FF372C.bak`.
+- `backup-result.json` ghi VERIFYONLY thành công; công cụ chỉ đặt cờ này sau khi SQL backup/VERIFYONLY trả thành công. Seed đã ghim nội dung còn yêu cầu VERIFYONLY trước transaction. Đây là bằng chứng lịch sử đã đối chiếu, **không phải VERIFYONLY mới trong audit**. Chưa có bằng chứng restore database thực tế; không đồng nhất VERIFYONLY với restore drill.
+- Có đúng **1 marker TEST_S2_20261121**. Marker mang thời gian khởi tạo batch 01:18:48; kết quả sau commit được lưu lúc **01:18:53**. Tổng tăng đúng **31 dòng/16 bảng** so với baseline trước seed. Hai SQL nháp hiện vẫn khớp hash được ghim trong helper đã áp dụng; chữ DRAFT/NOT EXECUTED trong đầu file là trạng thái lịch sử của file đề xuất, không chứng minh seed chưa chạy.
+- Quan hệ TEST phù hợp kế hoạch: 5 tài khoản (1 Admin, 2 Student, 1 Lecturer, 1 Employer), khoa/ngành/lớp TEST tách K63; 1 Confirmed + 1 Rejected; 1 phân công Active, đúng sinh viên/công ty/đợt/giảng viên cùng khoa, FinalScore NULL; 2 nhật ký (1 đã xác nhận, 1 chưa); Outline v1 Approved, Midterm v1 Submitted, Final v1 RevisionRequired, Final v2 Submitted; 2 feedback đúng phiên bản.
+- Sáu PDF Cv01/Cv02/Outline/Midterm/Final01/Final02 đều tồn tại, đọc bằng PyMuPDF được, không cần repair, mỗi file 1 trang, có nhãn TEST/SYNTHETIC DATA ONLY. SHA-256 và sáu khóa file trong SQL khớp manifest; tổng **12.172 byte**, ngoài wwwroot. Audit không đọc hoặc xuất Excel/mật khẩu bàn giao.
+- Fingerprint COUNT/khóa/SHA-256 của **toàn bộ dòng cũ trong 31/31 bảng** khớp baseline DPAPI trước seed tại lượt 01:18. Do đó Users/UserRoles/Students cũ, gồm mật khẩu, quyền, trạng thái, hồ sơ, GPA/tín chỉ K63, không đổi so với **baseline này**. Hiện có 318 K63, đủ 318 tài khoản hoạt động, GPA 2,00–4,00 và cả 318 có 0 tín chỉ. Không có snapshot đáng tin tại mọi thời điểm trước baseline để khẳng định bao trùm toàn bộ lịch sử trước bàn giao tài khoản.
+- Chín nhóm metadata Tables/Columns/Keys/ForeignKeys/Indexes/IndexColumns/Checks/Triggers/DatabaseTriggers khớp bản trước seed; **52 FK, 50 CHECK, 62 UNIQUE/PK: 0 vi phạm**, không FK/CHECK disabled hoặc untrusted. DbContext, entity, csproj và appsettings không có diff so với HEAD; các appsettings, kể cả bản local đã có, còn khớp snapshot trước seed. Không thấy thay đổi schema trong phạm vi metadata đã đối chiếu; không có lịch sử DDL đầy đủ để chứng minh chưa từng thay đổi rồi hoàn tác.
+- Đối chiếu cuối lúc **16:31:44**: toàn bộ dữ liệu của 31 bảng và identity **không đổi trong lượt audit**, kể cả sau HTTP dùng SQL Server. Không xóa/sửa TEST.
+
+Số dòng thực tế của tất cả bảng người dùng (30 bảng nghiệp vụ và sysdiagrams):
+
+| Bảng | Hiện tại | Tăng từ baseline trước seed |
+| --- | ---: | ---: |
+| AcademicTerms | 1 | 0 |
+| AuditLogs | 652 | 1 |
+| Classes | 8 | 1 |
+| Companies | 2 | 1 |
+| Departments | 2 | 1 |
+| Evaluations | 0 | 0 |
+| EvaluationScores | 0 | 0 |
+| InternshipApplications | 2 | 2 |
+| InternshipDiaries | 2 | 2 |
+| InternshipPlacements | 1 | 1 |
+| InternshipPositions | 1 | 1 |
+| InternshipReports | 4 | 4 |
+| InternshipRounds | 1 | 1 |
+| Lecturers | 2 | 1 |
+| Majors | 2 | 1 |
+| Notifications | 0 | 0 |
+| Roles | 4 | 0 |
+| RubricCriteria | 12 | 0 |
+| RubricTemplates | 4 | 0 |
+| Students | 320 | 2 |
+| SubmissionFeedbacks | 2 | 2 |
+| sysdiagrams | 1 | 0 |
+| ThesisGroupMembers | 0 | 0 |
+| ThesisGroups | 0 | 0 |
+| ThesisMilestones | 0 | 0 |
+| ThesisRegistrations | 0 | 0 |
+| ThesisRounds | 0 | 0 |
+| ThesisSubmissions | 0 | 0 |
+| ThesisTopics | 0 | 0 |
+| UserRoles | 326 | 5 |
+| Users | 326 | 5 |
+
+Bảng hệ thống được đếm riêng: sys.trace_xe_action_map=22, sys.trace_xe_event_map=139. Đây không phải dữ liệu seed/nghiệp vụ.
+
+### C. Quản lý đợt khóa luận: đã có, thiếu gì và lỗi
+
+**Đã lập trình:** danh sách/search theo tên-khoa-học kỳ, lọc trạng thái hợp lệ, 20 dòng/trang và chặn page vượt giới hạn; tạo Draft, sửa chỉ Draft; chuỗi Draft → Open → InProgress → Defense → Closed, không mở lại Closed. Có kiểm tra quyền Admin ở Controller và database trong Service; antiforgery toàn cục; ngày giờ nhập VN/lưu UTC, ngày bảo vệ dạng date; kiểm tra tên, khoa/học kỳ tồn tại, số thành viên nguyên >=1, thứ tự lịch, defense bắt buộc trước Open, không mở đợt hết hạn. InProgress chỉ sau hạn đăng ký, Defense từ ngày bảo vệ theo VN. Không có chuyển trạng thái tự động. Có transaction Serializable, khóa Admin chung trên SQL Server, kiểm tra token gồm dữ liệu và revision audit; không sửa schema.
+
+**Đã xác minh trong RAM:** danh sách rỗng, layout Gentelella, quyền khách/Student/Lecturer/Employer, CSRF tạo mới, validation nhập liệu, create/edit Draft, chống trường giả và form sửa cũ (62 assertion đầu của bản chẩn đoán). Probe riêng kiểm tra từ chối lịch hết hạn, thiếu CSRF đổi trạng thái, chặn InProgress sớm/bỏ bước/Defense sớm/mở lại Closed; đi hết chuỗi ở Service khi clock tiến đến đúng mốc, không tự chuyển theo clock. Không coi các probe này là toàn bộ bộ kiểm thử khóa luận gốc đã đạt.
+
+Các lỗi đã tái hiện, đường dẫn tính từ workspace:
+
+| Mức độ | Vị trí | Nguyên nhân / tác động / sửa tối thiểu đề xuất |
+| --- | --- | --- |
+| **P1 — cao** | `source/DoAnTotNghiep/Areas/Admin/Controllers/ThesisRoundsController.cs:81`, liên quan dòng 20 | Khi SetStatus bị từ chối (422/409 hoặc form sai), gọi Index nhưng Index dùng View không chỉ tên. Action hiện tại vẫn là SetStatus, MVC tìm View SetStatus không tồn tại và trả **500**. Probe chuyển Open → InProgress trước hạn nhận 500, chứa “The view 'SetStatus' was not found”; trạng thái vẫn Open. Dùng View("Index", model) rõ ràng khi render lại danh sách, giữ ModelState và status code. |
+| **P2 — chặn kiểm thử** | `tests/ThesisRounds.Checks/Program.cs:151` và các caller 88/90/92/101/104/148 | WithToken trả Dictionary nhưng PostAsync cần HttpContent: **6 lỗi CS1503**. Bộ gốc chưa chạy được. Đổi adapter sang FormUrlEncodedContent, giữ nội dung/CSRF; chỉ bản sao chẩn đoán trong .qa đã dùng adapter này để tìm lỗi HTTP, không sửa file gốc. |
+| **P3 — giao diện** | `source/DoAnTotNghiep/Views/Shared/_DashboardSidebar.cshtml:5` | Điều kiện Tổng quan chưa loại ThesisRounds. HTML thực tế tại /Admin/ThesisRounds đánh dấu đồng thời /Admin và /Admin/ThesisRounds. Bổ sung controller này vào điều kiện hoặc chỉ nhận Dashboard/Index là Tổng quan. |
+
+**Hai hành vi lịch cần xác nhận thêm về nghiệp vụ, không tự đổi quy tắc:** Service chỉ kiểm tra TermId tồn tại, không so lịch với StartDate/EndDate học kỳ (`ThesisRoundService.cs:110`); probe đã tạo và mở được đợt bắt đầu sau ngày kết thúc học kỳ 30 ngày. Open cũng được phép trước TopicProposalEnd/RegistrationStart miễn chưa hết RegistrationEnd (`ThesisRoundService.cs:139`); bộ kiểm thử gốc chủ động mong đợi hành vi mở trước lịch ở dòng 100. Yêu cầu hiện tại không nêu rõ biên dưới của Open hoặc phạm vi học kỳ; chưa kết luận hai hành vi này là vi phạm đã chốt. Nếu học kỳ phải bao trùm lịch đợt thì còn thiếu validator tương ứng, cần chốt trước khi sửa.
+
+**Chưa hoàn thành/chưa kiểm chứng:** toàn bộ suite khóa luận gốc; các nhánh HTTP sau lỗi đầu tiên; native SQL Server về ghi/khóa/cạnh tranh/rollback, cuộc đua hai Admin của khóa luận; browser/responsive thực tế cho màn hình mới. Bộ gốc chỉ thử form cũ tuần tự, không có ca cạnh tranh khóa luận đồng thời. Chưa có database SQL Server thử được cấp quyền ghi. ThesisRounds trên database chính vẫn 0, không tạo fixture để làm đầy. Các nghiệp vụ đề tài, nhóm/đại diện, nguyện vọng, ghép, mốc/nộp báo cáo và phân công khóa luận chưa được triển khai trong phần mới này; chúng ngoài nhiệm vụ đầu tiên của Giai đoạn 3.
+
+Launcher TEST cũ vẫn trỏ bản DLL trong `.qa/stage2-approved-apply-20261121/out`; bản này chưa chứa ThesisRoundService, trong khi DLL build hiện tại đã chứa. Không dùng launcher cũ làm bằng chứng màn hình khóa luận mới đã được nạp. README/checklist cũ “Giai đoạn 3 chưa triển khai quy trình” được giữ làm lịch sử, mục audit này ghi nhận phần đợt đã có nhưng chưa đạt.
+
+### D. Build, kiểm thử và giới hạn thực tế
+
+Các lệnh chạy từ workspace `F:\DO_AN_TOT_NGHIEP`, SDK **10.0.100**. Các bộ dưới tests là executable console, không dùng dotnet test để suy ra kết quả.
+
+| Lệnh / bộ kiểm tra | Kết quả lần audit |
+| --- | --- |
+| `dotnet build .\DO_AN_TOT_NGHIEP.slnx --no-restore --nologo` | Exit 0; 0 warning, 0 error. Solution chỉ chứa ứng dụng, không chứa các console checks. |
+| `dotnet run --project .\tests\Stage1.Checks\Stage1.Checks.csproj --no-restore` | Exit 0; Passed: 241, Failed: 0, Skipped: 0; SQLite RAM/TestServer. |
+| `dotnet run --project .\tests\Stage2.Checks\Stage2.Checks.csproj --no-restore` | Exit 0; Passed: 109, Failed: 0, Skipped: 0; SQLite RAM/TestServer. |
+| `dotnet run --project .\tests\EmployerAccess.Checks\EmployerAccess.Checks.csproj --no-restore` | Exit 0; Passed: 55, Failed: 0, Skipped: 0; SQLite RAM/TestServer. |
+| `dotnet run --project .\tests\StudentProvisioning.UnitChecks\StudentProvisioning.UnitChecks.csproj --no-restore` | Exit 0; runner báo “All provisioning checks passed”; chỉ RAM, không tự gán summary Passed/Failed/Skipped mà runner không in. |
+| `dotnet run --project .\tests\ThesisRounds.Checks\ThesisRounds.Checks.csproj --no-restore` | Exit 1; **build thất bại 6 CS1503**, chưa phải kết quả test assertion của bộ gốc. Lần đầu thiếu project.assets.json; đã restore đúng dependency khai báo, sau đó mới xác định lỗi source kiểm thử. |
+| `dotnet run --project .\.qa\takeover-audit-20261121\ThesisAudit.csproj --no-restore` | Bản sao chỉ sửa adapter gửi form; exit 1; **Passed: 62, Failed: 1, Skipped: 0**, dừng ở mở thiếu ngày bảo vệ. Không tính là bộ gốc đã đạt. |
+| Cùng project chẩn đoán, thêm `-- --audit-probes` | Exit 0; 10 assertion probe đạt và ghi 4 quan sát (gồm HTTP 500 và menu sai). Exit 0 của công cụ quan sát không có nghĩa lỗi đã được sửa. |
+| Wrapper `dotnet .\.qa\takeover-audit-20261121\sql-http\bin\Debug\net10.0\SqlHttpAudit.dll` | Exit 0; **140 đạt, 0 lỗi**, 341 SELECT, 0 write bị thử/chặn; đăng nhập cookie/CSRF TEST thật, tệp/quyền/danh sách/dashboard Giai đoạn 2. Không ghi SQL, không giả claims; không biên dịch/gọi Apply.cs hoặc seed/backup. |
+| `python -B .\.qa\takeover-audit-20261121\check-pdfs.py` | Exit 0; 6/6 PDF tồn tại/đọc được/hash khớp/1 trang. |
+| `git diff --check` | Đạt; chỉ có nhắc LF/CRLF từ Git, không phải lỗi build. |
+
+Restore chỉ phục hồi package đã khai báo; không đổi csproj/package hoặc cài Skill. Sandbox từng chặn NuGet lock và xác thực Windows SQL; các lệnh cần thiết được chạy lại sau cấp quyền. Wrapper SQL HTTP tự tạo trong audit có **2 cảnh báo CA1416** vì DPAPI chỉ hỗ trợ Windows; máy hiện tại là Windows, không phải cảnh báo ứng dụng. Không chạy kiểm thử SQL có ghi, migration/seed/restore; không chạy browser, SMTP/HTTPS production hoặc load test. Các kiểm thử RAM đạt không chứng minh khóa native SQL Server đã đạt.
+
+Đã rà soát catalog Skill trong project, overlay và các Skill được môi trường cung cấp; áp dụng thực tế **aspnet-core** (MVC/pipeline/security/data/testing), **optimizing-ef-core-queries** (truy vấn, phiên bản, transaction và giới hạn bằng chứng), **run-tests** cùng overlay `.agents/skill-overlays/dotnet-test/run-tests.md`. Không có Skill SQL Server/bảo mật/code review riêng trong catalog project; phần SQL dựa trên đọc script, metadata và truy vấn đã rà soát, không giả nhận dùng Skill không có. Không cài Skill mới.
+
+Công cụ/bằng chứng audit ở `.qa/takeover-audit-20261121/`: inspector/integrity chỉ SELECT được sao sang thư mục mới để giữ bằng chứng cũ; `finish-readonly.ps1`; `sql-audit-result.json`, `metadata.json`, `integrity.json`, `pdf-audit-result.json`, `current-sql-http-result.json`, `probe-observations.json`, `audit-final.json`; project chẩn đoán RAM và wrapper SQL HTTP riêng. Fingerprint database mới chỉ lưu DPAPI cục bộ. Không đưa mật khẩu, Excel bàn giao hoặc bản sao lưu vào tài liệu.
+
+**Thay đổi của chính lượt audit:** thêm công cụ/kết quả trong thư mục .qa nêu trên và bổ sung độc lập mục audit vào hai README theo AGENTS. Trước khi ghi README, hash 358 file ứng dụng/tài liệu được theo dõi trong lượt này đều không đổi; không sửa source ứng dụng, test gốc, SQL, AGENTS, cấu hình hoặc checklist. Hai README có 38 dòng khác nhau từ trước, chủ yếu đường dẫn, được giữ nguyên. Không stage/commit/push. Tất cả TestServer đã dispose; không mở cổng website. Kiểm tra PID cuối không còn runner audit/các suite đã chạy; giữ nguyên tiến trình khác và dịch vụ build.
+
+### E. Một nhiệm vụ tiếp theo đề xuất, chưa thực hiện
+
+**Sửa riêng nhánh render lỗi SetStatus để trả View Index với thông báo và mã 409/422 đúng, rồi xác minh lại các ca chuyển trạng thái bị từ chối bằng SQLite/TestServer.** Đây là lỗi trực tiếp ở luồng Admin, nên xử lý trước khi tiếp tục nghiệp vụ khóa luận mới. Lỗi biên dịch bộ kiểm thử và các quan sát khác vẫn được giữ công khai ở trên, chưa tự sửa hoặc đánh dấu nghiệm thu. Dừng tại báo cáo để chủ dự án xem xét.
+
+## Đã áp dụng dữ liệu TEST Giai đoạn 2 — 21/11/2026
+
+**Đã thực hiện sau khi chủ dự án phê duyệt “phê duyệt nhé làm tiếp đi ạ”.** Batch `TEST_S2_20261121` commit lúc **21/11/2026 01:18:53 (UTC+7)**: đúng **31 dòng mới/16 bảng**, gồm 5 tài khoản TEST, khoa/ngành/lớp TEST riêng, 13 dòng thực tập và 1 audit batch. Không thêm role, không sửa schema, không đổi kết nối hoặc appsettings. Các mục “chưa seed” phía dưới giữ làm lịch sử trước lần phê duyệt này; trạng thái mới nhất nằm ở mục này. Không đánh dấu nghiệm thu Giai đoạn 2 thay chủ dự án.
+
+- **Backup:** dùng lại bản **số 5** tạo lúc 01:04:20, còn mới khoảng 14 phút khi seed, COPY_ONLY/CHECKSUM; seed chạy lại `RESTORE VERIFYONLY WITH CHECKSUM, STOP_ON_ERROR` thành công trước transaction. Không tạo backup trùng, không ghi đè các bản cũ. Tên/đường dẫn đầy đủ của bản số 5 ở mục kiểm tra trước seed bên dưới. Chưa thử restore database thực tế.
+- **Bảo toàn:** fingerprint các dòng cũ của **31/31 bảng nghiệp vụ/phụ không đổi** sau commit; số dòng tăng đúng kế hoạch trong từng bảng. Giữ nguyên 318 hồ sơ K63, toàn bộ GPA/tín chỉ, tài khoản/mật khẩu/quyền/trạng thái và lịch sử đã có. Identity chỉ được SQL Server cấp cho dòng mới, không reseed/reset. Source ứng dụng và cấu hình không đổi.
+- **SQL sau seed:** Users=326, UserRoles=326, Students=320 (318 K63 + 2 TEST), Lecturers=2, Companies=2, Departments=2, Majors=2, Classes=8, AuditLogs=652; Roles vẫn đúng 4, AcademicTerms/rubric/khóa luận/điểm giữ nguyên. Bảy bảng thực tập lần lượt: InternshipRounds=1, InternshipPositions=1, InternshipApplications=2, InternshipPlacements=1, InternshipDiaries=2, InternshipReports=4, SubmissionFeedbacks=2. `TestRoundId=1`, `TestPlacementId=1`; GPA 3,25/3,10 và 90 tín chỉ chỉ thuộc hai sinh viên TEST; FinalScore vẫn NULL.
+- **Tài khoản và PDF:** 5 mật khẩu ngẫu nhiên riêng được sinh bằng TemporaryStudentPassword, băm/xác minh bằng PasswordHasher hiện hành; không ghi mật khẩu/hash vào log hoặc README. Sáu PDF đã chuẩn bị được giữ nguyên, kiểm tra lại manifest/hash trước seed, tham chiếu bằng khóa GUID và nằm ngoài wwwroot. Một marker `TestData.Stage2.Applied` ghi đúng batch; không dựng lịch sử thao tác người thật.
+- **Kiểm tra sau seed:** hoàn tất lúc **21/11/2026 01:20:36 (UTC+7)**, **140/140 kiểm tra HTTP đạt**, sử dụng SQL Server thật và đăng nhập cookie/CSRF bằng cả năm tài khoản TEST, không giả claims hoặc thay authentication. Kiểm tra dashboard/số đếm, danh sách và chi tiết thực tập, nhật ký/4 phiên bản báo cáo/2 feedback; quyền tải 6 PDF cho từng tài khoản, hash và header private/no-store/attachment/nosniff; Student02 không đọc phân công/báo cáo của Student01; các role khác không vào quản trị Admin; POST thiếu CSRF bị từ chối; file bàn giao không truy cập được qua URL App_Data. Có **341 lệnh SELECT, 0 lệnh ghi** trong lượt HTTP thành công; snapshot toàn bộ bảng trước/sau HTTP khớp.
+- **Công cụ kiểm tra:** lần HTTP đầu dừng vì guard từ khóa nhận nhầm `Account.Update` bên trong chuỗi của một SELECT. Đã sửa riêng guard bằng TSql160Parser của SSMS, kiểm tra offline rằng SELECT có chuỗi đó được chấp nhận còn DML/DDL/SELECT INTO/batch trộn bị chặn. Lượt sau dùng `--verify-existing-batch`, không chạy lại seed hoặc đổi mật khẩu; 140 kiểm tra đều đạt. Build helper/app đạt, có 4 cảnh báo CA1416 do DPAPI chỉ hỗ trợ Windows; không đổi package/dependency của ứng dụng.
+- **Giới hạn:** đây là dữ liệu TEST tổng hợp, không phải kết quả thực tập/học vụ thật. Chưa kiểm tra browser trực quan, POST nghiệp vụ ghi thành công, restore drill hoặc cạnh tranh native SQL Server; không suy diễn các bước này đã đạt. Bộ tối thiểu có 1 Confirmed + 1 Rejected và đầy chỉ tiêu 1, chưa có đơn Pending để thử tiếp nhận mới. Không mở cổng hoặc để tiến trình website chạy: toàn bộ HTTP dùng TestServer trong tiến trình và đã dispose khi kết thúc.
+
+### Mở phiên TEST để xem giao diện
+
+- File bàn giao riêng ngoài wwwroot/Git: [Excel 5 tài khoản TEST](App_Data/TestData/TEST_S2_20261121/TEST_S2_20261121_ACCOUNTS_PRIVATE.xlsx). Không chia sẻ file tổng; tài khoản Admin TEST có quyền quản trị đầy đủ, chỉ thao tác các bản ghi có nhãn TEST.
+- [Launcher phiên TEST](App_Data/TestData/TEST_S2_20261121/Start-TestSession.ps1) dùng bản ứng dụng đã build/kiểm tra, giữ kết nối từ project, chỉ đặt ngưỡng **2,00/60 cho RoundId=1 trong môi trường tiến trình tạm**, không đặt Default. Khi kết thúc sẽ khôi phục biến môi trường của shell. Launcher kiểm tra cổng trước và không dừng tiến trình khác; chưa khởi chạy launcher trong lượt bàn giao.
+
+Từ Git root `F:\DO_AN_TOT_NGHIEP\source\DoAnTotNghiep`:
+
+```powershell
+& .\App_Data\TestData\TEST_S2_20261121\Start-TestSession.ps1
+```
+
+Mở `http://localhost:5107`, dùng tài khoản trong Excel, xem Thực tập theo từng vai trò; nhấn Ctrl+C để dừng. Nếu cổng đang có người sử dụng, thêm `-Port 5108` và mở cổng tương ứng. Website được khởi chạy theo cách khác vẫn cần cấu hình ngưỡng riêng đợt TEST trong đúng tiến trình đó; appsettings chính chưa được thêm ngưỡng.
+
+**File liên quan:** hai README; helper cục bộ `.qa/stage2-approved-apply-20261121/{ApprovedApply.csproj,Apply.cs,HttpChecks.cs}` của workspace và kết quả từng lượt; thư mục riêng `App_Data/TestData/TEST_S2_20261121/` chứa Excel, manifest, dữ liệu bàn giao mã hóa DPAPI và launcher. Hai SQL nháp được thực thi nguyên nội dung đã duyệt với cờ phiên trong bộ nhớ, giữ nguyên file gốc và các cờ mặc định an toàn. Không stage/commit/push, giữ nguyên các thay đổi AGENTS/checklist và chỉnh sửa riêng có sẵn của chủ dự án.
+
+## Tiếp nhận bàn giao: xác minh Inspect và SQL trước seed — 21/11/2026
+
+**Đã hoàn tất kiểm tra; chưa chạy seed TEST_S2_20261121.** Chỉ sửa công cụ rà soát, đọc SQL, tạo backup được phép và cập nhật tài liệu. Không sửa ứng dụng, schema, dữ liệu nghiệp vụ hoặc cấu hình kết nối; không stage/commit/push, không chạy website. Kết quả dưới đây cập nhật lượt trước, không thay các dấu nghiệm thu/checklist của chủ dự án.
+
+- Đã đọc toàn bộ `.qa/stage2-handover-review-20261121/review.ps1` và hai dependency được Inspect gọi: `.qa/stage2-main-preflight-20261121/readonly-tools.ps1`, `.qa/stage2-handover-review-20261121/inspect-readonly.ps1` (đường dẫn tính từ workspace). Nhánh **Inspect chỉ gửi SELECT/metadata**, không gọi seed/backup, không DML/DDL, không sửa appsettings. Số liệu xuất là metadata/tổng hợp; fingerprint dữ liệu được mã hóa DPAPI cục bộ, không ghi mật khẩu, connection string hoặc từng hồ sơ cá nhân vào báo cáo. ApplicationIntent=ReadOnly không tự hạn chế quyền SQL; kết luận dựa trên nội dung lệnh thực tế đã rà soát.
+- Lượt Inspect theo yêu cầu mới nhất đã gửi yêu cầu quyền ngoài sandbox **Allow once**, không đề xuất quy tắc lâu dài trong lượt xin quyền đó. Xác thực Windows trong sandbox gặp lỗi SSPI. Công cụ rà soát ban đầu lỗi đường dẫn `$PSScriptRoot` khi chạy qua Invoke-Expression; đã chuyển sang gọi file helper trực tiếp tại thư mục kiểm tra mới. Bổ sung TermId cho dữ liệu tham chiếu và guard server/database ở helper. Đã sửa riêng phần in kết quả DryRun bị null do Select-Object nhận OrderedDictionary; file kết quả 99 kiểm tra vẫn đầy đủ.
+- **Inspect thành công lúc 21/11/2026 01:01:56 (UTC+7)** trên đúng `DESKTOP-MBJNK14 / DO_AN_TOT_NGHIEP`: 30 bảng nghiệp vụ/236 cột, thêm bảng phụ sysdiagrams; 321 Users, 321 UserRoles, đúng bốn role, 318 Students K63 đang hoạt động, 1 Lecturer, 1 Company Approved, 4 rubric/12 tiêu chí và 651 audit. GPA K63 vẫn 2,00–4,00, cả 318 người vẫn có 0 tín chỉ. Bảy bảng thực tập đều trống, mã/email/marker TEST chưa có. Kiểm tra lại **52 FK, 50 CHECK, 62 index UNIQUE/PK: 0 vi phạm**, không constraint disabled/untrusted hoặc trigger đang bật.
+- **Backup mới số 5**, hoàn tất **21/11/2026 01:04:20 (UTC+7)**, COPY_ONLY/CHECKSUM/COMPRESSION, file **1.593.344 byte**; `RESTORE VERIFYONLY WITH CHECKSUM, STOP_ON_ERROR` **đạt**. Đã xác minh đúng database, thư mục mặc định tồn tại và ổ C còn 72.911.020.032 byte trước backup; tên UTC/GUID mới, không ghi đè các bản số 3/4. **Chưa thử restore database**, VERIFYONLY không chứng minh đã phục hồi thành công.
+
+  File backup cục bộ: `C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Backup\DO_AN_TOT_NGHIEP_before_TEST_S2_20261121_20261120T1804203000291_4CD02824-831D-45E7-B3AC-26A4F0FF372C.bak`. Không đưa file backup lên Git hoặc dịch vụ ngoài.
+
+- Đối chiếu lại cả hai SQL nháp với schema/source hiện hành: **0 lỗi cú pháp qua TSql160Parser offline**, không sửa hai file SQL và không nạp/chạy seed, kể cả Apply=0. Dry-run riêng dùng SELECT/CTE, ID ảo và placeholder không dùng đăng nhập: **31 dòng/16 bảng, 99/99 kiểm tra đạt** (27 FK, 20 CHECK, 27 UNIQUE/PK, 12 IDENTITY, 13 nghiệp vụ), không lỗi NOT NULL/độ dài. Không thử INSERT rồi rollback hoặc tiêu thụ identity.
+- **Sáu PDF có sẵn** được kiểm tra lại, không tạo bản trùng: tổng 12.172 byte, mỗi file 1 trang, mở/đọc được, không cần sửa cấu trúc khi mở, nhãn TEST/SYNTHETIC DATA ONLY, SHA-256 khớp manifest, nằm ngoài wwwroot. Đã đối chiếu khóa với PrivateInternshipFiles; chưa kiểm tra tải HTTP bằng tài khoản TEST vì chưa có bản ghi TEST.
+- **Đối chiếu cuối lúc 21/11/2026 01:05:20 (UTC+7): 31/31 bảng nghiệp vụ/phụ cùng toàn bộ identity không đổi** so với baseline đầu lượt. Fingerprint bao phủ toàn bộ giá trị hiện có, gồm mật khẩu/hash, quyền, hồ sơ, GPA/tín chỉ và lịch sử; chỉ so sánh và lưu mã hóa cục bộ. Source ứng dụng và các appsettings cũng không đổi. Lịch sử backup trong msdb được SQL Server bổ sung theo thao tác backup đã cho phép.
+
+**Rủi ro/điều kiện trước khi xin chạy seed:** chưa thấy lỗi cần sửa hai SQL nháp trong phạm vi kiểm tra, nhưng parse/SELECT không chứng minh nhánh ghi đã chạy thành công. Apply=0 chỉ liệt kê kế hoạch, không tự kiểm tra nhánh Apply=1. Caller còn phải sinh và xác minh đủ năm PasswordHasher hash, kiểm tra lại sáu file/manifest, truyền đầu vào riêng trong bộ nhớ và dọn SESSION_CONTEXT/đóng kết nối. SQL chỉ kiểm tra độ dài hash và cờ FilesVerified, không thay thế xác minh ở caller. Backup phải còn mới **không quá 30 phút** khi seed được duyệt; nếu hết hạn phải tạo/kiểm tra bản mới. File .bak không bao gồm PDF. Nếu lỗi trước COMMIT thì rollback batch; không tự reset identity. Nếu đã COMMIT thì dừng và xin quyết định xử lý theo manifest; không tự xóa TEST hoặc restore đè database chính.
+
+**Ảnh hưởng dự kiến, chưa áp dụng:** Admin sẽ thấy Students 320, Lecturers 2, Companies 2; các tổng Users/UserRoles thành 326, audit thành 652. Dashboard Student01 TEST: 1 đơn/1 phân công/4 báo cáo; Student02 TEST: 1 đơn/0 phân công/0 báo cáo. Lecturer TEST: 1 phân công/2 báo cáo Submitted; Employer TEST: 1 tin/2 đơn/1 người đang tiếp nhận/1 nhật ký chưa xác nhận. Dữ liệu cá nhân của tài khoản cũ không đổi; tin TEST bị loại khỏi truy vấn Student K63 theo khoa. Danh mục Admin và bộ chọn đợt Open của Employer vẫn có thể hiển thị TEST vì chưa có bộ lọc TEST toàn cục. Bộ tối thiểu có 1 Confirmed + 1 Rejected và đã đủ chỉ tiêu 1, phục vụ xem trạng thái/nộp bài/nhận xét; chưa có đơn Pending để thao tác tiếp nhận hoặc chỗ trống cho ứng tuyển thành công mới.
+
+**Còn chờ chủ dự án phê duyệt:** thực thi seed 31 dòng; chuẩn bị thông tin đăng nhập TEST riêng; nạp cấu hình tạm ngưỡng **2,00/60 chỉ cho TestRoundId trả về**, sau đó kiểm tra giao diện/tải HTTP và thao tác có ghi trên dữ liệu TEST. Cấu hình ứng dụng hiện vẫn chưa có ngưỡng thực tập; không đặt Default và không áp dụng ngưỡng TEST cho K63. Chưa có bằng chứng restore thực tế, cạnh tranh native SQL Server hoặc nghiệm thu Giai đoạn 2; không chuyển Giai đoạn 3.
+
+File liên quan: hai README được bổ sung độc lập, giữ khác biệt checklist và đường dẫn có sẵn; công cụ/kết quả kiểm tra chỉ nằm tại `.qa/stage2-handover-review-20261121/` của workspace. Hai AGENTS, hai SQL nháp và toàn bộ source ứng dụng giữ nguyên. Đã đối chiếu hướng dẫn nghiệp vụ, các báo cáo SQL 20–21/11 trong README, schema SQL, InternshipSupport/Recruitment/Placement/PrivateInternshipFiles và DashboardService.
+
+## Backup và dry-run trước seed TEST Giai đoạn 2 — 21/11/2026
+
+**Phương án 31 bản ghi TEST, 6 PDF và ngưỡng 2,00/60 riêng đợt TEST_S2_20261121 đã được chủ dự án duyệt về phạm vi. Lượt này chỉ được phép backup và kiểm tra chỉ đọc; script seed vẫn chưa được phép chạy trước khi chủ dự án duyệt nội dung.** Không chuyển sang Giai đoạn 3, không tạo database, sửa schema hoặc đổi cấu hình ứng dụng.
+
+### Kết quả backup đã được phép thực hiện
+
+- Backup mới hoàn tất lúc **21/11/2026 00:17:08 (UTC+7)**, BackupSetId **3**, COPY_ONLY=true, CHECKSUM=true, COMPRESSION; RESTORE VERIFYONLY WITH CHECKSUM/STOP_ON_ERROR **đạt**. File mới có tên UTC/GUID riêng, không ghi đè backup cũ.
+- File: `C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Backup\DO_AN_TOT_NGHIEP_before_TEST_S2_20261121_20261120T1717084033664_25FC6E05-A525-4F0B-98AC-EC1AD03438A3.bak`; tồn tại, kích thước **1,551,872 byte**. File chứa dữ liệu thật, chỉ lưu cục bộ và không đưa vào Git hoặc báo cáo công khai.
+- Chỉ bật ExecuteBackup=1 trong bản SQL ở bộ nhớ cho đúng thao tác đã được duyệt. File SQL để chủ dự án xem vẫn giữ ExecuteBackup=0. Không nạp hoặc thực thi script seed, kể cả nhánh Apply=0; dry-run dùng truy vấn SELECT riêng.
+- VERIFYONLY đạt là bằng chứng backup đầy đủ/đọc được/checksum hợp lệ; **chưa thử restore database thật**, không coi là đã chứng minh phục hồi hoàn chỉnh. Không chạy RESTORE DATABASE hoặc tạo đích restore. Script seed vẫn yêu cầu backup không quá 30 phút; phải kiểm tra lại độ mới khi được duyệt thực hiện.
+
+### Dry-run chỉ đọc cho toàn bộ 31 dòng
+
+Đạt **99 kiểm tra SELECT/CTE, 0 kiểm tra lỗi** trên đúng DESKTOP-MBJNK14 / DO_AN_TOT_NGHIEP: **27 FK, 20 CHECK áp dụng cho dữ liệu mới, 27 UNIQUE/PK, 12 bộ sinh IDENTITY, 13 quy tắc nghiệp vụ**. Kiểm tra NOT NULL/độ dài theo metadata không có vi phạm. Dữ liệu dự kiến gồm đúng 31 dòng/16 bảng; dùng ID ảo trong CTE, không giữ chỗ hoặc tiêu thụ identity, không INSERT vào bảng thật/tạm, không UPDATE/DELETE và không chạy thử rollback.
+
+Kiểm tra gồm role/profile, khoa TEST tách K63, học kỳ bao phủ lịch, thời gian mở đợt/hạn tin, công ty Approved/hoạt động, GPA/tín chỉ riêng TEST, hai hồ sơ đúng chủ, Confirmed khớp phân công, chỉ tiêu/hạn mức 1, nhật ký đúng tuần, báo cáo/feedback đúng phiên bản và FinalScore=NULL. Chưa sinh mật khẩu/hash thật hoặc tài khoản TEST; placeholder cột hash của projection chỉ dùng kiểm tra kiểu/độ dài, tuyệt đối không dùng đăng nhập hoặc làm đầu vào seed.
+
+Hai file SQL qua **TSql160Parser của SSMS ở chế độ offline: 0 lỗi cú pháp**. Đây không phải thực thi seed hay chứng minh mọi lỗi runtime đã được loại trừ.
+
+### Bảo toàn dữ liệu và cấu hình
+
+Đối chiếu cuối lúc **21/11/2026 00:25:18 (UTC+7)** bằng số dòng, fingerprint dữ liệu trong SQL và trạng thái identity: **31/31 bảng nghiệp vụ/phụ cùng toàn bộ identity không đổi** so với trước backup. Vẫn có **321 Users, 318 Students K63/318 tài khoản K63 hoạt động, 651 audit**, marker TEST=0; cả bảy bảng thực tập vẫn trống. Phép so sánh bao gồm mật khẩu/hash, quyền, trạng thái và học vụ hiện có, không xuất hàng dữ liệu hoặc digest ra báo cáo. Fingerprint chỉ lưu cục bộ dưới dạng DPAPI để đối chiếu, không đưa lên Git.
+
+Source ứng dụng và các appsettings được đối chiếu trước/sau và **không đổi**. Không sửa connection string, không đặt ngưỡng mặc định và không áp dụng 2,00/60 cho sinh viên thật. Policy riêng đợt TEST chỉ được thử trong IConfiguration bộ nhớ của helper, chưa nạp vào website đang chạy.
+
+### Sáu PDF đã chuẩn bị và giới hạn kiểm tra HTTP
+
+Đã tạo **6 PDF một trang thật**, tổng 12.172 byte, nhãn TEST/SYNTHETIC DATA ONLY, không có thông tin cá nhân thật. PyMuPDF mở/đọc được cả sáu. Dùng trực tiếp source PrivateInternshipFiles hiện tại để SaveAsync/Open, kiểm tra byte/hash trùng và đường dẫn ngoài wwwroot. Không ghi đè file có sẵn; các file mới có GUID và manifest riêng.
+
+| Tệp | Khóa lưu riêng tư | Dung lượng | Kiểm tra |
+| --- | --- | --- | --- |
+| [Cv01](App_Data/InternshipFiles/cv/1e5779843400416183749472b804cbe9.pdf) | `internship/cv/1e5779843400416183749472b804cbe9.pdf` | 2027 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| [Cv02](App_Data/InternshipFiles/cv/c00cccce762d44019483ab5b049a4784.pdf) | `internship/cv/c00cccce762d44019483ab5b049a4784.pdf` | 2028 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| [Outline](App_Data/InternshipFiles/reports/a86ebc22345843c1850c9f2555b5e04e.pdf) | `internship/reports/a86ebc22345843c1850c9f2555b5e04e.pdf` | 2024 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| [Midterm](App_Data/InternshipFiles/reports/59b8c907d57a401cabed11434b24a692.pdf) | `internship/reports/59b8c907d57a401cabed11434b24a692.pdf` | 2028 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| [Final01](App_Data/InternshipFiles/reports/87be6faa45d7402b9f1b9d7456b96f4b.pdf) | `internship/reports/87be6faa45d7402b9f1b9d7456b96f4b.pdf` | 2027 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| [Final02](App_Data/InternshipFiles/reports/b1afa80240bb49d79b33dade6a84f79c.pdf) | `internship/reports/b1afa80240bb49d79b33dade6a84f79c.pdf` | 2038 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+
+Đã chạy các hàm policy/thời gian/phạm vi hiện tại: cấu hình TEST riêng không làm đợt khác có ngưỡng; cả bốn vai trò hợp lệ đọc được phân công dự kiến theo CanRead; Student02 bị từ chối. Helper không mở kết nối SQL và không sửa source để vượt quyền.
+
+**Chưa thể xác nhận lượt tải HTTP có xác thực/ownership trên database chính trước seed:** hiện chưa có User/Role/profile/Application/Report TEST để endpoint InternshipFiles/{cv|report}/{id} cấp quyền. Không giả claim, bypass quyền hoặc tạo bản ghi tạm để biến bước này thành PASS. Sáu file có thật và tương thích kho hiện tại; việc tải qua endpoint, hiển thị UI và POST trên bản ghi TEST phải được xác minh sau khi script seed được duyệt và áp dụng. Không mô tả dữ liệu mô phỏng là kết quả học tập/thực tập thật.
+
+### Nguyên văn hai file SQL để chủ dự án duyệt
+
+Hai khối dưới đây được chép nguyên văn từ file, không rút gọn; không có mật khẩu, hash người dùng hoặc connection string. Backup đã chạy bằng bản sao trong bộ nhớ được phép; seed chưa chạy. Các SHA-256 sau là hash file SQL, không phải PasswordHash hoặc digest dữ liệu người dùng.
+
+<details>
+<summary>20261121_stage2_backup_DRAFT.sql — toàn bộ nội dung</summary>
+
+[File SQL](../../database/proposals/20261121_stage2_backup_DRAFT.sql)
+
+SHA-256 file: `E848EEA18D8B5467871DE50AB921ECADDEAD7FA9803EC7376BCECB031F8C68A1`
+
+```sql
+-- DRAFT for review. The stored execution flag remains 0.
+-- An explicitly approved in-memory copy ran on 21/11/2026: BACKUP and VERIFYONLY passed.
+-- No seed was run. See README for the result and the exact new backup file.
+-- Run only after the owner explicitly approves backup and the Stage 2 TEST plan.
+-- Does not restore, create, drop, alter or reseed any database.
+-- Keep the resulting .bak private: it contains the real database and credentials.
+-- The owner/caller must run this in the intended DO_AN_TOT_NGHIEP connection.
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+DECLARE @ExecuteBackup bit = 0; -- Must remain 0 until explicit approval.
+
+IF DB_NAME() <> N'DO_AN_TOT_NGHIEP'
+   OR CONVERT(nvarchar(128), SERVERPROPERTY('ServerName')) <> N'DESKTOP-MBJNK14'
+    THROW 51000, 'Unexpected server/database. Nothing executed.', 1;
+
+DECLARE @Directory nvarchar(4000) = CONVERT(nvarchar(4000), SERVERPROPERTY('InstanceDefaultBackupPath'));
+IF NULLIF(@Directory, N'') IS NULL
+    THROW 51001, 'Default backup directory is unavailable.', 1;
+
+IF @ExecuteBackup = 0
+BEGIN
+    SELECT N'REVIEW_ONLY: no backup or restore executed' AS Status,
+           @Directory AS ProposedBackupDirectory,
+           HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'BACKUP DATABASE') AS CanBackupDatabase;
+    RETURN;
+END;
+
+IF @@TRANCOUNT <> 0
+    THROW 51002, 'Backup must run outside a user transaction.', 1;
+IF COALESCE(HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'BACKUP DATABASE'), 0) <> 1
+    THROW 51003, 'BACKUP DATABASE permission is required.', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.dm_os_file_exists(@Directory) WHERE file_is_a_directory = 1)
+    THROW 51004, 'Backup directory does not exist.', 1;
+
+DECLARE @File nvarchar(4000) = @Directory
+    + CASE WHEN RIGHT(@Directory, 1) IN (N'\', N'/') THEN N'' ELSE N'\' END
+    + N'DO_AN_TOT_NGHIEP_before_TEST_S2_20261121_'
+    + REPLACE(REPLACE(REPLACE(CONVERT(nvarchar(33), SYSUTCDATETIME(), 126), N':', N''), N'-', N''), N'.', N'')
+    + N'_' + CONVERT(nvarchar(36), NEWID()) + N'.bak';
+
+IF EXISTS (SELECT 1 FROM sys.dm_os_file_exists(@File) WHERE file_exists = 1)
+    THROW 51005, 'Backup file already exists. Never overwrite a previous backup.', 1;
+
+BACKUP DATABASE [DO_AN_TOT_NGHIEP]
+TO DISK = @File
+WITH COPY_ONLY, CHECKSUM, COMPRESSION, NOFORMAT, NOINIT, STOP_ON_ERROR;
+
+-- Readability/completeness/checksum validation; this is NOT a restore drill.
+RESTORE VERIFYONLY FROM DISK = @File WITH CHECKSUM, STOP_ON_ERROR;
+
+SELECT TOP (1) bs.backup_set_id AS BackupSetId, bs.backup_finish_date AS FinishedAt,
+       bs.has_backup_checksums AS HasChecksums, bs.is_copy_only AS IsCopyOnly,
+       @File AS BackupFile,
+       N'VERIFYONLY passed; actual restoration has NOT been tested' AS VerificationScope
+FROM msdb.dbo.backupset AS bs
+JOIN msdb.dbo.backupmediafamily AS mf ON mf.media_set_id = bs.media_set_id
+WHERE bs.database_name = DB_NAME() AND bs.type = 'D'
+  AND mf.physical_device_name = @File
+ORDER BY bs.backup_finish_date DESC;
+```
+
+</details>
+
+<details>
+<summary>20261121_stage2_test_data_DRAFT.sql — toàn bộ nội dung</summary>
+
+[File SQL](../../database/proposals/20261121_stage2_test_data_DRAFT.sql)
+
+SHA-256 file: `946A40390A24034B48DE8562E8F10DD401436DA638FA31193E7E727D0CD7D86B`
+
+```sql
+-- DRAFT: review only. NOT EXECUTED. Do not run before the owner's final approval.
+-- Target: DESKTOP-MBJNK14 / DO_AN_TOT_NGHIEP. Stage 2 only. INSERT-only payload.
+-- Default is read-only. This file contains no passwords, hashes, live IDs or file data.
+-- The approved caller supplies SESSION_CONTEXT via parameterized commands, in memory:
+--   TestData.Stage2.Apply = bit 1
+--   TestData.Stage2.Input = nvarchar JSON (<=4000 chars):
+--   {"Approved":true,"PolicyApproved":true,"MinimumGpa":2.0,"MinimumCredits":60,
+--    "FilesVerified":true,"BackupPath":"<new private verified .bak>",
+--    "Passwords":{"AdminHash":"<PasswordHasher>","Student01Hash":"<PasswordHasher>",
+--      "Student02Hash":"<PasswordHasher>","LecturerHash":"<PasswordHasher>","EmployerHash":"<PasswordHasher>"},
+--    "Files":{"Cv01":"internship/cv/<guid>.pdf","Cv02":"internship/cv/<guid>.pdf",
+--      "Outline":"internship/reports/<guid>.pdf","Midterm":"internship/reports/<guid>.pdf",
+--      "Final01":"internship/reports/<guid>.pdf","Final02":"internship/reports/<guid>.pdf"}}
+-- The caller must verify the six actual PDFs/hashes and preserve their private manifest.
+-- No SELECT ever outputs password hashes or pre-existing user data.
+-- No global eligibility default is permitted: configure ONLY the returned TEST round ID.
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+SET LOCK_TIMEOUT 10000;
+
+DECLARE @Batch varchar(50) = 'TEST_S2_20261121';
+DECLARE @Tag nvarchar(60) = N'[TEST_S2_20261121]';
+DECLARE @Apply bit = COALESCE(TRY_CONVERT(bit, SESSION_CONTEXT(N'TestData.Stage2.Apply')), 0);
+DECLARE @Input nvarchar(4000) = TRY_CONVERT(nvarchar(4000), SESSION_CONTEXT(N'TestData.Stage2.Input'));
+
+IF DB_NAME() <> N'DO_AN_TOT_NGHIEP'
+   OR CONVERT(nvarchar(128), SERVERPROPERTY('ServerName')) <> N'DESKTOP-MBJNK14'
+    THROW 51100, 'Unexpected server/database. No changes permitted.', 1;
+IF @@TRANCOUNT <> 0
+    THROW 51101, 'An outer transaction is not permitted.', 1;
+
+IF @Apply = 0
+BEGIN
+    SELECT N'REVIEW_ONLY: no backup, INSERT or other database write executed' AS Status,
+           @Batch AS ProposedBatch;
+    SELECT TableName, ProposedNewRows FROM (VALUES
+      ('Departments',1),('Majors',1),('Classes',1),('Users',5),('UserRoles',5),
+      ('Students',2),('Lecturers',1),('Companies',1),('InternshipRounds',1),
+      ('InternshipPositions',1),('InternshipApplications',2),('InternshipPlacements',1),
+      ('InternshipDiaries',2),('InternshipReports',4),('SubmissionFeedbacks',2),('AuditLogs',1)
+    ) p(TableName, ProposedNewRows);
+    RETURN;
+END;
+
+IF ISJSON(@Input) <> 1 OR @Input IS NULL
+    THROW 51102, 'The approved caller must supply the private input in memory.', 1;
+IF COALESCE(JSON_VALUE(@Input,'$.Approved'),'false') <> 'true'
+   OR COALESCE(JSON_VALUE(@Input,'$.PolicyApproved'),'false') <> 'true'
+   OR COALESCE(JSON_VALUE(@Input,'$.FilesVerified'),'false') <> 'true'
+   OR TRY_CONVERT(decimal(3,2),JSON_VALUE(@Input,'$.MinimumGpa')) IS NULL
+   OR TRY_CONVERT(decimal(3,2),JSON_VALUE(@Input,'$.MinimumGpa')) <> 2.00
+   OR TRY_CONVERT(int,JSON_VALUE(@Input,'$.MinimumCredits')) IS NULL
+   OR TRY_CONVERT(int,JSON_VALUE(@Input,'$.MinimumCredits')) <> 60
+    THROW 51103, 'Owner approval, TEST-only academic policy and verified PDFs are required.', 1;
+
+DECLARE @Backup nvarchar(4000) = JSON_VALUE(@Input,'$.BackupPath');
+IF NOT EXISTS (
+    SELECT 1 FROM msdb.dbo.backupset b
+    JOIN msdb.dbo.backupmediafamily m ON m.media_set_id=b.media_set_id
+    WHERE b.database_name=DB_NAME() AND b.type='D'
+      AND b.database_guid=(SELECT database_guid FROM sys.database_recovery_status WHERE database_id=DB_ID())
+      AND b.is_copy_only=1 AND b.has_backup_checksums=1
+      AND b.backup_finish_date >= DATEADD(minute,-30,GETDATE())
+      AND m.physical_device_name=@Backup
+)
+    THROW 51104, 'A fresh full COPY_ONLY/CHECKSUM backup of this database is required.', 1;
+-- Verify again before the transaction. This does not restore the database.
+RESTORE VERIFYONLY FROM DISK=@Backup WITH CHECKSUM, STOP_ON_ERROR;
+
+DECLARE @Accounts TABLE (Code varchar(20) PRIMARY KEY,Email varchar(150) UNIQUE,
+    FullName nvarchar(100),RoleCode varchar(50),PasswordHash varchar(255));
+INSERT @Accounts VALUES
+ ('Admin','test.s2.20261121.admin@example.invalid',N'[TEST] Admin Giai doan 2','Admin',JSON_VALUE(@Input,'$.Passwords.AdminHash')),
+ ('Student01','test.s2.20261121.student01@example.invalid',N'[TEST] Sinh vien 01 Giai doan 2','Student',JSON_VALUE(@Input,'$.Passwords.Student01Hash')),
+ ('Student02','test.s2.20261121.student02@example.invalid',N'[TEST] Sinh vien 02 Giai doan 2','Student',JSON_VALUE(@Input,'$.Passwords.Student02Hash')),
+ ('Lecturer','test.s2.20261121.lecturer@example.invalid',N'[TEST] Giang vien Giai doan 2','Lecturer',JSON_VALUE(@Input,'$.Passwords.LecturerHash')),
+ ('Employer','test.s2.20261121.employer@example.invalid',N'[TEST] Doanh nghiep Giai doan 2','Employer',JSON_VALUE(@Input,'$.Passwords.EmployerHash'));
+IF EXISTS (SELECT 1 FROM @Accounts WHERE PasswordHash IS NULL OR LEN(PasswordHash)<60)
+    THROW 51105, 'Five hashes generated and verified by the existing PasswordHasher are required.', 1;
+
+DECLARE @Files TABLE (Code varchar(20) PRIMARY KEY,FileKey varchar(500) UNIQUE,Prefix varchar(30));
+INSERT @Files VALUES
+ ('Cv01',JSON_VALUE(@Input,'$.Files.Cv01'),'internship/cv/'),
+ ('Cv02',JSON_VALUE(@Input,'$.Files.Cv02'),'internship/cv/'),
+ ('Outline',JSON_VALUE(@Input,'$.Files.Outline'),'internship/reports/'),
+ ('Midterm',JSON_VALUE(@Input,'$.Files.Midterm'),'internship/reports/'),
+ ('Final01',JSON_VALUE(@Input,'$.Files.Final01'),'internship/reports/'),
+ ('Final02',JSON_VALUE(@Input,'$.Files.Final02'),'internship/reports/');
+IF EXISTS (SELECT 1 FROM @Files WHERE FileKey IS NULL OR LEN(FileKey)<>LEN(Prefix)+36
+    OR LEFT(FileKey,LEN(Prefix)) COLLATE Latin1_General_100_BIN2 <> Prefix COLLATE Latin1_General_100_BIN2
+    OR RIGHT(FileKey,4) COLLATE Latin1_General_100_BIN2 <> '.pdf'
+    OR SUBSTRING(FileKey,LEN(Prefix)+1,32) COLLATE Latin1_General_100_BIN2 LIKE '%[^0-9a-f]%')
+    THROW 51106, 'Invalid or duplicate private PDF keys. Caller must also verify actual files.', 1;
+
+DECLARE @Now datetime2(7)=SYSUTCDATETIME();
+DECLARE @Today date=CONVERT(date,DATEADD(hour,7,@Now));
+DECLARE @Start date=DATEADD(day,-21,@Today),@End date=DATEADD(day,21,@Today);
+DECLARE @RegistrationStart datetime2(7)=DATEADD(hour,-7,CONVERT(datetime2(7),DATEADD(day,-28,@Today)));
+DECLARE @RegistrationEnd datetime2(7)=DATEADD(second,-1,DATEADD(hour,-7,CONVERT(datetime2(7),DATEADD(day,15,@Today))));
+DECLARE @Deadline datetime2(7)=DATEADD(second,-1,DATEADD(hour,-7,CONVERT(datetime2(7),DATEADD(day,8,@Today))));
+DECLARE @Department int,@Major int,@Class int,@Term int,@Round int,@Position int;
+DECLARE @Admin int,@Student01 int,@Student02 int,@Lecturer int,@Employer int,@App01 int,@Placement int;
+
+BEGIN TRY
+    SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
+    BEGIN TRANSACTION;
+    DECLARE @LockResult int;
+    EXEC @LockResult=sys.sp_getapplock @Resource=N'TestData.Stage2.TEST_S2_20261121',
+      @LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;
+    IF @LockResult<0 THROW 51107, 'Cannot acquire the batch lock.', 1;
+    -- Use the application's shared administrative lock without modifying the role.
+    SELECT RoleId FROM dbo.Roles WITH (UPDLOCK,HOLDLOCK) WHERE RoleCode='Admin';
+
+    IF EXISTS (SELECT 1 FROM dbo.AuditLogs WHERE ActionType='TestData.Stage2.Applied'
+        AND EntityName='TestDataBatch' AND EntityId=@Batch)
+    BEGIN
+        COMMIT;
+        SELECT N'ALREADY_APPLIED: no inserts, no password reset, no reseed' AS Status,@Batch AS Batch;
+        RETURN;
+    END;
+    IF EXISTS(SELECT 1 FROM dbo.Departments WHERE DepartmentCode=@Batch)
+       OR EXISTS(SELECT 1 FROM dbo.Majors WHERE MajorCode=@Batch)
+       OR EXISTS(SELECT 1 FROM dbo.Classes WHERE ClassName=@Batch)
+       OR EXISTS(SELECT 1 FROM dbo.Users u JOIN @Accounts a ON a.Email=u.Email)
+       OR EXISTS(SELECT 1 FROM dbo.Students WHERE StudentCode IN (@Batch+'_S1',@Batch+'_S2'))
+       OR EXISTS(SELECT 1 FROM dbo.Lecturers WHERE LecturerCode=@Batch+'_L1')
+       OR EXISTS(SELECT 1 FROM dbo.InternshipRounds WHERE LEFT(RoundName,LEN(@Tag))=@Tag)
+       OR EXISTS(SELECT 1 FROM dbo.InternshipPositions WHERE LEFT(Title,LEN(@Tag))=@Tag)
+        THROW 51108, 'Namespace collision or partial batch. No overwrite or repair is permitted.', 1;
+
+    IF (SELECT COUNT(*) FROM dbo.Roles)<>4
+       OR (SELECT COUNT(*) FROM dbo.Roles WHERE RoleCode IN ('Admin','Student','Lecturer','Employer'))<>4
+        THROW 51109, 'Expected exactly the four existing roles.', 1;
+    IF (SELECT COUNT(*) FROM dbo.Students s JOIN dbo.Classes c ON c.ClassId=s.ClassId WHERE c.CohortYear='K63')<>318
+        THROW 51110, 'K63 baseline changed. Stop for a new read-only review.', 1;
+    IF EXISTS(SELECT 1 FROM sys.foreign_keys WHERE is_disabled=1 OR is_not_trusted=1)
+       OR EXISTS(SELECT 1 FROM sys.check_constraints WHERE is_disabled=1 OR is_not_trusted=1)
+       OR EXISTS(SELECT 1 FROM sys.triggers WHERE parent_class IN (0,1) AND is_disabled=0)
+        THROW 51111, 'Unexpected constraint/trigger state. Review again before applying.', 1;
+    IF (SELECT COUNT(*) FROM dbo.AcademicTerms WHERE IsCurrent=1 AND StartDate<=@Start AND EndDate>=@End)<>1
+        THROW 51112, 'One existing current term must cover the entire TEST period. Do not change real terms.', 1;
+    SELECT @Term=TermId FROM dbo.AcademicTerms WHERE IsCurrent=1 AND StartDate<=@Start AND EndDate>=@End;
+
+    -- All seven target tables were empty during planning. Re-review if this changes.
+    IF EXISTS(SELECT 1 FROM dbo.InternshipRounds) OR EXISTS(SELECT 1 FROM dbo.InternshipPositions)
+       OR EXISTS(SELECT 1 FROM dbo.InternshipApplications) OR EXISTS(SELECT 1 FROM dbo.InternshipPlacements)
+       OR EXISTS(SELECT 1 FROM dbo.InternshipDiaries) OR EXISTS(SELECT 1 FROM dbo.InternshipReports)
+       OR EXISTS(SELECT 1 FROM dbo.SubmissionFeedbacks)
+        THROW 51113, 'Internship baseline changed. Do not mix the planned batch into new real records.', 1;
+
+    -- Digests stay inside SQL Server; no real rows or hashes are exported.
+    DECLARE @Protected TABLE(TableName sysname PRIMARY KEY,KeyColumn sysname,UpperId bigint,Digest varbinary(32));
+    INSERT @Protected(TableName,KeyColumn) VALUES
+      ('Users','UserId'),('UserRoles','UserId'),('Students','StudentId'),('Lecturers','LecturerId'),
+      ('Companies','CompanyId'),('Departments','DepartmentId'),('Majors','MajorId'),('Classes','ClassId'),
+      ('AcademicTerms','TermId'),('Roles','RoleId'),('RubricTemplates','TemplateId'),
+      ('RubricCriteria','CriteriaId'),('AuditLogs','LogId');
+    DECLARE @Table sysname,@Key sysname,@Upper bigint,@Digest varbinary(32),@Sql nvarchar(max),@Order nvarchar(200);
+    DECLARE preserve_before CURSOR LOCAL FAST_FORWARD FOR SELECT TableName,KeyColumn FROM @Protected ORDER BY TableName;
+    OPEN preserve_before;
+    FETCH NEXT FROM preserve_before INTO @Table,@Key;
+    WHILE @@FETCH_STATUS=0
+    BEGIN
+      SET @Order=QUOTENAME(@Key)+CASE WHEN @Table='UserRoles' THEN N',[RoleId]' ELSE N'' END;
+      SET @Sql=N'SELECT @n=COALESCE(MAX(CONVERT(bigint,'+QUOTENAME(@Key)+N')),0) FROM dbo.'+QUOTENAME(@Table)
+        +N'; SELECT @h=HASHBYTES(''SHA2_256'',CONVERT(nvarchar(max),(SELECT * FROM dbo.'+QUOTENAME(@Table)
+        +N' WHERE '+QUOTENAME(@Key)+N'<=@n ORDER BY '+@Order+N' FOR JSON PATH,INCLUDE_NULL_VALUES)));';
+      EXEC sys.sp_executesql @Sql,N'@n bigint OUTPUT,@h varbinary(32) OUTPUT',@n=@Upper OUTPUT,@h=@Digest OUTPUT;
+      UPDATE @Protected SET UpperId=@Upper,Digest=@Digest WHERE TableName=@Table;
+      FETCH NEXT FROM preserve_before INTO @Table,@Key;
+    END;
+    CLOSE preserve_before; DEALLOCATE preserve_before;
+
+    INSERT dbo.Departments(DepartmentCode,DepartmentName,Description)
+      VALUES(@Batch,@Tag+N' Khoa kiem tra',N'TEST: du lieu minh hoa, khong phai ho so dao tao thuc te.');
+    SET @Department=CONVERT(int,SCOPE_IDENTITY());
+    INSERT dbo.Majors(DepartmentId,MajorCode,MajorName) VALUES(@Department,@Batch,@Tag+N' Nganh kiem tra');
+    SET @Major=CONVERT(int,SCOPE_IDENTITY());
+    INSERT dbo.Classes(MajorId,ClassName,CohortYear) VALUES(@Major,@Batch,'TEST');
+    SET @Class=CONVERT(int,SCOPE_IDENTITY());
+
+    DECLARE @Created TABLE(UserId int PRIMARY KEY,Email varchar(150) UNIQUE);
+    INSERT dbo.Users(Email,PasswordHash,FullName,IsActive,CreatedAt)
+      OUTPUT inserted.UserId,inserted.Email INTO @Created
+      SELECT Email,PasswordHash,FullName,1,@Now FROM @Accounts;
+    INSERT dbo.UserRoles(UserId,RoleId,AssignedAt)
+      SELECT c.UserId,r.RoleId,@Now FROM @Created c JOIN @Accounts a ON a.Email=c.Email
+      JOIN dbo.Roles r ON r.RoleCode=a.RoleCode;
+    SELECT @Admin=c.UserId FROM @Created c JOIN @Accounts a ON a.Email=c.Email WHERE a.Code='Admin';
+    SELECT @Student01=c.UserId FROM @Created c JOIN @Accounts a ON a.Email=c.Email WHERE a.Code='Student01';
+    SELECT @Student02=c.UserId FROM @Created c JOIN @Accounts a ON a.Email=c.Email WHERE a.Code='Student02';
+    SELECT @Lecturer=c.UserId FROM @Created c JOIN @Accounts a ON a.Email=c.Email WHERE a.Code='Lecturer';
+    SELECT @Employer=c.UserId FROM @Created c JOIN @Accounts a ON a.Email=c.Email WHERE a.Code='Employer';
+    INSERT dbo.Students(StudentId,StudentCode,ClassId,GPA,AccumulatedCredits,Skills) VALUES
+      (@Student01,@Batch+'_S1',@Class,3.25,90,N'TEST - du lieu hoc vu minh hoa'),
+      (@Student02,@Batch+'_S2',@Class,3.10,90,N'TEST - du lieu hoc vu minh hoa');
+    INSERT dbo.Lecturers(LecturerId,LecturerCode,DepartmentId,MaxInternshipQuota,MaxThesisQuota)
+      VALUES(@Lecturer,@Batch+'_L1',@Department,1,0);
+    INSERT dbo.Companies(CompanyId,CompanyName,Description,VerificationStatus,VerifiedByUserId)
+      VALUES(@Employer,@Tag+N' Don vi minh hoa',N'TEST: khong phai ket qua thuc tap da dien ra.','Approved',@Admin);
+
+    INSERT dbo.InternshipRounds(TermId,DepartmentId,RoundName,RegistrationStart,RegistrationEnd,InternshipStart,InternshipEnd,Status)
+      VALUES(@Term,@Department,@Tag+N' Dot thuc tap minh hoa - KHONG PHAI HO SO THUC',@RegistrationStart,@RegistrationEnd,@Start,@End,'Open');
+    SET @Round=CONVERT(int,SCOPE_IDENTITY());
+    INSERT dbo.InternshipPositions(InternshipRoundId,CompanyId,Title,Description,Requirements,Quota,Deadline,ApprovalStatus,CreatedAt)
+      VALUES(@Round,@Employer,@Tag+N' Vi tri thuc tap minh hoa',N'TEST: vi tri de kiem tra giao dien, khong tuyen dung thuc.',N'TEST: chi tai khoan kiem tra cung khoa.',1,@Deadline,'Approved',@Now);
+    SET @Position=CONVERT(int,SCOPE_IDENTITY());
+    INSERT dbo.InternshipApplications(PositionId,StudentId,CvFileUrl,CoverLetter,AppliedAt,Status,EmployerNote)
+      SELECT @Position,@Student01,FileKey,N'TEST: ho so minh hoa.',@Now,'Confirmed',N'TEST: trang thai tiep nhan minh hoa.' FROM @Files WHERE Code='Cv01';
+    SET @App01=CONVERT(int,SCOPE_IDENTITY());
+    INSERT dbo.InternshipApplications(PositionId,StudentId,CvFileUrl,CoverLetter,AppliedAt,Status,EmployerNote)
+      SELECT @Position,@Student02,FileKey,N'TEST: ho so minh hoa thu hai.',@Now,'Rejected',N'TEST: tinh huong tu choi minh hoa.' FROM @Files WHERE Code='Cv02';
+    INSERT dbo.InternshipPlacements(InternshipRoundId,StudentId,CompanyId,ApplicationId,SupervisorLecturerId,Status,FinalScore)
+      VALUES(@Round,@Student01,@Employer,@App01,@Lecturer,'Active',NULL);
+    SET @Placement=CONVERT(int,SCOPE_IDENTITY());
+    INSERT dbo.InternshipDiaries(PlacementId,WeekNumber,StartDate,EndDate,TasksPerformed,ResultsAchieved,SubmittedAt,EnterpriseComment,IsConfirmedByEnterprise,LecturerFeedback)
+      VALUES(@Placement,1,@Start,DATEADD(day,6,@Start),N'TEST: cong viec minh hoa tuan 1.',N'TEST: ket qua minh hoa.',@Now,N'TEST: nhan xet doanh nghiep minh hoa.',1,N'TEST: nhan xet giang vien minh hoa.'),
+            (@Placement,2,DATEADD(day,7,@Start),DATEADD(day,13,@Start),N'TEST: cong viec minh hoa tuan 2.',N'TEST: ket qua minh hoa.',@Now,NULL,0,NULL);
+    DECLARE @Reports TABLE(ReportId int PRIMARY KEY,ReportType varchar(30),VersionNumber int);
+    INSERT dbo.InternshipReports(PlacementId,ReportType,VersionNumber,FileUrl,StudentNote,SubmittedAt,Status)
+      OUTPUT inserted.ReportId,inserted.ReportType,inserted.VersionNumber INTO @Reports
+      SELECT @Placement,v.ReportType,v.VersionNumber,f.FileKey,N'TEST: PDF minh hoa, khong phai bai nop thuc.',@Now,v.Status
+      FROM (VALUES('Outline',1,'Outline','Approved'),('Midterm',1,'Midterm','Submitted'),
+                  ('Final',1,'Final01','RevisionRequired'),('Final',2,'Final02','Submitted'))
+           v(ReportType,VersionNumber,FileCode,Status) JOIN @Files f ON f.Code=v.FileCode;
+    INSERT dbo.SubmissionFeedbacks(AuthorUserId,InternshipReportId,ThesisSubmissionId,FeedbackContent,RequireRevision,CreatedAt)
+      SELECT @Lecturer,ReportId,NULL,N'TEST: nhan xet chap thuan de cuong minh hoa.',0,@Now FROM @Reports WHERE ReportType='Outline'
+      UNION ALL
+      SELECT @Lecturer,ReportId,NULL,N'TEST: yeu cau sua ban cuoi v1 minh hoa.',1,@Now FROM @Reports WHERE ReportType='Final' AND VersionNumber=1;
+
+    -- Validate the new graph, scope, business limits and actual snapshot counts.
+    IF (SELECT COUNT(*) FROM @Created)<>5 OR (SELECT COUNT(*) FROM @Reports)<>4
+       OR (SELECT COUNT(*) FROM dbo.UserRoles ur JOIN @Created c ON c.UserId=ur.UserId)<>5
+       OR (SELECT COUNT(*) FROM dbo.Students WHERE ClassId=@Class)<>2
+       OR (SELECT COUNT(*) FROM dbo.InternshipApplications WHERE PositionId=@Position)<>2
+       OR (SELECT COUNT(*) FROM dbo.InternshipPlacements WHERE InternshipRoundId=@Round)<>1
+       OR (SELECT COUNT(*) FROM dbo.InternshipDiaries WHERE PlacementId=@Placement)<>2
+       OR (SELECT COUNT(*) FROM dbo.SubmissionFeedbacks f JOIN @Reports r ON r.ReportId=f.InternshipReportId)<>2
+        THROW 51114, 'TEST row counts do not match the approved plan.', 1;
+    IF EXISTS(SELECT 1 FROM dbo.InternshipPlacements p JOIN dbo.InternshipApplications a ON a.ApplicationId=p.ApplicationId
+       JOIN dbo.InternshipPositions pos ON pos.PositionId=a.PositionId
+       WHERE p.PlacementId=@Placement AND (a.Status<>'Confirmed' OR a.StudentId<>p.StudentId
+       OR p.CompanyId<>pos.CompanyId OR p.InternshipRoundId<>pos.InternshipRoundId OR p.FinalScore IS NOT NULL))
+        THROW 51115, 'Placement/application ownership or score mismatch.', 1;
+    IF (SELECT COUNT(*) FROM dbo.InternshipPlacements WHERE SupervisorLecturerId=@Lecturer AND InternshipRoundId=@Round AND Status IN ('Active','PendingApproval'))>1
+       OR (SELECT COUNT(*) FROM dbo.InternshipApplications a JOIN dbo.InternshipPlacements p ON p.ApplicationId=a.ApplicationId WHERE a.PositionId=@Position AND p.Status<>'Dropped')>1
+        THROW 51116, 'TEST quota or lecturer limit exceeded.', 1;
+
+    -- One truthful maintenance event, not a fabricated history of user actions.
+    INSERT dbo.AuditLogs(ActorUserId,ActionType,EntityName,EntityId,DetailDescription,CreatedAt)
+      VALUES(NULL,'TestData.Stage2.Applied','TestDataBatch',@Batch,
+      N'TEST snapshot: 5 accounts; separate TEST department/major/class; 13 internship rows; no K63 data or final scores changed.',@Now);
+
+    DECLARE preserve_after CURSOR LOCAL FAST_FORWARD FOR SELECT TableName,KeyColumn,UpperId,Digest FROM @Protected ORDER BY TableName;
+    DECLARE @Before varbinary(32);
+    OPEN preserve_after;
+    FETCH NEXT FROM preserve_after INTO @Table,@Key,@Upper,@Before;
+    WHILE @@FETCH_STATUS=0
+    BEGIN
+      SET @Order=QUOTENAME(@Key)+CASE WHEN @Table='UserRoles' THEN N',[RoleId]' ELSE N'' END;
+      SET @Sql=N'SELECT @h=HASHBYTES(''SHA2_256'',CONVERT(nvarchar(max),(SELECT * FROM dbo.'+QUOTENAME(@Table)
+        +N' WHERE '+QUOTENAME(@Key)+N'<=@n ORDER BY '+@Order+N' FOR JSON PATH,INCLUDE_NULL_VALUES)));';
+      EXEC sys.sp_executesql @Sql,N'@n bigint,@h varbinary(32) OUTPUT',@n=@Upper,@h=@Digest OUTPUT;
+      IF @Digest IS NULL OR @Before IS NULL OR @Digest<>@Before
+        THROW 51117, 'Pre-existing data changed. Rolling back the entire TEST batch.', 1;
+      FETCH NEXT FROM preserve_after INTO @Table,@Key,@Upper,@Before;
+    END;
+    CLOSE preserve_after; DEALLOCATE preserve_after;
+    COMMIT;
+    SELECT N'APPLIED_TEST_DATA' AS Status,@Batch AS Batch,@Round AS TestRoundId,
+      @Department AS TestDepartmentId,@Class AS TestClassId,@Position AS TestPositionId,@Placement AS TestPlacementId;
+    SELECT a.Code,c.UserId FROM @Created c JOIN @Accounts a ON a.Email=c.Email ORDER BY a.Code;
+    SELECT Code,FileKey FROM @Files ORDER BY Code;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE()<>0 ROLLBACK;
+    THROW;
+END CATCH;
+```
+
+</details>
+
+**Dừng chờ duyệt nội dung script seed theo yêu cầu trực tiếp của chủ dự án.** Chưa có 31 dòng TEST trong SQL, chưa chỉnh cấu hình thật, chưa xác minh UI/HTTP sau seed; không commit/push hoặc triển khai tiếp.
+
+## Chuẩn bị dữ liệu TEST Giai đoạn 2 trên database hiện tại — 21/11/2026
+
+**Chỉ chuẩn bị, chờ phê duyệt cuối.** Theo thay đổi kế hoạch của chủ dự án, không tạo database DEMO riêng, chỉ đề xuất bộ TEST tối thiểu trên **DESKTOP-MBJNK14 / DO_AN_TOT_NGHIEP**. Phương án DEMO database riêng trong báo cáo 20/11 bên dưới trở thành lịch sử. Không chuyển sang khóa luận, không đánh dấu nghiệm thu Giai đoạn 2.
+
+Đã đọc báo cáo 20/11 và đối chiếu SELECT lần cuối lúc **21/11/2026 00:05:40 (UTC+7)**: số dòng 31 bảng nghiệp vụ/phụ không đổi so với lượt đọc đầu; bảy bảng thực tập nêu trong nhiệm vụ vẫn đều 0. Vẫn có 321 Users, 321 UserRoles, 318 Students K63/7 lớp đang hoạt động, 1 Lecturer, 1 Company Approved, 651 audit. Không có orphan ở 52 FK, vi phạm ở 50 CHECK hoặc trùng ở 62 index UNIQUE gồm PK/sysdiagrams; không thấy FK/CHECK bị tắt hoặc untrusted. Mã TEST dự kiến chưa tồn tại.
+
+### Phạm vi để chủ dự án duyệt
+
+Batch **TEST_S2_20261121**, mọi tài khoản/mã/tên đợt/tin/nội dung/PDF đều nhận diện TEST và ghi rõ không phải hồ sơ thực tập thực tế. Tạo khoa/ngành/lớp TEST riêng giúp sinh viên K63 không thấy tin TEST trong truy vấn Student theo khoa. Admin sẽ thấy các số đếm tổng tăng; dashboard không có bộ lọc toàn cục ẩn TEST. Muốn ẩn TEST khỏi tất cả thống kê cần tác vụ source riêng, chưa thực hiện.
+
+| Bảng | Hiện có | Bổ sung | Sau seed dự kiến | Mục đích |
+| --- | --- | --- | --- | --- |
+| Departments | 1 | +1 | 2 | Khoa TEST riêng, không sửa khoa CNTT. |
+| Majors | 1 | +1 | 2 | Ngành thuộc khoa TEST. |
+| Classes | 7 | +1 | 8 | Lớp TEST, CohortYear=TEST, không thêm người vào lớp K63. |
+| Users | 321 | +5 | 326 | 1 Admin TEST, 2 Student TEST, 1 Lecturer TEST, 1 Employer TEST. |
+| UserRoles | 321 | +5 | 326 | Dùng bốn RoleCode hiện có; không thêm role hoặc thay quyền cũ. |
+| Students | 318 | +2 | 320 | GPA 3,25/3,10 và 90 tín chỉ chỉ cho người TEST mới. |
+| Lecturers | 1 | +1 | 2 | Lecturer TEST cùng khoa TEST, hạn mức thực tập 1. |
+| Companies | 1 | +1 | 2 | Employer TEST Approved/hoạt động; người duyệt là Admin TEST. |
+| InternshipRounds | 0 | +1 | 1 | Open, khoa TEST, dùng học kỳ hiện hành có sẵn. |
+| InternshipPositions | 0 | +1 | 1 | Approved, chỉ tiêu 1; tiêu đề/nội dung ghi TEST, không tuyển dụng thực. |
+| InternshipApplications | 0 | +2 | 2 | 1 Confirmed, 1 Rejected; hai Student TEST, hai CV thật riêng. |
+| InternshipPlacements | 0 | +1 | 1 | Active, liên kết đúng hồ sơ Confirmed; giao Lecturer TEST; FinalScore=NULL. |
+| InternshipDiaries | 0 | +2 | 2 | Tuần 1 đã xác nhận/có nhận xét, tuần 2 chưa xác nhận; ngày trong quá khứ. |
+| InternshipReports | 0 | +4 | 4 | Outline v1 Approved; Midterm v1 Submitted; Final v1 RevisionRequired và v2 Submitted. |
+| SubmissionFeedbacks | 0 | +2 | 2 | Lecturer TEST duyệt Outline và yêu cầu sửa Final v1; đúng phiên bản, không có ThesisSubmissionId. |
+| AuditLogs | 651 | +1 | 652 | TestData.Stage2.Applied, actor NULL, ghi việc tạo batch có thực; không giả lịch sử thao tác của ai. |
+
+Tổng **31 bản ghi mới / 16 bảng**: 17 bản ghi tài khoản/hồ sơ/danh mục TEST, 13 bản ghi ở bảy bảng thực tập, 1 audit batch. Đây là số sau seed, chưa gồm audit hoặc bài nộp mới nếu sau đó chủ dự án yêu cầu thao tác UI có ghi. Các bảng khác không bổ sung: Roles, AcademicTerms, rubric, đánh giá/điểm, thông báo, khóa luận, sysdiagrams.
+
+318 sinh viên K63 vẫn là **318**, thuộc đúng bảy lớp cũ. Tổng Students sẽ là 320 vì thêm hai người thuộc CohortYear=TEST. Không sửa mật khẩu, quyền, trạng thái, học vụ, GPA/tín chỉ, hồ sơ hoặc dữ liệu lịch sử của tài khoản hiện có. Không đăng nhập bằng mật khẩu thật để kiểm thử; cả bốn vai trò dùng tài khoản TEST riêng. Email TEST dùng miền example.invalid; mật khẩu sinh riêng bằng cơ chế hiện hành và bàn giao riêng, không lưu vào source/README/script hoặc log.
+
+### Điều kiện, thời gian và tệp
+
+- Cấu hình thật vẫn thiếu Internship:Eligibility và 318 K63 vẫn có tín chỉ 0; chưa thay đổi các giá trị này. **Đề xuất chờ duyệt: GPA tối thiểu 2,00 và tín chỉ tối thiểu 60 chỉ cho đúng đợt TEST mới**, không đặt Default toàn hệ thống. Hai Student TEST có GPA 3,25/3,10, tín chỉ 90 khi tạo mới; không dùng điểm/tín chỉ để chỉnh hoặc mở quyền cho K63.
+- Sau khi nhận TestRoundId từ seed, nạp hai khóa Internship__Eligibility__Rounds__<id>__MinimumGpa và MinimumCredits vào môi trường tạm của phiên website kiểm tra. Không sửa connection string, service hoặc logic kiểm tra; không tự sửa appsettings hiện tại. Nếu cần thao tác trên chính phiên website đang mở, phải nạp cấu hình tương ứng đúng phiên trước khi thử ghi, không coi việc cấu hình một tiến trình khác là đã cấu hình website đó.
+- T0 là ngày Việt Nam khi áp dụng: thực tập T0-21 đến T0+21, đăng ký T0-28 đến hết T0+14, hạn tin hết T0+7; datetime2 lưu UTC. Học kỳ đang có phải bao phủ toàn bộ giai đoạn, nếu không thì dừng, không sửa lịch học kỳ thật. Tuần nhật ký 1/2 nằm trong đợt và trước hôm nay. Trạng thái/lịch này là snapshot minh họa, không phải khẳng định thực tập đã diễn ra.
+- Chuẩn bị **6 PDF thật** sau khi có phép: 2 CV + 4 báo cáo, có chữ TEST và nội dung tổng hợp, xem được trong trình đọc PDF. Dùng kho PrivateInternshipFiles đang cấu hình (mặc định App_Data/InternshipFiles, ngoài wwwroot), tên GUID mới; CV <=5 MB, báo cáo <=10 MB. Lập manifest khóa/hash/tệp sở hữu batch, kiểm tra tồn tại/đọc được trước khi tham chiếu SQL. Chưa tạo file PDF trong lượt này.
+
+### Backup và khả năng khôi phục
+
+Đã kiểm tra bằng SELECT: có quyền BACKUP DATABASE, thư mục backup mặc định của SQL Server tồn tại; ổ C còn khoảng 69.399 MB. ROWS đang cấp phát 72 MB, LOG 8 MB; đây không phải kích thước .bak dự kiến. msdb có một full backup ngày 13/11/2026 (file còn tồn tại, khoảng 6,45 MB), không có backup checksum. Chưa chạy VERIFYONLY hoặc thử phục hồi bản đó, không coi là backup đủ mới cho lần bổ sung này.
+
+Sau phê duyệt mới tạo file mới, không ghi đè:
+
+`C:\Program Files\Microsoft SQL Server\MSSQL16.MSSQLSERVER\MSSQL\Backup\DO_AN_TOT_NGHIEP_before_TEST_S2_20261121_<UTC>_<GUID>.bak`
+
+Thiết kế backup dùng COPY_ONLY, CHECKSUM, COMPRESSION, STOP_ON_ERROR; rồi RESTORE VERIFYONLY WITH CHECKSUM, STOP_ON_ERROR. COPY_ONLY không thay differential base của quy trình backup hiện có. Bản .bak chứa dữ liệu thật nên chỉ giữ cục bộ trong thư mục kiểm soát quyền, không upload/Git. Xem [Microsoft về COPY_ONLY](https://learn.microsoft.com/en-us/sql/relational-databases/backup-restore/copy-only-backups-sql-server?view=sql-server-ver16).
+
+**Giới hạn cần duyệt rõ:** VERIFYONLY kiểm tra tính đầy đủ/đọc được/checksum, không thay một lần restore và kiểm tra dữ liệu thực. Hiện chưa chứng minh khôi phục thật. Nếu cần restore drill, chủ dự án phải chỉ định và cho phép đích phục hồi cách ly; không tự tạo database mới hoặc restore đè database chính. Xem [Microsoft về VERIFYONLY](https://learn.microsoft.com/en-us/sql/t-sql/statements/restore-statements-verifyonly-transact-sql?view=sql-server-ver16).
+
+Chưa tạo .bak hoặc chạy bất kỳ lệnh BACKUP/RESTORE nào trong lượt chuẩn bị. Quyền SQL, thư mục tồn tại và dung lượng trống không chứng minh tài khoản dịch vụ chắc chắn ghi được file; phải kiểm tra kết quả backup sau khi được phép.
+
+### Thiết kế script và chống chạy trùng
+
+Hai bản nháp đã viết để xem xét, **chưa chạy**, chưa xác minh cú pháp bằng thực thi SQL:
+
+- [Backup DRAFT](../../database/proposals/20261121_stage2_backup_DRAFT.sql): mặc định ExecuteBackup=0, kiểm tra đúng server/database và tên file mới; khi được phép mới backup và VERIFYONLY. Không có RESTORE DATABASE/DROP/CREATE DATABASE.
+- [Seed DRAFT](../../database/proposals/20261121_stage2_test_data_DRAFT.sql): mặc định Apply=0 qua SESSION_CONTEXT; bí mật đầu vào chỉ truyền tham số trong bộ nhớ, không sửa file để điền mật khẩu/hash. Không thực thi bản nháp này trong lượt chuẩn bị.
+
+Thiết kế khi áp dụng:
+
+1. Kiểm tra đúng DESKTOP-MBJNK14/DO_AN_TOT_NGHIEP; xác nhận phê duyệt, policy chỉ TEST và sáu PDF đã kiểm tra. Caller kiểm tra marker trước khi tạo lại mật khẩu/PDF/backup để tránh phát sinh file thừa.
+2. Yêu cầu full COPY_ONLY backup mới của đúng database GUID, có checksum và không quá 30 phút, rồi VERIFYONLY lại ngoài transaction. Bố trí khoảng thao tác không có người khác ghi nghiệp vụ; backup có trước các ghi mới phát sinh không bao phủ được chúng.
+3. SET XACT_ABORT ON, transaction Serializable, khóa batch bằng sp_getapplock và khóa role Admin giống service. Marker đã có thì no-op, không reset; mã/email/danh mục TEST đã có mà chưa có marker thì dừng, không sửa bản ghi xung đột.
+4. Kiểm tra baseline K63=318, đúng bốn role, học kỳ bao phủ lịch TEST, không trigger/constraint bất thường; nếu bảy bảng thực tập không còn trống thì dừng để rà soát lại. Không disable FK/CHECK hoặc reseed identity.
+5. Lấy fingerprint các dòng có sẵn của 13 bảng tài khoản/danh mục/rubric/audit ngay trong SQL Server; không xuất hàng dữ liệu hoặc hash. Chỉ tạo dòng mới theo thứ tự FK: khoa/ngành/lớp -> Users/UserRoles/hồ sơ -> đợt/tin -> đơn/phân công -> nhật ký/báo cáo -> phản hồi.
+6. Kiểm tra số lượng/quan hệ mới, Company Approved/role hoạt động, cùng khoa, hồ sơ Confirmed khớp Student/Company/Round, chỉ tiêu 1, Lecturer TEST hạn mức 1, UNIQUE tuần/phiên bản, feedback đúng bài, không điểm cuối. SQL tiếp tục thực thi đầy đủ FK/UNIQUE/CHECK đang bật. So sánh fingerprint trước/sau cho các dòng cũ; có lệch thì rollback.
+7. Chỉ ghi một audit thật TestData.Stage2.Applied (ActorUserId=NULL), batch TEST_S2_20261121; không dựng audit Account.Update/duyệt/nộp bài của người thật. COMMIT toàn bộ 31 dòng rồi trả ID TEST và file keys để lập manifest; không trả hash/mật khẩu. Caller dọn SESSION_CONTEXT và đóng kết nối trong finally.
+
+Nếu SQL thất bại, rollback toàn bộ batch; chỉ dọn đúng file GUID mới do batch tạo và không còn tham chiếu. Identity có thể để lại khoảng trống sau rollback, không reset identity để lấp số. Nếu đã commit, không tự xóa dữ liệu TEST hoặc phục hồi toàn bộ database chính: dừng, rà soát manifest/tham chiếu và xin quyết định khôi phục. Full restore có thể làm mất ghi hợp lệ sau thời điểm backup; không dùng WITH REPLACE hoặc tự restore đè. Bản .bak không sao lưu PDF, vì vậy phải giữ manifest và bảo toàn thư mục tệp riêng tư.
+
+### Kiểm tra giao diện sau khi được phê duyệt và thực hiện
+
+Chỉ dùng tài khoản TEST trong các browser context riêng: Admin thấy đợt/tin/phân công TEST; Employer thấy tin, cả hai hồ sơ và thực tập sinh của mình; Student01 thấy phân công/nhật ký/bốn bản báo cáo/phản hồi; Student02 thấy hồ sơ bị từ chối và bị chặn tải bài/CV không thuộc mình; Lecturer TEST thấy đúng phân công và nội dung được giao. Không thu thập ảnh/HTML chứa danh sách cá nhân thật. Đối chiếu tải sáu PDF qua endpoint có quyền, trạng thái và phản hồi theo đúng phiên bản.
+
+Kiểm tra mặc định là xem/tải/phân quyền. Nếu cần POST để minh họa thêm, chỉ thao tác trên ID TEST đã ghi manifest, báo rõ số dòng/audit phát sinh thêm; không tự ghi thêm dữ liệu để chạy trọn runner vốn được thiết kế cho RAM. Không coi lượt này là bằng chứng native concurrency hoặc nghiệm thu thay chủ dự án. Dừng đúng tiến trình/cổng kiểm tra do mình mở, giữ nguyên website có sẵn.
+
+**Phê duyệt còn chờ:** 31 bản ghi + 6 PDF; 5 tài khoản TEST có Admin TEST được quyền quản trị toàn ứng dụng; ngưỡng 2.0/60 riêng đợt TEST và cấu hình tạm; tạo backup mới + VERIFYONLY với giới hạn chưa thử restore. Không có thay đổi database, cấu hình hay source ứng dụng trong lượt này. Chỉ cập nhật hai README và thêm hai bản nháp SQL; không commit/push.
+
 ## Kiểm tra SQL Server và phương án DEMO — 20/11/2026
+
+**Ghi chú kế hoạch mới ngày 21/11/2026:** phương án tạo database DEMO riêng bên dưới chỉ giữ làm lịch sử, đã được thay bằng phương án TEST Giai đoạn 2 trên database hiện tại ở mục phía trên. Chưa có dữ liệu nào được bổ sung theo hai phương án.
 
 **Trạng thái: chỉ kiểm tra và đề xuất, chờ chủ dự án duyệt.** Số liệu đọc lúc **20/11/2026 23:40:03 (UTC+7)**. Trong nhiệm vụ này chỉ dùng truy vấn SELECT; không INSERT/UPDATE/DELETE, không tạo/sửa/xóa database hoặc schema, không đổi connection string, không migration/scaffold/seed, không chạy website hay bộ kiểm tra có ghi. Phần cập nhật GPA ngày 20/11 ở mục khác là tác vụ trước đã được yêu cầu riêng, không phải hoạt động của lượt kiểm tra này.
 
@@ -1506,21 +2535,31 @@ Tiến độ theo yêu cầu ngày 19/11: Giai đoạn 1 đã nghiệm thu phạ
 - [ ] Xác minh native SQL Server cho tiếp nhận/chỉ tiêu, phân công/hạn mức và cấp số phiên bản báo cáo trên môi trường thử cụ thể được phép; không tự tạo/xóa database hoặc dùng database chính.
 - [ ] Chủ dự án đối chiếu giao diện/kịch bản, chốt các giới hạn và nghiệm thu Giai đoạn 2; chưa tự đánh dấu thay chủ dự án.
 
-### Giai đoạn 3 — Quản lý khóa luận: chưa triển khai quy trình
+### Giai đoạn 3 — Quản lý khóa luận: đã triển khai thủ công và ghép tự động; chờ nghiệm thu
 
-- [ ] Admin tạo/mở/đóng đợt khóa luận và điều kiện tham gia; Lecturer đề xuất đề tài, Admin duyệt/từ chối, quản lý chỉ tiêu và thời hạn.
-- [ ] Student tạo/tham gia/rời nhóm hoặc nhóm một thành viên; chọn/chuyển đại diện trong transaction, giữ đúng một đại diện hoạt động khi bắt đầu làm/nộp.
-- [ ] Đăng ký và sắp xếp nguyện vọng theo đợt; kiểm tra đề tài đã duyệt, điều kiện thành viên, sĩ số và hạn nộp tại server.
-- [ ] Admin duyệt/ghép thủ công, giữ một đề tài chính thức cho mỗi nhóm trong đợt; không vượt chỉ tiêu hoặc ghép trùng khi thao tác đồng thời.
-- [ ] Phân công hướng dẫn/phản biện, kiểm tra hạn mức và quy định không trùng người; chỉ giảng viên được giao có quyền xem/nhận xét/chấm tương ứng.
-- [ ] Admin quản lý mốc tiến độ linh hoạt theo đợt, tên/mô tả/hạn/thứ tự; tổng hợp đúng hạn, trễ và chưa nộp từ thời gian/bài nộp hiện có.
-- [ ] Chốt cách lưu ba nội dung tiến độ: công việc hoàn thành, khó khăn, kế hoạch tiếp theo; nếu cần sửa schema phải duyệt phương án SQL riêng rồi đồng bộ Database First, không tự chạy bản DRAFT.
-- [ ] Chỉ đại diện nộp/nộp lại báo cáo chung theo nhóm/mốc; thành viên cùng nhóm được xem, Lecturer phản hồi/xác nhận/yêu cầu sửa theo phân công.
-- [ ] Mỗi lần nộp giữ một phiên bản mới và phản hồi theo phiên bản; kiểm tra cùng đợt, cấp số phiên bản an toàn khi đồng thời, không xóa/ghi đè bài cũ.
-- [ ] Đại diện nộp khóa luận cuối cùng, file/mã nguồn theo yêu cầu; kiểm tra quyền xem/tải cho thành viên và giảng viên được phân công.
-- [ ] Nghiệm thu toàn luồng thủ công trước khi triển khai ghép tự động cơ bản.
-- [ ] Chốt thuật toán ghép tự động xác định được: cách tính GPA nhóm, nguyện vọng, trường hợp thiếu/bằng điểm và hết chỉ tiêu; xem trước kết quả rồi Admin xác nhận, không tự ghi đè phân công đã chốt.
-- [ ] Kiểm thử ghép tự động và các tình huống nhóm một người, đổi đại diện, hết hạn, nộp lại, thao tác đồng thời và truy cập sai nhóm.
+Các bản sửa đã kiểm tra được tích riêng; các mục nghiệp vụ và nghiệm thu còn thiếu tiếp tục để `[ ]`.
+
+- [x] Sửa P1: nhánh lỗi SetStatus trả đúng View Index, giữ ModelState và HTTP 409/422; bộ P1 riêng đạt 111/0/0.
+- [x] Sửa P2: helper POST dùng FormUrlEncodedContent, hết sáu lỗi biên dịch CS1503.
+- [x] Khắc phục mất phiên khi clock kiểm thử nhảy nhiều ngày; đăng nhập lại bằng luồng thật, giữ nguyên cookie 2 giờ; bộ ThesisRounds.Checks gốc đạt 88/0/0 bằng SQLite RAM/TestServer.
+- [x] Chặn mở đợt trước RegistrationStart, tại/sau RegistrationEnd và yêu cầu ngày bảo vệ hợp lệ; cập nhật assertion mở sớm; bộ ThesisRounds.Checks đạt 97/0/0 bằng SQLite RAM/TestServer.
+- [x] Sửa P3: menu chỉ đánh dấu đúng mục đang mở; đã kiểm tra HTTP và Chrome cho đợt/đề tài.
+
+- [x] Admin tạo/sửa Draft, quản lý khoa/học kỳ/sĩ số/lịch và chuyển trạng thái đợt khóa luận; đã kiểm thử kỹ thuật bằng SQLite RAM/TestServer, chưa nghiệm thu native SQL Server.
+- [x] Lecturer đề xuất/sửa/gửi lại đề tài bị từ chối; Admin duyệt/từ chối kèm ghi chú trước RegistrationStart; kiểm tra cùng khoa, chỉ tiêu, hạn, quyền/sở hữu, stale form, audit/rollback và xét đồng thời; 129 HTTP/RAM, 43 Chrome.
+- [x] Kiểm tra học lực phía server khi gửi/sửa nguyện vọng: GPA/tín chỉ theo cấu hình hợp lệ, thiếu cấu hình thì từ chối; Student hoạt động cùng khoa, không thêm giới hạn ngành/khóa/lớp, không xét học lực khi lập nhóm. Ngưỡng thật vẫn chưa chốt; không sửa SQL hoặc dữ liệu sinh viên.
+- [x] Student tạo nhóm/nhóm cá nhân, mời và chấp nhận/từ chối, rời nhóm, chuyển đại diện trong transaction; kiểm tra đại diện khi bắt đầu/nộp. Đã kiểm thử kỹ thuật SQLite RAM/TestServer, còn nghiệm thu SQL Server thử và trình duyệt.
+- [x] Đại diện đăng ký/sắp xếp 1–3 nguyện vọng trong đợt; kiểm tra đề tài Approved, điều kiện mọi thành viên, sĩ số, thời gian, trùng/gap và form cũ tại server.
+- [x] Admin duyệt/ghép thủ công từ nguyện vọng Pending sau hạn đăng ký, giữ một đề tài chính thức, kiểm tra chỉ tiêu và cạnh tranh; không ghi đè phân công đã chốt.
+- [x] Phân công hướng dẫn/phản biện khác người, cùng khoa/hoạt động; quota hướng dẫn theo đợt, quyền xem/tải/nhận xét theo phân công hiện tại. Chấm điểm khóa luận vẫn thuộc module đánh giá Giai đoạn 4 chưa triển khai.
+- [x] Admin CRUD mốc tên/mô tả/hạn/thứ tự theo đợt, bảo toàn mốc cuối khi đã có bài; tổng hợp đúng hạn/trễ/chưa nộp theo phiên bản hiện hành.
+- [x] Chủ dự án chốt lưu WorkCompleted/Difficulties/NextPlan bằng JSON riêng theo phiên bản, cùng kho PDF/ZIP ngoài wwwroot; không sửa schema, yêu cầu sao lưu kho tệp cùng database.
+- [x] Chỉ đại diện nộp/nộp lại báo cáo chung; thành viên cùng nhóm xem, Lecturer hướng dẫn/phản biện phản hồi/xác nhận/yêu cầu sửa đúng phiên bản hiện hành và phân công.
+- [x] Mỗi lần nộp tạo version/bundle mới, giữ bài và feedback cũ; kiểm tra cùng đợt, transaction/chống form cũ và thử hai yêu cầu nộp đồng thời trong SQLite RAM.
+- [x] Đại diện nộp cuối tại mốc có thứ tự lớn nhất, bắt buộc PDF + ZIP; endpoint xem/tải kiểm tra thành viên/giảng viên hiện tại và hash tệp.
+- [ ] Chủ dự án nghiệm thu toàn bộ Giai đoạn 3 (thủ công và tự động); yêu cầu ngày 22/11 cho triển khai tiếp, không thay xác nhận nghiệm thu. Các dấu [x] là kết quả code/kiểm thử kỹ thuật.
+- [x] Chủ dự án chốt thuật toán tự động: GPA trung bình mọi thành viên Active, thiếu GPA không ghép, GPA giảm dần/GroupId tăng dần, ưu tiên 1→3 và chỉ tiêu/quota, hết chỗ để chưa ghép, giữ kết quả đã chốt.
+- [x] Triển khai xem trước/xác nhận ghép tự động; bộ workflow thủ công + tự động đạt 169/0/0, hồi quy nhóm/đợt/đề tài đạt 97/97/129 assertion, bao phủ thiếu/bằng GPA, hết chỉ tiêu/quota, nhóm một người, đổi đại diện, hết hạn, nộp lại, đồng thời và sai nhóm bằng SQLite RAM/TestServer. Chưa xác minh native SQL Server.
 
 ### Giai đoạn 4 — Đánh giá, hoàn thiện và bàn giao
 

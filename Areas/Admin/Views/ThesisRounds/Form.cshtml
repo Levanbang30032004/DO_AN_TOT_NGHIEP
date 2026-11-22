@@ -1,0 +1,31 @@
+@using DoAnTotNghiep.Models.ViewModels
+@model ThesisRoundForm
+@{ ViewData["Title"] = Model.Id == 0 ? "Tạo đợt khóa luận" : "Sửa bản nháp khóa luận"; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-rounds.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-rounds.js" asp-append-version="true"></script> }
+<div class="thesis-rounds">
+<header class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ KHÓA LUẬN</p><h1>@ViewData["Title"]</h1><p>Đợt luôn được lưu ở trạng thái Bản nháp. Kiểm tra thông tin trước khi mở đăng ký.</p></div></header>
+<section class="x_panel"><div class="x_content">
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? (int?)null : Model.Id)" data-thesis-submit>
+<input asp-for="Id" type="hidden" /><input asp-for="Version" type="hidden" />
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger thesis-error-summary" id="thesis-errors" tabindex="-1" role="alert" aria-labelledby="thesis-error-title"><h2 id="thesis-error-title">Kiểm tra lại thông tin</h2><ul>
+    @foreach (var entry in ViewData.ModelState) { foreach (var error in entry.Value.Errors) { <li>@if (string.IsNullOrEmpty(entry.Key)) { @error.ErrorMessage } else { <a href="#@entry.Key">@(string.IsNullOrEmpty(error.ErrorMessage) ? "Giá trị nhập chưa hợp lệ." : error.ErrorMessage)</a> }</li> } }
+    </ul>@if (Model.Id != 0) { <a asp-action="Edit" asp-route-id="@Model.Id">Tải lại biểu mẫu mới nhất</a> }</div>
+}
+<div class="form-group"><label asp-for="Name"></label><input asp-for="Name" class="form-control" maxlength="150" required aria-describedby="Name-error" /><span id="Name-error" asp-validation-for="Name" class="text-danger"></span></div>
+<div class="thesis-grid">
+<div class="form-group"><label asp-for="TermId"></label><select asp-for="TermId" class="form-control" required aria-describedby="TermId-error"><option value="">Chọn học kỳ</option>@foreach (var term in Model.Terms) { <option value="@term.Id">@term.Label</option> }</select><span id="TermId-error" asp-validation-for="TermId" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="DepartmentId"></label><select asp-for="DepartmentId" class="form-control" required aria-describedby="DepartmentId-error"><option value="">Chọn khoa</option>@foreach (var department in Model.Departments) { <option value="@department.Id">@department.Label</option> }</select><span id="DepartmentId-error" asp-validation-for="DepartmentId" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="MaxGroupSize"></label><input asp-for="MaxGroupSize" type="number" min="1" step="1" class="form-control" required aria-describedby="MaxGroupSize-error" /><span id="MaxGroupSize-error" asp-validation-for="MaxGroupSize" class="text-danger"></span></div>
+</div>
+<fieldset><legend>Lịch đề xuất, đăng ký và bảo vệ</legend><p id="thesis-time-help" class="help-block">Nhập ngày giờ Việt Nam (UTC+7). Hạn đề xuất không sau lúc bắt đầu đăng ký; kết thúc đăng ký phải muộn hơn lúc bắt đầu. Ngày bảo vệ phải sau ngày kết thúc đăng ký.</p>
+<div class="thesis-grid">
+<div class="form-group"><label asp-for="TopicProposalEnd"></label><input asp-for="TopicProposalEnd" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required aria-describedby="thesis-time-help TopicProposalEnd-error" /><span id="TopicProposalEnd-error" asp-validation-for="TopicProposalEnd" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="RegistrationStart"></label><input asp-for="RegistrationStart" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required aria-describedby="thesis-time-help RegistrationStart-error" /><span id="RegistrationStart-error" asp-validation-for="RegistrationStart" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="RegistrationEnd"></label><input asp-for="RegistrationEnd" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required aria-describedby="thesis-time-help RegistrationEnd-error" /><span id="RegistrationEnd-error" asp-validation-for="RegistrationEnd" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="DefenseDate"></label><input asp-for="DefenseDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" aria-describedby="defense-help DefenseDate-error" /><span id="DefenseDate-error" asp-validation-for="DefenseDate" class="text-danger"></span><p id="defense-help" class="help-block">Có thể để trống khi lưu bản nháp; phải ấn định trước khi mở đợt.</p></div>
+</div></fieldset>
+<div class="thesis-actions"><button class="btn btn-success" type="submit">Lưu bản nháp</button><a class="btn btn-default" asp-action="Index">Quay lại danh sách</a></div>
+</form></div></section></div>

@@ -1,0 +1,12 @@
+@if (TempData["GroupSuccess"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger group-errors" role="alert" tabindex="-1" aria-labelledby="group-errors-title">
+        <h2 id="group-errors-title">Chưa lưu được thay đổi</h2>
+        <div asp-validation-summary="All"></div>
+        <p>Kiểm tra thông tin bên dưới. Nếu nhóm đã thay đổi, hãy đối chiếu lại trước khi gửi.</p>
+    </div>
+}

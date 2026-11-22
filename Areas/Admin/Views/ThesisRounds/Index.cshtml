@@ -1,0 +1,45 @@
+@using DoAnTotNghiep.Models.ViewModels
+@model ThesisRoundPage
+@{ ViewData["Title"] = "Đợt khóa luận"; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-rounds.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-rounds.js" asp-append-version="true"></script> }
+<div class="thesis-rounds">
+<header class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ KHÓA LUẬN</p><h1>Đợt khóa luận</h1><p>Tổ chức lịch, phạm vi khoa và các giai đoạn của từng đợt.</p></div><a class="btn btn-success" asp-action="Create">Tạo đợt khóa luận</a></header>
+@if (TempData["ThesisRoundSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger thesis-error-summary" id="thesis-errors" tabindex="-1" role="alert"><h2>Chưa thể thực hiện thao tác</h2><div asp-validation-summary="All"></div><a asp-action="Index" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-page="@Model.Page">Tải lại danh sách</a></div>
+}
+<section class="x_panel"><div class="x_content">
+<form method="get" class="thesis-filters" role="search">
+    <div><label for="search">Tên đợt, khoa hoặc học kỳ</label><input class="form-control" id="search" name="search" value="@Model.Search" maxlength="150" /></div>
+    <div><label for="status">Trạng thái</label><select class="form-control" id="status" name="status"><option value="">Tất cả trạng thái</option>@foreach (var status in ThesisRoundText.Statuses) { <option value="@status" selected="@(Model.Status == status)">@ThesisRoundText.Status(status)</option> }</select></div>
+    <button class="btn btn-default" type="submit">Tìm kiếm</button><a class="btn btn-default" asp-action="Index">Bỏ lọc</a>
+</form>
+<p class="help-block">Thời gian đề xuất và đăng ký hiển thị theo giờ Việt Nam (UTC+7).</p>
+<div class="table-responsive"><table class="table table-striped thesis-table"><caption class="sr-only">Danh sách đợt khóa luận theo bộ lọc</caption><thead><tr><th scope="col">Đợt / khoa / học kỳ</th><th scope="col">Tối đa / nhóm</th><th scope="col">Hạn đề xuất / đăng ký</th><th scope="col">Ngày bảo vệ</th><th scope="col">Trạng thái / thao tác</th></tr></thead><tbody>
+@if (Model.Rows.Count == 0) { <tr><td colspan="5">Chưa có đợt phù hợp. Bạn có thể bỏ lọc hoặc chọn Tạo đợt khóa luận.</td></tr> }
+@foreach (var row in Model.Rows)
+{
+    var next = ThesisRoundText.Next(row.Status);
+    <tr><td><strong>@row.Name</strong><br />@row.Department<br /><span>@row.Term</span></td><td>@row.MaxGroupSize thành viên</td>
+    <td>Đề xuất: @ThesisRoundText.Local(row.TopicProposalEnd)<br />Đăng ký: @ThesisRoundText.Local(row.RegistrationStart)<br />đến @ThesisRoundText.Local(row.RegistrationEnd)</td><td>@(row.DefenseDate?.ToString("dd/MM/yyyy") ?? "Chưa ấn định")</td>
+    <td><span class="label @(row.Status == "Draft" || row.Status == "Closed" ? "label-default" : "label-success")">@ThesisRoundText.Status(row.Status)</span><div class="thesis-actions">
+    @if (row.Status == "Draft") { <a class="btn btn-default" asp-action="Edit" asp-route-id="@row.Id">Sửa bản nháp</a> }
+    @if (next is not null)
+    {
+        <form method="post" asp-action="SetStatus" asp-route-id="@row.Id" data-thesis-submit>
+        <input type="hidden" name="Version" value="@row.Version" /><input type="hidden" name="Decision" value="@next" />
+        <input type="hidden" name="search" value="@Model.Search" /><input type="hidden" name="status" value="@Model.Status" /><input type="hidden" name="page" value="@Model.Page" />
+        <button class="btn @(next == "Closed" ? "btn-warning" : "btn-success")" type="submit" aria-label="@(ThesisRoundText.Action(next) + ": " + row.Name)">@ThesisRoundText.Action(next)</button></form>
+    }
+    </div></td></tr>
+}
+</tbody></table></div>
+<nav class="table-pagination" aria-label="Phân trang đợt khóa luận"><span>@Model.Total đợt · Trang @Model.Page / @Model.Pages</span><div>
+@if (Model.Page > 1) { <a class="btn btn-default" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">Trang trước</a> }
+@if (Model.Page < Model.Pages) { <a class="btn btn-default" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Trang sau</a> }
+</div></nav>
+</div></section>
+<p class="thesis-help">Bản nháp → Mở đăng ký → Đang thực hiện → Bảo vệ → Đã đóng. Chỉ sửa khi còn bản nháp; chuyển sang thực hiện sau hạn đăng ký, chuyển sang bảo vệ từ ngày bảo vệ. Đợt đã đóng không mở lại.</p>
+</div>

@@ -1,0 +1,17 @@
+@model ThesisWorkPage
+@{ ViewData["Title"] = "Theo dõi khóa luận"; var root = (string)ViewData["ThesisRoot"]!; var admin = (string)ViewData["DashboardRole"]! == AppRoles.Admin; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-workflow.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-workflow.js" asp-append-version="true"></script> }
+<div class="thesis-workflow">
+    <header class="admin-page-heading"><div><p class="page-eyebrow">KHÓA LUẬN TỐT NGHIỆP</p><h1>@(admin ? "Điều phối khóa luận" : "Theo dõi khóa luận")</h1><p>Nguyện vọng, đề tài chính thức, phân công và báo cáo chung theo nhóm.</p></div></header>
+    <partial name="~/Views/ThesisWorkflow/_Feedback.cshtml" />
+    <section class="workflow-panel"><form method="get" action="@root" class="workflow-actions"><label for="roundId">Đợt khóa luận</label><select name="roundId" id="roundId" class="form-control"><option value="">Tất cả đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id" selected="@(round.Id == Model.RoundId)">@round.Label</option> }</select><button class="btn btn-default" type="submit">Lọc</button></form>
+        @if (admin && Model.RoundId is int roundId) { <div class="workflow-actions"><a class="btn btn-success" href="@root/Matching/@roundId">Ghép tự động</a><a class="btn btn-default" href="@root/Milestones/@roundId">Quản lý mốc</a><a class="btn btn-default" href="@root/Progress/@roundId">Tổng hợp tiến độ</a></div> }
+    </section>
+    @if (Model.Rows.Count == 0) { <section class="workflow-panel"><h2>Chưa có nhóm phù hợp</h2><p>@(admin ? "Chọn đợt để quản lý các mốc, hoặc bỏ lọc để xem tất cả nhóm." : "Nhóm bạn tham gia hoặc được phân công sẽ xuất hiện tại đây.")</p></section> }
+    @foreach (var group in Model.Rows)
+    {
+        <article class="workflow-panel" data-group-id="@group.Id"><span class="workflow-badge">@ThesisWorkText.Status(group.Status)</span><h2>@group.Name <small>#@group.Id</small></h2><p>@group.Round</p><p><strong>Đề tài:</strong> @(group.Topic ?? "Chưa chốt")</p><p>Hướng dẫn: @(group.Supervisor ?? "Chưa phân công") · Phản biện: @(group.Reviewer ?? "Chưa phân công")</p><div class="workflow-actions"><a class="btn btn-default" href="@root/Preferences/@group.Id">Nguyện vọng</a><a class="btn btn-success" href="@root/Reports/@group.Id">Mốc & báo cáo</a>@if (admin) { <a class="btn btn-default" href="@root/Assignment/@group.Id">Chốt đề tài & phân công</a><a class="btn btn-default" href="@root/Milestones/@group.RoundId">Mốc của đợt</a> }</div></article>
+    }
+    <nav class="workflow-actions" aria-label="Phân trang nhóm"><span>Trang @Model.Page / @Model.Pages · @Model.Total nhóm</span>@if (Model.Page > 1) { <a class="btn btn-default" href="@root?roundId=@Model.RoundId&amp;page=@(Model.Page - 1)">Trang trước</a> }@if (Model.Page < Model.Pages) { <a class="btn btn-default" href="@root?roundId=@Model.RoundId&amp;page=@(Model.Page + 1)">Trang sau</a> }</nav>
+</div>

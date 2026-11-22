@@ -1,0 +1,18 @@
+@model ThesisMilestonePage
+@{ ViewData["Title"] = "Mốc báo cáo"; var root = (string)ViewData["ThesisRoot"]!; var submitted = Model.Rows.Any(m => m.HasSubmissions); }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-workflow.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-workflow.js" asp-append-version="true"></script> }
+<div class="thesis-workflow"><header class="admin-page-heading"><div><p class="page-eyebrow">@Model.RoundName</p><h1>Mốc báo cáo</h1><p>Mốc có thứ tự lớn nhất là mốc nộp khóa luận cuối cùng, cần PDF và ZIP mã nguồn.</p></div><a class="btn btn-default" href="@root?roundId=@Model.RoundId">Về điều phối</a></header>
+    <partial name="~/Views/ThesisWorkflow/_Feedback.cshtml" />
+    <section class="workflow-panel"><p>Hạn nộp tăng theo thứ tự mốc, sau thời gian đăng ký và không sau ngày bảo vệ. Khi đã có bài nộp, chỉ sửa tên/mô tả và gia hạn; không thêm, xóa hoặc đổi thứ tự mốc.</p><a href="@root/Progress/@Model.RoundId" class="btn btn-default">Tổng hợp tiến độ của đợt</a></section>
+    @if (Model.Rows.Count == 0) { <section class="workflow-panel"><h2>Chưa có mốc</h2><p>Thêm và sắp xếp các mốc trước khi nhóm bắt đầu nộp báo cáo.</p></section> }
+    @foreach (var milestone in Model.Rows)
+    {
+        <section class="workflow-panel"><h2>@milestone.Order · @milestone.Name @if (milestone.IsFinal) { <span class="workflow-badge">Nộp cuối</span> }</h2>
+            @if (Model.CanEdit) { <partial name="~/Views/ThesisWorkflow/_MilestoneEditor.cshtml" model="new ThesisMilestoneForm { Id = milestone.Id, RoundId = Model.RoundId, Name = milestone.Name, Description = milestone.Description, Order = milestone.Order, DueDate = milestone.Due.AddHours(7), Version = Model.Version }" /> }
+            else { <p class="workflow-content">@milestone.Description</p><p>Hạn: @ThesisRoundText.Local(milestone.Due)</p> }
+            @if (Model.CanEdit && !submitted) { <form method="post" action="@root/Milestones/@Model.RoundId/Delete/@milestone.Id" data-confirm="Xóa mốc chưa có bài nộp này?">@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.Version" /><button type="submit" class="btn btn-default workflow-danger">Xóa mốc</button></form> }
+        </section>
+    }
+    @if (Model.CanEdit && !submitted) { <section class="workflow-panel"><h2>Thêm mốc</h2><partial name="~/Views/ThesisWorkflow/_MilestoneEditor.cshtml" model="new ThesisMilestoneForm { RoundId = Model.RoundId, Version = Model.Version, Order = Model.Rows.Count == 0 ? 1 : Model.Rows.Max(m => m.Order) + 1 }" /></section> }
+</div>

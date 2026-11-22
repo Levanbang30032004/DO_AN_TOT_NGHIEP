@@ -1,0 +1,35 @@
+@model ThesisGroupDetails
+@{ Layout = "~/Views/Shared/_DashboardLayout.cshtml"; ViewData["Title"] = Model.Name; ViewData["GroupId"] = Model.Id; var others = Model.Members.Where(m => m.StudentId != Model.StudentId && m.AccountActive).ToArray(); }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-groups.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-groups.js" asp-append-version="true"></script> }
+<div class="thesis-groups">
+    <header class="admin-page-heading"><div><p class="page-eyebrow">@Model.RoundName</p><h1>@Model.Name</h1><p>Nhóm #@Model.Id · @(Model.GroupType == "Individual" ? "Cá nhân" : "Nhóm") · @Model.Members.Count thành viên</p></div><a class="btn btn-default" href="/Student/ThesisGroups?roundId=@Model.RoundId">Về nhóm khóa luận</a></header>
+    <partial name="~/Views/ThesisGroups/_Feedback.cshtml" />
+    <section class="group-panel"><h2>Đăng ký và thực hiện khóa luận</h2><div class="group-actions"><a class="btn btn-success" href="/Student/Thesis/Preferences/@Model.Id">Nguyện vọng đề tài</a><a class="btn btn-default" href="/Student/Thesis/Reports/@Model.Id">Mốc và báo cáo chung</a></div></section>
+    <section class="group-panel"><h2>Thành viên đang hoạt động</h2><ul class="group-members">@foreach (var member in Model.Members) { <li><span>@member.Name @if (!member.AccountActive) { <small>(Tài khoản không còn hoạt động)</small> }</span><strong>@(member.IsLeader ? "Đại diện nhóm" : "Thành viên")</strong></li> }</ul><p class="help-block">Đại diện thay mặt cả nhóm nộp báo cáo chung theo từng mốc. Mỗi nhóm phải có đúng một đại diện đang hoạt động.</p></section>
+    <div class="group-columns">
+        @if (Model.IsLeader)
+        {
+            <section class="group-panel"><h2>Mời thành viên</h2>
+                @if (Model.CanInvite) { <partial name="~/Views/ThesisGroups/_Invite.cshtml" model="new ThesisGroupInviteForm { Version = Model.Version }" /> }
+                else { <p>@(Model.GroupType == "Individual" ? "Nhóm cá nhân chỉ có một thành viên." : "Nhóm đã đủ thành viên hoặc không còn trong thời gian thay đổi thành viên.")</p> }
+                @if (Model.PendingInvites.Count > 0) { <h3>Đang chờ phản hồi</h3><ul>@foreach (var name in Model.PendingInvites) { <li>@name</li> }</ul><p class="help-block">Lời mời chưa giữ chỗ. Sĩ số được kiểm tra lại khi người nhận chấp nhận.</p> }
+            </section>
+            @if (Model.CanTransfer && others.Length > 0)
+            {
+                <section class="group-panel"><h2>Chuyển đại diện</h2><form method="post" asp-action="Transfer" asp-route-id="@Model.Id" class="group-form"><input name="Version" type="hidden" value="@Model.Version" /><div class="form-group"><label for="TransferSuccessorStudentId">Đại diện mới</label><select name="SuccessorStudentId" id="TransferSuccessorStudentId" class="form-control" required><option value="">Chọn thành viên</option>@foreach (var member in others) { <option value="@member.StudentId">@member.Name</option> }</select></div><button type="submit" class="btn btn-success">Chuyển đại diện</button></form><p class="help-block">Sau khi chuyển, bạn tiếp tục là thành viên của nhóm.</p></section>
+            }
+        }
+        <section class="group-panel"><h2>Rời nhóm</h2>
+            @if (Model.CanLeave)
+            {
+                <form method="post" asp-action="Leave" asp-route-id="@Model.Id" class="group-form" data-confirm="Bạn xác nhận rời nhóm khóa luận này?"><input name="Version" type="hidden" value="@Model.Version" />
+                    @if (Model.IsLeader && Model.Members.Count > 1) { <div class="form-group"><label for="LeaveSuccessorStudentId">Chọn người thay bạn làm đại diện</label><select name="SuccessorStudentId" id="LeaveSuccessorStudentId" class="form-control" required><option value="">Chọn thành viên</option>@foreach (var member in others) { <option value="@member.StudentId">@member.Name</option> }</select><p class="help-block">Nhóm còn thành viên cần có đại diện mới trước khi bạn rời.</p></div> }
+                    else if (Model.Members.Count == 1) { <p>Bạn là thành viên cuối cùng. Khi rời, nhóm ngừng hoạt động và các lời mời đang chờ được hủy.</p> }
+                    <button class="btn btn-default group-leave" type="submit">Rời nhóm</button>
+                </form>
+            }
+            else { <p>Không thể thay đổi thành viên sau thời gian đăng ký hoặc khi nhóm đã đăng ký đề tài, được phân công hay bắt đầu làm.</p> }
+        </section>
+    </div>
+</div>

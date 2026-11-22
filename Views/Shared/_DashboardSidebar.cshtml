@@ -2,7 +2,7 @@
     var role = ViewData["DashboardRole"] as string ?? AppRoles.DefaultRole(User)!;
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-    var overview = action == "Index" && controller is not ("Registrations" or "Accounts" or "Catalogs" or "Students" or "InternshipRounds" or "StudentInternships" or "EmployerInternships" or "LecturerInternships");
+    var overview = action == "Index" && (controller == "Dashboard" || controller == role);
     var roles = AppRoles.All.Where(User.IsInRole).ToArray();
     var name = User.Identity?.Name ?? "Tài khoản";
 }
@@ -19,7 +19,19 @@
                 <li class="@(controller == "Registrations" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Registrations" asp-action="Index"><i class="fa fa-user-plus" aria-hidden="true"></i> Duyệt doanh nghiệp</a></li>
                 <li class="@(controller == "Students" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Students" asp-action="Index"><i class="fa fa-users" aria-hidden="true"></i> Sinh viên</a></li>
                 <li class="@(controller == "InternshipRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="InternshipRounds" asp-action="Index"><i class="fa fa-briefcase" aria-hidden="true"></i> Quản lý thực tập</a></li>
-                <li class="@(action == "Theses" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Dashboard" asp-action="Theses"><i class="fa fa-book" aria-hidden="true"></i> Đề tài khóa luận</a></li>
+                <li class="@(controller == "ThesisRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="ThesisRounds" asp-action="Index" aria-current="@(controller == "ThesisRounds" ? "page" : null)"><i class="fa fa-calendar" aria-hidden="true"></i> Đợt khóa luận</a></li>
+                <li class="@(controller == "ThesisTopics" ? "current-page" : "")"><a href="/Admin/ThesisTopics" aria-current="@(controller == "ThesisTopics" ? "page" : null)"><i class="fa fa-book" aria-hidden="true"></i> Đề tài khóa luận</a></li>
+                <li class="@(controller == "ThesisWorkflow" ? "current-page" : "")"><a href="/Admin/ThesisWorkflow" aria-current="@(controller == "ThesisWorkflow" ? "page" : null)"><i class="fa fa-tasks" aria-hidden="true"></i> Điều phối khóa luận</a></li>
+            }
+            @if (role == AppRoles.Student)
+            {
+                <li class="@(controller == "StudentThesisGroups" ? "current-page" : "")"><a href="/Student/ThesisGroups" aria-current="@(controller == "StudentThesisGroups" ? "page" : null)"><i class="fa fa-users" aria-hidden="true"></i> Nhóm khóa luận</a></li>
+                <li class="@(controller == "StudentThesis" ? "current-page" : "")"><a href="/Student/Thesis" aria-current="@(controller == "StudentThesis" ? "page" : null)"><i class="fa fa-book" aria-hidden="true"></i> Nguyện vọng & báo cáo</a></li>
+            }
+            @if (role == AppRoles.Lecturer)
+            {
+                <li class="@(controller == "LecturerThesisTopics" ? "current-page" : "")"><a href="/Lecturer/ThesisTopics" aria-current="@(controller == "LecturerThesisTopics" ? "page" : null)"><i class="fa fa-lightbulb-o" aria-hidden="true"></i> Đề tài đề xuất</a></li>
+                <li class="@(controller == "LecturerThesis" ? "current-page" : "")"><a href="/Lecturer/Thesis" aria-current="@(controller == "LecturerThesis" ? "page" : null)"><i class="fa fa-tasks" aria-hidden="true"></i> Nhóm được phân công</a></li>
             }
             @if (role == AppRoles.Employer)
             {

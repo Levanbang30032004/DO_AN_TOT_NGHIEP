@@ -1,0 +1,5 @@
+@if (TempData["TopicSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger topic-errors" id="topic-errors" tabindex="-1" role="alert"><h2>Chưa lưu được thay đổi</h2><div asp-validation-summary="All"></div></div>
+}

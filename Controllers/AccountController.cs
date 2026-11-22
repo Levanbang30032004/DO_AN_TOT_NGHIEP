@@ -16,7 +16,8 @@ namespace DoAnTotNghiep.Controllers;
 [Authorize]
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 public class AccountController(AccountService accounts, PasswordRecoveryService recovery, DoAnDbContext db,
-    RegistrationService registration, InitialPasswordService initialPasswords, ILogger<AccountController> logger) : Controller
+    RegistrationService registration, InitialPasswordService initialPasswords, AccountProfileService profiles,
+    ILogger<AccountController> logger) : Controller
 {
     [AllowAnonymous, HttpGet]
     public IActionResult Register() => User.Identity?.IsAuthenticated == true ? RedirectToAction(nameof(Dashboard)) : RedirectToAction(nameof(RegisterEmployer));
@@ -237,65 +238,64 @@ public class AccountController(AccountService accounts, PasswordRecoveryService 
         return RedirectToAction(nameof(Login));
     }
 
-    [Authorize(Roles = AppRoles.Student), HttpGet]
+    [HttpGet]
     public async Task<IActionResult> EditProfile()
     {
-        var id = User.UserId();
-        var student = await db.Students.AsNoTracking().Include(s => s.StudentNavigation).SingleOrDefaultAsync(s => s.StudentId == id);
-        return student is null ? NotFound() : View(new StudentProfileEditForm {
-            PhoneNumber = student.StudentNavigation.PhoneNumber, Skills = student.Skills });
+        var profile = await profiles.LoadAsync(User.UserId());
+        return View(new ProfileEditForm { Profile = profile, PhoneNumber = profile.PhoneNumber, Skills = profile.Student?.Skills,
+            ContactPerson = profile.Company?.ContactPerson, ContactPosition = profile.Company?.ContactPosition,
+            Website = profile.Company?.Website, Description = profile.Company?.Description });
     }
 
-    [Authorize(Roles = AppRoles.Student), HttpPost]
-    public async Task<IActionResult> EditProfile(StudentProfileEditForm model)
+    [HttpPost]
+    public async Task<IActionResult> EditProfile(ProfileEditForm model)
     {
+        model.Profile = await profiles.LoadAsync(User.UserId());
         if (!ModelState.IsValid) return View(model);
-        var id = User.UserId();
-        var student = await db.Students.Include(s => s.StudentNavigation).SingleOrDefaultAsync(s => s.StudentId == id);
-        if (student is null) return NotFound();
-        // Chỉ nhận hai trường được phép; không nhận UserId, mã, lớp, email, GPA hay tín chỉ.
-        student.StudentNavigation.PhoneNumber = ManagementSupport.Clean(model.PhoneNumber);
-        student.Skills = ManagementSupport.Clean(model.Skills);
-        await db.SaveChangesAsync();
-        TempData["Success"] = "Đã cập nhật điện thoại và kỹ năng cá nhân.";
+        try { await profiles.SaveAsync(User.UserId(), model); }
+        catch (ProfileRuleException ex)
+        {
+            Response.StatusCode = ex.Status;
+            ModelState.AddModelError(ex.Field ?? "", ex.Message);
+            return View(model);
+        }
+        catch (Exception ex) when (ex is DbUpdateException or SqlException)
+        {
+            Response.StatusCode = StatusCodes.Status409Conflict;
+            ModelState.AddModelError("", "Chưa lưu được hồ sơ. Vui lòng tải lại trang và thử lại.");
+            return View(model);
+        }
+        TempData["Success"] = "Đã cập nhật thông tin hồ sơ của bạn.";
         return RedirectToAction(nameof(Profile));
     }
 
     [HttpGet]
-    public async Task<IActionResult> Profile()
+    public async Task<IActionResult> Profile() => View(await profiles.LoadAsync(User.UserId()));
+
+    [HttpPost, ValidateAntiForgeryToken]
+    [RequestSizeLimit(PrivateAvatarFiles.MaximumBytes + 65536)]
+    [RequestFormLimits(MultipartBodyLengthLimit = PrivateAvatarFiles.MaximumBytes + 65536)]
+    public async Task<IActionResult> UploadAvatar(IFormFile? avatar, CancellationToken cancellationToken)
     {
-        var userId = User.UserId();
-        var user = await db.Users.AsNoTracking().SingleAsync(u => u.UserId == userId);
-        var fields = new List<ProfileField>();
-        StudentProfileDetails? studentProfile = null;
-        if (User.IsInRole(AppRoles.Student))
+        try
         {
-            var profile = await db.Students.AsNoTracking().Include(s => s.Class).ThenInclude(c => c.Major).ThenInclude(m => m.Department)
-                .SingleOrDefaultAsync(s => s.StudentId == userId);
-            if (profile is not null)
-            {
-                studentProfile = new StudentProfileDetails(profile.StudentCode, profile.Class.ClassName,
-                    profile.Class.Major.MajorName, profile.Class.Major.Department.DepartmentName,
-                    profile.Class.CohortYear, profile.Skills);
-                fields.Add(new("Mã sinh viên", profile.StudentCode));
-                fields.Add(new("Lớp", profile.Class.ClassName));
-                fields.Add(new("Ngành", profile.Class.Major.MajorName));
-                fields.Add(new("Khoa", profile.Class.Major.Department.DepartmentName));
-                fields.Add(new("Kỹ năng", profile.Skills ?? "Chưa cập nhật"));
-            }
+            await profiles.UploadAsync(User.UserId(), avatar, cancellationToken);
+            TempData["Success"] = "Đã cập nhật ảnh đại diện.";
         }
-        if (User.IsInRole(AppRoles.Lecturer))
+        catch (ProfileRuleException ex) { TempData["AvatarError"] = ex.Message; }
+        catch (Exception ex) when (ex is DbUpdateException or SqlException or IOException or UnauthorizedAccessException)
         {
-            var profile = await db.Lecturers.AsNoTracking().SingleOrDefaultAsync(l => l.LecturerId == userId);
-            if (profile is not null) fields.Add(new("Mã giảng viên", profile.LecturerCode));
+            logger.LogWarning("Không thể lưu ảnh đại diện; thay đổi chưa được hoàn tất.");
+            TempData["AvatarError"] = "Chưa lưu được ảnh mới. Ảnh hiện tại của bạn được giữ nguyên, vui lòng thử lại.";
         }
-        if (User.IsInRole(AppRoles.Employer))
-        {
-            var profile = await db.Companies.AsNoTracking().SingleOrDefaultAsync(c => c.CompanyId == userId);
-            if (profile is not null) fields.Add(new("Doanh nghiệp", profile.CompanyName));
-        }
-        return View(new ProfileViewModel(user.FullName, user.Email, user.PhoneNumber,
-            AppRoles.All.Where(User.IsInRole).ToArray(), fields) {
-                AvatarUrl = user.AvatarUrl, Student = studentProfile });
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Avatar()
+    {
+        var stream = await profiles.OpenAvatarAsync(User.UserId());
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return stream is null ? Redirect("~/images/default-student-avatar.svg") : File(stream, "image/png");
     }
 }

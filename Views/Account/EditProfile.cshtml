@@ -1,10 +1,10 @@
-@model StudentProfileEditForm
-@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Chỉnh sửa hồ sơ cá nhân"; }
+@model ProfileEditForm
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Chỉnh sửa hồ sơ cá nhân"; var profile = Model.Profile!; }
 @section Styles { <link rel="stylesheet" href="~/css/student-profile.css" asp-append-version="true" /> }
 @section Scripts { <script src="~/js/student-profile.js" asp-append-version="true"></script> }
 <div class="student-profile-page">
     <nav class="sp-breadcrumb" aria-label="Đường dẫn"><a asp-action="Profile">Hồ sơ cá nhân</a><span aria-hidden="true">/</span><span aria-current="page">Chỉnh sửa thông tin</span></nav>
-    <header class="sp-heading"><div><h1>Chỉnh sửa thông tin<span aria-hidden="true">.</span></h1><p>Cập nhật thông tin liên hệ và kỹ năng của bạn.</p></div><a class="sp-button sp-button-outline" asp-action="Profile"><i class="fa fa-arrow-left" aria-hidden="true"></i>Về hồ sơ cá nhân</a></header>
+    <header class="sp-heading"><div><h1>Chỉnh sửa thông tin<span aria-hidden="true">.</span></h1><p>Cập nhật thông tin liên hệ của bạn trong hệ thống.</p></div><a class="sp-button sp-button-outline" asp-action="Profile"><i class="fa fa-arrow-left" aria-hidden="true"></i>Về hồ sơ cá nhân</a></header>
     <div class="sp-edit-layout">
         <section class="sp-card" aria-labelledby="sp-edit-title">
             <div class="sp-card-heading"><h2 id="sp-edit-title"><i class="fa fa-pencil" aria-hidden="true"></i>Thông tin được phép chỉnh sửa</h2></div>
@@ -14,7 +14,7 @@
                     <div class="sp-error-summary" role="alert" tabindex="-1" data-profile-errors aria-labelledby="sp-error-title">
                         <h3 id="sp-error-title">Vui lòng kiểm tra thông tin sau:</h3>
                         <ul>@foreach (var entry in ViewData.ModelState) { foreach (var error in entry.Value.Errors) {
-                            <li>@if (entry.Key is nameof(Model.PhoneNumber) or nameof(Model.Skills)) { <a href="#@entry.Key">@error.ErrorMessage</a> } else { @error.ErrorMessage }</li>
+                            <li>@if (entry.Key is nameof(Model.PhoneNumber) or nameof(Model.Skills) or nameof(Model.ContactPerson) or nameof(Model.ContactPosition) or nameof(Model.Website) or nameof(Model.Description)) { <a href="#@entry.Key">@error.ErrorMessage</a> } else { @error.ErrorMessage }</li>
                         } }</ul>
                     </div>
                 }
@@ -24,15 +24,31 @@
                     <small id="sp-phone-help">Bạn có thể để trống nếu chưa muốn cung cấp số điện thoại.</small>
                     <span asp-validation-for="PhoneNumber" id="sp-phone-error" class="sp-field-error"></span>
                 </div>
+                @if (profile.Student is not null)
+                {
                 <div class="sp-form-field">
                     <label asp-for="Skills">Kỹ năng</label>
                     <textarea asp-for="Skills" rows="5" maxlength="500" placeholder="Các kỹ năng bạn muốn giới thiệu với đơn vị thực tập" aria-describedby="sp-skills-help sp-skills-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Skills)]?.Errors.Count > 0 ? "true" : null)"></textarea>
                     <small id="sp-skills-help">Tối đa 500 ký tự. Có thể phân tách các kỹ năng bằng dấu phẩy hoặc xuống dòng.</small>
                     <span asp-validation-for="Skills" id="sp-skills-error" class="sp-field-error"></span>
                 </div>
+                }
+                @if (profile.Company is not null)
+                {
+                    <div class="sp-form-field"><label asp-for="ContactPerson">Người liên hệ</label><input asp-for="ContactPerson" maxlength="100" autocomplete="name" aria-describedby="sp-person-error" /><span asp-validation-for="ContactPerson" id="sp-person-error" class="sp-field-error"></span></div>
+                    <div class="sp-form-field"><label asp-for="ContactPosition">Chức vụ người liên hệ</label><input asp-for="ContactPosition" maxlength="100" autocomplete="organization-title" aria-describedby="sp-position-error" /><span asp-validation-for="ContactPosition" id="sp-position-error" class="sp-field-error"></span></div>
+                    <div class="sp-form-field"><label asp-for="Website">Website doanh nghiệp</label><input asp-for="Website" type="url" maxlength="200" placeholder="https://example.com" aria-describedby="sp-website-help sp-website-error" /><small id="sp-website-help">Sử dụng địa chỉ bắt đầu bằng http:// hoặc https://.</small><span asp-validation-for="Website" id="sp-website-error" class="sp-field-error"></span></div>
+                    <div class="sp-form-field"><label asp-for="Description">Giới thiệu doanh nghiệp</label><textarea asp-for="Description" maxlength="4000" rows="6" aria-describedby="sp-description-help sp-description-error"></textarea><small id="sp-description-help">Tối đa 4.000 ký tự.</small><span asp-validation-for="Description" id="sp-description-error" class="sp-field-error"></span></div>
+                }
                 <div class="sp-form-actions"><a class="sp-button sp-button-outline" asp-action="Profile">Hủy</a><button class="sp-button sp-button-primary" type="submit"><i class="fa fa-check" aria-hidden="true"></i>Lưu thay đổi</button></div>
             </form>
         </section>
-        <aside class="sp-card sp-edit-help" aria-labelledby="sp-help-title"><h2 id="sp-help-title"><i class="fa fa-lock" aria-hidden="true"></i>Thông tin nhà trường quản lý</h2><p>Họ tên, mã sinh viên, lớp, ngành, khoa và email đăng nhập do nhà trường quản lý.</p><p>Nếu cần điều chỉnh, vui lòng liên hệ nhà trường. Chức năng thay ảnh đại diện hiện chưa được hỗ trợ.</p><a class="sp-text-link" asp-action="Profile">Xem thông tin của bạn<i class="fa fa-arrow-right" aria-hidden="true"></i></a></aside>
+        <aside class="sp-card sp-edit-help" aria-labelledby="sp-help-title">
+            <h2 id="sp-help-title"><i class="fa fa-lock" aria-hidden="true"></i>Thông tin được bảo vệ</h2><p>Họ tên, email đăng nhập và vai trò do nhà trường quản lý.</p>
+            @if (profile.Student is not null) { <p>Mã sinh viên, lớp, ngành, khoa, GPA và tín chỉ là thông tin chỉ đọc.</p> }
+            @if (profile.Lecturer is not null) { <p>Mã giảng viên, khoa, học vị, chuyên môn và hạn mức hướng dẫn là thông tin chỉ đọc.</p> }
+            @if (profile.Company is not null) { <p>Tên doanh nghiệp, mã số thuế, lĩnh vực, địa chỉ và trạng thái xét duyệt do nhà trường quản lý. Cập nhật liên hệ không thay đổi kết quả xác minh.</p> }
+            <p>Bạn có thể thay ảnh đại diện tại trang hồ sơ. Nếu cần điều chỉnh thông tin được bảo vệ, vui lòng liên hệ nhà trường.</p><a class="sp-text-link" asp-action="Profile">Xem thông tin của bạn<i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+        </aside>
     </div>
 </div>

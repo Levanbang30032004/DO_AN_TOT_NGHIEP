@@ -1,0 +1,7 @@
+@model ThesisGroupCreateForm
+<form method="post" asp-controller="StudentThesisGroups" asp-action="Create" class="group-form">
+    <input asp-for="RoundId" type="hidden" />
+    <div class="form-group"><label asp-for="Name">Tên nhóm <span aria-hidden="true">*</span></label><input asp-for="Name" class="form-control" maxlength="150" required aria-describedby="Name-error" /><span asp-validation-for="Name" class="text-danger" id="Name-error"></span></div>
+    <div class="form-group"><label asp-for="GroupType"></label><select asp-for="GroupType" class="form-control" aria-describedby="GroupType-help GroupType-error"><option value="Group">Nhóm (có thể làm một mình hoặc mời thêm)</option><option value="Individual">Cá nhân (luôn chỉ một thành viên)</option></select><p class="help-block" id="GroupType-help">Bạn là đại diện đầu tiên. Mỗi sinh viên chỉ thuộc một nhóm đang hoạt động trong cùng đợt.</p><span asp-validation-for="GroupType" id="GroupType-error" class="text-danger"></span></div>
+    <button class="btn btn-success" type="submit">Tạo nhóm</button>
+</form>

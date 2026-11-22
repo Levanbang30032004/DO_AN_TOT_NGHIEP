@@ -1,0 +1,6 @@
+@model ThesisGroupInviteForm
+<form method="post" asp-controller="StudentThesisGroups" asp-action="Invite" asp-route-id="@ViewData["GroupId"]" class="group-form">
+    <input asp-for="Version" type="hidden" />
+    <div class="form-group"><label asp-for="StudentCode"></label><input asp-for="StudentCode" class="form-control" maxlength="30" required aria-describedby="StudentCode-help StudentCode-error" /><p class="help-block" id="StudentCode-help">Nhập mã của sinh viên có tài khoản Student hoạt động, cùng khoa và chưa có nhóm trong đợt.</p><span asp-validation-for="StudentCode" id="StudentCode-error" class="text-danger"></span></div>
+    <button class="btn btn-success" type="submit">Gửi lời mời</button>
+</form>

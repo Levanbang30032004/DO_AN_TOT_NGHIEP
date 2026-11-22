@@ -1,0 +1,11 @@
+@model ThesisProgressPage
+@{ ViewData["Title"] = "Tổng hợp tiến độ"; var root = (string)ViewData["ThesisRoot"]!; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-workflow.css" asp-append-version="true" /> }
+<div class="thesis-workflow"><header class="admin-page-heading"><div><p class="page-eyebrow">@Model.RoundName</p><h1>Tổng hợp tiến độ</h1><p>Tính theo phiên bản hiện hành của từng nhóm/mốc, trên các nhóm đã chốt đề tài.</p></div><a href="@root/Milestones/@Model.RoundId" class="btn btn-default">Quản lý mốc</a></header>
+    <section class="workflow-panel workflow-actions"><strong>Đúng hạn: @Model.OnTime</strong><strong>Nộp trễ: @Model.Late</strong><strong>Chưa nộp: @Model.Missing</strong><strong>Trong đó quá hạn: @Model.OverdueMissing</strong></section>
+    <section class="workflow-panel workflow-table"><table class="table"><caption>Tình trạng báo cáo của các nhóm</caption><thead><tr><th>Nhóm</th><th>Mốc</th><th>Hạn (UTC+7)</th><th>Phiên bản hiện hành</th><th>Tiến độ</th></tr></thead><tbody>
+        @foreach (var cell in Model.Rows) { <tr><td><a href="@root/Reports/@cell.GroupId">@cell.GroupName</a></td><td>@cell.MilestoneName</td><td>@ThesisRoundText.Local(cell.Due)</td><td>@if (cell.Submitted is DateTime time) { <span>v@(cell.Version) · @ThesisRoundText.Local(time) · @ThesisWorkText.Status(cell.Status!)</span> }else { <span>Chưa nộp</span> }</td><td>@(cell.Submitted is null ? "Chưa nộp" : cell.Submitted <= cell.Due ? "Đúng hạn" : "Nộp trễ")</td></tr> }
+        @if (Model.Rows.Count == 0) { <tr><td colspan="5">Chưa có nhóm đã chốt đề tài hoặc chưa có mốc.</td></tr> }
+    </tbody></table></section>
+    <nav class="workflow-actions" aria-label="Phân trang tổng hợp"><span>Trang @Model.Page / @Model.Pages · @Model.TotalGroups nhóm</span>@if (Model.Page > 1) { <a class="btn btn-default" href="@root/Progress/@Model.RoundId?page=@(Model.Page - 1)">Trang trước</a> }@if (Model.Page < Model.Pages) { <a class="btn btn-default" href="@root/Progress/@Model.RoundId?page=@(Model.Page + 1)">Trang sau</a> }</nav>
+</div>

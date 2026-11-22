@@ -1,0 +1,5 @@
+@if (TempData["ThesisSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger workflow-errors" tabindex="-1" role="alert"><h2>Chưa lưu được thay đổi</h2><div asp-validation-summary="All"></div><p>Đối chiếu dữ liệu và gửi lại. Khi nộp báo cáo, hãy chọn lại tệp.</p></div>
+}

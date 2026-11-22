@@ -63,16 +63,33 @@ public sealed record ProfileViewModel(string FullName, string Email, string? Pho
     IReadOnlyList<string> Roles, IReadOnlyList<ProfileField> Fields)
 {
     public string? AvatarUrl { get; init; }
+    public string AvatarSource { get; init; } = "/images/default-student-avatar.svg";
     public StudentProfileDetails? Student { get; init; }
+    public LecturerProfileDetails? Lecturer { get; init; }
+    public CompanyProfileDetails? Company { get; init; }
 }
+public sealed record LecturerProfileDetails(string LecturerCode, string DepartmentName, string? AcademicDegree,
+    string? Specialization, int MaxInternshipQuota, int MaxThesisQuota);
+public sealed record CompanyProfileDetails(string CompanyName, string? TaxCode, string? Industry, string? Address,
+    string? Website, string? ContactPerson, string? ContactPosition, string? Description, string VerificationStatus);
 public sealed record StudentProfileDetails(string StudentCode, string ClassName, string MajorName,
     string DepartmentName, string? CohortYear, string? Skills);
 public sealed record ProfileField(string Label, string Value);
 
-public sealed class StudentProfileEditForm
+public sealed class ProfileEditForm
 {
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public ProfileViewModel? Profile { get; set; }
     [StringLength(20), RegularExpression(@"[0-9+(). \-]*", ErrorMessage = "Số điện thoại chưa đúng định dạng.")]
     public string? PhoneNumber { get; set; }
     [StringLength(500, ErrorMessage = "Kỹ năng tối đa 500 ký tự.")]
     public string? Skills { get; set; }
+    [StringLength(100, ErrorMessage = "Người liên hệ tối đa 100 ký tự.")]
+    public string? ContactPerson { get; set; }
+    [StringLength(100, ErrorMessage = "Chức vụ tối đa 100 ký tự.")]
+    public string? ContactPosition { get; set; }
+    [StringLength(200, ErrorMessage = "Website tối đa 200 ký tự.")]
+    public string? Website { get; set; }
+    [StringLength(4000, ErrorMessage = "Mô tả tối đa 4.000 ký tự.")]
+    public string? Description { get; set; }
 }

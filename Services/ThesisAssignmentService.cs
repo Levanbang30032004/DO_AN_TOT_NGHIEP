@@ -1,0 +1,64 @@
+using DoAnTotNghiep.Data;
+using DoAnTotNghiep.Models.Entities;
+using DoAnTotNghiep.Models.ViewModels;
+using DoAnTotNghiep.Security;
+using Microsoft.EntityFrameworkCore;
+using static DoAnTotNghiep.Services.ThesisWorkflowSupport;
+
+namespace DoAnTotNghiep.Services;
+
+public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock, ThesisRegistrationService registrations)
+{
+    public async Task<ThesisAssignmentDetails> DetailsAsync(int id, ThesisActor actor)
+    {
+        await AuthorizeAsync(db, actor, AppRoles.Admin); var g = await GroupAsync(db, id, actor);
+        var lecturers = await db.Lecturers.AsNoTracking().Where(l => l.DepartmentId == g.ThesisRound.DepartmentId && l.LecturerNavigation.IsActive &&
+            l.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer)).OrderBy(l => l.LecturerNavigation.FullName)
+            .Select(l => new ThesisChoice(l.LecturerId, l.LecturerNavigation.FullName + " · hạn mức hướng dẫn " + l.MaxThesisQuota)).ToListAsync();
+        var approved = g.ThesisRegistrations.Any(r => r.Status == "Approved");
+        var canAssign = approved ? g.ThesisRound.Status is "Open" or "InProgress" or "Defense" && g.Status is "Registered" or "InProgress" or "DefenseAllowed" : MatchingOpen(g);
+        return new(await registrations.DetailsAsync(id, actor), lecturers, canAssign, approved,
+            "Hạn mức MaxThesisQuota là số nhóm hướng dẫn tối đa trong từng đợt; không áp dụng hạn mức này cho phản biện.", g.SupervisorLecturerId, g.ReviewerLecturerId);
+    }
+    private bool MatchingOpen(ThesisGroup g) => g.ThesisRound.Status is "Open" or "InProgress" && clock.GetUtcNow().UtcDateTime > g.ThesisRound.RegistrationEnd &&
+        g.Status is "Registered" or "InProgress";
+    private async Task LecturersAsync(ThesisGroup g, ThesisAssignmentForm form)
+    {
+        Require(form.ReviewerId != form.SupervisorId, "Giảng viên hướng dẫn và phản biện phải khác nhau.");
+        foreach (var id in new int?[] { form.SupervisorId, form.ReviewerId }.Where(id => id.HasValue).Select(id => id!.Value))
+            Require(await db.Lecturers.AnyAsync(l => l.LecturerId == id && l.DepartmentId == g.ThesisRound.DepartmentId && l.LecturerNavigation.IsActive &&
+                l.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer)), "Giảng viên phải đang hoạt động và thuộc khoa của đợt.");
+        var quota = await db.Lecturers.Where(l => l.LecturerId == form.SupervisorId).Select(l => l.MaxThesisQuota).SingleAsync();
+        var load = await db.ThesisGroups.CountAsync(other => other.GroupId != g.GroupId && other.ThesisRoundId == g.ThesisRoundId &&
+            other.SupervisorLecturerId == form.SupervisorId);
+        Require(load < quota, "Giảng viên hướng dẫn đã đủ hạn mức trong đợt.", 409);
+    }
+    public async Task<int> ApproveAsync(int id, ThesisAssignmentForm form, ThesisActor actor) => await WriteAsync(db, await RoundIdAsync(db, id), actor, [AppRoles.Admin], async () => {
+        Validate(form); var g = await GroupAsync(db, id, actor); Current(await GroupVersionAsync(db, g), form.Version);
+        Require(MatchingOpen(g), "Chỉ chốt đề tài sau khi hết đăng ký, khi đợt còn mở hoặc đang thực hiện.", 409);
+        Require(!g.ThesisRegistrations.Any(r => r.Status == "Approved"), "Nhóm đã có đề tài chính thức; không được ghi đè.", 409);
+        try { ThesisGroupRules.Ready(g); } catch (ThesisGroupRuleException error) { throw new ThesisWorkflowException(error.Message, error.Status); }
+        var chosen = g.ThesisRegistrations.SingleOrDefault(r => r.RegistrationId == form.RegistrationId && r.Status == "Pending");
+        Require(chosen is not null, "Chọn một nguyện vọng đang chờ của chính nhóm này.");
+        var topic = chosen!.ThesisTopic;
+        Require(topic.ApprovalStatus == "Approved" && topic.ThesisRoundId == g.ThesisRoundId && topic.MaxStudentsPerGroup >= g.ThesisGroupMembers.Count(m => m.MemberStatus == "Active"),
+            "Đề tài không còn được duyệt, khác đợt hoặc không đủ sĩ số.");
+        Require(await db.ThesisRegistrations.CountAsync(r => r.TopicId == topic.TopicId && r.Status == "Approved") < topic.MaxGroupCount,
+            "Đề tài đã đủ chỉ tiêu nhóm.", 409);
+        await LecturersAsync(g, form);
+        chosen.Status = "Approved"; chosen.ApprovedAt = clock.GetUtcNow().UtcDateTime;
+        foreach (var other in g.ThesisRegistrations.Where(r => r != chosen)) other.Status = "Cancelled";
+        g.SupervisorLecturerId = form.SupervisorId; g.ReviewerLecturerId = form.ReviewerId;
+        g.Status = g.ThesisRound.Status == "InProgress" ? "InProgress" : "Registered";
+        Log(db, clock, actor, "Thesis.TopicAssigned", "ThesisGroup", id, $"Registration={chosen.RegistrationId}; Supervisor={form.SupervisorId}; Reviewer={form.ReviewerId}"); return id;
+    }, quotaLock: true);
+    public async Task<int> AssignAsync(int id, ThesisAssignmentForm form, ThesisActor actor) => await WriteAsync(db, await RoundIdAsync(db, id), actor, [AppRoles.Admin], async () => {
+        // RegistrationId is not used to change the already approved topic.
+        Validate(form);
+        var g = await GroupAsync(db, id, actor); Current(await GroupVersionAsync(db, g), form.Version);
+        Require(g.ThesisRound.Status is "Open" or "InProgress" or "Defense" && g.Status is "Registered" or "InProgress" or "DefenseAllowed" &&
+            g.ThesisRegistrations.Count(r => r.Status == "Approved") == 1, "Chỉ phân công cho nhóm đã có đề tài, chưa kết thúc.", 409);
+        await LecturersAsync(g, form); g.SupervisorLecturerId = form.SupervisorId; g.ReviewerLecturerId = form.ReviewerId;
+        Log(db, clock, actor, "Thesis.LecturersAssigned", "ThesisGroup", id, $"Supervisor={form.SupervisorId}; Reviewer={form.ReviewerId}"); return id;
+    }, quotaLock: true);
+}

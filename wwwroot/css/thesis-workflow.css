@@ -1,0 +1,24 @@
+.thesis-workflow { color: #2a3f54; max-width: 1250px; margin: 0 auto; }
+.thesis-workflow .workflow-panel { background: #fff; border: 1px solid #dfe7ec; border-radius: 12px; padding: 24px; margin-bottom: 22px; min-width: 0; overflow-wrap: anywhere; }
+.thesis-workflow h1 { overflow-wrap: anywhere; }
+.thesis-workflow h2 { font-size: 19px; font-weight: 600; margin-top: 0; }
+.thesis-workflow h3 { font-size: 15px; margin-top: 20px; }
+.thesis-workflow p, .thesis-workflow li { line-height: 1.75; }
+.thesis-workflow .workflow-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.thesis-workflow .workflow-actions .form-control { width: auto; max-width: 100%; }
+.thesis-workflow .workflow-form { max-width: 760px; margin-bottom: 16px; }
+.thesis-workflow .form-control, .thesis-workflow .btn { min-height: 44px; }
+.thesis-workflow .btn { display: inline-flex; align-items: center; justify-content: center; white-space: normal; margin-bottom: 0; }
+.thesis-workflow .workflow-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.thesis-workflow .workflow-notice { padding: 14px; background: #eef9f5; border-left: 3px solid #1abb9c; }
+.thesis-workflow .workflow-badge { display: inline-block; background: #e1f5ef; color: #216451; border-radius: 14px; padding: 5px 11px; font-size: 12px; margin-bottom: 12px; }
+.thesis-workflow .help-block { color: #526879; }
+.thesis-workflow .workflow-content { white-space: pre-wrap; overflow-wrap: anywhere; }
+.thesis-workflow .workflow-table { overflow-x: auto; }
+.thesis-workflow table { min-width: 650px; }
+.thesis-workflow details { padding: 18px 0; }
+.thesis-workflow summary { cursor: pointer; min-height: 32px; color: #216451; font-weight: 600; }
+.thesis-workflow blockquote { font-size: 14px; border-color: #71dfc4; background: #f5faf8; margin-top: 18px; }
+.thesis-workflow .workflow-danger { color: #a52d31; }
+.thesis-workflow :is(a, button, input, select, textarea, summary):focus-visible { outline: 3px solid #21705e; outline-offset: 3px; }
+@media (max-width: 800px) { .thesis-workflow .workflow-columns { grid-template-columns: minmax(0, 1fr); gap: 0; } .thesis-workflow .workflow-panel { padding: 18px; } }

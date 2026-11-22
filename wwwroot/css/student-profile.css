@@ -1,4 +1,4 @@
-/* Student profile only; keep shared navigation and other role dashboards intact. */
+/* Account profiles share the original Student design; keep dashboard navigation intact. */
 .student-profile-page { --sp-ink: #0a2640; --sp-mint: #65e4a3; color: var(--sp-ink); max-width: 1440px; margin: 25px auto 18px; font-family: "Segoe UI", Arial, sans-serif; }
 .student-profile-page *, .student-profile-page *::before, .student-profile-page *::after { box-sizing: border-box; }
 .student-profile-page a { color: inherit; }
@@ -109,3 +109,29 @@
     .student-profile-page .sp-form-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .student-profile-page *, .student-profile-page *::before, .student-profile-page *::after { transition: none !important; animation: none !important; } }
+
+.student-profile-page .sp-role-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.student-profile-page .sp-avatar-editor { margin-top: 16px; text-align: left; border: 1px solid #dceae2; border-radius: 12px; background: #f7fbf9; }
+.student-profile-page .sp-avatar-editor summary { padding: 12px; min-height: 44px; color: #176749; cursor: pointer; text-align: center; font-size: 13px; font-weight: 600; }
+.student-profile-page .sp-avatar-editor summary .fa { margin-right: 8px; }
+.student-profile-page .sp-avatar-editor summary:focus-visible { outline: 3px solid #248a60; outline-offset: 3px; }
+.student-profile-page .sp-avatar-editor form { padding: 4px 12px 14px; }
+.student-profile-page .sp-avatar-editor label { display: block; margin: 4px 0 8px; font-size: 13px; }
+.student-profile-page .sp-avatar-editor input { display: block; width: 100%; min-width: 0; font-size: 12px; }
+.student-profile-page .sp-avatar-editor input::file-selector-button { min-height: 40px; margin-right: 8px; padding: 8px 10px; background: white; border: 1px solid #b8cfc2; border-radius: 7px; color: #0a2640; cursor: pointer; }
+.student-profile-page .sp-avatar-editor p { margin: 10px 0; font-size: 12px; line-height: 1.7; color: #486475; }
+.student-profile-page .sp-avatar-editor .sp-field-error { color: #9a3434; overflow-wrap: anywhere; }
+.student-profile-page .sp-avatar-preview { display: grid; justify-items: center; gap: 8px; padding: 12px 0; font-size: 12px; color: #486475; }
+.student-profile-page .sp-avatar-preview img { width: 100px; height: 100px; object-fit: cover; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 0 1px #cce2d5; }
+.student-profile-page .sp-avatar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.student-profile-page .sp-avatar-actions .sp-button { flex: 1; padding: 9px 12px; }
+.student-profile-page .sp-button:disabled { opacity: .55; cursor: not-allowed; }
+.student-profile-page [hidden] { display: none !important; }
+.student-profile-page .sp-quota-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.student-profile-page .sp-quota-grid > div { display: grid; grid-template-columns: 25px minmax(0, 1fr); gap: 5px 8px; align-items: center; padding: 17px; background: #f0f8f4; border: 1px solid #dcece2; border-radius: 12px; }
+.student-profile-page .sp-quota-grid .fa { color: #267a53; font-size: 20px; }
+.student-profile-page .sp-quota-grid span { font-size: 12px; line-height: 1.6; }
+.student-profile-page .sp-quota-grid strong { grid-column: 2; font-size: 28px; line-height: 1.3; }
+.student-profile-page .sp-description { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.9; color: #486475; margin: 0; }
+.student-profile-page .sp-website { color: #176749; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 480px) { .student-profile-page .sp-quota-grid { grid-template-columns: minmax(0, 1fr); } }

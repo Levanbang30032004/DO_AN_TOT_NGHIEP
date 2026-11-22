@@ -1,0 +1,64 @@
+@model ProfileViewModel
+@{
+    var company = Model.Company;
+    var lecturer = Model.Lecturer;
+    var companyIdentity = company is not null && !Model.Roles.Contains(AppRoles.Admin) && lecturer is null;
+    var name = companyIdentity ? company!.CompanyName : Model.FullName;
+    string Text(string? value) => string.IsNullOrWhiteSpace(value) ? "Chưa cập nhật" : value;
+    var status = company?.VerificationStatus switch { "Approved" => "Đã xác minh", "Pending" => "Chờ xét duyệt", "Rejected" => "Đã từ chối", _ => "Chưa xác minh" };
+}
+<div class="student-profile-page role-profile-page">
+    <nav class="sp-breadcrumb" aria-label="Đường dẫn"><a asp-action="Dashboard" aria-label="Về tổng quan"><i class="fa fa-home" aria-hidden="true"></i></a><span aria-hidden="true">/</span><span aria-current="page">@(companyIdentity ? "Hồ sơ doanh nghiệp" : "Hồ sơ cá nhân")</span></nav>
+    <header class="sp-heading">
+        <div><h1>@(companyIdentity ? "Hồ sơ doanh nghiệp" : "Hồ sơ cá nhân")<span aria-hidden="true">.</span></h1><p>Xem và quản lý thông tin của bạn trong hệ thống.</p></div>
+        <div class="sp-actions"><a class="sp-button sp-button-outline" asp-action="ChangePassword"><i class="fa fa-key" aria-hidden="true"></i>Đổi mật khẩu</a><a class="sp-button sp-button-primary" asp-action="EditProfile"><i class="fa fa-pencil" aria-hidden="true"></i>Chỉnh sửa thông tin</a></div>
+    </header>
+    <partial name="_ProfileFeedback" />
+    <div class="sp-layout">
+        <section class="sp-card sp-identity" aria-labelledby="sp-name">
+            <div class="sp-cover" aria-hidden="true"><svg viewBox="0 0 400 180" preserveAspectRatio="none" focusable="false"><path d="M0 140C100 180 220 38 400 45V180H0Z" fill="#65e4a3" opacity=".65" /><path d="M0 156C150 210 245 100 400 105V180H0Z" fill="#c6efdf" /><path d="M0 170C160 210 290 145 400 120V180H0Z" fill="#ffffff" /></svg></div>
+            <div class="sp-identity-body">
+                <partial name="_ProfileAvatar" model="Model" />
+                <h2 id="sp-name">@name</h2>
+                <div class="sp-role-list">@foreach (var role in Model.Roles) { <span class="sp-role"><i class="fa @(role == AppRoles.Employer ? "fa-building-o" : role == AppRoles.Lecturer ? "fa-graduation-cap" : "fa-shield")" aria-hidden="true"></i>@AppRoles.Label(role)</span> }</div>
+                <partial name="_AvatarUpload" />
+                <dl class="sp-identity-list">
+                    @if (lecturer is not null) { <div><dt><i class="fa fa-id-card-o" aria-hidden="true"></i>Mã giảng viên</dt><dd>@lecturer.LecturerCode</dd></div><div><dt><i class="fa fa-university" aria-hidden="true"></i>Khoa</dt><dd>@lecturer.DepartmentName</dd></div> }
+                    @if (company is not null) { <div><dt><i class="fa fa-check-circle-o" aria-hidden="true"></i>Xác minh</dt><dd>@status</dd></div><div><dt><i class="fa fa-briefcase" aria-hidden="true"></i>Lĩnh vực</dt><dd>@Text(company.Industry)</dd></div> }
+                    <div><dt><i class="fa fa-envelope-o" aria-hidden="true"></i>Email</dt><dd>@Model.Email</dd></div><div><dt><i class="fa fa-phone" aria-hidden="true"></i>Điện thoại</dt><dd>@Text(Model.PhoneNumber)</dd></div>
+                </dl>
+            </div>
+        </section>
+        <div class="sp-details">
+            @if (lecturer is not null)
+            {
+                <section class="sp-card" aria-labelledby="sp-professional-title">
+                    <div class="sp-card-heading"><h2 id="sp-professional-title"><i class="fa fa-graduation-cap" aria-hidden="true"></i>Thông tin giảng viên</h2><span class="sp-permission"><i class="fa fa-lock" aria-hidden="true"></i>Nhà trường quản lý</span></div>
+                    <dl class="sp-data-list">@foreach (var item in new[] { ("Họ và tên", Model.FullName), ("Mã giảng viên", lecturer.LecturerCode), ("Khoa", lecturer.DepartmentName), ("Học vị", Text(lecturer.AcademicDegree)), ("Chuyên môn", Text(lecturer.Specialization)) }) { <div><dt>@item.Item1</dt><dd>@item.Item2</dd></div> }</dl>
+                    <div class="sp-quota-grid"><div><i class="fa fa-briefcase" aria-hidden="true"></i><span>Hạn mức thực tập</span><strong>@lecturer.MaxInternshipQuota</strong></div><div><i class="fa fa-graduation-cap" aria-hidden="true"></i><span>Hạn mức khóa luận</span><strong>@lecturer.MaxThesisQuota</strong></div></div>
+                    <p class="sp-managed-note"><i class="fa fa-info-circle" aria-hidden="true"></i>Thông tin chuyên môn và hạn mức do nhà trường cập nhật.</p>
+                </section>
+            }
+            @if (company is not null)
+            {
+                <section class="sp-card" aria-labelledby="sp-company-title">
+                    <div class="sp-card-heading"><h2 id="sp-company-title"><i class="fa fa-building-o" aria-hidden="true"></i>Thông tin doanh nghiệp</h2><span class="sp-permission sp-editable"><i class="fa fa-check-circle-o" aria-hidden="true"></i>@status</span></div>
+                    <dl class="sp-data-list">@foreach (var item in new[] { ("Tên doanh nghiệp", company.CompanyName), ("Mã số thuế", Text(company.TaxCode)), ("Lĩnh vực", Text(company.Industry)), ("Địa chỉ", Text(company.Address)) }) { <div><dt>@item.Item1</dt><dd>@item.Item2</dd></div> }
+                        <div><dt>Website</dt><dd>@if (Uri.TryCreate(company.Website, UriKind.Absolute, out var website) && website.Scheme is "http" or "https" && string.IsNullOrEmpty(website.UserInfo)) { <a class="sp-website" href="@website.AbsoluteUri" target="_blank" rel="noopener noreferrer">@company.Website <i class="fa fa-external-link" aria-hidden="true"></i><span class="sr-only"> (mở trong thẻ mới)</span></a> } else { @Text(company.Website) }</dd></div>
+                    </dl>
+                    <p class="sp-managed-note"><i class="fa fa-lock" aria-hidden="true"></i>Thông tin định danh và xác minh do nhà trường quản lý. Nếu cần điều chỉnh, vui lòng liên hệ nhà trường.</p>
+                </section>
+                <section class="sp-card" aria-labelledby="sp-description-title"><div class="sp-card-heading"><h2 id="sp-description-title"><i class="fa fa-file-text-o" aria-hidden="true"></i>Giới thiệu doanh nghiệp</h2><a class="sp-text-link" asp-action="EditProfile">Chỉnh sửa<i class="fa fa-pencil" aria-hidden="true"></i></a></div><p class="sp-description">@Text(company.Description)</p></section>
+            }
+            <section class="sp-card" aria-labelledby="sp-contact-title">
+                <div class="sp-card-heading"><h2 id="sp-contact-title"><i class="fa fa-user-o" aria-hidden="true"></i>Thông tin liên hệ</h2><a class="sp-text-link" asp-action="EditProfile"><i class="fa fa-pencil" aria-hidden="true"></i>Chỉnh sửa</a></div>
+                <dl class="sp-data-list sp-contact-list">
+                    <div><dt>Họ và tên <span class="sp-field-permission">Chỉ xem</span></dt><dd>@Model.FullName</dd></div><div><dt>Email đăng nhập <span class="sp-field-permission">Chỉ xem</span></dt><dd>@Model.Email</dd></div><div><dt>Vai trò <span class="sp-field-permission">Chỉ xem</span></dt><dd>@string.Join(", ", Model.Roles.Select(AppRoles.Label))</dd></div>
+                    <div><dt>Số điện thoại <span class="sp-field-permission sp-editable">Được sửa</span></dt><dd>@Text(Model.PhoneNumber)</dd></div>
+                    @if (company is not null) { <div><dt>Người liên hệ <span class="sp-field-permission sp-editable">Được sửa</span></dt><dd>@Text(company.ContactPerson)</dd></div><div><dt>Chức vụ <span class="sp-field-permission sp-editable">Được sửa</span></dt><dd>@Text(company.ContactPosition)</dd></div> }
+                </dl>
+            </section>
+            <section class="sp-card sp-security-card" aria-labelledby="sp-security-title"><div><h2 id="sp-security-title"><i class="fa fa-shield" aria-hidden="true"></i>Bảo mật tài khoản</h2><p>Chủ động bảo vệ tài khoản bằng mật khẩu riêng. Bạn có thể đổi mật khẩu bất cứ lúc nào.</p></div><a class="sp-button sp-button-outline" asp-action="ChangePassword"><i class="fa fa-lock" aria-hidden="true"></i>Đổi mật khẩu</a></section>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,24 @@
+.thesis-groups { color: #2a3f54; max-width: 1250px; margin: 0 auto; }
+.thesis-groups .group-panel { background: #fff; border: 1px solid #dfe7ec; border-radius: 12px; padding: 24px; margin-bottom: 22px; min-width: 0; overflow-wrap: anywhere; }
+.thesis-groups h1 { overflow-wrap: anywhere; }
+.thesis-groups h2 { color: #2a3f54; font-size: 19px; margin: 0 0 18px; font-weight: 600; }
+.thesis-groups h3 { color: #2a3f54; font-size: 16px; margin: 0 0 14px; }
+.thesis-groups p { line-height: 1.7; }
+.thesis-groups .group-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: start; }
+.thesis-groups .group-notice { background: #eef9f5; border-left: 3px solid #1abb9c; padding: 12px 16px; }
+.thesis-groups .group-round-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.thesis-groups .group-round-filter .form-control { flex: 1; min-width: 180px; max-width: 600px; }
+.thesis-groups .group-form { max-width: 540px; }
+.thesis-groups .form-control, .thesis-groups .btn { min-height: 44px; }
+.thesis-groups .btn { display: inline-flex; align-items: center; justify-content: center; white-space: normal; margin-bottom: 0; }
+.thesis-groups .group-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.thesis-groups .group-invitation { padding: 18px 0; border-top: 1px solid #e4ebef; }
+.thesis-groups .group-count { padding: 4px 10px; background: #e0f5ed; border-radius: 20px; font-size: 14px; }
+.thesis-groups .group-members { list-style: none; padding: 0; }
+.thesis-groups .group-members li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 15px 0; border-bottom: 1px solid #e4ebef; }
+.thesis-groups .group-members strong { color: #21705e; }
+.thesis-groups .help-block { color: #566b7c; }
+.thesis-groups .group-leave { color: #a52d31; border-color: #c9a3a3; }
+.thesis-groups :is(a, button, input, select):focus-visible { outline: 3px solid #21705e; outline-offset: 3px; }
+.thesis-groups .group-errors h2 { color: inherit; }
+@media (max-width: 800px) { .thesis-groups .group-columns { grid-template-columns: minmax(0, 1fr); gap: 0; } .thesis-groups .group-panel { padding: 18px; } }

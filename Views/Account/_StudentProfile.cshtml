@@ -2,12 +2,6 @@
 @{
     var student = Model.Student!;
     var skills = (student.Skills ?? "").Split(new[] { ',', ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-    // Existing avatar paths must be local images, never remote/query/endpoint URLs.
-    var avatar = Model.AvatarUrl?.Trim();
-    var safeAvatar = avatar is not null && Url.IsLocalUrl(avatar) &&
-        !avatar.Contains('?') && !avatar.Contains('#') && !avatar.Contains('\\') &&
-        new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" }.Contains(System.IO.Path.GetExtension(avatar), StringComparer.OrdinalIgnoreCase);
-    var avatarSource = safeAvatar ? Url.Content(avatar!) : Url.Content("~/images/default-student-avatar.svg");
 }
 <div class="student-profile-page">
     <nav class="sp-breadcrumb" aria-label="Đường dẫn"><a asp-action="Dashboard" aria-label="Về tổng quan"><i class="fa fa-home" aria-hidden="true"></i></a><span aria-hidden="true">/</span><span aria-current="page">Hồ sơ cá nhân</span></nav>
@@ -15,18 +9,15 @@
         <div><h1>Hồ sơ cá nhân<span aria-hidden="true">.</span></h1><p>Xem và quản lý thông tin tài khoản, thông tin học tập của bạn.</p></div>
         <div class="sp-actions"><a class="sp-button sp-button-outline" asp-action="ChangePassword"><i class="fa fa-key" aria-hidden="true"></i>Đổi mật khẩu</a><a class="sp-button sp-button-primary" asp-action="EditProfile"><i class="fa fa-pencil" aria-hidden="true"></i>Chỉnh sửa thông tin</a></div>
     </header>
-    @if (TempData["Success"] is string success)
-    {
-        <div class="sp-success" role="status"><i class="fa fa-check-circle" aria-hidden="true"></i>@success</div>
-    }
+    <partial name="_ProfileFeedback" />
     <div class="sp-layout">
         <section class="sp-card sp-identity" aria-labelledby="sp-name">
             <div class="sp-cover" aria-hidden="true"><svg viewBox="0 0 400 180" preserveAspectRatio="none" focusable="false"><path d="M0 140C100 180 220 38 400 45V180H0Z" fill="#65e4a3" opacity=".65" /><path d="M0 156C150 210 245 100 400 105V180H0Z" fill="#c6efdf" /><path d="M0 170C160 210 290 145 400 120V180H0Z" fill="#ffffff" /></svg></div>
             <div class="sp-identity-body">
-                <div class="sp-avatar"><img src="@avatarSource" alt="@(safeAvatar ? $"Ảnh đại diện của {Model.FullName}" : "Ảnh đại diện mặc định")" width="168" height="168" data-student-avatar data-fallback-src="@Url.Content("~/images/default-student-avatar.svg")" /></div>
+                <partial name="_ProfileAvatar" model="Model" />
                 <h2 id="sp-name">@Model.FullName</h2>
                 <span class="sp-role"><i class="fa fa-graduation-cap" aria-hidden="true"></i>Sinh viên</span>
-                <p class="sp-avatar-note">Chức năng thay ảnh đại diện chưa được hỗ trợ.</p>
+                <partial name="_AvatarUpload" />
                 <dl class="sp-identity-list">
                     <div><dt><i class="fa fa-list-alt" aria-hidden="true"></i>Mã sinh viên</dt><dd>@student.StudentCode</dd></div>
                     <div><dt><i class="fa fa-book" aria-hidden="true"></i>Lớp</dt><dd>@student.ClassName</dd></div>
