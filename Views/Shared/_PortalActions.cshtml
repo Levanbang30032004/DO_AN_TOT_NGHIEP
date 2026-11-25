@@ -1,0 +1,27 @@
+@model string
+@if (User.Identity?.IsAuthenticated == true && User.IsInRole(Model))
+{
+    var navigation = PortalNavigation.ForRole(Model);
+    <nav class="portal-actions" aria-label="Chức năng dành cho @AppRoles.Label(Model)" data-portal-role="@Model">
+        <a class="portal-dashboard" href="@AppRoles.Dashboard(Model)">Mở tổng quan @AppRoles.Label(Model).ToLowerInvariant() <span aria-hidden="true">↗</span></a>
+        <ul>
+            @foreach (var link in navigation.Links)
+            {
+                <li><a href="@link.Url">@link.Label <span aria-hidden="true">→</span></a></li>
+            }
+        </ul>
+    </nav>
+}
+else if (User.Identity?.IsAuthenticated != true)
+{
+    <p class="portal-help">Đăng nhập bằng tài khoản @AppRoles.Label(Model).ToLowerInvariant() để mở các màn hình tương ứng.</p>
+    <a class="text-link" asp-area="" asp-controller="Account" asp-action="Login">Đăng nhập để thực hiện <span aria-hidden="true">→</span></a>
+    @if (Model == AppRoles.Employer)
+    {
+        <p class="portal-help"><a asp-area="" asp-controller="Account" asp-action="RegisterEmployer">Đăng ký doanh nghiệp</a> nếu đơn vị chưa có tài khoản. Admin cần duyệt trước khi sử dụng chức năng doanh nghiệp.</p>
+    }
+}
+else
+{
+    <p class="portal-help">Các màn hình này dành cho @AppRoles.Label(Model).ToLowerInvariant(). Bạn có thể mở <a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="khong-gian">công việc theo quyền tài khoản của mình</a>.</p>
+}

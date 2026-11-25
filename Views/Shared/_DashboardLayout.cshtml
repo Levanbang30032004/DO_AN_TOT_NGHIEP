@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="~/admin-template/build/css/custom.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/account.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reporting.css" asp-append-version="true" />
     @if (ViewData["InternshipBase"] is not null) { <link rel="stylesheet" href="~/css/internships.css" asp-append-version="true" /> }
     @await RenderSectionAsync("Styles", required: false)
 </head>
@@ -34,6 +35,8 @@
     <script src="~/admin-template/build/js/custom.min.js" asp-append-version="true"></script>
     <script src="~/js/admin.js" asp-append-version="true"></script>
     <script src="~/js/account.js" asp-append-version="true"></script>
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -15,6 +15,14 @@
                 <li class="nav-item"><a class="nav-link @(currentAction == "Index" ? "active" : "")" aria-current="@(currentAction == "Index" ? "page" : null)" asp-controller="Home" asp-action="Index">Trang chủ</a></li>
                 <li class="nav-item"><a class="nav-link @(currentAction == "About" ? "active" : "")" aria-current="@(currentAction == "About" ? "page" : null)" asp-controller="Home" asp-action="About">Giới thiệu</a></li>
                 <li class="nav-item"><a class="nav-link @(currentAction == "Guide" ? "active" : "")" aria-current="@(currentAction == "Guide" ? "page" : null)" asp-controller="Home" asp-action="Guide">Hướng dẫn</a></li>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="khong-gian">Công việc của tôi</a></li>
+                }
+                else
+                {
+                    <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="RegisterEmployer">Đăng ký doanh nghiệp</a></li>
+                }
                 <li class="nav-item ms-lg-4"><a class="btn btn-light nav-cta" asp-area="" asp-controller="Account" asp-action="@(User.Identity?.IsAuthenticated == true ? "Dashboard" : "Login")">@(User.Identity?.IsAuthenticated == true ? "Khu vực của tôi" : "Đăng nhập") <span aria-hidden="true">↗</span></a></li>
             </ul>
         </div>

@@ -1,0 +1,11 @@
+@model int
+<div class="notice-center" data-notice-center>
+    <a class="notice-badge" href="/Notifications" aria-label="Thông báo: @Model chưa đọc" aria-haspopup="dialog" aria-expanded="false" aria-controls="notice-dropdown" data-notice-toggle><i class="fa fa-bell-o" aria-hidden="true"></i><span class="badge" data-notice-count>@Model</span></a>
+    <section class="notice-dropdown" id="notice-dropdown" role="dialog" aria-label="Thông báo mới" hidden>
+        <div class="notice-dropdown-heading"><strong>Thông báo của bạn</strong><button type="button" class="notice-close" aria-label="Đóng thông báo" data-notice-close>×</button></div>
+        <p class="notice-connection" data-notice-connection>Đang kết nối cập nhật…</p>
+        <div class="notice-latest" data-notice-latest><p>Đang tải thông báo…</p></div>
+        <div class="notice-dropdown-footer"><a href="/Notifications">Xem tất cả thông báo</a><form method="post" action="/Notifications/ReadAll" data-notice-post>@Html.AntiForgeryToken()<button type="submit">Đánh dấu tất cả đã đọc</button></form></div>
+    </section>
+</div>
+<div class="notice-toast" role="status" aria-live="polite" aria-atomic="true" hidden data-notice-toast></div>

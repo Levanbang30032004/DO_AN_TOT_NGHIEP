@@ -51,8 +51,10 @@ public sealed class ThesisMilestoneService(DoAnDbContext db, TimeProvider clock)
             "Hạn nộp phải tăng theo thứ tự mốc.", field: nameof(form.DueDate));
         if (id != 0 && hasSubmissions && due != milestone!.DueDate)
             Require(due >= milestone.DueDate, "Khi đã có bài nộp chỉ được gia hạn, không rút ngắn hạn cũ.", field: nameof(form.DueDate));
+        var changed = id==0 || milestone!.MilestoneName!=form.Name.Trim() || milestone.DueDate!=due || milestone.OrderIndex!=form.Order;
         milestone!.MilestoneName = form.Name.Trim(); milestone.Description = ManagementSupport.Clean(form.Description); milestone.OrderIndex = form.Order; milestone.DueDate = due;
         if (id == 0) db.ThesisMilestones.Add(milestone);
+        if(changed) await NotificationEvents.MilestoneAsync(db,roundId,clock.GetUtcNow().UtcDateTime,id==0);
         Log(db, clock, actor, id == 0 ? "Thesis.MilestoneCreated" : "Thesis.MilestoneUpdated", "ThesisMilestoneRound", roundId); return roundId;
     });
     public Task<int> DeleteAsync(int roundId, int id, ThesisVersionForm form, ThesisActor actor) => WriteAsync(db, roundId, actor, [AppRoles.Admin], async () => {

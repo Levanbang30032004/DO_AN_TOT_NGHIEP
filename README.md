@@ -8,6 +8,214 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+## Giai đoạn 4 — Thông báo, thống kê và xuất Excel — 25/11/2026
+
+**Đã hoàn thiện phần thông báo và báo cáo trong phạm vi yêu cầu; giữ nguyên module chấm điểm thành phần. Chưa triển khai tổng hợp/công bố điểm và chưa thay chủ dự án nghiệm thu.** Mục này cập nhật trạng thái mới nhất; các ghi chú cũ bên dưới giữ lại lịch sử.
+
+### Chức năng đã lập trình và kiểm tra
+
+- [x] `/Notifications` cho tài khoản đăng nhập: chỉ đọc thông báo của chính mình, số chưa đọc trên chuông dashboard, lọc chưa đọc, đánh dấu từng thông báo bằng POST có CSRF, phân trang 20 dòng, thứ tự CreatedAt/NotificationId giảm dần. Không nhận danh tính người nhận từ form/URL; nội dung được Razor mã hóa.
+- [x] Tích hợp vào transaction nghiệp vụ hiện có: duyệt/từ chối doanh nghiệp; tiếp nhận/từ chối ứng tuyển; lời mời nhóm và phản hồi lời mời; duyệt/từ chối đề tài; ghép đề tài thủ công/tự động; phản hồi báo cáo khóa luận/thực tập. Dùng bảng `Notifications`, không thêm bảng/cột. Kiểm tra trạng thái/phiên bản và khóa hiện có ngăn yêu cầu cũ tạo thêm thông báo; lỗi lưu rollback cùng nghiệp vụ.
+- [x] Liên kết chỉ cho phép các đích đọc đã biết, phù hợp vai trò. Lời mời dẫn tới `/Student/ThesisGroups?roundId=...` để sinh viên chưa là thành viên hoạt động vẫn mở được danh sách lời mời; các trang nghiệp vụ tiếp tục kiểm tra quyền từng bản ghi. URL ngoài hệ thống, URL lạ hoặc sai vai trò không được render.
+- [x] `/Admin/Reports`: tổng sinh viên/giảng viên theo khoa; doanh nghiệp toàn hệ thống và số Pending/Approved; số đợt, tin tuyển, đơn ứng tuyển, phân công; đề tài Approved/Pending; nhóm đã/chưa ghép; tiến độ đúng hạn/trễ/chưa nộp; phiếu thành phần đã/chưa chấm theo phân công hiện tại. Phiếu cá nhân khóa luận đã ghi nhận được đếm riêng, không tự đặt nghĩa vụ phải có phiếu cá nhân.
+- [x] Lọc khoa, đợt thực tập, đợt khóa luận; chọn loại báo cáo/trạng thái danh sách, học phần cho phiếu đánh giá. Hai đợt lọc độc lập từng học phần. Thẻ tổng hợp áp dụng khoa/hai đợt; trạng thái/loại báo cáo/học phần chỉ áp dụng danh sách và Excel, có giải thích trên màn hình. Doanh nghiệp không có quan hệ khoa/đợt nên đếm toàn hệ thống.
+- [x] Tiến độ khóa luận tính một dòng/nhóm đã ghép/mốc, dùng phiên bản nộp mới nhất, đúng hạn khi SubmittedAt ≤ DueDate; tách chưa nộp còn hạn/quá hạn, không đếm từng thành viên như một bài nhóm. Phạm vi này dùng `ThesisMilestones` hiện có; không tự đặt thêm mốc/hạn cho Outline/Midterm/Final thực tập.
+- [x] Bốn Excel dành riêng Admin: phân công thực tập; nhóm/đề tài; tình trạng tiến độ khóa luận; kết quả chấm điểm thành phần. Màn hình và Excel dùng chung query/bộ lọc/thứ tự. Xuất toàn bộ dòng phù hợp thay vì chỉ trang hiện tại; quá 100.000 dòng trả lỗi yêu cầu thu hẹp bộ lọc, không cắt file âm thầm.
+- [x] Excel dùng ClosedXML đã có; tên/nội dung bắt đầu bằng ký tự công thức được ghi như văn bản, không tạo formula. Không xuất mật khẩu, token, email riêng, nội dung nhận xét, khóa/đường dẫn tệp CV/báo cáo. File và HTTP đều không cache.
+- [x] Giao diện theo Gentelella/navy–mint, nhãn và focus rõ ràng, thẻ thích ứng màn hình; bảng rộng cuộn trong vùng riêng. Menu/chuông dùng được với bốn vai trò. Không thay font, vendor, dependency hoặc thiết kế chung.
+- [ ] Chủ dự án nghiệm thu; xác nhận dữ liệu chính thức và kiểm chứng trên SQL Server thật.
+- [ ] Công thức điểm cuối, chính sách công bố và đính chính: chỉ mới đề xuất dưới đây.
+
+**Phạm vi dữ liệu:** dashboard và sheet `Pham vi` luôn ghi rõ dữ liệu hiện có có thể gồm bản ghi kiểm thử, chưa được xác nhận là số liệu chính thức của nhà trường. Không tự phân loại/xóa bản ghi theo chuỗi TEST hoặc tạo số liệu giả. Bộ kiểm tra dùng dữ liệu tổng hợp trong SQLite RAM riêng, không lấy số đếm RAM làm số liệu nhà trường.
+
+**Tài khoản doanh nghiệp bị từ chối:** thông báo được lưu cho đúng người nhận, tài khoản vẫn không được đăng nhập theo quy tắc hiện hành. Không tự kích hoạt tài khoản để đọc thông báo, không gửi email/SMTP. Không phát thông báo công bố điểm, không đổi cơ chế Student xem điểm.
+
+### File liên quan
+
+Đường dẫn ứng dụng tính từ Git root `source/DoAnTotNghiep`. Phần thông báo/reporting đã có một số file dang dở khi bắt đầu; lượt này hoàn thiện và kiểm tra chúng, giữ các thay đổi trang công khai và chấm điểm chưa commit.
+
+| Nhóm | File |
+| --- | --- |
+| Thông báo | `Services/Notification{Service,Writer}.cs`, `Controllers/NotificationsController.cs`, `Models/ViewModels/NotificationViewModels.cs`, `ViewComponents/NotificationBadgeViewComponent.cs`, `Views/Notifications/Index.cshtml`, `Views/Shared/Components/NotificationBadge/Default.cshtml` |
+| Điểm tích hợp nghiệp vụ | `Services/{Registration,InternshipRecruitment,InternshipPlacement,ThesisGroup,ThesisTopic,ThesisAssignment,ThesisMatching,ThesisReport}Service.cs` |
+| Thống kê/Excel | `Services/AdminReportingService.cs`, `Models/ViewModels/ReportingViewModels.cs`, `Areas/Admin/Controllers/ReportsController.cs`, `Areas/Admin/Views/Reports/Index.cshtml` |
+| Tích hợp/giao diện | `Program.cs`, `Views/Shared/_Dashboard{Layout,Header,Sidebar}.cshtml`, `Areas/Admin/Views/Dashboard/Index.cshtml`, `wwwroot/css/reporting.css`, `wwwroot/js/reporting.js` |
+| Kiểm tra mới, ngoài Git root | `tests/Reporting.Checks/{Reporting.Checks.csproj,Program.cs,Fixtures.cs,Events.cs,BrowserHost.cs,browser-checks.cjs}` tại workspace |
+| Tài liệu | Cập nhật riêng README workspace và README Git root; giữ nguyên nội dung riêng có sẵn của mỗi bản |
+
+Skills áp dụng: `aspnet-core` (MVC), `optimizing-ef-core-queries`, `run-tests` và overlay của project, `ui-ux-pro-max` (responsive, bảng, trạng thái rỗng, accessibility). Truy vấn đọc dùng projection/AsNoTracking, lọc/đếm/phân trang tại SQL, không truy vấn từng dòng. Chưa đo query plan/hiệu năng SQL Server.
+
+### Kết quả kiểm tra thực tế trong lượt này
+
+| Kiểm tra | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Reporting.Checks — SQLite RAM/TestServer | 205 | 0 | 0 |
+| Grading.Checks — hồi quy chấm điểm | 146 | 0 | 0 |
+| Stage1.Checks — tài khoản/quyền/duyệt | 241 | 0 | 0 |
+| Stage2.Checks — thực tập | 109 | 0 | 0 |
+| ThesisWorkflow.Checks — ghép thủ công/tự động/báo cáo | 169 | 0 | 0 |
+| ThesisGroups.Checks — nhóm/lời mời | 97 | 0 | 0 |
+| ThesisTopics.Checks — đề xuất/xét duyệt | 129 | 0 | 0 |
+| Chrome Reporting.Checks | 67 | 0 | 0 |
+| Chrome Grading.Checks — hồi quy giao diện | 52 | 0 | 0 |
+
+Tổng **1.096 kiểm tra RAM/HTTP + 119 kiểm tra Chrome**, đều Failed 0/Skipped 0, exit 0. Đây là số assertion của các runner console, không phải số quy trình độc lập. Debug và Release đều **build thành công, 0 warnings, 0 errors**.
+
+- Bộ mới kiểm tra cookie/quyền Admin/CSRF/IDOR, chống URL không an toàn/XSS, phân trang, bộ lọc không hợp lệ và khác khoa, dữ liệu rỗng, so sánh từng dòng Excel với toàn bộ các trang cùng bộ lọc, văn bản giống công thức Excel, mốc đúng hạn chính xác và phiên bản nộp lại.
+- Kiểm tra các sự kiện, yêu cầu gửi lại, rollback cả lời mời/thông báo khi trigger RAM cố tình từ chối lưu, cùng việc giữ nguyên tài khoản/điểm/audit khi chỉ xem/xuất. Hồi quy hiện có tiếp tục kiểm tra đồng thời duyệt tài khoản, chấm điểm và ghép/nộp báo cáo.
+- Chrome kiểm tra thao tác đánh dấu đọc, chuông chưa đọc, lọc/phân trang, tải đủ bốn Excel, quyền bốn vai trò, dữ liệu rỗng, không lộ điểm cho Student; responsive **1440/768/390/320 px**, không lỗi JavaScript/tài nguyên. Chưa nghiệm thu trực quan thủ công thay chủ dự án.
+- `git diff --check` và `node --check` cho JavaScript mới đều đạt. Bộ kiểm tra đã đóng browser/host do mình tạo; cổng reporting **62557** và grading **59171** đã được xác nhận giải phóng. Website có sẵn của chủ dự án (PID **26716**) được giữ nguyên; cần chủ dự án khởi động lại để nạp code mới.
+- Không kết nối/ghi thử SQL Server chính, không sửa K63, không chạy SQL ALTER/migration/seed, không stage/commit/push. Chưa xác minh schema thực tế, query plan hoặc khóa cạnh tranh native SQL Server; SQLite không thay thế các kiểm tra đó.
+
+Lệnh từ **workspace root** `F:\DO_AN_TOT_NGHIEP`:
+
+```powershell
+$env:NUGET_SCRATCH = 'F:\DO_AN_TOT_NGHIEP\.qa\reporting-nuget-scratch'
+dotnet restore tests/Reporting.Checks/Reporting.Checks.csproj -p:ArtifactsPath=F:\DO_AN_TOT_NGHIEP\.qa\grading-artifacts --packages .qa/stage3-20261122/packages --configfile .qa/stage3-20261122/NuGet.offline.config -p:NuGetAudit=false --nologo
+dotnet build DO_AN_TOT_NGHIEP.slnx --no-restore --nologo -v:minimal -p:ArtifactsPath=F:\DO_AN_TOT_NGHIEP\.qa\grading-artifacts -p:UseSharedCompilation=false
+dotnet build DO_AN_TOT_NGHIEP.slnx -c Release --no-restore --nologo -v:minimal -p:ArtifactsPath=F:\DO_AN_TOT_NGHIEP\.qa\grading-artifacts -p:UseSharedCompilation=false
+dotnet run --project tests/Reporting.Checks/Reporting.Checks.csproj --no-restore -p:ArtifactsPath=F:\DO_AN_TOT_NGHIEP\.qa\grading-artifacts -p:UseSharedCompilation=false
+node tests/Reporting.Checks/browser-checks.cjs
+node tests/Grading.Checks/browser-checks.cjs
+```
+
+Các project hồi quy đã được build `--no-restore` với cùng ArtifactsPath/UseSharedCompilation=false, rồi chạy DLL tương ứng tại `.qa/grading-artifacts/bin/<TênProject>/debug/<TênProject>.dll`. Hai project ThesisGroups/ThesisTopics được restore từ cùng cache offline trước khi build. Không dùng `dotnet test` cho các runner console. Tách output để không khóa/chạy lại website của chủ dự án.
+
+### Đề xuất công bố điểm — chỉ để chủ dự án phê duyệt
+
+1. **Công thức cuối:** giữ điểm thành phần thang 10 theo rubric đã có. Đề xuất điểm cuối = làm tròn cuối cùng của `Σ(wᵢ × Sᵢ)`, với tổng trọng số bằng 1 và đủ các phiếu bắt buộc. Cần duyệt danh sách thành phần, trọng số từng bên, điều kiện thiếu phiếu/đạt và cách làm tròn; **chưa đặt tỷ lệ doanh nghiệp/hướng dẫn/phản biện**.
+2. **Đơn vị kết quả:** dùng `InternshipPlacements.FinalScore` cho thực tập và `ThesisGroupMembers.FinalIndividualScore` cho từng cá nhân khóa luận. Không dùng một điểm nhóm để tự ghi cho mọi thành viên. Cần chốt khi một giảng viên có cả phiếu nhóm và phiếu cá nhân thì dùng phiếu nào, hay phối hợp theo quy tắc được duyệt; không cộng trùng hoặc ngầm sao chép điểm.
+3. **Trạng thái:** đề xuất công bố điểm cuối theo từng phân công/thành viên. Thay đổi schema tối thiểu để duyệt riêng: thêm `IsPublished bit NOT NULL DEFAULT 0` ở hai bảng lưu điểm cuối nêu trên. Người/thời điểm công bố, bộ phiếu đầu vào, phiên bản công thức, điểm và lý do thu hồi ghi snapshot vào `AuditLogs` hiện có trong cùng transaction. Nếu chủ dự án muốn công bố điểm thành phần riêng thì cần chốt thêm phạm vi và trạng thái cho `Evaluations`; đề xuất `Evaluations.IsPublished` sơ bộ trong ghi chú chấm điểm bên dưới chưa phải quyết định đã duyệt.
+4. **Quy trình:** Admin xem trước kết quả đủ điều kiện → đối chiếu từng cá nhân → xác nhận công bố. Student chỉ đọc/tải đúng kết quả của mình khi cờ công bố hợp lệ và điểm cuối đã được lưu; việc tồn tại phiếu hoặc đợt Closed không có nghĩa đã công bố. Bản hiện tại tiếp tục chặn Student tại server.
+5. **Đính chính/lịch sử:** đề xuất người chấm yêu cầu mở lại có lý do, Admin phê duyệt phạm vi; thu hồi công bố khi sửa, lưu đầy đủ trước/sau, phiếu/tiêu chí/điểm đầu vào, người chấm/người duyệt/lý do vào AuditLogs, tính lại rồi công bố bằng bước xác nhận riêng. Cần duyệt quyền mở lại, thời hạn, người duyệt và thông báo cho sinh viên. Chưa mở endpoint sửa phiếu hoặc triển khai luồng này.
+
+**Chưa tạo/chạy DDL, migration hoặc thay đổi entity/DbContext cho đề xuất trên.** Chưa ghi FinalScore/FinalIndividualScore, chưa phát thông báo công bố điểm, chưa cho Student xem điểm. Việc xác nhận trọng số, cách dùng điểm cá nhân, phạm vi công bố/thu hồi và schema thuộc chủ dự án.
+
+## Giai đoạn 4 — Chấm điểm theo rubric đã triển khai — 25/11/2026
+
+**Đã có giao diện/service chấm điểm thành phần cho thực tập và khóa luận; chưa tổng hợp điểm cuối hoặc công bố điểm.** Ghi chú này cập nhật trạng thái hiện tại; các mục ngày trước bên dưới giữ lại lịch sử. Chỉ đánh dấu phần đã lập trình và kiểm tra, chưa thay chủ dự án nghiệm thu.
+
+### Chức năng và quyền truy cập
+
+| Vai trò | Chức năng đã chạy và kiểm tra |
+| --- | --- |
+| Admin | `/Admin/Rubrics`: tìm kiếm/phân trang mẫu, xem tiêu chí/trọng số, tạo/sửa mẫu chưa dùng, bật/tắt. `/Admin/Evaluations`: xem phiếu và điểm thành phần; không chấm thay giảng viên/doanh nghiệp. |
+| Employer | `/Employer/Evaluations`: doanh nghiệp được duyệt chấm sinh viên thực tập thuộc chính đơn vị mình, xem lại phiếu do mình chấm khi còn đúng phân công. |
+| Lecturer | `/Lecturer/Evaluations`: chấm thực tập theo phân công hướng dẫn; chấm nhóm/cá nhân khóa luận theo phân công hướng dẫn hoặc phản biện. Hai giảng viên phải khác nhau; cá nhân phải là thành viên hoạt động. |
+| Student | `/Student/Results` hiển thị thông báo chưa có kết quả được phép xem; không truy vấn/trả điểm. Truy cập trực tiếp URL phiếu của vai trò khác bị chặn tại server. Chưa có xem/tải điểm đã công bố. |
+
+- Dùng đúng bốn bảng `RubricTemplates`, `RubricCriteria`, `Evaluations`, `EvaluationScores` và quan hệ hiện có. Đối chiếu entity/DbContext với SQL trong repository; không thêm cột, scaffold hoặc chạy script SQL.
+- Mỗi tiêu chí có điểm tối đa lớn hơn 0 và không quá 10, trọng số lớn hơn 0, tổng trọng số đúng 100%, thứ tự không trùng. Tối đa 50 tiêu chí/mẫu; số nhập có tối đa hai chữ số thập phân.
+- Công thức theo chú thích SQL hiện có: **Σ (Score / MaxScore × WeightPercent / 100 × 10)**. Tính bằng phân số chính xác, chỉ làm tròn tổng cuối tới hai chữ số theo quy tắc nửa lên; kiểm tra trường hợp 1,665 → 1,67 ở server và JavaScript. Điểm phiếu nằm trên thang 10.
+- Phiếu đã lưu chỉ xem lại. Không cho sửa nội dung/tiêu chí/trọng số của rubric đã có phiếu; bật/tắt chỉ điều khiển lần chấm mới và giữ nguyên lịch sử. Điểm cá nhân trong cùng nhóm có thể khác nhau qua `ThesisIndividual`; không tự suy ra điểm cá nhân từ điểm nhóm.
+- Kiểm tra tài khoản/vai trò đang hoạt động, doanh nghiệp đã duyệt, phân công và từng bản ghi ở service. Không tự chấm chính mình; không nhận người chấm hoặc tổng điểm từ trình duyệt. Phiếu thực tập chỉ cho placement Active/Completed; khóa luận phải có phân công, thành viên hoạt động và không còn Forming.
+- CSRF theo bộ lọc MVC hiện có; validation client/server; Razor mã hóa nhận xét. Kiểm tra đủ đúng tập tiêu chí, điểm không vượt mức và mẫu phù hợp học phần/người chấm.
+- Transaction Serializable lưu đồng thời phiếu, điểm từng tiêu chí và audit; rollback khi lỗi. Phiên bản biểu mẫu bao gồm rubric/phân công/thành viên để từ chối dữ liệu cũ. SQL Server dùng khóa rubric và placement/nhóm; kiểm tra trùng theo đối tượng và loại người chấm, kể cả đổi mẫu hoặc đổi người được phân công.
+- Danh sách chính lọc/phân trang tại SQL bằng projection/`AsNoTracking`, không truy vấn từng dòng. Menu dashboard đủ bốn vai trò; CSS riêng navy–mint/Gentelella, biểu mẫu có điểm tối đa/trọng số/tổng xem trước và thông báo tiếng Việt. Đã sửa kiểm tra khoảng số và binding decimal để chạy ổn với Windows `vi-VN`.
+
+### File đã tạo/sửa trong lượt này
+
+Đường dẫn ứng dụng dưới đây tính từ Git root `source/DoAnTotNghiep`; giữ nguyên những chỉnh sửa trang công khai chưa commit đã có trước lượt này.
+
+| Nhóm | File |
+| --- | --- |
+| ViewModel/binding — mới | `Models/ViewModels/GradingViewModels.cs`, `GradingDecimalBinder.cs` |
+| Service — mới | `Services/GradingRules.cs`, `RubricService.cs`, `EvaluationService.cs` |
+| Controller — mới | `Areas/Admin/Controllers/RubricsController.cs`, `EvaluationsController.cs`; `Controllers/EvaluationControllerBase.cs`, `LecturerEvaluationsController.cs`, `EmployerEvaluationsController.cs`, `StudentResultsController.cs` |
+| View — mới | `Views/Rubrics/{Index,Details,Form}.cshtml`; `Views/Evaluations/{Index,Select,Grade,Details,Student,_Feedback}.cshtml` |
+| Giao diện — mới | `wwwroot/css/grading.css`, `wwwroot/js/grading.js` |
+| Tích hợp — sửa | `Program.cs`, `Views/Shared/_DashboardSidebar.cshtml` |
+| Kiểm tra — mới, ngoài Git root | `tests/Grading.Checks/{Grading.Checks.csproj,Program.cs,BrowserHost.cs,browser-checks.cjs}` tại workspace |
+| Tài liệu — sửa riêng từng bản | `F:\DO_AN_TOT_NGHIEP\README.md`, `F:\DO_AN_TOT_NGHIEP\source\DoAnTotNghiep\README.md` |
+
+Skills đã áp dụng: `aspnet-core` (MVC/bảo mật), `optimizing-ef-core-queries`, `run-tests` cùng overlay của project, `ui-ux-pro-max`. Giữ nguyên dependency/schema/thiết kế sẵn có.
+
+### Kết quả kiểm tra thực tế
+
+Tất cả lệnh chạy từ **workspace root**. Dùng `-p:ArtifactsPath=F:\DO_AN_TOT_NGHIEP\.qa\grading-artifacts` cho các lệnh .NET bên dưới để tách output khỏi website của chủ dự án đang chạy và khóa apphost Debug. Không dừng website có sẵn.
+
+| Kiểm tra | Kết quả cuối |
+| --- | --- |
+| `dotnet build .\DO_AN_TOT_NGHIEP.slnx --no-restore --nologo -v:q` + ArtifactsPath | Debug: thành công, 0 warnings, 0 errors |
+| Cùng lệnh build thêm `-c Release` + ArtifactsPath | Release: thành công, 0 warnings, 0 errors |
+| `dotnet run --project .\tests\Grading.Checks\Grading.Checks.csproj --no-restore` + ArtifactsPath | **146 Passed / 0 Failed / 0 Skipped**, cố định culture vi-VN |
+| `dotnet run --project .\tests\Stage1.Checks\Stage1.Checks.csproj --no-restore` + ArtifactsPath | **241 Passed / 0 Failed / 0 Skipped** |
+| `dotnet run --project .\tests\Stage2.Checks\Stage2.Checks.csproj --no-restore` + ArtifactsPath | **109 Passed / 0 Failed / 0 Skipped** |
+| `dotnet run --project .\tests\ThesisWorkflow.Checks\ThesisWorkflow.Checks.csproj --no-restore` + ArtifactsPath | **169 Passed / 0 Failed / 0 Skipped** |
+| `node .\tests\Grading.Checks\browser-checks.cjs` | **52 Passed / 0 Failed / 0 Skipped**, Chrome headless với SQLite RAM/TestServer riêng |
+
+- Bộ chấm điểm kiểm tra bốn vai trò/khách, CSRF, chấm sai phân công, người ngoài nhóm, tự chấm, rubric/tiêu chí sai, điểm thiếu/vượt/thừa số lẻ, giả người chấm/tổng điểm, phiếu trùng qua mẫu khác, khóa rubric đã dùng, biểu mẫu cũ và đổi phân công.
+- Đã kiểm tra rollback cả phiếu/điểm/audit và rubric/tiêu chí/audit khi trigger RAM cố tình báo lỗi; hai POST chấm đồng thời; sửa rubric đồng thời với lần chấm đầu; điểm cá nhân khác nhau; không thay điểm cuối/tài khoản/dữ liệu nhà trường của fixture.
+- Chrome kiểm tra thao tác tạo mẫu, thêm/xóa tiêu chí, tổng trọng số, chấm doanh nghiệp/hướng dẫn/phản biện/cá nhân, kết quả lưu, khóa mẫu đã dùng, chặn Student và responsive **1440/768/390/320 px**; không lỗi JavaScript/tài nguyên giao diện. Lỗi culture phát hiện trong lượt Chrome đầu đã sửa và chạy lại đạt.
+- Chỉ SQLite RAM/TestServer, không kết nối/ghi thử SQL Server chính hoặc dữ liệu TEST/K63 hiện có. Đã đóng host/browser do bộ kiểm tra tạo; cổng kiểm tra cuối **63485** được giải phóng. Website có sẵn của chủ dự án được giữ nguyên; cần khởi động lại website đó để nạp module mới.
+
+### Chưa hoàn thành / cần chủ dự án duyệt riêng
+
+- **Công bố điểm:** schema hiện có chưa có trạng thái công bố hợp lệ; không suy ra từ việc có phiếu, audit hoặc đợt Closed. Đề xuất tối thiểu để duyệt riêng: `Evaluations.IsPublished bit NOT NULL DEFAULT 0`, dùng AuditLogs hiện có ghi người/thời điểm công bố. Cần chốt công bố điểm thành phần hay điểm cuối và quyền thu hồi; chưa tạo/chạy SQL hoặc mô phỏng cờ công bố. Xem/tải điểm của Student còn để trống.
+- **Tổng hợp điểm cuối:** chưa có tỷ lệ doanh nghiệp/giảng viên thực tập, hướng dẫn/phản biện hoặc cách kết hợp nhóm/cá nhân. Không tự đặt tỷ lệ và không ghi `InternshipPlacements.FinalScore`/`ThesisGroupMembers.FinalIndividualScore`.
+- **Sửa phiếu đã nộp:** chưa có quy định mở lại/đính chính điểm; hiện chỉ xem lại, không cho sửa/xóa phiếu đã lưu.
+- Chưa kiểm chứng trực tiếp schema/dữ liệu, khóa cạnh tranh hoặc query plan trên SQL Server; kết quả SQLite không thay thế kiểm tra SQL Server. Chưa nghiệm thu toàn luồng bằng dữ liệu thật.
+- Không triển khai thông báo, thống kê, xuất báo cáo hoặc các mục Giai đoạn 4 ngoài chấm điểm trong lượt này. Không migration/seed/thay dữ liệu 318 sinh viên K63, không stage/commit/push.
+
+
+## Trang chủ, giới thiệu và hướng dẫn nối nghiệp vụ — 22/11/2026
+
+**Đã hoàn thiện cổng vào các chức năng hiện có, giữ bố cục Boldo và màu navy–mint.** Phạm vi chỉ gồm nội dung công khai, điều hướng và cách trình bày; không triển khai Giai đoạn 4 hoặc thay nghiệp vụ/phân quyền.
+
+### Hành vi hiện tại
+
+- Khách có nút **Đăng nhập** và **Đăng ký doanh nghiệp** trong phần mở đầu, menu, CTA và footer. Giải thích sinh viên/giảng viên do nhà trường cấp tài khoản; không có liên kết tự đăng ký sinh viên.
+- Sau đăng nhập, vùng **Công việc của bạn** hiển thị lối vào theo claims được cơ chế cookie hiện có xác minh. Tài khoản nhiều vai trò thấy các nhóm chức năng tương ứng. Không dùng tham số role/user từ URL để chọn quyền.
+- Hướng dẫn tách thực tập và khóa luận, ghi đúng việc đã có: CV/ứng tuyển/tiếp nhận/phân công/nhật ký/báo cáo; đề xuất/duyệt đề tài, nhóm/nguyện vọng, chốt thủ công hoặc xem trước/xác nhận tự động, mốc, báo cáo chung, phản hồi/nộp lại và nộp cuối PDF + ZIP. Các nhóm chức năng dẫn tới màn hình thật khi người xem có role tương ứng.
+- Giữ một đại diện nộp báo cáo chung của nhóm. Ghi rõ rubric/chấm/công bố điểm chưa triển khai, nhận xét chưa phải điểm cuối. Bỏ cách mô tả đề xuất nơi thực tập hoặc chấm điểm như chức năng đang hoạt động.
+- Trang chủ không thêm truy vấn hoặc số liệu nghiệp vụ, không đưa tên/email/GPA/nhóm/báo cáo ra công khai. Danh sách trống được giải thích ở màn hình hiện có; hướng dẫn chỉ cách kiểm tra bộ lọc, đợt, điều kiện và phân công.
+- HomeController chỉ bổ sung ResponseCache(NoStore) cho nội dung điều hướng thay đổi theo phiên; không thêm action, đổi role, mở quyền service hoặc public endpoint.
+- Sửa gutter của hàng Boldo tại 576–991 px để hết tràn ngang ở 768 px, giới hạn tại #main-content. Giữ tài nguyên vendor, layout đăng nhập và dashboard. Menu điện thoại, skip link, tab/fragment hướng dẫn và các accordion tiếp tục hoạt động.
+
+### Liên kết đã đối chiếu và kiểm tra HTTP/Chrome
+
+| Vai trò | Lối vào hiện có |
+| --- | --- |
+| Khách | /, /Home/About, /Home/Guide, /Account/Login, /Account/RegisterEmployer; fragment quy trình và bốn vai trò |
+| Student | /Student, /Student/Internships, /Student/Internships/Applications, /Student/Internships/Placements, /Student/ThesisGroups, /Student/Thesis, /Account/Profile |
+| Lecturer | /Lecturer, /Lecturer/ThesisTopics, /Lecturer/Thesis, /Lecturer/Internships, /Account/Profile |
+| Employer | /Employer, /Employer/Internships, /Employer/Internships/Create, /Employer/Internships/Applications, /Employer/Internships/Placements, /Account/Profile |
+| Admin | /Admin, /Admin/Accounts, /Admin/Students, /Admin/Registrations, /Admin/InternshipRounds, /Admin/InternshipRounds/Positions, /Admin/ThesisRounds, /Admin/ThesisTopics, /Admin/ThesisWorkflow, /Account/Profile |
+
+/Account/Dashboard được kiểm tra qua redirect tới dashboard phù hợp. Mỗi role được thử truy cập trực tiếp màn hình role khác; ẩn liên kết không thay thế kiểm tra quyền server.
+
+**Chính sách công khai đã đối chiếu:** controller nghiệp vụ đang yêu cầu đăng nhập/role. Tin thực tập cho Student còn lọc khoa, doanh nghiệp Approved/hoạt động, tin Approved, đợt Open và thời gian đăng ký/hạn tin. Chưa có chính sách cho khách xem dữ liệu này; lượt này giữ các giới hạn đó, không chuyển query dành cho Student thành dữ liệu public. Nếu công khai đợt/tin tuyển sau này, cần chủ dự án chốt phạm vi đối tượng, tiêu chí, trường được phép và việc thu hồi trước khi triển khai. Không công khai hồ sơ học tập, ứng viên, thông tin liên hệ riêng hoặc báo cáo.
+
+### File và kiểm tra thực tế
+
+Giao diện: [Index.cshtml](Views/Home/Index.cshtml), [About.cshtml](Views/Home/About.cshtml), [Guide.cshtml](Views/Home/Guide.cshtml), [vùng truy cập](Views/Home/_PortalAccess.cshtml), ba partial Header/Footer/CallToAction và [_PortalActions.cshtml](Views/Shared/_PortalActions.cshtml), [site.css](wwwroot/css/site.css). Cấu hình trình bày: [PortalNavigation.cs](Models/ViewModels/PortalNavigation.cs), [HomeController.cs](Controllers/HomeController.cs). Kiểm tra: [HomePortal.Checks](../../tests/HomePortal.Checks/Program.cs), project console, BrowserHost.cs và browser-checks.cjs; dùng lại TestApp/Checks của Stage1, không thêm package. Cập nhật riêng cả hai README; không sửa site.js hoặc backend nghiệp vụ.
+
+| Kiểm tra ngày 22/11 | Kết quả |
+| --- | --- |
+| Build ứng dụng/Razor và HomePortal.Checks | Exit 0; 0 warning, 0 error |
+| HomePortal.Checks — HTTP/RAM | **Passed: 573, Failed: 0, Skipped: 0**, exit 0 |
+| Chrome — khách và đủ bốn vai trò | **Passed: 151, Failed: 0, Skipped: 0**, exit 0 |
+| Hồi quy Stage1.Checks | **Passed: 241, Failed: 0, Skipped: 0**, exit 0 |
+| git diff --check; node --check | Đạt |
+
+Các số là assertion, gồm kiểm tra link/fragment và chuẩn bị phiên; không phải số quy trình độc lập. Bộ mới kiểm tra ba trang công khai, mọi href được render, ma trận quyền trực tiếp, no-store, thiếu dữ liệu, bảo toàn hồ sơ học tập, không phát sinh bản ghi nghiệp vụ, Employer chờ/thu hồi phê duyệt và tài khoản nhiều role. Chrome kiểm tra trang chủ, About, Guide với khách + bốn role ở **320/390/768/1440 px**, menu điện thoại, mở nghiệp vụ từ trang chủ, dashboard 320 px, đăng nhập bốn kích thước, đăng ký doanh nghiệp, skip link, tab/fragment và màu template. Không có lỗi JavaScript hoặc static asset; chưa đánh giá trực quan thủ công thay chủ dự án. Chrome đầu phát hiện gutter tablet; đã sửa và chạy lại đạt. Bộ kiểm tra tab được sửa để chờ chuyển tab/đổi fragment hoàn tất.
+
+Lệnh chạy từ workspace F:\DO_AN_TOT_NGHIEP:
+
+```powershell
+$env:NUGET_SCRATCH = Join-Path (Get-Location) '.qa/home-portal-20261122/nuget-scratch'
+dotnet restore tests/HomePortal.Checks/HomePortal.Checks.csproj --artifacts-path .qa/home-portal-20261122/artifacts --packages .qa/stage3-20261122/packages --configfile .qa/stage3-20261122/NuGet.offline.config -p:NuGetAudit=false --nologo
+dotnet build tests/HomePortal.Checks/HomePortal.Checks.csproj --artifacts-path .qa/home-portal-20261122/artifacts --no-restore --nologo -v minimal
+dotnet .qa/home-portal-20261122/artifacts/bin/HomePortal.Checks/debug/HomePortal.Checks.dll
+dotnet .qa/home-portal-20261122/artifacts/bin/Stage1.Checks/debug/Stage1.Checks.dll
+$env:HOME_PORTAL_CHECKS_DLL = (Resolve-Path .qa/home-portal-20261122/artifacts/bin/HomePortal.Checks/debug/HomePortal.Checks.dll).Path
+node tests/HomePortal.Checks/browser-checks.cjs
+```
+
+Restore dùng lại cache/config offline từ lượt trước, giữ dependency; output riêng, không build đè phiên ứng dụng khác. Ban đầu Git sạch; không ghi đè thay đổi của người dùng. Đã dùng hướng dẫn MVC, run-tests và nguyên tắc accessibility/responsive của ui-ux-pro-max; tra cứu riêng điều hướng theo role không có mục phù hợp, dùng cấu trúc Boldo hiện có và kiểm tra hành vi thực tế.
+
+**Còn chờ:** chủ dự án duyệt giao diện/nội dung; môi trường SQL Server/Production chưa kiểm chứng trong lượt này. Chính sách public đợt/tin tuyển và Giai đoạn 4 ngoài phạm vi. Không kết nối SQL Server chính, không sửa schema/Entity/DbContext, không chạy SQL seed/migration và không đọc/sửa dữ liệu 318 sinh viên K63. Không stage/commit/push. Host Chrome đã dừng, cổng loopback **60630** được xác nhận đã đóng; không để website kiểm tra chạy.
+
 ## Giai đoạn 3 — Hoàn thiện ghép tự động — 22/11/2026
 
 **Đã triển khai phần chức năng còn thiếu: Admin xem trước và xác nhận ghép đề tài tự động, nối với luồng thủ công/nhóm/nguyện vọng/phân công/mốc/báo cáo/nộp cuối đã có.** Yêu cầu ngày 22/11 “làm hết các chức năng ở giai đoạn 3” cho phép tiếp tục triển khai; thay điểm dừng chờ triển khai ở các mục ngày 21/11 bên dưới. Chưa tự xác nhận nghiệm thu thay chủ dự án. Chấm điểm/rubric/công bố điểm tiếp tục thuộc Giai đoạn 4.
@@ -2563,8 +2771,10 @@ Các bản sửa đã kiểm tra được tích riêng; các mục nghiệp vụ
 
 ### Giai đoạn 4 — Đánh giá, hoàn thiện và bàn giao
 
-- [ ] Quản lý rubric/tiêu chí/thang điểm cho thực tập và khóa luận; phân biệt dữ liệu mẫu đã có với giao diện/service chấm thực tế.
-- [ ] Employer/Lecturer chấm đúng đối tượng và phân công; kiểm tra khoảng điểm, cách tổng hợp và điểm cá nhân trong cùng nhóm được phép khác nhau.
+- [x] Quản lý rubric/tiêu chí/thang điểm thực tập và khóa luận bằng giao diện/service; tạo/sửa mẫu chưa dùng, khóa nội dung mẫu đã có phiếu, bật/tắt; đã kiểm tra RAM và Chrome ngày 25/11/2026.
+- [x] Employer/Lecturer chấm điểm thành phần đúng đối tượng/phân công; rubric chuẩn hóa thang 10, giới hạn điểm, chống trùng, transaction/rollback/biểu mẫu cũ và cá nhân cùng nhóm có điểm khác nhau; 146 checks chấm điểm Passed, 52 checks Chrome Passed ngày 25/11/2026.
+- [x] Chặn Student xem phiếu/điểm chưa công bố tại server; trang Kết quả không trả điểm khi chưa có cơ chế công bố hợp lệ; đã kiểm tra URL trực tiếp và bốn vai trò.
+- [ ] Chốt tỷ lệ và cách tổng hợp điểm cuối thực tập/khóa luận giữa các bên, nhóm/cá nhân; chưa ghi FinalScore hoặc FinalIndividualScore.
 - [ ] Chốt quy tắc và cách lưu trạng thái công bố; nếu cần schema thì duyệt riêng. Student chỉ xem/tải điểm đã công bố, không chỉ ẩn nút trên giao diện.
 - [ ] Mở rộng dịch vụ file có quyền cho khóa luận/mã nguồn và các định dạng được duyệt. Phần CV PDF/báo cáo thực tập đã tích hợp ở Giai đoạn 2: ngoài wwwroot, giới hạn dung lượng, tên server sinh, quyền từng bản ghi và phiên bản báo cáo; chưa đánh dấu hoàn tất toàn bộ phạm vi file Giai đoạn 4.
 - [ ] Thông báo trong hệ thống về hạn nộp, kết quả ứng tuyển/ghép, nhận xét và công bố; audit các thao tác nghiệp vụ quan trọng, không ghi token/mật khẩu rõ.

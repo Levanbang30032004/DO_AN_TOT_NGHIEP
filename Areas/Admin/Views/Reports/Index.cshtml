@@ -1,0 +1,47 @@
+@model ReportPage
+@using DoAnTotNghiep.Services
+@{
+    ViewData["Title"] = "Thống kê và xuất báo cáo";
+    ViewData["DashboardRole"] = AppRoles.Admin;
+    var f = Model.Filter;
+    var headers = AdminReportingService.Headers(f.Kind);
+}
+<div class="reporting-page">
+    <header class="admin-page-heading">
+        <div><p class="page-eyebrow">QUẢN TRỊ NHÀ TRƯỜNG</p><h1>Thống kê và xuất báo cáo</h1><p>Dữ liệu tại @ThesisRoundText.Local(Model.AsOf) (UTC+7)</p></div>
+        <a class="btn btn-success" href="@f.Url("/Admin/Reports/Export")" data-report-export><i class="fa fa-file-excel-o" aria-hidden="true"></i> Xuất Excel theo bộ lọc</a>
+    </header>
+    <div class="alert rp-data-notice" role="note"><i class="fa fa-info-circle" aria-hidden="true"></i> @ReportText.DataNotice</div>
+    <section class="rp-panel" aria-labelledby="report-filter-heading">
+        <h2 id="report-filter-heading">Phạm vi dữ liệu</h2>
+        <p id="report-scope">@ReportText.ScopeNotice</p>
+        <form method="get" action="/Admin/Reports" class="rp-filter" aria-describedby="report-scope" data-report-filter>
+            <div><label for="DepartmentId">Khoa</label><select class="form-control" id="DepartmentId" name="DepartmentId"><option value="">Tất cả khoa</option>@foreach(var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id == f.DepartmentId)">@d.Name</option> }</select></div>
+            <div><label for="InternshipRoundId">Đợt thực tập</label><select class="form-control" id="InternshipRoundId" name="InternshipRoundId"><option value="">Tất cả đợt thực tập</option>@foreach(var r in Model.InternshipRounds) { <option value="@r.Id" selected="@(r.Id == f.InternshipRoundId)">@r.Name</option> }</select></div>
+            <div><label for="ThesisRoundId">Đợt khóa luận</label><select class="form-control" id="ThesisRoundId" name="ThesisRoundId"><option value="">Tất cả đợt khóa luận</option>@foreach(var r in Model.ThesisRounds) { <option value="@r.Id" selected="@(r.Id == f.ThesisRoundId)">@r.Name</option> }</select></div>
+            <div><label for="Kind">Loại báo cáo</label><select class="form-control" id="Kind" name="Kind">@foreach(var kind in ReportText.Kinds) { <option value="@kind" selected="@(kind == f.Kind)">@ReportText.Kind(kind)</option> }</select></div>
+            <div><label for="Module">Học phần (phiếu đánh giá)</label><select class="form-control" id="Module" name="Module" disabled="@(f.Kind != "Evaluations")"><option value="All" selected="@(f.Module == "All")">Cả hai học phần</option><option value="Internship" selected="@(f.Module == "Internship")">Thực tập</option><option value="Thesis" selected="@(f.Module == "Thesis")">Khóa luận</option></select></div>
+            <div><label for="Status">Trạng thái danh sách</label><select class="form-control" id="Status" name="Status"><option value="">Tất cả trạng thái</option>@foreach(var status in ReportText.Statuses(f.Kind)) { <option value="@status" selected="@(status == f.Status)">@ReportText.Status(status)</option> }</select></div>
+            <div class="rp-actions"><button class="btn btn-success" type="submit">Áp dụng bộ lọc</button><a class="btn btn-default" href="/Admin/Reports">Đặt lại</a></div>
+        </form>
+    </section>
+    <section aria-labelledby="report-metrics-heading">
+        <h2 class="rp-section-title" id="report-metrics-heading">Tổng hợp dữ liệu hiện có</h2>
+        <div class="rp-metrics">@foreach(var metric in Model.Metrics) { <article class="rp-metric"><h3>@metric.Label</h3><p>@metric.Value.ToString("N0")</p></article> }</div>
+        <p class="rp-definition">Tiến độ tính một dòng cho mỗi nhóm đã ghép và mỗi mốc khóa luận, theo phiên bản nộp mới nhất; đúng hạn khi thời điểm nộp ≤ hạn. Nhóm chưa ghép không có nghĩa vụ nộp. Phiếu chưa chấm tính theo doanh nghiệp/hướng dẫn thực tập và hướng dẫn/phản biện nhóm đang đủ điều kiện theo phân công hiện tại. Phiếu cá nhân được thống kê riêng.</p>
+    </section>
+    <section class="rp-panel" aria-labelledby="report-list-heading">
+        <div class="rp-heading"><h2 id="report-list-heading">@ReportText.Kind(f.Kind)</h2><span>@Model.Total.ToString("N0") dòng</span></div>
+        <p>Excel xuất toàn bộ dòng phù hợp bộ lọc đã áp dụng, cùng thứ tự với danh sách; không chỉ trang đang xem. Đợt thực tập chỉ lọc dữ liệu thực tập; đợt khóa luận chỉ lọc dữ liệu khóa luận.</p>
+        @if(Model.Rows.Count == 0) { <p class="rp-empty" role="status">Không có dữ liệu phù hợp. Hãy kiểm tra khoa, đợt hoặc trạng thái đã chọn.</p> }
+        else {
+            <div class="rp-table-wrap" tabindex="0" role="region" aria-label="Danh sách báo cáo, cuộn ngang để xem đủ cột">
+                <table class="table table-striped"><caption class="sr-only">@ReportText.Kind(f.Kind) theo bộ lọc đã áp dụng</caption><thead><tr>@foreach(var header in headers) { <th scope="col">@header</th> }</tr></thead><tbody>
+                @foreach(var row in Model.Rows) { <tr data-report-row>@foreach(var cell in AdminReportingService.Cells(f.Kind, row)) { <td>@(cell is decimal score ? score.ToString("0.00") : cell)</td> }</tr> }
+                </tbody></table>
+            </div>
+        }
+        <nav class="rp-pagination" aria-label="Phân trang báo cáo"><span>Trang @f.Page / @Model.Pages · 20 dòng mỗi trang</span>@if(f.Page > 1) { <a class="btn btn-default" href="@f.Url("/Admin/Reports", f.Page - 1)">Trước</a> } @if(f.Page < Model.Pages) { <a class="btn btn-default" href="@f.Url("/Admin/Reports", f.Page + 1)">Sau</a> }</nav>
+    </section>
+</div>
+@section Scripts { <script src="~/js/reporting.js" asp-append-version="true"></script> }

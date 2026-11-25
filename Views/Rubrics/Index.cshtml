@@ -1,0 +1,10 @@
+@model RubricPage
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Mẫu và tiêu chí đánh giá"; ViewData["DashboardRole"] = AppRoles.Admin; }
+@section Styles { <link rel="stylesheet" href="~/css/grading.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/grading.js" asp-append-version="true"></script> }
+<div class="grading-page"><header class="admin-page-heading"><div><p class="page-eyebrow">ĐÁNH GIÁ THEO RUBRIC</p><h1>Mẫu và tiêu chí đánh giá</h1><p>Quản lý thang điểm, trọng số và mẫu dùng cho từng vai trò.</p></div><a class="btn btn-success" href="/Admin/Rubrics/Create"><i class="fa fa-plus" aria-hidden="true"></i> Tạo mẫu đánh giá</a></header>
+<partial name="~/Views/Evaluations/_Feedback.cshtml" />
+<form class="gr-search" action="/Admin/Rubrics" method="get"><label for="search">Tìm tên mẫu</label><input name="search" id="search" value="@Model.Search" maxlength="150" class="form-control" /><button class="btn btn-default" type="submit">Tìm kiếm</button><a href="/Admin/Rubrics" class="btn btn-default">Bỏ lọc</a></form>
+<div class="gr-cards">@foreach (var row in Model.Rows) { <article class="gr-panel"><span class="gr-badge">@(row.Active ? "Đang sử dụng" : "Đã tắt")</span><h2><a href="/Admin/Rubrics/Details/@row.Id">@row.Name</a></h2><p>@GradingText.Module(row.Module) · @GradingText.Evaluator(row.EvaluatorType)</p><p>@row.CriteriaCount tiêu chí · @(row.Used ? "Đã có phiếu — nội dung được khóa" : "Chưa có phiếu đánh giá")</p></article> }</div>
+@if (Model.Total == 0) { <div class="gr-panel gr-empty">Chưa có mẫu phù hợp. Bạn có thể tạo mẫu mới hoặc bỏ bộ lọc.</div> }
+<nav class="gr-pagination" aria-label="Phân trang mẫu đánh giá"><span>@Model.Total mẫu · Trang @Model.Page / @Model.Pages</span><div>@if (Model.Page > 1) { <a class="btn btn-default" href="/Admin/Rubrics?search=@System.Net.WebUtility.UrlEncode(Model.Search)&amp;page=@(Model.Page - 1)">Trang trước</a> } @if (Model.Page < Model.Pages) { <a class="btn btn-default" href="/Admin/Rubrics?search=@System.Net.WebUtility.UrlEncode(Model.Search)&amp;page=@(Model.Page + 1)">Trang sau</a> }</div></nav></div>

@@ -2,8 +2,20 @@
     <div class="container">
         <div class="cta-panel">
             <p class="eyebrow light">BƯỚC TIẾP THEO CỦA BẠN</p>
-            <h2>Chuẩn bị hôm nay.<br />Tự tin cho ngày tốt nghiệp.</h2>
-            <a class="btn btn-success" asp-controller="Home" asp-action="Guide" asp-fragment="vai-tro">Tìm hướng dẫn dành cho bạn <span aria-hidden="true">↗</span></a>
+            <h2>@(User.Identity?.IsAuthenticated == true ? "Tiếp tục công việc của bạn." : "Sẵn sàng bắt đầu?")</h2>
+            <p class="cta-description">@(User.Identity?.IsAuthenticated == true ? "Chọn nghiệp vụ theo quyền tài khoản và theo dõi tiến độ trong khu vực của bạn." : "Đăng nhập bằng tài khoản đã được cấp. Doanh nghiệp chưa có tài khoản có thể gửi đăng ký để nhà trường xét duyệt.")</p>
+            <div class="hero-actions justify-content-center">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="btn btn-success" asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="khong-gian">Mở công việc của tôi <span aria-hidden="true">↗</span></a>
+                    <a class="btn btn-outline-light" asp-area="" asp-controller="Account" asp-action="Dashboard">Về tổng quan</a>
+                }
+                else
+                {
+                    <a class="btn btn-success" asp-area="" asp-controller="Account" asp-action="Login">Đăng nhập <span aria-hidden="true">↗</span></a>
+                    <a class="btn btn-outline-light" asp-area="" asp-controller="Account" asp-action="RegisterEmployer">Đăng ký doanh nghiệp</a>
+                }
+            </div>
         </div>
     </div>
 </section>

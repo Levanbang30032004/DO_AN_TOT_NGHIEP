@@ -1,0 +1,10 @@
+@model NotificationBroadcastPage
+@{ ViewData["Title"]="Quản lý thông báo"; ViewData["DashboardRole"]=AppRoles.Admin; }
+<div class="reporting-page">
+    <header class="admin-page-heading"><div><p class="page-eyebrow">THÔNG BÁO CHUNG</p><h1>Quản lý thông báo</h1><p>Chỉ hiển thị các đợt gửi có bản ghi đối soát; không suy diễn lịch sử từ thông báo cũ.</p></div><a class="btn btn-success" href="/Admin/Notifications/Create">Soạn thông báo chung</a></header>
+    @if(TempData["BroadcastSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    <section class="rp-panel"><h2>Lịch sử gửi đã ghi nhận</h2><p>Số người nhận là số tài khoản đã lưu thông báo thành công; không có nghĩa tất cả đã đọc.</p>
+    @if(Model.Rows.Count==0) { <p class="rp-empty">Chưa có đợt gửi nào được xác minh.</p> }
+    else { <div class="rp-table-wrap" tabindex="0" role="region" aria-label="Lịch sử gửi thông báo"><table class="table"><thead><tr><th scope="col">Tiêu đề</th><th scope="col">Đối tượng</th><th scope="col">Số người nhận</th><th scope="col">Thời gian UTC+7</th><th scope="col">Đối soát</th></tr></thead><tbody>@foreach(var row in Model.Rows) { <tr><td>@(row.Title??"Bản ghi chưa xác minh")</td><td>@(row.Audience=="All"?"Tất cả tài khoản":row.Audience is string audience?AppRoles.Label(audience):"—")</td><td>@row.Count</td><td>@ThesisRoundText.Local(row.At)</td><td>@(row.Verified?"Đã commit cùng thông báo":"Thiếu dữ liệu đối soát")</td></tr> }</tbody></table></div> }
+    <nav class="rp-pagination" aria-label="Phân trang lịch sử"><span>@Model.Total đợt gửi · Trang @Model.Page / @Model.Pages</span>@if(Model.Page>1) { <a class="btn btn-default" href="?page=@(Model.Page-1)">Trước</a> } @if(Model.Page<Model.Pages) { <a class="btn btn-default" href="?page=@(Model.Page+1)">Sau</a> }</nav></section>
+</div>

@@ -62,6 +62,7 @@ public sealed class ThesisReportService(DoAnDbContext db, TimeProvider clock, Pr
                 db.ThesisSubmissions.Add(new ThesisSubmission { ThesisRoundId = g.ThesisRoundId, GroupId = id, MilestoneId = form.MilestoneId,
                     SubmittedByStudentId = actor.UserId, VersionNumber = version, ReportFileUrl = bundle.ReportKey, SourceCodeUrl = bundle.SourceKey,
                     ChangeLogNote = ManagementSupport.Clean(form.ChangeLogNote), SubmittedAt = now, Status = "Submitted" });
+                NotificationWriter.Add(db,now,await new NotificationRecipientResolver(db).GroupLecturersAsync(id),"Có báo cáo khóa luận cần phản hồi","Nhóm được phân công đã nộp một phiên bản báo cáo mới. Vui lòng xem đúng phiên bản hiện hành.","/Lecturer/Thesis/Reports/"+id);
                 Log(db, clock, actor, "Thesis.ReportSubmitted", "ThesisGroup", id, $"Milestone={form.MilestoneId}; Version={version}"); return id;
             });
         }
@@ -86,6 +87,8 @@ public sealed class ThesisReportService(DoAnDbContext db, TimeProvider clock, Pr
             Require(!await db.ThesisSubmissions.AnyAsync(newer => newer.GroupId == groupId && newer.MilestoneId == s!.MilestoneId && newer.VersionNumber > s.VersionNumber),
                 "Chỉ phản hồi/xác nhận phiên bản hiện hành của mốc. Hãy mở bản mới nhất.", 409);
             s!.Status = form.Decision;
+            NotificationWriter.Add(db, clock.GetUtcNow().UtcDateTime, await new NotificationRecipientResolver(db).GroupStudentsAsync(groupId),
+                "Báo cáo khóa luận có phản hồi", "Giảng viên đã phản hồi báo cáo của nhóm. Vui lòng xem đúng phiên bản được phản hồi.", $"/Student/Thesis/Reports/{groupId}");
             db.SubmissionFeedbacks.Add(new SubmissionFeedback { ThesisSubmissionId = submissionId, AuthorUserId = actor.UserId,
                 FeedbackContent = form.Content.Trim(), RequireRevision = form.Decision == "NeedsRevision", CreatedAt = clock.GetUtcNow().UtcDateTime });
             Log(db, clock, actor, "Thesis.ReportFeedback", "ThesisGroup", groupId, $"Submission={submissionId}; Decision={form.Decision}"); return groupId;

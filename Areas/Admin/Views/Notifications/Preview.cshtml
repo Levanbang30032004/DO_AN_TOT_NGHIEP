@@ -1,0 +1,6 @@
+@model NotificationBroadcastPreview
+@{ ViewData["Title"]="Xác nhận gửi thông báo"; ViewData["DashboardRole"]=AppRoles.Admin; }
+<div class="reporting-page"><header class="admin-page-heading"><div><p class="page-eyebrow">XEM TRƯỚC</p><h1>Xác nhận gửi thông báo</h1><p>Chưa gửi thông báo tại bước này.</p></div></header>
+    <section class="rp-panel"><div class="rp-heading"><h2>@Model.Form.Title</h2><span>@Model.Count tài khoản dự kiến nhận</span></div><p class="rp-message">@Model.Form.Message</p><p>Đối tượng: @(Model.Form.Audience=="All"?"Tất cả tài khoản hoạt động":AppRoles.Label(Model.Form.Audience))</p>@if(Model.Form.Url is not null) { <p>Đường dẫn: @Model.Form.Url</p> }<p>Bản xem trước có hiệu lực đến @ThesisRoundText.Local(Model.ExpiresAt) (UTC+7). Nếu tập người nhận thay đổi, cần xem trước lại.</p>
+    <form method="post" action="/Admin/Notifications/Send">@Html.AntiForgeryToken()<input name="Token" type="hidden" value="@Model.Token" /><div class="rp-actions"><button type="submit" class="btn btn-success" data-broadcast-send>Xác nhận gửi @Model.Count tài khoản</button><a class="btn btn-default" href="/Admin/Notifications/Create">Soạn lại</a></div></form></section>
+</div>

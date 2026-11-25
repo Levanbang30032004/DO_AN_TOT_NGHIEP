@@ -72,7 +72,13 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
         var assigned = await db.InternshipPlacements.CountAsync(x => x.PlacementId != id && x.InternshipRoundId == p.InternshipRoundId &&
             x.SupervisorLecturerId == form.LecturerId && (x.Status == "Active" || x.Status == "PendingApproval"));
         InternshipSupport.Require(assigned < lecturer!.MaxInternshipQuota, "Giảng viên đã đủ hạn mức của đợt.", 409);
+        var previous = p.SupervisorLecturerId;
         p.SupervisorLecturerId = form.LecturerId;
+        if(previous!=form.LecturerId) {
+            NotificationWriter.Add(db,Now,[p.StudentId],"Phân công hướng dẫn thực tập thay đổi","Nhà trường đã cập nhật giảng viên hướng dẫn thực tập của bạn.","/Student/Internships/Placement/"+id);
+            await NotificationEvents.PlacementWorkAsync(db,p,Now,"Phân công thực tập được cập nhật","Có phân công thực tập được cập nhật cần bạn theo dõi.");
+            if(previous is int old) NotificationWriter.Add(db,Now,await new NotificationRecipientResolver(db).ForRoleAsync([old],AppRoles.Lecturer),"Phân công thực tập được điều chỉnh","Một phân công trước đây đã được điều chỉnh. Danh sách hiện tại phản ánh phạm vi được phép truy cập.","/Lecturer/Internships");
+        }
         ManagementSupport.Log(db, actor.UserId, "Internship.LecturerAssigned", "InternshipPlacement", id, form.LecturerId.ToString());
         return id;
     });
@@ -93,6 +99,7 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
         var diary = new InternshipDiary { PlacementId = id, WeekNumber = form.Week, StartDate = form.Start, EndDate = form.End,
             TasksPerformed = form.Tasks.Trim(), ResultsAchieved = ManagementSupport.Clean(form.Results), Difficulties = ManagementSupport.Clean(form.Difficulties), SubmittedAt = Now };
         db.InternshipDiaries.Add(diary); await db.SaveChangesAsync();
+        await NotificationEvents.PlacementWorkAsync(db,p,Now,"Có nhật ký thực tập mới","Sinh viên đã nộp nhật ký tuần. Vui lòng xem và xác nhận/nhận xét theo phân công.");
         ManagementSupport.Log(db, actor.UserId, "Internship.DiarySubmitted", "InternshipDiary", diary.DiaryId);
         return diary.DiaryId;
     });
@@ -103,8 +110,10 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
         InternshipSupport.Require(diary is not null, "Không tìm thấy nhật ký.", 404);
         var p = await FindAsync(diary!.PlacementId, actor, true); AllowSubmission(p);
         InternshipSupport.Current(InternshipSupport.Version(diary), form.Version);
+        var changed = actor.Role==AppRoles.Employer ? diary.EnterpriseComment!=form.Note.Trim() || diary.IsConfirmedByEnterprise!=form.Confirm : diary.LecturerFeedback!=form.Note.Trim();
         if (actor.Role == AppRoles.Employer) { diary.EnterpriseComment = form.Note.Trim(); diary.IsConfirmedByEnterprise = form.Confirm; }
         else diary.LecturerFeedback = form.Note.Trim();
+        if(changed) NotificationWriter.Add(db,Now,[p.StudentId],"Nhật ký thực tập có phản hồi","Giảng viên hoặc doanh nghiệp đã nhận xét/xác nhận nhật ký của bạn.","/Student/Internships/Placement/"+p.PlacementId);
         ManagementSupport.Log(db, actor.UserId, "Internship.DiaryReviewed", "InternshipDiary", id, actor.Role);
         return diary.PlacementId;
     });
@@ -123,6 +132,7 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
                 var report = new InternshipReport { PlacementId = id, ReportType = form.Type, VersionNumber = version, FileUrl = key,
                     StudentNote = ManagementSupport.Clean(form.Note), SubmittedAt = Now, Status = "Submitted" };
                 db.InternshipReports.Add(report); await db.SaveChangesAsync();
+                await NotificationEvents.PlacementWorkAsync(db,p,Now,"Có báo cáo thực tập cần xem","Sinh viên đã nộp một phiên bản báo cáo thực tập. Vui lòng xem và phản hồi.");
                 ManagementSupport.Log(db, actor.UserId, "Internship.ReportSubmitted", "InternshipReport", report.ReportId);
                 return report.ReportId;
             });
@@ -140,6 +150,7 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
             FeedbackContent = form.Note.Trim(), RequireRevision = form.RequireRevision, CreatedAt = Now });
         if (form.RequireRevision) report.Status = "RevisionRequired";
         else if (actor.Role == AppRoles.Lecturer) report.Status = "Approved";
+        NotificationWriter.Add(db, Now, await new NotificationRecipientResolver(db).ForRoleAsync([p.StudentId],AppRoles.Student), "Báo cáo thực tập có phản hồi", "Báo cáo thực tập của bạn đã có phản hồi mới. Vui lòng xem chi tiết hồ sơ.", $"/Student/Internships/Placement/{p.PlacementId}");
         ManagementSupport.Log(db, actor.UserId, "Internship.ReportReviewed", "InternshipReport", id, actor.Role);
         return report.PlacementId;
     });

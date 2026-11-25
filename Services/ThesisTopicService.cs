@@ -159,6 +159,7 @@ public sealed class ThesisTopicService(DoAnDbContext db, TimeProvider clock)
         topic.Technologies = ManagementSupport.Clean(form.Technologies); topic.MaxGroupCount = form.MaxGroupCount;
         topic.MaxStudentsPerGroup = form.MaxStudentsPerGroup; topic.ApprovalStatus = "Pending";
         if (id == 0) { db.ThesisTopics.Add(topic); await db.SaveChangesAsync(); }
+        await NotificationEvents.AdminsAsync(db,Now,"Đề tài khóa luận chờ duyệt","Giảng viên đã đề xuất hoặc gửi lại đề tài cần xét duyệt trước khi mở đăng ký.","/Admin/ThesisTopics/Details/"+topic.TopicId);
         Log(actor, id == 0 ? "Thesis.TopicCreated" : "Thesis.TopicUpdated", topic, id == 0 ? "Giảng viên gửi đề xuất chờ duyệt." : before + " -> Pending; giảng viên cập nhật/gửi lại đề xuất.");
         await db.SaveChangesAsync(); await transaction.CommitAsync(); return topic.TopicId;
     }
@@ -186,6 +187,9 @@ public sealed class ThesisTopicService(DoAnDbContext db, TimeProvider clock)
                 "Chỉ tiêu/sĩ số đề tài không phù hợp với đợt. Giảng viên cần điều chỉnh đề xuất.");
         }
         topic.ApprovalStatus = form.Decision; topic.DepartmentHeadNote = ManagementSupport.Clean(form.Note);
+        if (topic.LecturerId is int lecturerId)
+            NotificationWriter.Add(db, clock.GetUtcNow().UtcDateTime, [lecturerId], form.Decision == "Approved" ? "Đề tài đã được duyệt" : "Đề tài bị từ chối",
+                "Nhà trường đã có kết quả xét duyệt đề tài của bạn. Vui lòng xem chi tiết đề tài.", $"/Lecturer/ThesisTopics/Details/{id}");
         Log(actor, "Thesis.TopicReviewed", topic, "Pending -> " + form.Decision + "; Ghi chú Admin: " + (topic.DepartmentHeadNote ?? "Không có"));
         await db.SaveChangesAsync(); await transaction.CommitAsync();
     }

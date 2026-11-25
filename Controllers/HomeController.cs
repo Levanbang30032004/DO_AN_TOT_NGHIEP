@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace DoAnTotNghiep.Controllers;
 
 [AllowAnonymous]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class HomeController : Controller
 {
     public IActionResult Index()

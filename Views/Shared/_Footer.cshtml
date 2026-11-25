@@ -11,6 +11,16 @@
             <div class="col-6 col-lg-3">
                 <h2 class="footer-heading">Khám phá</h2>
                 <ul class="footer-links">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <li><a asp-area="" asp-controller="Home" asp-action="Index" asp-fragment="khong-gian">Công việc của tôi</a></li>
+                        <li><a asp-area="" asp-controller="Account" asp-action="Profile">Hồ sơ của tôi</a></li>
+                    }
+                    else
+                    {
+                        <li><a asp-area="" asp-controller="Account" asp-action="Login">Đăng nhập</a></li>
+                        <li><a asp-area="" asp-controller="Account" asp-action="RegisterEmployer">Đăng ký doanh nghiệp</a></li>
+                    }
                     <li><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
                     <li><a asp-controller="Home" asp-action="About">Về hệ thống</a></li>
                     <li><a asp-controller="Home" asp-action="Guide">Hướng dẫn sử dụng</a></li>
@@ -22,6 +32,7 @@
                     <li><a asp-controller="Home" asp-action="Guide" asp-fragment="sinh-vien">Sinh viên</a></li>
                     <li><a asp-controller="Home" asp-action="Guide" asp-fragment="giang-vien">Giảng viên</a></li>
                     <li><a asp-controller="Home" asp-action="Guide" asp-fragment="doanh-nghiep">Doanh nghiệp</a></li>
+                    <li><a asp-controller="Home" asp-action="Guide" asp-fragment="quan-tri">Admin — Nhà trường</a></li>
                 </ul>
             </div>
         </div>

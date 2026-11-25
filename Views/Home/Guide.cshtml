@@ -1,59 +1,77 @@
-@{
-    ViewData["Title"] = "Hướng dẫn";
-}
+﻿@{ ViewData["Title"] = "Hướng dẫn"; }
 <section class="page-hero guide-hero">
     <div class="container text-center">
-        <p class="eyebrow light">SỔ TAY HÀNH TRÌNH</p>
-        <h1>Bắt đầu đúng bước.<br /><span>Chủ động tiến về phía trước.</span></h1>
-        <p>Tìm hiểu quy trình và trách nhiệm của bạn trước mỗi giai đoạn.<br class="d-none d-md-block" /> Lịch cụ thể và điều kiện tham gia theo thông báo của nhà trường.</p>
+        <p class="eyebrow light">HƯỚNG DẪN SỬ DỤNG</p>
+        <h1>Bắt đầu đúng bước.<br /><span>Theo dõi đúng công việc.</span></h1>
+        <p>Chọn quy trình để xem các thao tác đang có trong hệ thống.<br class="d-none d-md-block" /> Lịch, điều kiện tham gia và phân công cụ thể do nhà trường quản lý.</p>
     </div>
 </section>
 <section class="section-space" id="quy-trinh">
     <div class="container">
-        <div class="section-heading"><p class="eyebrow">TỪ ĐĂNG KÝ ĐẾN HOÀN THÀNH</p><h2>Hành trình của bạn</h2><p>Chọn nội dung bạn đang chuẩn bị thực hiện.</p></div>
+        <div class="section-heading"><p class="eyebrow">TỪ ĐĂNG KÝ ĐẾN NỘP BÁO CÁO</p><h2>Chọn hành trình của bạn</h2><p>Các màn hình công việc yêu cầu đăng nhập bằng đúng vai trò.</p></div>
         <div class="nav nav-pills workflow-tabs" id="workflow-tabs" role="tablist" aria-label="Chọn quy trình">
             <button class="nav-link active" id="internship-tab" data-bs-toggle="pill" data-bs-target="#internship-panel" type="button" role="tab" aria-controls="internship-panel" aria-selected="true" data-guide-hash="thuc-tap">Thực tập doanh nghiệp <span aria-hidden="true">↗</span></button>
             <button class="nav-link" id="thesis-tab" data-bs-toggle="pill" data-bs-target="#thesis-panel" type="button" role="tab" aria-controls="thesis-panel" aria-selected="false" data-guide-hash="khoa-luan">Khóa luận tốt nghiệp <span aria-hidden="true">↗</span></button>
         </div>
         <div class="tab-content">
             <div class="tab-pane fade show active" id="internship-panel" role="tabpanel" aria-labelledby="internship-tab" tabindex="0">
-                <div class="workflow-summary"><span class="tag">THỰC TẬP</span><p>Trải nghiệm môi trường làm việc và vận dụng kiến thức vào thực tế.</p></div>
+                <div class="workflow-summary"><span class="tag">THỰC TẬP</span><p>Từ tin tuyển đã được duyệt đến tiếp nhận, nhật ký và báo cáo.</p></div>
                 <ol class="guide-steps">
-                    <li><span>01</span><div><h3>Tìm hiểu đợt & chuẩn bị hồ sơ</h3><p>Xem thời gian đăng ký, điều kiện tham gia; chuẩn bị thông tin cá nhân và CV.</p></div></li>
-                    <li><span>02</span><div><h3>Ứng tuyển hoặc đề xuất nơi thực tập</h3><p>Lựa chọn vị trí phù hợp và nộp CV. Nếu tự tìm đơn vị, chuẩn bị thông tin doanh nghiệp để nhà trường xét duyệt.</p></div></li>
-                    <li><span>03</span><div><h3>Xác nhận tiếp nhận</h3><p>Phối hợp với doanh nghiệp và nhà trường để xác nhận nơi thực tập, giảng viên phụ trách và kế hoạch công việc.</p></div></li>
-                    <li><span>04</span><div><h3>Thực tập & ghi nhật ký</h3><p>Ghi lại công việc, kết quả và khó khăn hằng tuần. Trao đổi với người hướng dẫn khi cần hỗ trợ.</p></div></li>
-                    <li><span>05</span><div><h3>Nộp báo cáo & nhận đánh giá</h3><p>Hoàn thành báo cáo, tiếp nhận góp ý và nộp bản sửa theo yêu cầu. Giảng viên và doanh nghiệp đánh giá theo tiêu chí.</p></div></li>
+                    <li><span>01</span><div><h3>Admin tổ chức đợt, doanh nghiệp gửi tin</h3><p>Admin mở <strong>Đợt thực tập</strong> để quản lý lịch và điều kiện. Doanh nghiệp đã được duyệt mở <strong>Đăng tin thực tập</strong>; Admin xét tin ở <strong>Duyệt tin tuyển thực tập</strong> trước khi sinh viên ứng tuyển.</p></div></li>
+                    <li><span>02</span><div><h3>Sinh viên chọn vị trí và nộp CV</h3><p>Mở <strong>Tìm vị trí thực tập</strong>, chọn vị trí, xem chi tiết rồi chọn <strong>Ứng tuyển</strong>. Nộp CV PDF tối đa 5 MiB và thư ứng tuyển nếu cần. Hệ thống kiểm tra khoa, thời gian, điều kiện tham gia và chỉ tiêu.</p></div></li>
+                    <li><span>03</span><div><h3>Theo dõi hồ sơ và tiếp nhận</h3><p>Sinh viên mở <strong>Đơn ứng tuyển của tôi</strong> để xem trạng thái hoặc rút hồ sơ chưa tiếp nhận. Doanh nghiệp mở <strong>Quản lý ứng viên</strong> để tiếp nhận hoặc từ chối kèm lý do. Khi được tiếp nhận, hồ sơ thực tập được tạo; Admin phân công giảng viên trong danh sách phân công thực tập.</p></div></li>
+                    <li><span>04</span><div><h3>Ghi nhật ký và trao đổi theo phân công</h3><p>Sinh viên mở <strong>Nhật ký &amp; báo cáo thực tập</strong>, chọn hồ sơ của mình rồi ghi nhật ký tuần. Doanh nghiệp xác nhận, nhận xét trong <strong>Sinh viên đang tiếp nhận</strong>; giảng viên đọc và phản hồi trong <strong>Hướng dẫn thực tập</strong>.</p></div></li>
+                    <li><span>05</span><div><h3>Nộp báo cáo và đọc phản hồi</h3><p>Trong hồ sơ thực tập, chọn nộp báo cáo PDF tối đa 10 MiB. Mỗi lần nộp tạo một phiên bản mới. Theo dõi nhận xét của doanh nghiệp và giảng viên; xác nhận hoặc yêu cầu sửa của giảng viên gắn với bài nộp. Đây chưa phải chấm hay công bố điểm cuối kỳ.</p></div></li>
                 </ol>
+                <p class="portal-notice">Chưa thấy vị trí phù hợp? Kiểm tra bộ lọc, đợt và điều kiện tham gia với nhà trường. Nếu chưa được tiếp nhận hoặc chưa được phân công, các danh sách tương ứng có thể chưa có hồ sơ. Hệ thống hiện chưa có luồng sinh viên tự đề xuất nơi thực tập.</p>
             </div>
             <div class="tab-pane fade" id="thesis-panel" role="tabpanel" aria-labelledby="thesis-tab" tabindex="0">
-                <div class="workflow-summary"><span class="tag">KHÓA LUẬN</span><p>Phát triển đề tài nghiên cứu hoặc sản phẩm, thực hiện cá nhân hay theo nhóm.</p></div>
+                <div class="workflow-summary"><span class="tag">KHÓA LUẬN</span><p>Một đề tài chính thức, một đại diện nộp báo cáo chung cho mỗi nhóm.</p></div>
                 <ol class="guide-steps">
-                    <li><span>01</span><div><h3>Tìm hiểu đợt & danh sách đề tài</h3><p>Xem yêu cầu, thời gian đăng ký, giới hạn nhóm và định hướng chuyên môn của từng đề tài.</p></div></li>
-                    <li><span>02</span><div><h3>Lập nhóm & đăng ký nguyện vọng</h3><p>Thống nhất thành viên, nhóm trưởng và lựa chọn tối đa ba nguyện vọng theo thứ tự ưu tiên.</p></div></li>
-                    <li><span>03</span><div><h3>Chốt đề tài & người hướng dẫn</h3><p>Nhà trường xét duyệt nguyện vọng theo chỉ tiêu. Mỗi nhóm được chốt một đề tài chính thức.</p></div></li>
-                    <li><span>04</span><div><h3>Thực hiện theo mốc tiến độ</h3><p>Lập kế hoạch, nghiên cứu và xây dựng sản phẩm. Nộp báo cáo theo từng mốc và trao đổi với giảng viên.</p></div></li>
-                    <li><span>05</span><div><h3>Hoàn thiện & tham gia đánh giá</h3><p>Sửa báo cáo theo góp ý, chuẩn bị sản phẩm và phần trình bày. Thực hiện đánh giá theo kế hoạch của đợt.</p></div></li>
+                    <li><span>01</span><div><h3>Đề xuất và duyệt đề tài</h3><p>Giảng viên mở <strong>Đề tài đề xuất</strong> để chọn đợt, gửi đề tài hoặc chỉnh sửa và gửi lại đề tài bị từ chối. Admin xét duyệt trong <strong>Đề tài khóa luận</strong>. Sinh viên chỉ chọn nguyện vọng từ đề tài đã được duyệt.</p></div></li>
+                    <li><span>02</span><div><h3>Lập nhóm và gửi nguyện vọng</h3><p>Sinh viên mở <strong>Nhóm khóa luận</strong> để tạo nhóm hoặc nhóm cá nhân, mời thành viên bằng mã sinh viên; người được mời chấp nhận hoặc từ chối. Đại diện mở <strong>Nguyện vọng &amp; báo cáo khóa luận</strong>, chọn nhóm rồi đăng ký từ một đến ba nguyện vọng khác nhau theo thứ tự. Điều kiện GPA/tín chỉ được kiểm tra cho mọi thành viên khi gửi hoặc sửa nguyện vọng.</p></div></li>
+                    <li><span>03</span><div><h3>Chốt đề tài và phân công</h3><p>Sau hạn đăng ký, Admin mở <strong>Điều phối khóa luận</strong>, chọn đợt để ghép thủ công hoặc <strong>Ghép tự động</strong>. Ghép tự động xếp theo GPA trung bình nhóm và thứ tự nguyện vọng, có xem trước rồi xác nhận theo chỉ tiêu và hạn mức hướng dẫn. Nhóm đã chốt được giữ nguyên; nhóm hết chỗ tiếp tục chờ. Giảng viên hướng dẫn và phản biện phải khác nhau.</p></div></li>
+                    <li><span>04</span><div><h3>Nộp báo cáo chung theo mốc</h3><p>Admin tạo mốc và bắt đầu đợt. Đại diện mở nhóm trong <strong>Nguyện vọng &amp; báo cáo khóa luận</strong> → <strong>Mốc &amp; báo cáo</strong>; chọn mốc, nhập công việc đã hoàn thành, khó khăn và kế hoạch tiếp theo, kèm PDF tối đa 20 MiB. Mỗi nhóm chỉ cần đại diện nộp một báo cáo chung; các thành viên xem bài và phản hồi của cùng nhóm.</p></div></li>
+                    <li><span>05</span><div><h3>Nhận góp ý, nộp lại và hoàn thiện</h3><p>Giảng viên mở <strong>Nhóm khóa luận được phân công</strong> → <strong>Mốc &amp; báo cáo</strong> để xác nhận hoặc yêu cầu sửa phiên bản hiện hành. Đại diện nộp lại theo góp ý; bài và phản hồi cũ được giữ lại. Mốc cuối bắt buộc PDF cùng ZIP mã nguồn tối đa 25 MiB. Sau hạn mốc, bài được ghi nhận trễ; đợt đã đóng khóa nộp tiếp.</p></div></li>
                 </ol>
+                <p class="portal-notice">Chưa có nhóm, đề tài hoặc mốc? Mở đúng đợt, kiểm tra lời mời và liên hệ nhà trường về lịch hoặc phân công. Nếu chưa xác định được điều kiện học lực, chưa thể gửi nguyện vọng chính thức. Thành viên có thể chuyển đại diện theo quy định của nhóm; người hướng dẫn xem báo cáo theo phân công hiện tại.</p>
             </div>
         </div>
+        <noscript><p class="portal-notice">Bật JavaScript để đổi giữa hai quy trình và mở hướng dẫn theo vai trò. Bạn vẫn có thể đăng nhập và sử dụng các lối vào trên trang chủ.</p></noscript>
     </div>
 </section>
 <section class="section-space roles-section" id="vai-tro">
     <div class="container">
         <div class="row g-5">
-            <div class="col-lg-5"><p class="eyebrow">DÀNH CHO TỪNG VAI TRÒ</p><h2>Bạn sẽ tham gia<br />như thế nào?</h2><p class="section-intro">Mỗi vai trò đảm nhiệm một phần công việc để hành trình được tiếp nối.</p></div>
+            <div class="col-lg-5"><p class="eyebrow">ĐẾN ĐÚNG MÀN HÌNH</p><h2>Bạn cần làm gì?</h2><p class="section-intro">Mở hướng dẫn theo vai trò. Các lối vào công việc xuất hiện khi tài khoản có quyền tương ứng.</p></div>
             <div class="col-lg-7">
                 <div class="accordion role-accordion" id="role-accordion">
-                    <div class="accordion-item" id="sinh-vien"><h3 class="accordion-header" id="student-heading"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#student-role" aria-expanded="true" aria-controls="student-role">Sinh viên</button></h3><div id="student-role" class="accordion-collapse collapse show" aria-labelledby="student-heading" data-bs-parent="#role-accordion"><div class="accordion-body">Chuẩn bị hồ sơ và CV; ứng tuyển thực tập hoặc đăng ký đề tài; ghi nhật ký, nộp báo cáo và theo dõi nhận xét từ người hướng dẫn.</div></div></div>
-                    <div class="accordion-item" id="giang-vien"><h3 class="accordion-header" id="lecturer-heading"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#lecturer-role" aria-expanded="false" aria-controls="lecturer-role">Giảng viên</button></h3><div id="lecturer-role" class="accordion-collapse collapse" aria-labelledby="lecturer-heading" data-bs-parent="#role-accordion"><div class="accordion-body">Đề xuất đề tài, hướng dẫn sinh viên được phân công, theo dõi nhật ký và tiến độ, nhận xét báo cáo và đánh giá theo tiêu chí phù hợp.</div></div></div>
-                    <div class="accordion-item" id="doanh-nghiep"><h3 class="accordion-header" id="employer-heading"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#employer-role" aria-expanded="false" aria-controls="employer-role">Doanh nghiệp</button></h3><div id="employer-role" class="accordion-collapse collapse" aria-labelledby="employer-heading" data-bs-parent="#role-accordion"><div class="accordion-body">Cập nhật thông tin đơn vị, đăng vị trí thực tập, xét hồ sơ ứng tuyển; tiếp nhận, hướng dẫn và đánh giá sinh viên thực tập tại đơn vị.</div></div></div>
-                    <div class="accordion-item" id="quan-tri"><h3 class="accordion-header" id="admin-heading"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#admin-role" aria-expanded="false" aria-controls="admin-role">Admin — Quản trị hệ thống</button></h3><div id="admin-role" class="accordion-collapse collapse" aria-labelledby="admin-heading" data-bs-parent="#role-accordion"><div class="accordion-body">Quản lý tài khoản, vai trò, khoa/ngành/lớp và học kỳ; tổ chức đợt thực tập, khóa luận; xét duyệt doanh nghiệp, tin tuyển dụng và đề tài; phân công giảng viên và theo dõi kết quả.</div></div></div>
+                    <div class="accordion-item" id="sinh-vien">
+                        <h3 class="accordion-header" id="student-heading"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#student-role" aria-expanded="true" aria-controls="student-role">Sinh viên</button></h3>
+                        <div id="student-role" class="accordion-collapse collapse show" aria-labelledby="student-heading" data-bs-parent="#role-accordion"><div class="accordion-body"><p>Tài khoản do Admin cấp từ danh sách chính thức; sinh viên không tự đăng ký và không cần chờ duyệt tài khoản. Có thể tự nguyện đổi mật khẩu trong khu vực tài khoản. GPA/tín chỉ dùng xét điều kiện do nhà trường quản lý.</p><partial name="_PortalActions" model="AppRoles.Student" /></div></div>
+                    </div>
+                    <div class="accordion-item" id="giang-vien">
+                        <h3 class="accordion-header" id="lecturer-heading"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#lecturer-role" aria-expanded="false" aria-controls="lecturer-role">Giảng viên</button></h3>
+                        <div id="lecturer-role" class="accordion-collapse collapse" aria-labelledby="lecturer-heading" data-bs-parent="#role-accordion"><div class="accordion-body"><p>Admin cấp tài khoản giảng viên. Đề xuất đề tài cho đợt của khoa; đọc, tải và phản hồi nhật ký/báo cáo đúng hồ sơ thực tập hoặc nhóm khóa luận được phân công.</p><partial name="_PortalActions" model="AppRoles.Lecturer" /></div></div>
+                    </div>
+                    <div class="accordion-item" id="doanh-nghiep">
+                        <h3 class="accordion-header" id="employer-heading"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#employer-role" aria-expanded="false" aria-controls="employer-role">Doanh nghiệp</button></h3>
+                        <div id="employer-role" class="accordion-collapse collapse" aria-labelledby="employer-heading" data-bs-parent="#role-accordion"><div class="accordion-body"><p>Đăng ký thông tin doanh nghiệp và chờ Admin duyệt. Sau khi được duyệt, đăng tin chờ xét, xử lý hồ sơ ứng tuyển và theo dõi sinh viên thực tập tại đơn vị. Hồ sơ và báo cáo được giới hạn theo đơn vị tiếp nhận.</p><partial name="_PortalActions" model="AppRoles.Employer" /></div></div>
+                    </div>
+                    <div class="accordion-item" id="quan-tri">
+                        <h3 class="accordion-header" id="admin-heading"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#admin-role" aria-expanded="false" aria-controls="admin-role">Admin — Nhà trường</button></h3>
+                        <div id="admin-role" class="accordion-collapse collapse" aria-labelledby="admin-heading" data-bs-parent="#role-accordion"><div class="accordion-body"><p>Cấp tài khoản sinh viên qua thêm thủ công hoặc import Excel, cấp tài khoản giảng viên, duyệt doanh nghiệp và tin tuyển. Quản lý đợt, xét đề tài, chốt nguyện vọng/phân công, tạo mốc và xem tổng hợp tiến độ. Admin không nộp báo cáo hoặc phản hồi thay người được phân công.</p><partial name="_PortalActions" model="AppRoles.Admin" /></div></div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
-<section class="section-space">
-    <div class="container preparation-panel"><div><p class="eyebrow">TRƯỚC KHI BẮT ĐẦU</p><h2>Một chút chuẩn bị,<br />nhiều hơn sự chủ động.</h2></div><ul class="preparation-list"><li>Kiểm tra lịch và điều kiện tham gia của đợt.</li><li>Chuẩn bị hồ sơ, CV hoặc định hướng đề tài.</li><li>Xác định người liên hệ khi cần hỗ trợ.</li><li>Lưu lại các mốc nộp bài và nội dung góp ý.</li></ul></div>
+<section class="section-space portal-status" aria-labelledby="guide-limits-heading">
+    <div class="container narrow-content">
+        <p class="eyebrow">TRƯỚC KHI BẮT ĐẦU</p><h2 id="guide-limits-heading">Kiểm tra thông tin của bạn</h2>
+        <ul class="preparation-list"><li>Dùng tài khoản đúng vai trò; liên hệ nhà trường nếu chưa được cấp tài khoản.</li><li>Đối chiếu lịch, điều kiện của đợt và phân công hiện tại.</li><li>Chuẩn bị tệp đúng định dạng, dung lượng và lưu lại các góp ý cần xử lý.</li><li>Nếu danh sách trống, kiểm tra bộ lọc và tình trạng đăng ký hoặc phân công trước khi thao tác.</li></ul>
+        <p class="portal-notice"><strong>Chưa triển khai:</strong> chấm điểm theo rubric và công bố điểm. Các nhận xét, xác nhận hoặc yêu cầu sửa hiện tại phục vụ theo dõi quá trình, chưa thay thế điểm kết quả cuối cùng.</p>
+    </div>
 </section>
+<partial name="_CallToAction" />

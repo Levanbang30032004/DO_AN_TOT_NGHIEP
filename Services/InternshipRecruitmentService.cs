@@ -94,6 +94,7 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
         if (id == 0) db.InternshipPositions.Add(p);
         await db.SaveChangesAsync();
         ManagementSupport.Log(db, actor.UserId, id == 0 ? "Internship.PositionCreated" : "Internship.PositionResubmitted", "InternshipPosition", p.PositionId);
+        await NotificationEvents.PositionSubmittedAsync(db,p,Now);
         return p.PositionId;
     });
     public Task<int> ReviewAsync(int id, InternshipDecisionForm form, InternshipActor actor) => InternshipSupport.WriteAsync(db, actor, [AppRoles.Admin], async () =>
@@ -111,6 +112,7 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
             await InternshipSupport.AuthorizeAsync(db, new(p.CompanyId, AppRoles.Employer), AppRoles.Employer);
         }
         p.ApprovalStatus = form.Decision;
+        await NotificationEvents.PositionReviewedAsync(db,p,policy,Now);
         ManagementSupport.Log(db, actor.UserId, "Internship.PositionReviewed", "InternshipPosition", id, form.Decision + ": " + ManagementSupport.Clean(form.Note));
         return id;
     });
@@ -140,6 +142,7 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
                 var application = new InternshipApplication { StudentId = actor.UserId, PositionId = id, CvFileUrl = key,
                     CoverLetter = ManagementSupport.Clean(form.CoverLetter), Status = "Pending", AppliedAt = Now };
                 db.InternshipApplications.Add(application); await db.SaveChangesAsync();
+                NotificationWriter.Add(db,Now,[p.CompanyId],"Có hồ sơ ứng tuyển mới","Một sinh viên đã ứng tuyển vào tin tuyển của doanh nghiệp. Vui lòng kiểm tra hồ sơ và phản hồi.","/Employer/Internships/Applications");
                 ManagementSupport.Log(db, actor.UserId, "Internship.Applied", "InternshipApplication", application.ApplicationId);
                 return application.ApplicationId;
             });
@@ -195,6 +198,9 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
                 foreach (var other in others) other.Status = "Withdrawn";
             }
             a.Status = form.Decision; a.EmployerNote = ManagementSupport.Clean(form.Note);
+            if(form.Decision=="Confirmed") NotificationWriter.Add(db,Now,[actor.UserId],"Đã tiếp nhận sinh viên thực tập","Hồ sơ đã được tiếp nhận và có phân công thực tập mới để theo dõi nhật ký, báo cáo và đánh giá.","/Employer/Internships/Placements");
+            NotificationWriter.Add(db, Now, [a.StudentId], "Kết quả ứng tuyển thực tập",
+                form.Decision == "Confirmed" ? "Bạn đã được tiếp nhận thực tập. Xem hồ sơ ứng tuyển để biết chi tiết." : "Hồ sơ ứng tuyển của bạn đã bị từ chối. Xem hồ sơ để biết chi tiết.", "/Student/Internships/Applications");
         }
         ManagementSupport.Log(db, actor.UserId, "Internship.ApplicationDecision", "InternshipApplication", id, form.Decision);
         return id;

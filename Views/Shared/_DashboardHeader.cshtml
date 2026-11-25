@@ -6,6 +6,7 @@
     <div class="nav toggle"><button id="menu_toggle" class="menu-toggle-button" type="button" aria-label="Thu gọn menu" aria-controls="sidebar-menu" aria-expanded="true"><i class="fa fa-bars" aria-hidden="true"></i></button></div>
     <span class="toolbar-label">@AppRoles.Label(role) · Thực tập & khóa luận</span>
     <div class="toolbar-actions">
+        @await Component.InvokeAsync("NotificationBadge")
         <a class="public-site-link" asp-area="" asp-controller="Home" asp-action="Index"><i class="fa fa-external-link" aria-hidden="true"></i> Trang công khai</a>
         <span class="toolbar-divider" aria-hidden="true"></span>
         <a class="toolbar-profile" asp-area="" asp-controller="Account" asp-action="Profile"><span class="toolbar-avatar" aria-hidden="true">@(string.IsNullOrWhiteSpace(displayName) ? "B" : displayName[..1].ToUpperInvariant())</span>@displayName</a>

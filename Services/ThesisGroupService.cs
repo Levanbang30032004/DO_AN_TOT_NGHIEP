@@ -167,6 +167,7 @@ public sealed class ThesisGroupService(DoAnDbContext db, TimeProvider clock, The
         Require(member is null || member.MemberStatus == "Left", "Sinh viên đã là thành viên hoặc đã có lời mời trong nhóm này.", 409);
         if (member is null) { member = new ThesisGroupMember { GroupId = id, ThesisRoundId = g.ThesisRoundId, StudentId = invited.Value }; db.ThesisGroupMembers.Add(member); }
         member.MemberStatus = "Invited"; member.MemberRole = "Member"; member.JoinedAt = Now; member.LeftAt = null;
+        NotificationWriter.Add(db, Now, [invited.Value], "Lời mời tham gia nhóm khóa luận", "Bạn nhận được lời mời tham gia nhóm khóa luận. Vui lòng xem và phản hồi lời mời.", $"/Student/ThesisGroups?roundId={g.ThesisRoundId}");
         Log(userId, "Thesis.MemberInvited", g); return id;
     });
 
@@ -179,6 +180,8 @@ public sealed class ThesisGroupService(DoAnDbContext db, TimeProvider clock, The
             invited.MemberStatus = "Active"; invited.JoinedAt = Now; invited.LeftAt = null;
         }
         else { invited.MemberStatus = "Left"; invited.LeftAt = Now; }
+        NotificationWriter.Add(db, Now, g.ThesisGroupMembers.Where(m => m.MemberStatus == "Active" && m.StudentId != userId && m.MemberRole == "Leader").Select(m => m.StudentId),
+            accept ? "Lời mời nhóm đã được chấp nhận" : "Lời mời nhóm đã bị từ chối", "Một sinh viên đã phản hồi lời mời tham gia nhóm. Vui lòng xem danh sách thành viên.", $"/Student/ThesisGroups/Details/{id}");
         Log(userId, accept ? "Thesis.InvitationAccepted" : "Thesis.InvitationDeclined", g); return g.ThesisRoundId;
     });
 

@@ -73,6 +73,7 @@ public sealed class InternshipRoundService(DoAnDbContext db, InternshipPolicy po
             InternshipSupport.Require(round.RegistrationEnd >= clock.GetUtcNow().UtcDateTime, "Không thể mở đợt đã hết hạn đăng ký.");
         }
         round.Status = form.Decision;
+        if(form.Decision=="Open") await NotificationEvents.InternshipOpenedAsync(db,round,policy,clock.GetUtcNow().UtcDateTime);
         ManagementSupport.Log(db, actor.UserId, "Internship.RoundStatus", "InternshipRound", id, form.Decision);
         return id;
     });

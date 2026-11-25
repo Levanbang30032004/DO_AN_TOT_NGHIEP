@@ -39,6 +39,12 @@
                 <li class="@(controller == "EmployerInternships" && action == "Create" ? "current-page" : "")"><a asp-area="" asp-controller="EmployerInternships" asp-action="Create" aria-current="@(controller == "EmployerInternships" && action == "Create" ? "page" : null)"><i class="fa fa-plus-circle" aria-hidden="true"></i> Đăng tin thực tập</a></li>
             }
             else if (role != AppRoles.Admin) { <li class="@(controller?.EndsWith("Internships") == true ? "current-page" : "")"><a href="/@role/Internships"><i class="fa fa-briefcase" aria-hidden="true"></i> Thực tập</a></li> }
+            @if (role == AppRoles.Admin) { <li class="@(controller == "Rubrics" ? "current-page" : "")"><a href="/Admin/Rubrics"><i class="fa fa-list-alt" aria-hidden="true"></i> Mẫu và tiêu chí đánh giá</a></li> }
+            @if (role == AppRoles.Student) { <li class="@(controller == "StudentResults" ? "current-page" : "")"><a href="/Student/Results"><i class="fa fa-bar-chart" aria-hidden="true"></i> Kết quả đánh giá</a></li> }
+            else { <li class="@(controller?.EndsWith("Evaluations", StringComparison.Ordinal) == true ? "current-page" : "")"><a href="/@role/Evaluations"><i class="fa fa-check-square-o" aria-hidden="true"></i> @(role == AppRoles.Admin ? "Kết quả đánh giá" : "Chấm điểm và đánh giá")</a></li> }
+            @if (role == AppRoles.Admin) { <li class="@(controller == "Reports" ? "current-page" : "")"><a href="/Admin/Reports"><i class="fa fa-pie-chart" aria-hidden="true"></i> Thống kê & xuất báo cáo</a></li> }
+            @if (role == AppRoles.Admin) { <li class="@(controller == "Notifications" && ViewContext.RouteData.Values["area"]?.ToString() == "Admin" ? "current-page" : "")"><a href="/Admin/Notifications"><i class="fa fa-bullhorn" aria-hidden="true"></i> Quản lý thông báo</a></li> }
+            <li class="@(controller == "Notifications" && ViewContext.RouteData.Values["area"]?.ToString() != "Admin" ? "current-page" : "")"><a href="/Notifications"><i class="fa fa-bell-o" aria-hidden="true"></i> Thông báo của tôi</a></li>
             <li class="@(controller == "Account" && action == "Profile" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="Profile"><i class="fa fa-user" aria-hidden="true"></i> Hồ sơ của tôi</a></li>
             <li class="@(action == "ChangePassword" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="ChangePassword"><i class="fa fa-lock" aria-hidden="true"></i> Đổi mật khẩu</a></li>
         </ul></div>

@@ -35,8 +35,12 @@ public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock)
             var groups = await db.ThesisGroups.Include(g => g.ThesisRound).Where(g => ids.Contains(g.GroupId)).ToDictionaryAsync(g => g.GroupId);
             var wishes = await db.ThesisRegistrations.Where(r => ids.Contains(r.GroupId)).ToListAsync();
             var now = clock.GetUtcNow().UtcDateTime;
+            var recipients = await db.ThesisGroupMembers.AsNoTracking().Where(m => ids.Contains(m.GroupId) && m.MemberStatus == "Active")
+                .Select(m => new { m.GroupId, m.StudentId }).ToListAsync();
             foreach (var row in choices)
             {
+                NotificationWriter.Add(db, now, recipients.Where(m => m.GroupId == row.GroupId).Select(m => m.StudentId),
+                    "Nhóm đã được ghép đề tài", "Nhà trường đã chốt đề tài cho nhóm của bạn. Vui lòng xem kết quả phân công.", $"/Student/Thesis/Preferences/{row.GroupId}");
                 var group = groups[row.GroupId];
                 foreach (var wish in wishes.Where(r => r.GroupId == row.GroupId))
                 {
@@ -44,6 +48,7 @@ public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock)
                     if (wish.Status == "Approved") wish.ApprovedAt = now;
                 }
                 group.SupervisorLecturerId = row.SupervisorId;
+                if(row.SupervisorId is int supervisor) NotificationWriter.Add(db,now,[supervisor],"Nhóm khóa luận được ghép vào đề tài","Bạn được phân công hướng dẫn một nhóm qua kết quả ghép tự động. Vui lòng xem danh sách hiện tại.","/Lecturer/Thesis");
                 group.Status = group.ThesisRound.Status == "InProgress" ? "InProgress" : "Registered";
                 Log(db, clock, actor, "Thesis.AutoTopicAssigned", "ThesisGroup", group.GroupId,
                     $"Registration={row.RegistrationId}; Supervisor={row.SupervisorId}; Priority={row.Priority}; Preview={page.Version}");

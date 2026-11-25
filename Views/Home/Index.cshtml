@@ -8,16 +8,24 @@
             <div class="col-lg-7">
                 <p class="eyebrow light"><span class="status-dot"></span> CỔNG THÔNG TIN THỰC TẬP & KHÓA LUẬN</p>
                 <h1>Từ giảng đường,<br />sẵn sàng cho<br /><span>chặng đường mới.</span></h1>
-                <p class="hero-description">Tìm hiểu hành trình thực tập và khóa luận tốt nghiệp. Kết nối sinh viên, giảng viên và doanh nghiệp trong một quy trình rõ ràng.</p>
+                <p class="hero-description">Ứng tuyển thực tập, theo dõi nhật ký và thực hiện khóa luận theo nhóm. Mở đúng công việc của bạn trong một quy trình chung của nhà trường.</p>
                 <div class="hero-actions">
-                    <a class="btn btn-success" asp-controller="Home" asp-action="Guide">Khám phá quy trình <span aria-hidden="true">↗</span></a>
-                    <a class="btn btn-outline-light" asp-controller="Home" asp-action="About">Về hệ thống</a>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="btn btn-success" asp-area="" asp-controller="Account" asp-action="Dashboard">Mở khu vực của tôi <span aria-hidden="true">↗</span></a>
+                        <a class="btn btn-outline-light" href="#khong-gian">Chọn công việc</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-success" asp-area="" asp-controller="Account" asp-action="Login">Đăng nhập <span aria-hidden="true">↗</span></a>
+                        <a class="btn btn-outline-light" asp-area="" asp-controller="Account" asp-action="RegisterEmployer">Đăng ký doanh nghiệp</a>
+                    }
                 </div>
                 <div class="hero-note"><span aria-hidden="true">✓</span> Thực tập thực tế <span class="note-divider">/</span> Khóa luận cá nhân & nhóm</div>
             </div>
             <div class="col-lg-5">
                 <div class="hero-visual">
-                    <div class="visual-caption"><span class="status-dot"></span> MỘT HÀNH TRÌNH, NHIỀU KẾT NỐI</div>
+                    <div class="visual-caption"><span class="status-dot"></span> MINH HỌA HÀNH TRÌNH KẾT NỐI</div>
                     <img class="img-fluid hero-graphic" src="~/template/assets/img/hero/hero-graphics.png" alt="Minh họa các bảng và biểu đồ kết nối trong hệ thống" width="494" height="423" />
                     <div class="visual-footnote"><span>Định hướng</span><span>Trải nghiệm</span><span>Hoàn thành <span aria-hidden="true">↗</span></span></div>
                 </div>
@@ -28,6 +36,8 @@
         </div>
     </div>
 </section>
+
+<partial name="_PortalAccess" />
 
 <section class="section-space" id="kham-pha">
     <div class="container">
@@ -78,7 +88,7 @@
                 <ol class="journey-list">
                     <li><span class="step-number">01</span><div><h3>Chuẩn bị & đăng ký</h3><p>Tìm hiểu đợt triển khai, chuẩn bị hồ sơ và lựa chọn định hướng phù hợp.</p></div></li>
                     <li><span class="step-number">02</span><div><h3>Thực hiện & trao đổi</h3><p>Thực tập hoặc nghiên cứu đề tài, cập nhật tiến độ và tiếp nhận góp ý.</p></div></li>
-                    <li><span class="step-number">03</span><div><h3>Báo cáo & đánh giá</h3><p>Hoàn thiện sản phẩm, nộp báo cáo và tham gia đánh giá theo yêu cầu của đợt.</p></div></li>
+                    <li><span class="step-number">03</span><div><h3>Nộp bài & nhận phản hồi</h3><p>Nộp báo cáo, đọc góp ý và bổ sung phiên bản mới khi cần chỉnh sửa.</p></div></li>
                 </ol>
             </div>
         </div>

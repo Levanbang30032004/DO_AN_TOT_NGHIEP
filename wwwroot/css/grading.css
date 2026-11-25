@@ -1,0 +1,48 @@
+.grading-page { --gr-navy:#2a3f54; --gr-mint:#1abb9c; color:var(--gr-navy); padding-bottom:20px; }
+.grading-page .admin-page-heading h1, .grading-page h2 { overflow-wrap:anywhere; }
+.grading-page .gr-panel { min-width:0; background:white; border:1px solid #dce7e3; border-radius:13px; padding:24px; margin-bottom:20px; box-shadow:0 3px 12px #2a3f5407; }
+.grading-page .gr-panel h2 { font-size:20px; font-weight:600; line-height:1.5; margin:0 0 14px; }
+.grading-page .gr-panel h2 a { color:var(--gr-navy); }
+.grading-page .gr-panel p { line-height:1.8; overflow-wrap:anywhere; }
+.grading-page .gr-panel-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:20px; align-items:start; margin-bottom:22px; }
+.grading-page .gr-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.grading-page .gr-cards .gr-panel { margin-bottom:0; }
+.grading-page .gr-badge { display:inline-block; padding:6px 12px; margin-bottom:12px; background:#e5f5ed; color:#21664c; border-radius:20px; line-height:1.6; }
+.grading-page .form-control { min-height:44px; height:auto; border-radius:7px; color:var(--gr-navy); }
+.grading-page textarea.form-control { resize:vertical; line-height:1.8; }
+.grading-page label { display:block; margin-bottom:7px; }
+.grading-page .form-group { margin-bottom:22px; }
+.grading-page .gr-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+.grading-page .btn { min-height:44px; margin:0; padding:11px 16px; white-space:normal; }
+.grading-page :is(a,input,select,textarea,button):focus-visible { outline:3px solid var(--gr-navy); outline-offset:3px; }
+.grading-page .gr-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:24px; padding-top:18px; border-top:1px solid #e4ece8; }
+.grading-page .gr-actions form { margin:0; }
+.grading-page .gr-search { display:flex; align-items:end; flex-wrap:wrap; gap:12px; margin:0 0 22px; }
+.grading-page .gr-search label { flex:0 0 100%; margin:0; }
+.grading-page .gr-search input { flex:1 1 240px; width:auto; min-width:0; }
+.grading-page .gr-pagination { display:flex; flex-wrap:wrap; justify-content:space-between; gap:15px; margin-top:24px; align-items:center; }
+.grading-page .gr-empty { padding:38px 24px; text-align:center; }
+.grading-page .gr-empty .fa { font-size:34px; color:#2f826a; margin-bottom:20px; }
+.grading-page .gr-table td, .grading-page .gr-table th { padding:14px 12px; vertical-align:top; line-height:1.7; overflow-wrap:anywhere; }
+.grading-page .gr-table { min-width:520px; margin-bottom:0; }
+.grading-page .gr-total { display:flex; flex-direction:column; gap:6px; padding:18px 24px; border-radius:12px; background:#e9f6ef; border:1px solid #cde9db; color:#205a45; }
+.grading-page .gr-total output, .grading-page .gr-total strong { color:var(--gr-navy); font-size:27px; font-weight:700; padding:0; line-height:1.4; }
+.grading-page .gr-tabs { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px; }
+.grading-page .gr-tabs a { display:inline-flex; align-items:center; min-height:44px; padding:10px 17px; border:1px solid #bdd8cb; border-radius:24px; color:#285d4c; }
+.grading-page .gr-tabs a[aria-current="page"] { background:#1abb9c; border-color:#1abb9c; color:#073e32; font-weight:600; }
+.grading-page .gr-criterion, .grading-page .gr-score-row { padding:20px; border:1px solid #dce7e3; border-radius:10px; margin-bottom:22px; min-width:0; }
+.grading-page legend { display:block; width:auto; padding:0 8px; border:0; margin:0 0 12px; font-size:17px; font-weight:600; overflow-wrap:anywhere; }
+.grading-page .gr-criterion-numbers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.grading-page .gr-remove { margin-top:16px; color:#8b3434; }
+.grading-page .gr-score-fields { display:grid; grid-template-columns:minmax(130px,1fr) minmax(0,1fr); gap:22px; align-items:center; margin-bottom:18px; }
+.grading-page .gr-weight { color:#426853; padding:12px 16px; border-radius:8px; background:#f3f8f5; margin:0; }
+.grading-page .gr-help, .grading-page .gr-copy { line-height:1.9; font-size:13px; overflow-wrap:anywhere; }
+.grading-page .gr-help { margin-top:16px; color:#526d60; }
+.grading-page .gr-copy { white-space:pre-wrap; }
+.grading-page .text-danger { display:block; margin-top:7px; }
+.grading-page .gr-errors h2 { margin-top:0; font-size:18px; }
+.grading-page .gr-checkbox { display:flex; align-items:center; gap:10px; min-height:44px; }
+.grading-page .gr-checkbox input { margin:0; width:18px; height:18px; }
+@media(max-width:850px) { .grading-page .gr-cards { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px) { .grading-page .admin-page-heading { flex-direction:column; align-items:start; } .grading-page .gr-panel { padding:20px 14px; } .grading-page .gr-grid, .grading-page .gr-criterion-numbers, .grading-page .gr-score-fields { grid-template-columns:minmax(0,1fr); } .grading-page .gr-criterion, .grading-page .gr-score-row { padding:16px 12px; } .grading-page .form-control { font-size:16px; } .grading-page .gr-total { width:100%; } }
+@media(prefers-reduced-motion:reduce) { .grading-page * { transition:none !important; } }

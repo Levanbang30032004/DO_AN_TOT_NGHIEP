@@ -46,6 +46,7 @@ public sealed class RegistrationService(DoAnDbContext db, IPasswordHasher<User> 
 
             db.AuditLogs.Add(new AuditLog { ActionType = Submitted, EntityName = Entity, EntityId = user.UserId.ToString(),
                 DetailDescription = AppRoles.Employer, CreatedAt = DateTime.UtcNow });
+            await NotificationEvents.AdminsAsync(db,DateTime.UtcNow,"Doanh nghiệp đăng ký chờ duyệt","Có hồ sơ đăng ký doanh nghiệp mới cần được đối chiếu và xét duyệt.","/Admin/Registrations/Review/"+user.UserId);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
             return new(true);
@@ -117,6 +118,8 @@ public sealed class RegistrationService(DoAnDbContext db, IPasswordHasher<User> 
         if (user is null || user.IsActive || user.UserRoles.Count != 1 || user.UserRoles.Single().Role.RoleCode != submitted.DetailDescription) return false;
         if (user.CompanyCompanyNavigation is not { VerificationStatus: "Pending" }) return false;
         user.IsActive = approve;
+        NotificationWriter.Add(db, DateTime.UtcNow, [userId], approve ? "Doanh nghiệp đã được duyệt" : "Hồ sơ doanh nghiệp bị từ chối",
+            approve ? "Nhà trường đã duyệt hồ sơ doanh nghiệp của bạn." : "Nhà trường đã từ chối hồ sơ doanh nghiệp của bạn. Vui lòng liên hệ nhà trường để được hỗ trợ.", "/Account/Profile");
         if (user.CompanyCompanyNavigation is { } company)
         {
             company.VerificationStatus = approve ? "Approved" : "Rejected";

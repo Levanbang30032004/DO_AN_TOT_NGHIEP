@@ -18,6 +18,7 @@ builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
     options.Filters.Add<AntiforgeryFailureFilter>();
+    options.Filters.Add<NotificationCommitFilter>();
 });
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AccountService>();
@@ -43,6 +44,17 @@ builder.Services.AddScoped<ThesisMatchingService>();
 builder.Services.AddScoped<ThesisMilestoneService>();
 builder.Services.AddScoped<PrivateThesisFiles>();
 builder.Services.AddScoped<ThesisReportService>();
+builder.Services.AddScoped<RubricService>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<NotificationRecipientResolver>();
+builder.Services.AddScoped<NotificationBroadcastService>();
+builder.Services.AddScoped<DeadlineReminderService>();
+builder.Services.AddHostedService<DeadlineReminderWorker>();
+builder.Services.AddScoped<NotificationCommitFilter>();
+builder.Services.AddScoped<NotificationRealtimeDispatcher>();
+builder.Services.AddSignalR(options => { options.EnableDetailedErrors = false; options.MaximumReceiveMessageSize = 4096; });
+builder.Services.AddScoped<AdminReportingService>();
+builder.Services.AddScoped<EvaluationService>();
 builder.Services.AddScoped<InternshipRecruitmentService>();
 builder.Services.AddScoped<InternshipPlacementService>();
 builder.Services.AddScoped<InitialPasswordService>();
@@ -122,6 +134,23 @@ app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/hubs/notifications"))
+    {
+        var origin = context.Request.Headers.Origin.ToString();
+        if (origin.Length > 0 && (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
+            !string.Equals(uri.Scheme + "://" + uri.Authority, context.Request.Scheme + "://" + context.Request.Host, StringComparison.OrdinalIgnoreCase)))
+        { context.Response.StatusCode = 403; return; }
+        if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+        {
+            try { await context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>().ValidateRequestAsync(context); }
+            catch (Microsoft.AspNetCore.Antiforgery.AntiforgeryValidationException) { context.Response.StatusCode = 400; return; }
+        }
+    }
+    await next(context);
+});
+app.MapHub<DoAnTotNghiep.Hubs.NotificationHub>("/hubs/notifications", options => options.CloseOnAuthenticationExpiration = true);
 
 // 5. Phục vụ CSS, JS, hình ảnh của template
 app.MapStaticAssets().AllowAnonymous();

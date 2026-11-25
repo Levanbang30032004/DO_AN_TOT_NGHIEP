@@ -1,0 +1,15 @@
+@model NotificationBroadcastForm
+@using DoAnTotNghiep.Services
+@{ ViewData["Title"]="Soạn thông báo chung"; ViewData["DashboardRole"]=AppRoles.Admin; }
+<div class="reporting-page"><header class="admin-page-heading"><div><p class="page-eyebrow">NHÀ TRƯỜNG</p><h1>Soạn thông báo chung</h1><p>Xem trước phạm vi trước khi xác nhận gửi.</p></div><a class="btn btn-default" href="/Admin/Notifications">Lịch sử gửi</a></header>
+    <section class="rp-panel"><h2>Nội dung gửi</h2><p>Chỉ nhập thông tin chung. Không nhập mật khẩu, token, GPA, điểm chưa công bố hoặc thông tin riêng của sinh viên/doanh nghiệp.</p>
+        <form method="post" action="/Admin/Notifications/Preview" class="notice-broadcast-form">
+            @Html.AntiForgeryToken()<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            <div class="form-group"><label asp-for="Title">Tiêu đề</label><input asp-for="Title" class="form-control" maxlength="150" required /><span asp-validation-for="Title" class="text-danger"></span></div>
+            <div class="form-group"><label asp-for="Message">Nội dung</label><textarea asp-for="Message" class="form-control" rows="7" maxlength="3000" required></textarea><span asp-validation-for="Message" class="text-danger"></span></div>
+            <div class="form-group"><label asp-for="Audience">Đối tượng nhận</label><select asp-for="Audience" class="form-control"><option value="All">Toàn bộ tài khoản hoạt động</option>@foreach(var role in AppRoles.All) { <option value="@role">@AppRoles.Label(role)</option> }</select></div>
+            <div class="form-group"><label asp-for="Url">Đường dẫn liên quan</label><select asp-for="Url" class="form-control"><option value="">Không kèm đường dẫn</option>@foreach(var url in NotificationBroadcastService.SharedUrls) { <option value="@url">@url</option> }<option value="/Student/Internships">Danh sách thực tập — Student</option><option value="/Student/ThesisGroups">Nhóm khóa luận — Student</option><option value="/Lecturer/Thesis">Nhóm được phân công — Lecturer</option><option value="/Lecturer/Internships">Thực tập được hướng dẫn — Lecturer</option><option value="/Employer/Internships">Tin tuyển của doanh nghiệp — Employer</option><option value="/Admin/Reports">Thống kê — Admin</option></select><p class="help-block">Liên kết theo vai trò chỉ dùng khi gửi riêng cho vai trò đó. Không gửi đường dẫn hồ sơ riêng hàng loạt.</p></div>
+            <button class="btn btn-success" type="submit">Xem trước và đếm người nhận</button>
+        </form>
+    </section>
+</div>

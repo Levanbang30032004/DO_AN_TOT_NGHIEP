@@ -1,0 +1,17 @@
+﻿@model NotificationPage
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Thông báo của tôi"; }
+<div class="reporting-page" data-notice-inbox>
+    <header class="admin-page-heading"><div><p class="page-eyebrow">HỘP THƯ HỆ THỐNG</p><h1>Thông báo của tôi</h1><p><strong data-inbox-unread>@Model.Unread</strong> thông báo chưa đọc</p></div><div class="rp-actions"><a class="btn btn-default" href="/Notifications?unreadOnly=@(!Model.UnreadOnly)">@(Model.UnreadOnly ? "Xem tất cả" : "Chỉ xem chưa đọc")</a><form method="post" action="/Notifications/ReadAll" data-notice-post>@Html.AntiForgeryToken()<button class="btn btn-success" type="submit">Đánh dấu tất cả đã đọc</button></form></div></header>
+    @if (TempData["NoticeSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    <div class="notice-sync-status" role="status" aria-live="polite" data-notice-status></div>
+    <div data-notice-list>
+    @if (Model.Rows.Count == 0) { <section class="rp-panel"><h2>Không có thông báo trong danh sách này</h2><p>Các cập nhật nghiệp vụ mới sẽ xuất hiện tại đây.</p></section> }
+    @foreach (var row in Model.Rows) {
+        <article class="rp-panel notice-item @(row.Read ? "" : "notice-unread")" data-notice-id="@row.Id"><div class="rp-heading"><h2>@row.Title</h2><span class="label @(row.Read ? "label-default" : "label-success")">@(row.Read ? "Đã đọc" : "Chưa đọc")</span></div><p class="rp-message">@row.Message</p><p class="text-muted"><time>@ThesisRoundText.Local(row.CreatedAt) (UTC+7)</time></p><div class="rp-actions">
+            @if (row.Url is not null) { <a class="btn btn-default" href="@row.Url">Xem nội dung liên quan</a> }
+            <form method="post" action="/Notifications/@(row.Read ? "Unread" : "Read")/@row.Id" data-notice-post>@Html.AntiForgeryToken()<input type="hidden" name="page" value="@Model.Page" /><input type="hidden" name="unreadOnly" value="@Model.UnreadOnly.ToString()" /><button class="btn @(row.Read ? "btn-default" : "btn-success")" type="submit">@(row.Read ? "Đánh dấu chưa đọc" : "Đánh dấu đã đọc")</button></form>
+        </div></article>
+    }
+    </div>
+    <nav class="rp-pagination" aria-label="Phân trang thông báo" data-notice-pagination><span>@Model.Total thông báo · Trang @Model.Page / @Model.Pages</span>@if (Model.Page > 1) { <a class="btn btn-default" href="?page=@(Model.Page-1)&amp;unreadOnly=@Model.UnreadOnly">Trước</a> } @if (Model.Page < Model.Pages) { <a class="btn btn-default" href="?page=@(Model.Page+1)&amp;unreadOnly=@Model.UnreadOnly">Sau</a> }</nav>
+</div>

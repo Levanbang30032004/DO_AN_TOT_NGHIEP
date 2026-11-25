@@ -161,6 +161,7 @@ public sealed class ThesisRoundService(DoAnDbContext db, TimeProvider clock)
         }
         if (form.Decision is "Defense" or "Closed") Require(r.DefenseDate is not null && today >= r.DefenseDate, "Chưa đến ngày bảo vệ của đợt.");
         var before = r.Status; r.Status = form.Decision;
+        if(form.Decision=="Open") await NotificationEvents.ThesisOpenedAsync(db,r,now);
         Log(actor.UserId, "Thesis.RoundStatus", id, before + " -> " + form.Decision);
         return id;
     });

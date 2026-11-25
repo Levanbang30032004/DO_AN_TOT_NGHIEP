@@ -50,6 +50,9 @@ public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock
         foreach (var other in g.ThesisRegistrations.Where(r => r != chosen)) other.Status = "Cancelled";
         g.SupervisorLecturerId = form.SupervisorId; g.ReviewerLecturerId = form.ReviewerId;
         g.Status = g.ThesisRound.Status == "InProgress" ? "InProgress" : "Registered";
+        await NotificationEvents.GroupAssignmentAsync(db,g,clock.GetUtcNow().UtcDateTime);
+        NotificationWriter.Add(db, clock.GetUtcNow().UtcDateTime, g.ThesisGroupMembers.Where(m => m.MemberStatus == "Active").Select(m => m.StudentId),
+            "Nhóm đã được ghép đề tài", "Nhà trường đã chốt đề tài cho nhóm của bạn. Vui lòng xem kết quả phân công.", $"/Student/Thesis/Preferences/{id}");
         Log(db, clock, actor, "Thesis.TopicAssigned", "ThesisGroup", id, $"Registration={chosen.RegistrationId}; Supervisor={form.SupervisorId}; Reviewer={form.ReviewerId}"); return id;
     }, quotaLock: true);
     public async Task<int> AssignAsync(int id, ThesisAssignmentForm form, ThesisActor actor) => await WriteAsync(db, await RoundIdAsync(db, id), actor, [AppRoles.Admin], async () => {
@@ -58,7 +61,15 @@ public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock
         var g = await GroupAsync(db, id, actor); Current(await GroupVersionAsync(db, g), form.Version);
         Require(g.ThesisRound.Status is "Open" or "InProgress" or "Defense" && g.Status is "Registered" or "InProgress" or "DefenseAllowed" &&
             g.ThesisRegistrations.Count(r => r.Status == "Approved") == 1, "Chỉ phân công cho nhóm đã có đề tài, chưa kết thúc.", 409);
-        await LecturersAsync(g, form); g.SupervisorLecturerId = form.SupervisorId; g.ReviewerLecturerId = form.ReviewerId;
+        await LecturersAsync(g, form);
+        var changed = g.SupervisorLecturerId!=form.SupervisorId || g.ReviewerLecturerId!=form.ReviewerId;
+        var previous = new[] {g.SupervisorLecturerId,g.ReviewerLecturerId}.Where(x=>x!=null && x!=form.SupervisorId && x!=form.ReviewerId).Select(x=>x!.Value).ToArray();
+        g.SupervisorLecturerId = form.SupervisorId; g.ReviewerLecturerId = form.ReviewerId;
+        if(changed) {
+            await NotificationEvents.GroupAssignmentAsync(db,g,clock.GetUtcNow().UtcDateTime);
+            NotificationWriter.Add(db,clock.GetUtcNow().UtcDateTime,await new NotificationRecipientResolver(db).GroupStudentsAsync(id),"Phân công khóa luận thay đổi","Nhà trường đã cập nhật giảng viên hướng dẫn hoặc phản biện của nhóm.","/Student/Thesis/Reports/"+id);
+            NotificationWriter.Add(db,clock.GetUtcNow().UtcDateTime,await new NotificationRecipientResolver(db).ForRoleAsync(previous,AppRoles.Lecturer),"Phân công khóa luận được điều chỉnh","Một phân công trước đây đã thay đổi. Chỉ nhóm trong danh sách hiện tại thuộc quyền truy cập của bạn.","/Lecturer/Thesis");
+        }
         Log(db, clock, actor, "Thesis.LecturersAssigned", "ThesisGroup", id, $"Supervisor={form.SupervisorId}; Reviewer={form.ReviewerId}"); return id;
     }, quotaLock: true);
 }

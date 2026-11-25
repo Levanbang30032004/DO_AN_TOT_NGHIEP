@@ -1,0 +1,35 @@
+@{ var roles = PortalNavigation.ForUser(User); }
+<section class="section-space portal-section" id="khong-gian" aria-labelledby="portal-heading">
+    <div class="container">
+        <div class="section-heading text-center">
+            <p class="eyebrow">BẮT ĐẦU TỪ ĐÂY</p>
+            <h2 id="portal-heading">@(User.Identity?.IsAuthenticated == true ? "Công việc của bạn" : "Đúng tài khoản. Đúng công việc.")</h2>
+            <p>@(User.Identity?.IsAuthenticated == true ? "Mở nhanh các chức năng theo quyền hiện có của tài khoản." : "Sinh viên và giảng viên sử dụng tài khoản do nhà trường cấp. Doanh nghiệp đăng ký và chờ Admin xét duyệt.")</p>
+        </div>
+        @if (roles.Count > 0)
+        {
+            <div class="portal-grid">
+                @foreach (var role in roles)
+                {
+                    <article class="portal-card">
+                        <h3>@AppRoles.Label(role.Role)</h3>
+                        <p>@role.Description</p>
+                        <partial name="_PortalActions" model="role.Role" />
+                    </article>
+                }
+            </div>
+            <p class="portal-help text-center">Chưa có hồ sơ, nhóm hoặc phân công? Màn hình tương ứng sẽ hiển thị tình trạng hiện tại và bước tiếp theo dành cho bạn.</p>
+        }
+        else if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="portal-card"><h3>Chưa có lối vào phù hợp</h3><p>Hãy kiểm tra quyền tài khoản với nhà trường trước khi thực hiện nghiệp vụ.</p><a class="text-link" asp-area="" asp-controller="Account" asp-action="Dashboard">Kiểm tra khu vực tài khoản <span aria-hidden="true">→</span></a></div>
+        }
+        else
+        {
+            <div class="portal-grid">
+                <article class="portal-card"><p class="card-kicker">SINH VIÊN & GIẢNG VIÊN</p><h3>Đã có tài khoản nhà trường?</h3><p>Đăng nhập để ứng tuyển, lập nhóm, gửi nguyện vọng hoặc theo dõi công việc được phân công. Nếu chưa được cấp tài khoản, hãy liên hệ nhà trường.</p><a class="text-link" asp-area="" asp-controller="Account" asp-action="Login">Đăng nhập <span aria-hidden="true">→</span></a></article>
+                <article class="portal-card"><p class="card-kicker">DOANH NGHIỆP</p><h3>Kết nối cơ hội thực tập</h3><p>Đăng ký thông tin đơn vị để Admin xét duyệt. Sau khi được duyệt, doanh nghiệp có thể đăng tin, tiếp nhận ứng viên và nhận xét quá trình thực tập.</p><a class="text-link" asp-area="" asp-controller="Account" asp-action="RegisterEmployer">Đăng ký doanh nghiệp <span aria-hidden="true">→</span></a></article>
+            </div>
+        }
+    </div>
+</section>
