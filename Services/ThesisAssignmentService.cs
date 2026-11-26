@@ -69,7 +69,8 @@ public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock
             await NotificationEvents.GroupAssignmentAsync(db,g,clock.GetUtcNow().UtcDateTime);
             NotificationWriter.Add(db,clock.GetUtcNow().UtcDateTime,await new NotificationRecipientResolver(db).GroupStudentsAsync(id),"Phân công khóa luận thay đổi","Nhà trường đã cập nhật giảng viên hướng dẫn hoặc phản biện của nhóm.","/Student/Thesis/Reports/"+id);
             NotificationWriter.Add(db,clock.GetUtcNow().UtcDateTime,await new NotificationRecipientResolver(db).ForRoleAsync(previous,AppRoles.Lecturer),"Phân công khóa luận được điều chỉnh","Một phân công trước đây đã thay đổi. Chỉ nhóm trong danh sách hiện tại thuộc quyền truy cập của bạn.","/Lecturer/Thesis");
+            Log(db, clock, actor, "Thesis.LecturersAssigned", "ThesisGroup", id, $"Supervisor={form.SupervisorId}; Reviewer={form.ReviewerId}");
         }
-        Log(db, clock, actor, "Thesis.LecturersAssigned", "ThesisGroup", id, $"Supervisor={form.SupervisorId}; Reviewer={form.ReviewerId}"); return id;
+        return id;
     }, quotaLock: true);
 }

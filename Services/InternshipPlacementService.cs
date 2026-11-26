@@ -78,8 +78,8 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
             NotificationWriter.Add(db,Now,[p.StudentId],"Phân công hướng dẫn thực tập thay đổi","Nhà trường đã cập nhật giảng viên hướng dẫn thực tập của bạn.","/Student/Internships/Placement/"+id);
             await NotificationEvents.PlacementWorkAsync(db,p,Now,"Phân công thực tập được cập nhật","Có phân công thực tập được cập nhật cần bạn theo dõi.");
             if(previous is int old) NotificationWriter.Add(db,Now,await new NotificationRecipientResolver(db).ForRoleAsync([old],AppRoles.Lecturer),"Phân công thực tập được điều chỉnh","Một phân công trước đây đã được điều chỉnh. Danh sách hiện tại phản ánh phạm vi được phép truy cập.","/Lecturer/Internships");
+            ManagementSupport.Log(db, actor.UserId, "Internship.LecturerAssigned", "InternshipPlacement", id, form.LecturerId.ToString());
         }
-        ManagementSupport.Log(db, actor.UserId, "Internship.LecturerAssigned", "InternshipPlacement", id, form.LecturerId.ToString());
         return id;
     });
     private void AllowSubmission(InternshipPlacement p)
