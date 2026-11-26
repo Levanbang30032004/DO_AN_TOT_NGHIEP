@@ -103,7 +103,7 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
             g.SupervisorLecturerId == actor.UserId ? "ThesisSupervisor" : "ThesisReviewer", members.Select(m => new EvaluationMember(m.StudentId, m.Name, m.Code)).ToArray(),
             ManagementSupport.Version(new { Group = g, Members = members, Revision = await GradingRules.RevisionAsync(db, "ThesisGroup", id) }));
     }
-    private IQueryable<Evaluation> Slot(EvaluationSubject subject) => db.Evaluations.Where(e => e.EvaluationTarget == subject.Target &&
+    private IQueryable<Evaluation> Slot(EvaluationSubject subject, int evaluator) => db.Evaluations.Where(e => e.EvaluatorUserId == evaluator && e.EvaluationTarget == subject.Target &&
         e.Template.EvaluatorType == subject.EvaluatorType && (subject.Target == "InternshipStudent" ? e.InternshipPlacementId == subject.Id :
             e.ThesisGroupId == subject.Id && e.StudentId == subject.StudentId));
 
@@ -112,7 +112,7 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
         var subject = await SubjectAsync(target, id, studentId, actor);
         var templates = await db.RubricTemplates.AsNoTracking().Where(t => t.IsActive && t.ModuleType == subject.Module && t.EvaluatorType == subject.EvaluatorType)
             .OrderBy(t => t.TemplateName).ThenBy(t => t.TemplateId).Select(t => new RubricRow(t.TemplateId, t.TemplateName, t.ModuleType, t.EvaluatorType, t.IsActive, t.RubricCriteria.Count, t.Evaluations.Any())).ToListAsync();
-        var existing = await Slot(subject).AsNoTracking().OrderBy(e => e.EvaluationId).Select(e => new { e.EvaluationId, e.EvaluatorUserId }).FirstOrDefaultAsync();
+        var existing = await Slot(subject, actor.UserId).AsNoTracking().OrderBy(e => e.EvaluationId).Select(e => new { e.EvaluationId, e.EvaluatorUserId }).FirstOrDefaultAsync();
         return new(subject, templates, existing is not null, existing?.EvaluatorUserId == actor.UserId ? existing.EvaluationId : null);
     }
     public async Task<EvaluationContext> ContextAsync(int templateId, string target, int id, int? studentId, GradingActor actor)
@@ -130,7 +130,7 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
     public async Task<EvaluationForm> FormAsync(int templateId, string target, int id, int? studentId, GradingActor actor)
     {
         var context = await ContextAsync(templateId, target, id, studentId, actor);
-        GradingRules.Require(!await Slot(context.Subject).AnyAsync(), "Đối tượng đã có phiếu đánh giá cho vai trò này. Không chấm trùng bằng mẫu khác.", 409);
+        GradingRules.Require(!await Slot(context.Subject, actor.UserId).AnyAsync(), "Bạn đã có phiếu đánh giá cho vai trò này. Không chấm trùng bằng mẫu khác.", 409);
         return new() { TemplateId = templateId, Target = target, TargetId = id, StudentId = studentId, Version = context.Version, Context = context,
             Scores = context.Rubric.Criteria.Select(c => new EvaluationScoreForm { CriteriaId = c.Id }).ToList() };
     }
@@ -147,7 +147,7 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
         }
         var context = await ContextAsync(form.TemplateId, form.Target, form.TargetId, form.StudentId, actor);
         GradingRules.Current(form.Version, context.Version);
-        GradingRules.Require(!await Slot(context.Subject).AnyAsync(), "Đối tượng đã có phiếu đánh giá cho vai trò này; không được chấm trùng.", 409);
+        GradingRules.Require(!await Slot(context.Subject, actor.UserId).AnyAsync(), "Bạn đã có phiếu đánh giá cho vai trò này; không được chấm trùng.", 409);
         var criteria = context.Rubric.Criteria;
         GradingRules.Require(form.Scores.Count == criteria.Count && form.Scores.Select(s => s.CriteriaId).Distinct().Count() == criteria.Count &&
             form.Scores.All(s => criteria.Any(c => c.Id == s.CriteriaId)), "Phải chấm đủ đúng các tiêu chí của mẫu, không thêm hoặc lặp tiêu chí.");

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace DoAnTotNghiep.Models.ViewModels;
 
@@ -17,6 +18,9 @@ public sealed record FinalResultSlot
     public string Code { get; init; } = "";
     public string Name { get; init; } = "";
     public string Round { get; init; } = "";
+    public int RoundId { get; init; }
+    public int? RegistrationId { get; init; }
+    public long AssignmentRevision { get; init; }
     public int DepartmentId { get; init; }
     public int? GroupId { get; init; }
     public string Subject { get; init; } = "";
@@ -28,13 +32,13 @@ public sealed record FinalResultSlot
 }
 public sealed record ResultWeights(decimal First, decimal Second)
 {
-    public bool Valid => First > 0 && Second > 0 && First + Second == 100 && decimal.Round(First, 2) == First && decimal.Round(Second, 2) == Second;
+    public bool Valid => First is > 0 and < 100 && Second is > 0 and < 100 && First + Second == 100 && decimal.Round(First, 2) == First && decimal.Round(Second, 2) == Second;
 }
-public sealed record ResultCriterion(int Id, string Name, decimal Max, decimal Weight, int Order, decimal Score, string? Note);
+public sealed record ResultCriterion(int Id, string Name, decimal Max, decimal Weight, int Order, [property: JsonRequired] decimal Score, string? Note);
 public sealed record ResultComponent(int EvaluationId, string Type, string Target, int EvaluatorId, string Evaluator, string Template,
-    decimal Total, string? Comment, DateTime At, IReadOnlyList<ResultCriterion> Criteria, int? PlacementId, int? GroupId, int? StudentId, int CriteriaCount);
+    [property: JsonRequired] decimal Total, string? Comment, DateTime At, IReadOnlyList<ResultCriterion> Criteria, int? PlacementId, int? GroupId, int? StudentId, int CriteriaCount);
 public sealed record FinalResultCalculation(FinalResultSlot Slot, ResultWeights Weights, IReadOnlyList<ResultComponent> Components,
-    decimal? Final, string? Reason, string Version, long Revision, bool Published)
+    decimal? Final, string? Reason, string Version, long Revision, bool Published, bool RequiresWithdrawal = false)
 {
     public bool Ready => Final.HasValue && Reason is null;
 }

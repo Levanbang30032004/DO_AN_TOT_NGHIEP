@@ -1,6 +1,7 @@
 using System.Data;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using DoAnTotNghiep.Data;
 using DoAnTotNghiep.Models.Entities;
 using DoAnTotNghiep.Models.ViewModels;
@@ -16,8 +17,8 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
     private const string Published = "Result.Published.v1";
     private const string Withdrawn = "Result.Withdrawn.v1";
     private sealed record Confirmation(int Format, int Actor, string Module, int Id, string Version, string Key, DateTime ExpiresAt);
-    private sealed record Receipt(int Format, string Module, int Id, int StudentId, string Key, ResultWeights Weights, decimal Final,
-        IReadOnlyList<ResultComponent> Components);
+    private sealed record Receipt(int Format, string Module, int Id, int StudentId, string Key, ResultWeights Weights, [property: JsonRequired] decimal Final,
+        IReadOnlyList<ResultComponent> Components, int RoundId = 0, int? GroupId = null, string? SourceVersion = null);
     private IDataProtector Protector => protection.CreateProtector("DoAnTotNghiep.FinalResults.Confirmation.v1");
     private static string Key(string module, int id) => module + ":" + id;
     private Task Admin(int userId) => GradingRules.AuthorizeAsync(db, new(userId, AppRoles.Admin), AppRoles.Admin);
@@ -27,7 +28,8 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
     {
         if (module == "Internship") return db.InternshipPlacements.AsNoTracking().Select(p => new FinalResultSlot {
             Module="Internship", Id=p.PlacementId, StudentId=p.StudentId, Code=p.Student.StudentCode, Name=p.Student.StudentNavigation.FullName,
-            Round=p.InternshipRound.RoundName, DepartmentId=p.InternshipRound.DepartmentId, GroupId=null,
+            Round=p.InternshipRound.RoundName, RoundId=p.InternshipRoundId, DepartmentId=p.InternshipRound.DepartmentId, GroupId=null,
+            AssignmentRevision=db.AuditLogs.Where(l => l.EntityName=="InternshipPlacement" && l.EntityId==p.PlacementId.ToString() && l.ActionType=="Internship.LecturerAssigned").Max(l => (long?)l.LogId) ?? 0,
             Subject=p.Company == null ? p.ExternalCompanyName ?? "Thực tập" : p.Company.CompanyName, FirstEvaluator=p.CompanyId, SecondEvaluator=p.SupervisorLecturerId,
             Eligible=(p.Status == "Active" || p.Status == "Completed") && p.Student.StudentNavigation.IsActive && p.Student.StudentNavigation.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Student) &&
             p.Student.Class.Major.DepartmentId==p.InternshipRound.DepartmentId && p.SupervisorLecturer!.DepartmentId==p.InternshipRound.DepartmentId &&
@@ -37,13 +39,16 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
             StoredScore=p.FinalScore, Context=p.Status });
         return db.ThesisGroupMembers.AsNoTracking().Where(m => m.MemberStatus == "Active").Select(m => new FinalResultSlot {
             Module="Thesis",Id=m.GroupMemberId,StudentId=m.StudentId,Code=m.Student.StudentCode,Name=m.Student.StudentNavigation.FullName,
-            Round=m.ThesisGroup.ThesisRound.RoundName,DepartmentId=m.ThesisGroup.ThesisRound.DepartmentId,GroupId=m.GroupId,
+            Round=m.ThesisGroup.ThesisRound.RoundName,RoundId=m.ThesisRoundId,DepartmentId=m.ThesisGroup.ThesisRound.DepartmentId,GroupId=m.GroupId,
+            RegistrationId=m.ThesisGroup.ThesisRegistrations.Where(r => r.Status=="Approved").Select(r => (int?)r.RegistrationId).Max(),
+            AssignmentRevision=db.AuditLogs.Where(l => l.EntityName=="ThesisGroup" && l.EntityId==m.GroupId.ToString() &&
+                (l.ActionType=="Thesis.TopicAssigned" || l.ActionType=="Thesis.AutoTopicAssigned" || l.ActionType=="Thesis.LecturersAssigned")).Max(l => (long?)l.LogId) ?? 0,
             Subject=m.ThesisGroup.GroupName,FirstEvaluator=m.ThesisGroup.SupervisorLecturerId,SecondEvaluator=m.ThesisGroup.ReviewerLecturerId,
             Eligible=m.Student.StudentNavigation.IsActive && m.Student.StudentNavigation.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Student) &&
             m.Student.Class.Major.DepartmentId==m.ThesisGroup.ThesisRound.DepartmentId &&
             m.ThesisGroup.SupervisorLecturer!.DepartmentId==m.ThesisGroup.ThesisRound.DepartmentId && m.ThesisGroup.ReviewerLecturer!.DepartmentId==m.ThesisGroup.ThesisRound.DepartmentId &&
             m.ThesisGroup.Status != "Forming" && m.ThesisGroup.SupervisorLecturerId != null && m.ThesisGroup.ReviewerLecturerId != null && m.ThesisGroup.SupervisorLecturerId != m.ThesisGroup.ReviewerLecturerId &&
-            m.ThesisGroup.ThesisRegistrations.Count(r => r.Status == "Approved") == 1 &&
+            m.ThesisGroup.ThesisRegistrations.Count(r => r.Status == "Approved" && r.ThesisRoundId == m.ThesisRoundId && r.ThesisTopic.ThesisRoundId == m.ThesisRoundId) == 1 &&
             m.ThesisGroup.SupervisorLecturer!.LecturerNavigation.IsActive && m.ThesisGroup.ReviewerLecturer!.LecturerNavigation.IsActive &&
             m.ThesisGroup.SupervisorLecturer.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer) &&
             m.ThesisGroup.ReviewerLecturer.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer) &&
@@ -71,18 +76,23 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
         var key = Key(module, id);
         return await db.AuditLogs.AsNoTracking().Where(l => l.EntityName == Entity && l.EntityId == key).OrderByDescending(l => l.LogId).FirstOrDefaultAsync();
     }
-    private static Receipt? Parse(AuditLog? log, FinalResultSlot slot)
+    private static string SourceVersion(FinalResultSlot slot, IReadOnlyList<ResultComponent> components) => ManagementSupport.Version(new {
+        slot.Module, slot.Id, slot.StudentId, slot.RoundId, slot.GroupId, slot.DepartmentId, slot.RegistrationId, slot.AssignmentRevision,
+        slot.FirstEvaluator, slot.SecondEvaluator, Components = components
+    });
+    private static Receipt? Parse(AuditLog? log, FinalResultSlot slot, IReadOnlyList<ResultComponent> evidence)
     {
-        if (log?.ActionType != Published || log.ActorUserId is null || log.EntityId != Key(slot.Module, slot.Id)) return null;
+        if (log?.ActionType != Published || log.ActorUserId is null or <= 0 || log.EntityId != Key(slot.Module, slot.Id) || !slot.Eligible) return null;
         try {
             var r = JsonSerializer.Deserialize<Receipt>(log.DetailDescription ?? "");
-            if (r is null || r.Format != 1 || r.Module != slot.Module || r.Id != slot.Id || r.StudentId != slot.StudentId || !r.Weights.Valid || r.Components.Count != 2 ||
+            // v1 receipts did not bind the round or source revision. Keep their history, but require Admin review/withdrawal before reissuing.
+            if (r is null || r.Format != 2 || r.Module != slot.Module || r.Id != slot.Id || r.StudentId != slot.StudentId ||
+                r.RoundId != slot.RoundId || r.GroupId != slot.GroupId || !Guid.TryParseExact(r.Key, "N", out _) || !r.Weights.Valid || r.Components.Count != 2 ||
                 r.Components.Select(c => c.EvaluationId).Distinct().Count() != 2 || r.Components.Any(c => !Valid(c)) ||
                 FinalResultPolicy.Total(r.Weights, r.Components[0].Total, r.Components[1].Total) != r.Final || r.Final != slot.StoredScore) return null;
-            var types = slot.Module == "Internship" ? new[] {"Enterprise","InternshipLecturer"} : new[] {"ThesisSupervisor","ThesisReviewer"};
-            return r.Components.Select(c => c.Type).SequenceEqual(types) && r.Components.All(c=>
-                slot.Module=="Internship" ? c.PlacementId==slot.Id && c.Target=="InternshipStudent" && c.StudentId==null :
-                c.GroupId==slot.GroupId && (c.Target=="ThesisGroup" && c.StudentId==null || c.Target=="ThesisIndividual" && c.StudentId==slot.StudentId)) ? r : null;
+            var selected = SelectComponents(slot, evidence, out var reason);
+            return reason is null && r.SourceVersion == SourceVersion(slot, selected) &&
+                r.SourceVersion == SourceVersion(slot, r.Components) ? r : null;
         } catch (Exception e) when (e is JsonException or NullReferenceException or ArgumentException or OverflowException) { return null; }
     }
 
@@ -95,6 +105,7 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
     }
     private async Task<ResultComponent[]> LoadEvidence(IReadOnlyCollection<FinalResultSlot> slots)
     {
+        if (slots.Count == 0) return [];
         var placements=slots.Where(s=>s.Module=="Internship").Select(s=>s.Id).ToArray();
         var groups=slots.Where(s=>s.Module=="Thesis").Select(s=>s.GroupId!.Value).Distinct().ToArray();
         var students=slots.Select(s=>s.StudentId).Distinct().ToArray();
@@ -102,14 +113,13 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
             e.Template.ModuleType=="Internship" && e.InternshipPlacementId!=null && placements.Contains(e.InternshipPlacementId.Value) ||
             e.Template.ModuleType=="Thesis" && e.ThesisGroupId!=null && groups.Contains(e.ThesisGroupId.Value) && (e.StudentId==null || students.Contains(e.StudentId.Value)))).ToArrayAsync();
     }
-    private FinalResultCalculation Build(FinalResultSlot s,AuditLog? log,IReadOnlyList<ResultComponent> evidence)
+    private static IReadOnlyList<ResultComponent> SelectComponents(FinalResultSlot s, IReadOnlyList<ResultComponent> evidence, out string? reason)
     {
-        var module=s.Module; var weights = policy.For(module); var components = new List<ResultComponent>(); string? reason = null;
-        if (!weights.Valid) reason = "Cấu hình tỷ lệ không hợp lệ; cần hai tỷ lệ dương có tổng 100%.";
-        else if (!s.Eligible) reason = "Chưa đủ phân công hoặc trạng thái hợp lệ để tổng hợp điểm.";
+        var module=s.Module; var components = new List<ResultComponent>();
+        reason = s.Eligible ? null : "Chưa đủ phân công hoặc trạng thái hợp lệ để tổng hợp điểm.";
         if (reason is null) {
-            var all = evidence.Where(c=>module=="Internship" ? c.PlacementId==s.Id && c.Target=="InternshipStudent" && c.StudentId==null :
-                c.GroupId==s.GroupId && (c.Target=="ThesisGroup" && c.StudentId==null || c.Target=="ThesisIndividual" && c.StudentId==s.StudentId)).ToArray();
+            var all = evidence.Where(c=>module=="Internship" ? c.PlacementId==s.Id && c.GroupId==null && c.Target=="InternshipStudent" && c.StudentId==null :
+                c.GroupId==s.GroupId && c.PlacementId==null && (c.Target=="ThesisGroup" && c.StudentId==null || c.Target=="ThesisIndividual" && c.StudentId==s.StudentId)).ToArray();
             var types = module == "Internship" ? new[] {"Enterprise","InternshipLecturer"} : new[] {"ThesisSupervisor","ThesisReviewer"};
             var graders = new[] {s.FirstEvaluator, s.SecondEvaluator};
             for (var i = 0; i < 2; i++) {
@@ -120,9 +130,16 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
                 components.Add(chosen[0]);
             }
         }
+        return components;
+    }
+    private FinalResultCalculation Build(FinalResultSlot s,AuditLog? log,IReadOnlyList<ResultComponent> evidence)
+    {
+        var weights = policy.For(s.Module); var components = SelectComponents(s, evidence, out var reason);
+        if (!weights.Valid) reason = "Cấu hình tỷ lệ không hợp lệ; cần hai tỷ lệ dương có tổng 100%.";
         decimal? final = reason is null ? FinalResultPolicy.Total(weights, components[0].Total, components[1].Total) : null;
         var revision = log?.LogId ?? 0;
-        return new(s, weights, components, final, reason, ManagementSupport.Version(new {Slot=s,Weights=weights,Components=components,Revision=revision}), revision, Parse(log,s) is not null);
+        return new(s, weights, components, final, reason, ManagementSupport.Version(new {Slot=s,Weights=weights,Components=components,Revision=revision}), revision,
+            Parse(log,s,evidence) is not null, log is not null && log.ActionType != Withdrawn);
     }
 
     public async Task<FinalResultPage> PageAsync(int admin, FinalResultFilter filter)
@@ -152,12 +169,12 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
         var history=logs.Select(l=> {
             decimal? final=null;string? reason=null;
             try {
-                if(l.ActionType==Published) {var receipt=JsonSerializer.Deserialize<Receipt>(l.DetailDescription??"");if(receipt is {Format:1} && receipt.Module==module && receipt.Id==id && receipt.StudentId==result.Slot.StudentId)final=receipt.Final;}
+                if(l.ActionType==Published) {var receipt=JsonSerializer.Deserialize<Receipt>(l.DetailDescription??"");if(receipt is {Format:1 or 2} && receipt.Module==module && receipt.Id==id && receipt.StudentId==result.Slot.StudentId)final=receipt.Final;}
                 else if(l.ActionType==Withdrawn) {using var doc=JsonDocument.Parse(l.DetailDescription??"");if(doc.RootElement.TryGetProperty("Reason",out var text))reason=text.GetString();}
             } catch(Exception e) when(e is JsonException or InvalidOperationException) { }
             return new ResultPublicationHistory(l.CreatedAt,l.Actor,l.ActionType==Published?"Công bố":l.ActionType==Withdrawn?"Thu hồi":"Cần đối chiếu biên nhận",final,reason);
         }).ToArray();
-        if (!result.Ready) return new(result,"",expires,history);
+        if (!result.Ready || result.RequiresWithdrawal) return new(result,"",expires,history);
         return new(result, Protector.Protect(JsonSerializer.Serialize(new Confirmation(1,admin,module,id,result.Version,Guid.NewGuid().ToString("N"),expires))), expires,history);
     }
     public async Task<bool> PublishAsync(int admin, string module, int id, string token)
@@ -171,17 +188,34 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
         await ManagementSupport.LockAsync(db); await LockSlot(module,id);
         var key = Key(module,id);
         var prior = await db.AuditLogs.AsNoTracking().Where(l => l.EntityName == Entity && l.EntityId == key && l.ActionType == Published && l.DetailDescription!.Contains(p.Key)).ToArrayAsync();
-        if (prior.Any(l => JsonSerializer.Deserialize<Receipt>(l.DetailDescription!)?.Key == p.Key)) { await tx.CommitAsync(); return false; }
+        if (prior.Any(l => HasKey(l,p.Key))) { await tx.CommitAsync(); return false; }
         GradingRules.Require(clock.GetUtcNow().UtcDateTime <= p.ExpiresAt, "Bản xem trước đã hết hạn; hãy mở lại.", 409);
         var current = await CalculateAsync(admin,module,id); GradingRules.Current(p.Version,current.Version);
+        GradingRules.Require(!current.RequiresWithdrawal, "Phải thu hồi công bố hiện tại và đối chiếu lại trước khi công bố mới.", 409);
         GradingRules.Require(current.Ready, current.Reason ?? "Chưa đủ phiếu.");
-        if (module == "Internship") (await db.InternshipPlacements.FindAsync(id))!.FinalScore = current.Final;
-        else (await db.ThesisGroupMembers.FindAsync(id))!.FinalIndividualScore = current.Final;
+        await StoreScore(module,id,current.Final);
         var now = clock.GetUtcNow().UtcDateTime;
         db.AuditLogs.Add(new() {ActorUserId=admin,EntityName=Entity,EntityId=key,ActionType=Published,CreatedAt=now,
-            DetailDescription=JsonSerializer.Serialize(new Receipt(1,module,id,current.Slot.StudentId,p.Key,current.Weights,current.Final!.Value,current.Components))});
+            DetailDescription=JsonSerializer.Serialize(new Receipt(2,module,id,current.Slot.StudentId,p.Key,current.Weights,current.Final!.Value,current.Components,
+                current.Slot.RoundId,current.Slot.GroupId,SourceVersion(current.Slot,current.Components)))});
         NotificationWriter.Add(db,now,[current.Slot.StudentId],"Kết quả đánh giá đã được công bố","Nhà trường đã xác nhận kết quả của bạn. Mở trang kết quả để xem điểm cuối và hai phiếu thành phần.","/Student/Results");
         await db.SaveChangesAsync(); await tx.CommitAsync(); return true;
+    }
+    private async Task StoreScore(string module, int id, decimal? score)
+    {
+        // Force this property to be saved even if a direct caller tracked an older value before acquiring the lock.
+        if (module == "Internship") {
+            var placement = (await db.InternshipPlacements.FindAsync(id))!;
+            placement.FinalScore = score; db.Entry(placement).Property(p => p.FinalScore).IsModified = true;
+        } else {
+            var member = (await db.ThesisGroupMembers.FindAsync(id))!;
+            member.FinalIndividualScore = score; db.Entry(member).Property(m => m.FinalIndividualScore).IsModified = true;
+        }
+    }
+    private static bool HasKey(AuditLog log, string key)
+    {
+        try { return JsonSerializer.Deserialize<Receipt>(log.DetailDescription ?? "")?.Key == key; }
+        catch (JsonException) { return false; }
     }
     private async Task LockSlot(string module,int id)
     {
@@ -199,10 +233,13 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         await ManagementSupport.LockAsync(db); await LockSlot(module,id);
         var result = await CalculateAsync(admin,module,id); GradingRules.Current(form.Version,result.Version);
-        GradingRules.Require(result.Published,"Kết quả hiện chưa được công bố.",409);
+        GradingRules.Require(result.RequiresWithdrawal,"Kết quả hiện chưa có công bố cần thu hồi.",409);
         var now=clock.GetUtcNow().UtcDateTime;
+        // Preserve the previous value in history, and remove the current value atomically. A lost withdrawal audit must not revive an old receipt.
+        await StoreScore(module,id,null);
         db.AuditLogs.Add(new() {ActorUserId=admin,EntityName=Entity,EntityId=Key(module,id),ActionType=Withdrawn,CreatedAt=now,
-            DetailDescription=JsonSerializer.Serialize(new {Format=1,Previous=result.Revision,Reason=form.Reason.Trim()})});
+            DetailDescription=JsonSerializer.Serialize(new {Format=2,Previous=result.Revision,PreviousScore=result.Slot.StoredScore,
+                StudentId=result.Slot.StudentId,RoundId=result.Slot.RoundId,Reason=form.Reason.Trim()})});
         NotificationWriter.Add(db,now,[result.Slot.StudentId],"Công bố kết quả đã được thu hồi","Nhà trường đang đối chiếu lại kết quả. Vui lòng theo dõi thông báo công bố tiếp theo.","/Student/Results");
         await db.SaveChangesAsync(); await tx.CommitAsync();
     }
@@ -211,7 +248,7 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
         await GradingRules.AuthorizeAsync(db,new(student,AppRoles.Student),AppRoles.Student); Module(module);
         var slot=await Slots(module).SingleOrDefaultAsync(s=>s.Id==id && s.StudentId==student);
         if (slot is null) return null;
-        var log=await Last(module,id); var receipt=Parse(log,slot);
+        var log=await Last(module,id); var receipt=Parse(log,slot,await LoadEvidence([slot]));
         if(receipt is null) return null;
         return new(module,id,slot.Code,slot.Name,slot.Round,slot.Subject,receipt.Final,receipt.Weights,log!.CreatedAt,receipt.Components);
     }
@@ -222,9 +259,9 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
         foreach(var module in new[] {"Internship","Thesis"}) {
             slots.AddRange(await Slots(module).Where(s=>s.StudentId==student && s.StoredScore!=null).ToArrayAsync());
         }
-        var logs=await LastMany(slots); var results=new List<PublishedResult>();
+        var logs=await LastMany(slots); var evidence=await LoadEvidence(slots); var results=new List<PublishedResult>();
         foreach(var slot in slots) {
-            var log=logs.GetValueOrDefault(Key(slot.Module,slot.Id)); var receipt=Parse(log,slot);
+            var log=logs.GetValueOrDefault(Key(slot.Module,slot.Id)); var receipt=Parse(log,slot,evidence);
             if(receipt is not null) results.Add(new(slot.Module,slot.Id,slot.Code,slot.Name,slot.Round,slot.Subject,receipt.Final,receipt.Weights,log!.CreatedAt,receipt.Components));
         }
         return results.OrderByDescending(r=>r.PublishedAt).ToArray();

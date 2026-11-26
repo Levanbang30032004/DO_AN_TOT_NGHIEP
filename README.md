@@ -8,6 +8,109 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+## Giai đoạn 4 — Tổng hợp, công bố và rà soát kỹ thuật — 26/11/2026
+
+**Trạng thái hiện hành:** đã hoàn thiện luồng tổng hợp → xem trước → công bố → thu hồi → công bố lại → Student xem/tải trong phạm vi kỹ thuật RAM/TestServer/Chrome. Còn chờ luồng đính chính có phê duyệt, kiểm thử ghi/cạnh tranh native SQL Server và chủ dự án nghiệm thu. Các ghi chú “chưa tổng hợp/công bố” trong những lượt trước bên dưới được giữ làm lịch sử, không phải trạng thái hiện tại.
+
+### Chức năng kế thừa và phần vừa sửa
+
+- Kế thừa rubric, chấm thành phần, FinalResultPolicy, controller Admin/Student, Excel, thông báo realtime, nhắc hạn và thống kê đã có ở commit local `2ce59a4`. Git sạch khi tiếp nhận; không pull/ghi đè code từ GitHub.
+- Giữ thực tập doanh nghiệp **60% + giảng viên 40%**; khóa luận hướng dẫn **50% + phản biện 50%**. Mỗi người chấm ưu tiên phiếu cá nhân hợp lệ của đúng Student, nếu thiếu thì dùng phiếu nhóm hợp lệ; đủ đúng hai thành phần, không cộng trùng. Điểm thang 10, làm tròn cuối hai chữ số theo AwayFromZero. Tỷ lệ tạm cho đồ án, không phải quy định chính thức nhà trường; vẫn cấu hình qua `FinalResults:{Internship|Thesis}:{FirstWeight|SecondWeight}`. Cấu hình ghi đè thiếu thành phần, sai tỷ lệ hoặc quá lớn bị chặn, không tràn decimal; không có section ghi đè thì dùng tỷ lệ tạm đã chốt.
+- **Sửa công bố đè:** đang có công bố thì không cấp token mới hoặc hiển thị nút công bố. Server vẫn chặn kể cả token được ký với phiên bản hiện tại; phải thu hồi rồi mở bản xem trước mới. Token gắn Admin/học phần/đối tượng/phiên bản, hết hạn 30 phút; cùng token đã xử lý không tạo thêm biên nhận/thông báo. Token cũ không khôi phục kết quả đã thu hồi.
+- **Sửa kiểm tra biên nhận:** payload `Format=2` gắn Student, đợt, nhóm, đăng ký được duyệt, phân công và phiên bản audit phân công với hai phiếu được chọn. So sánh snapshot với điểm hiện hành và nguồn chấm hiện tại khi Student đọc danh sách/chi tiết/tải. Biên nhận cũ `Format=1`, thiếu/hỏng, sự kiện mới nhất chưa biết hoặc dữ liệu không khớp đều bị chặn; không lùi về biên nhận hợp lệ cũ. Các trường điểm cuối/thành phần/tiêu chí bắt buộc hiện diện trong JSON, không biến trường bị thiếu thành điểm 0; điểm 0 ghi rõ vẫn hợp lệ. Admin vẫn thu hồi được trạng thái cần đối chiếu. Tên sự kiện `Result.Published.v1`/`Result.Withdrawn.v1` được giữ; phiên bản payload được kiểm tra riêng.
+- **Sửa thu hồi:** điểm hiện hành về `NULL`, biên nhận thu hồi lưu `Previous`, `PreviousScore`, Student, đợt và lý do trong cùng transaction với thông báo. Phiếu chấm và các lần công bố cũ được giữ nguyên. Mất riêng audit thu hồi không làm biên nhận cũ hiện lại do không còn điểm hiện hành khớp. Thay đổi trên source không tự chạy thu hồi/công bố trên database chính.
+- **Sửa sau đổi phân công:** kiểm tra chấm trùng theo đúng người chấm + vai trò/thành phần + đối tượng. Giảng viên mới được phân công có thể tạo phiếu mới; phiếu giảng viên cũ vẫn còn và không được chọn để tổng hợp. Không mở quyền sửa hoặc ghi đè phiếu đã chấm.
+- Giữ giao dịch Serializable, khóa chung trên role Admin và khóa phân công/nhóm; đọc lại dữ liệu/quyền sau khóa. Điểm, audit và thông báo commit hoặc rollback cùng nhau. Filter phát SignalR sau commit; lỗi SignalR không đổi điểm/thu hồi và không mất thông báo trong hộp thư.
+- Controller tiếp tục kiểm tra cookie/role/CSRF, phạm vi Student từ phiên đăng nhập và NoStore. Excel của Student chỉ có snapshot của chính mình; đã thử các chuỗi bắt đầu bằng `=`, `+`, `-`, `@`, tab và công thức HYPERLINK: giữ văn bản, không tạo formula.
+
+| Module Giai đoạn 4 | Trạng thái hiện tại |
+| --- | --- |
+| Rubric/chấm điểm thành phần | Đã có, giữ khóa mẫu đã dùng và kiểm tra server |
+| Tổng hợp điểm cá nhân | Đã có, đủ hai bên/đúng phân công và tỷ lệ cấu hình |
+| Công bố/thu hồi/công bố lại | Đã có, xác nhận riêng, snapshot và lý do/lịch sử |
+| Student xem/tải | Chỉ chủ sở hữu và biên nhận hiện hành hợp lệ |
+| Realtime | Đã có; lưu thông báo trong transaction, phát tín hiệu sau commit |
+| Nhắc hạn | Đã có 7/3/1 ngày, chống trùng/checkpoint; worker mặc định tắt, không bật trên database chính |
+| Thống kê/Excel | Đã có lọc đợt/khoa/ngành/doanh nghiệp và bốn Excel Admin; phân trang đăng ký đã bỏ giới hạn 200 |
+| Đính chính phiếu được duyệt | Còn thiếu yêu cầu/phê duyệt/mở đúng phiếu/lịch sử phiên bản; đề xuất dưới đây |
+| Native SQL Server/Production/nghiệm thu | Mới đối chiếu metadata và dịch truy vấn; chưa kiểm thử ghi/cạnh tranh hay nghiệm thu thay chủ dự án |
+
+### Kết quả build và kiểm tra cuối cùng
+
+Tất cả runner là executable console, chạy từ **workspace root**; không dùng `dotnet test` để suy ra console checks đã chạy. Dữ liệu nghiệp vụ kiểm thử chỉ ở SQLite RAM/TestServer, file tạm của fixture và Chrome.
+
+| Kiểm tra | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| FinalResults.Checks — Debug | 141 | 0 | 0 |
+| FinalResults.Checks — Release | 141 | 0 | 0 |
+| Stage1.Checks | 241 | 0 | 0 |
+| Stage2.Checks | 109 | 0 | 0 |
+| ThesisRounds.Checks | 97 | 0 | 0 |
+| ThesisTopics.Checks | 129 | 0 | 0 |
+| ThesisGroups.Checks | 97 | 0 | 0 |
+| ThesisWorkflow.Checks | 169 | 0 | 0 |
+| Grading.Checks | 146 | 0 | 0 |
+| Reporting.Checks | 205 | 0 | 0 |
+| Notifications.Checks | 183 | 0 | 0 |
+| Stage4.Checks — tổng hợp, phân trang đăng ký, bộ lọc báo cáo | 85 | 0 | 0 |
+| Chrome FinalResults.Checks | 34 | 0 | 0 |
+| Chrome Stage1.Checks | 16 | 0 | 0 |
+| Chrome Stage2.Checks | 30 | 0 | 0 |
+| Chrome ThesisTopics.Checks | 43 | 0 | 0 |
+| Chrome ThesisWorkflow.Checks | 33 | 0 | 0 |
+| Chrome Grading.Checks | 52 | 0 | 0 |
+| Chrome Reporting.Checks | 67 | 0 | 0 |
+| Chrome Notifications.Checks | 64 | 0 | 0 |
+
+**1.602 assertion Debug, 141 assertion lặp ở Release và 339 assertion Chrome**, tất cả exit code 0 ở lượt cuối. Các runner có phần giao nhau; số assertion không phải số use case độc lập. Build Debug của solution kiểm tra và Release của ứng dụng/FinalResults.Checks đều thành công, **0 warnings, 0 errors** ở lần cuối. Chrome tổng hợp kiểm tra 320/390/768/1440 px, hai Admin, thiếu phiếu, công bố/thu hồi/lịch sử và quyền tải; hồi quy Chrome Giai đoạn 1–3/chấm điểm/báo cáo/thông báo đều đạt, không có lỗi JavaScript/tài nguyên.
+
+Đã đóng các browser/host do lượt kiểm tra tạo và xác nhận cổng lượt cuối được giải phóng: FinalResults **50380**, Stage1 **64406**, Stage2 **64408**, ThesisTopics **54226**, ThesisWorkflow **56449**, Grading **59076**, Reporting **59075**, Notifications **56166**. Không giữ website kiểm thử chạy hoặc dừng tiến trình có sẵn của chủ dự án.
+
+Bộ mới bao phủ tính 60/40 và 50/50, cá nhân trong cùng nhóm, phiếu nhóm/cá nhân đồng thời, phiếu sai tổng/thiếu/trùng, đổi phân công và giữ phiếu cũ, tài khoản khóa/sai role, stale form/double-submit/hai Admin, token sai người/học phần/hết hạn, rollback lỗi biên nhận/thông báo, thu hồi/công bố lại, biên nhận hỏng/cũ/mất audit thu hồi, Excel literal text, đúng người nhận và lỗi SignalR. Thao tác cố ý làm hỏng/xóa dữ liệu trong kiểm tra chỉ áp dụng fixture RAM để kiểm tra khả năng từ chối; không phải endpoint nghiệp vụ.
+
+Trong chuẩn bị harness có lỗi thiếu assets ở output mới, khóa DLL khi host đang chạy và so sánh chuỗi tên kiểu decimal; đã restore, dừng host và sửa assertion rồi chạy lại. Một lượt Chrome khóa luận đạt 33 assertion nhưng exit 1 do host không thoát trong hạn dọn dẹp; đã truyền RequestAborted qua proxy trong tests/ThesisWorkflow.Checks/BrowserHost.cs, chạy lại đạt 33/0/0 và exit 0, cổng đóng. Bảng trên ghi kết quả cuối, không coi các lỗi chuẩn bị đó là lỗi nghiệp vụ còn mở.
+
+### Đối chiếu SQL Server và giới hạn
+
+Đã chạy **năm SELECT chỉ đọc metadata** trên database chính sau khi được cấp quyền vượt sandbox; không truy vấn hồ sơ, mật khẩu, GPA/tín chỉ hoặc dữ liệu bàn giao.
+
+- `FinalScore`, `FinalIndividualScore`, `TotalScore`, `Score` thực tế đều `decimal(4,2)`; hai điểm cuối cho phép NULL, check ràng buộc 0–10.
+- FK phiếu/người chấm/phân công, FK kép điểm–phiếu–template/tiêu chí–template và FK thành viên–nhóm cùng đợt đang bật, tin cậy. Unique điểm/tiêu chí và các unique phiếu theo người chấm/template đang bật; server còn kiểm tra chống cùng người chấm dùng mẫu khác.
+- `AuditLogs.EntityId` là varchar(50), ActionType/EntityName varchar(100), DetailDescription là **nvarchar(max)**. Khóa đối tượng và tên sự kiện hiện tại vừa giới hạn; snapshot không bị giới hạn 4.000 ký tự. Cần quản trị dung lượng/lưu giữ vì mỗi lần công bố giữ hai phiếu đầy đủ.
+- `AuditLogs` thực tế chỉ có PK LogId, chưa có index hỗ trợ EntityName/EntityId/LogId. **Đề xuất để duyệt riêng:** index `(EntityName, EntityId, LogId DESC)`, cân nhắc include ActionType/CreatedAt/ActorUserId; không include toàn bộ JSON lớn theo mặc định. Chưa tạo index, chưa đo execution plan/độ trễ SQL Server; phân trang SQL và gom truy vấn theo trang/batch đã được kiểm tra.
+- Đã dịch truy vấn danh sách Internship/Thesis qua provider SQL Server với lọc, OFFSET/FETCH và các điều kiện phân công; bước này không mở connection hay thực thi ghi.
+- **Chưa chứng minh lock/deadlock/rollback/commit đồng thời bằng native SQL Server.** Đề xuất database thử riêng `DO_AN_STAGE4_TEST_20261126`, schema được duyệt và tài khoản riêng; chờ chủ dự án cho phép trước khi tạo, nạp fixture hoặc ghi. Không dùng database chính kể cả dự định rollback.
+- Thiết kế hiện tại vẫn phụ thuộc tính toàn vẹn/lưu giữ AuditLogs; không thể chứng minh lịch sử còn đầy đủ sau khi đồng thời sửa điểm và xóa nhiều phiên bản audit. Muốn trạng thái độc lập chính sách dọn audit, đề xuất con trỏ biên nhận công bố hiện hành có FK cùng kiểm soát phiên bản trên hai bảng kết quả; đây là kiến nghị schema riêng, chưa sửa entity/DbContext.
+
+### Đính chính: phần chưa triển khai và phương án tối thiểu
+
+Schema hiện có lưu phiếu/điểm nhưng chưa có bảng yêu cầu đính chính, phê duyệt và phiên bản phiếu. Thu hồi công bố **không tự cấp quyền sửa phiếu**; giữ khóa phiếu đã chấm, không xóa phiếu hoặc ghi đè không có lịch sử.
+
+Đề xuất tối thiểu để chủ dự án duyệt: thêm một bảng `EvaluationCorrectionRequests` gồm FK phiếu/người yêu cầu/người duyệt/người áp dụng, trạng thái Pending/Approved/Rejected/Applied, lý do/thời điểm, hash phiên bản gốc, snapshot đầy đủ trước/sau và rowversion. Mỗi lần đính chính là một bản ghi riêng, bảo toàn bản Applied; khóa phiếu và kiểm tra chỉ một yêu cầu còn mở, đúng người chấm/phân công hiện tại, đúng phiên bản và phê duyệt chỉ dùng một lần. AuditLogs tiếp tục ghi sự kiện trong cùng transaction. Chưa viết/chạy DDL hoặc scaffold/migration.
+
+Luồng sau khi được duyệt schema: người chấm gửi yêu cầu/lý do → Admin kiểm tra → thu hồi **mọi kết quả đang dùng phiếu** (đặc biệt phiếu nhóm) trước khi cho sửa → mở đúng phiếu được duyệt → lưu trước/sau/người sửa/người duyệt/lý do atomically → tính lại riêng từng Student → Admin xem trước và xác nhận công bố lại → thông báo sau commit. Cần chốt thời hạn mở sửa, cách xử lý đổi phân công và các bên được nhận thông báo đính chính; không tự đặt các chính sách này.
+
+### File và cách chạy lại
+
+- Source sửa: `Services/FinalResultService.cs`, `Services/EvaluationService.cs`, `Models/ViewModels/FinalResultViewModels.cs`, `Areas/Admin/Views/FinalResults/{Index,Preview}.cshtml`. FinalResultPolicy và hai controller được rà soát/kiểm tra, không viết lại.
+- Bộ mới ngoài Git root: [FinalResults.Checks](../../tests/FinalResults.Checks/FinalResults.Checks.csproj), gồm runner, kiểm tra nguồn/biên nhận/giao dịch và Chrome; tái sử dụng fixture/kiểm tra nền từ Stage4.Checks và TestApp của Stage1.Checks.
+- Helper cục bộ ngoài Git: `.qa/final-results-regression.slnx`, `.qa/final-results-browser-regression.cjs`, `.qa/final-results-schema-readonly.ps1`; sửa hủy request khi dừng proxy tại `tests/ThesisWorkflow.Checks/BrowserHost.cs`. Hai README được cập nhật riêng, giữ khác biệt đường dẫn và phần chỉnh riêng có sẵn.
+
+```powershell
+# Từ F:\DO_AN_TOT_NGHIEP
+dotnet restore .qa/final-results-regression.slnx --artifacts-path .qa/final-results-artifacts --ignore-failed-sources -v minimal
+dotnet build .qa/final-results-regression.slnx --no-restore --artifacts-path .qa/final-results-artifacts -c Debug -v minimal
+dotnet build tests/FinalResults.Checks/FinalResults.Checks.csproj --no-restore --artifacts-path .qa/final-results-artifacts -c Release -v minimal
+dotnet .qa/final-results-artifacts/bin/FinalResults.Checks/debug/FinalResults.Checks.dll
+dotnet .qa/final-results-artifacts/bin/FinalResults.Checks/release/FinalResults.Checks.dll
+node tests/FinalResults.Checks/browser-checks.cjs
+node .qa/final-results-browser-regression.cjs Stage1.Checks
+```
+
+Các runner hồi quy khác chạy DLL tại cùng `bin/<TênProject>/debug/<TênProject>.dll`; launcher Chrome nhận Stage1.Checks, Stage2.Checks, ThesisTopics.Checks, ThesisWorkflow.Checks, Grading.Checks, Reporting.Checks hoặc Notifications.Checks, chỉ đổi đường dẫn DLL của host RAM, giữ nguyên script gốc. Build xong và dừng host dùng cùng output trước khi build lại.
+
+**Bảo toàn:** không ghi nghiệp vụ/seed/migration/DDL, không gửi thông báo hay công bố thật trên database chính; không thay dữ liệu 318 sinh viên K63, mật khẩu, GPA hoặc tín chỉ. Không thay dependency, entity/DbContext hoặc lịch sử Git; không stage/commit/push. Không tự nghiệm thu thay chủ dự án.
+
 ## Tiếp tục hoàn thiện thông báo bốn vai trò — 26/11/2026
 
 **Kế thừa hệ thống đã có; bổ sung phần còn thiếu và kiểm tra lại trên dữ liệu tổng hợp trong SQLite RAM/TestServer. Chưa nghiệm thu thay chủ dự án, chưa xác minh native SQL Server.** Mục này là trạng thái hiện hành của thông báo; các ghi chú ngày trước giữ nguyên làm lịch sử.
@@ -2823,7 +2926,7 @@ Các lần kiểm tra cũ dùng database riêng: [biên bản kiểm thử tài 
 
 **Đối chiếu ngày 19/11/2026.** `[x]` chỉ xác nhận đúng phạm vi mô tả và bằng chứng được dẫn; `[ ]` là việc chưa triển khai hoặc chưa đủ kiểm thử để nghiệm thu. Có Entity, dữ liệu mẫu hoặc dashboard đếm số liệu không đồng nghĩa đã hoàn thành nghiệp vụ. Không chạy kiểm thử có ghi hoặc thay đổi database chỉ để tích checklist.
 
-Tiến độ theo yêu cầu ngày 19/11: Giai đoạn 1 đã nghiệm thu phạm vi RAM/HTTP/Chrome; đang triển khai và chuẩn bị đối chiếu Giai đoạn 2. Native SQL Server Giai đoạn 1 vẫn treo riêng, không cản trở công việc khác. Sau thực tập là khóa luận thủ công → ghép tự động cơ bản → chấm/công bố và hoàn thiện. Dịch vụ file có quyền đã được tích hợp CV/báo cáo thực tập; phần khóa luận/mã nguồn tiếp tục theo Giai đoạn 3/4. Tham chiếu nền tảng tại [báo cáo rà soát](docs/ra-soat-do-an-20261114.md#checklist-triển-khai-lại-theo-bốn-giai-đoạn).
+Tiến độ hiện hành ngày 26/11/2026: Giai đoạn 1 đã được chủ dự án nghiệm thu phạm vi RAM/HTTP/Chrome; Giai đoạn 2–3 đã triển khai và kiểm tra kỹ thuật, còn chờ nghiệm thu. Giai đoạn 4 đã có rubric/chấm thành phần, tổng hợp/công bố/thu hồi, Student xem/tải, thông báo realtime, nhắc hạn và báo cáo Excel. Luồng đính chính có phê duyệt, kiểm thử ghi/cạnh tranh native SQL Server và nghiệm thu cuối vẫn còn chờ. Tệp khóa luận PDF/mã nguồn ZIP đã có quyền và phiên bản. Các mục lịch sử phía trên phản ánh thời điểm thực hiện; trạng thái và kết quả mới nhất ở mục Giai đoạn 4 đầu README.
 
 ### Giai đoạn 1 — Tài khoản và phân quyền: đã nghiệm thu phạm vi RAM/HTTP/Chrome; chờ xác minh SQL Server
 
@@ -2858,7 +2961,7 @@ Tiến độ theo yêu cầu ngày 19/11: Giai đoạn 1 đã nghiệm thu phạ
 - [x] Student xem/tìm/lọc tin và ứng tuyển bằng CV PDF của mình; chặn trùng, sai khoa/đợt, quá hạn, hết chỉ tiêu hoặc không đủ điều kiện; tải CV theo quyền từng hồ sơ.
 - [x] Employer tiếp nhận/từ chối đúng ứng viên của đơn vị mình; hồ sơ và phân công lưu cùng transaction, một phân công mỗi sinh viên/đợt. Hai tiếp nhận đồng thời chỉ một thành công khi chỉ tiêu 1 trong SQLite; chưa xác minh native SQL Server.
 - [x] Admin phân công Lecturer cùng khoa theo đợt, giữ hạn mức 0, chặn vượt hạn mức và form cũ; giảng viên chỉ xem/theo dõi phân công của mình.
-- [x] Student ghi nhật ký tuần, nộp báo cáo PDF có phiên bản; Employer xác nhận/đánh giá bằng nhận xét, Lecturer phản hồi/duyệt/yêu cầu sửa đúng phân công. Chưa tính/công bố điểm cuối ở Giai đoạn 4.
+- [x] Student ghi nhật ký tuần, nộp báo cáo PDF có phiên bản; Employer xác nhận/đánh giá bằng nhận xét, Lecturer phản hồi/duyệt/yêu cầu sửa đúng phân công. Điểm thành phần, tổng hợp và công bố đã có trong module Giai đoạn 4.
 - [x] Có màn hình bốn vai trò trên layout navy–mint, trạng thái rỗng/lỗi, tìm/lọc/phân trang server; Chrome 320/390/1440 px không tràn toàn trang.
 - [x] Kiểm thử kỹ thuật luồng mở đợt → duyệt tin → ứng tuyển → tiếp nhận → phân công → nhật ký/báo cáo → nhận xét: **109 HTTP/RAM, 30 Chrome**, gồm sai chủ sở hữu, quá hạn, hết chỉ tiêu và tệp riêng tư. Xem mục triển khai Giai đoạn 2 đầu README.
 - [ ] Xác minh native SQL Server cho tiếp nhận/chỉ tiêu, phân công/hạn mức và cấp số phiên bản báo cáo trên môi trường thử cụ thể được phép; không tự tạo/xóa database hoặc dùng database chính.
@@ -2880,7 +2983,7 @@ Các bản sửa đã kiểm tra được tích riêng; các mục nghiệp vụ
 - [x] Student tạo nhóm/nhóm cá nhân, mời và chấp nhận/từ chối, rời nhóm, chuyển đại diện trong transaction; kiểm tra đại diện khi bắt đầu/nộp. Đã kiểm thử kỹ thuật SQLite RAM/TestServer, còn nghiệm thu SQL Server thử và trình duyệt.
 - [x] Đại diện đăng ký/sắp xếp 1–3 nguyện vọng trong đợt; kiểm tra đề tài Approved, điều kiện mọi thành viên, sĩ số, thời gian, trùng/gap và form cũ tại server.
 - [x] Admin duyệt/ghép thủ công từ nguyện vọng Pending sau hạn đăng ký, giữ một đề tài chính thức, kiểm tra chỉ tiêu và cạnh tranh; không ghi đè phân công đã chốt.
-- [x] Phân công hướng dẫn/phản biện khác người, cùng khoa/hoạt động; quota hướng dẫn theo đợt, quyền xem/tải/nhận xét theo phân công hiện tại. Chấm điểm khóa luận vẫn thuộc module đánh giá Giai đoạn 4 chưa triển khai.
+- [x] Phân công hướng dẫn/phản biện khác người, cùng khoa/hoạt động; quota hướng dẫn theo đợt, quyền xem/tải/nhận xét theo phân công hiện tại. Chấm điểm khóa luận đã có trong module Giai đoạn 4.
 - [x] Admin CRUD mốc tên/mô tả/hạn/thứ tự theo đợt, bảo toàn mốc cuối khi đã có bài; tổng hợp đúng hạn/trễ/chưa nộp theo phiên bản hiện hành.
 - [x] Chủ dự án chốt lưu WorkCompleted/Difficulties/NextPlan bằng JSON riêng theo phiên bản, cùng kho PDF/ZIP ngoài wwwroot; không sửa schema, yêu cầu sao lưu kho tệp cùng database.
 - [x] Chỉ đại diện nộp/nộp lại báo cáo chung; thành viên cùng nhóm xem, Lecturer hướng dẫn/phản biện phản hồi/xác nhận/yêu cầu sửa đúng phiên bản hiện hành và phân công.
@@ -2894,13 +2997,14 @@ Các bản sửa đã kiểm tra được tích riêng; các mục nghiệp vụ
 
 - [x] Quản lý rubric/tiêu chí/thang điểm thực tập và khóa luận bằng giao diện/service; tạo/sửa mẫu chưa dùng, khóa nội dung mẫu đã có phiếu, bật/tắt; đã kiểm tra RAM và Chrome ngày 25/11/2026.
 - [x] Employer/Lecturer chấm điểm thành phần đúng đối tượng/phân công; rubric chuẩn hóa thang 10, giới hạn điểm, chống trùng, transaction/rollback/biểu mẫu cũ và cá nhân cùng nhóm có điểm khác nhau; 146 checks chấm điểm Passed, 52 checks Chrome Passed ngày 25/11/2026.
-- [x] Chặn Student xem phiếu/điểm chưa công bố tại server; trang Kết quả không trả điểm khi chưa có cơ chế công bố hợp lệ; đã kiểm tra URL trực tiếp và bốn vai trò.
-- [ ] Chốt tỷ lệ và cách tổng hợp điểm cuối thực tập/khóa luận giữa các bên, nhóm/cá nhân; chưa ghi FinalScore hoặc FinalIndividualScore.
-- [ ] Chốt quy tắc và cách lưu trạng thái công bố; nếu cần schema thì duyệt riêng. Student chỉ xem/tải điểm đã công bố, không chỉ ẩn nút trên giao diện.
-- [ ] Mở rộng dịch vụ file có quyền cho khóa luận/mã nguồn và các định dạng được duyệt. Phần CV PDF/báo cáo thực tập đã tích hợp ở Giai đoạn 2: ngoài wwwroot, giới hạn dung lượng, tên server sinh, quyền từng bản ghi và phiên bản báo cáo; chưa đánh dấu hoàn tất toàn bộ phạm vi file Giai đoạn 4.
-- [ ] Thông báo trong hệ thống về hạn nộp, kết quả ứng tuyển/ghép, nhận xét và công bố; audit các thao tác nghiệp vụ quan trọng, không ghi token/mật khẩu rõ.
-- [ ] Đồng bộ tìm/lọc/phân trang server, đặc biệt danh sách đăng ký doanh nghiệp đang giới hạn 200 bản ghi; hoàn thiện các danh sách đợt/đề tài khi chuyển từ chỉ đọc sang nghiệp vụ.
-- [ ] Thống kê theo đợt/khoa/ngành/doanh nghiệp và xuất báo cáo cho Admin; số liệu và file xuất phải theo đúng quyền, cùng điều kiện lọc với màn hình.
+- [x] Student chỉ xem/tải kết quả của mình có biên nhận mới nhất hợp lệ và khớp điểm/đợt/phân công/phiếu hiện tại; chặn URL trực tiếp khi chưa công bố, thu hồi hoặc biên nhận hỏng/cũ.
+- [x] Tỷ lệ tạm đã được chủ dự án chốt cho đồ án: thực tập doanh nghiệp 60% + giảng viên 40%; khóa luận hướng dẫn 50% + phản biện 50%; cấu hình được, thang 10/làm tròn cuối 2 số. Mỗi người chấm ưu tiên phiếu cá nhân hợp lệ, không cộng trùng phiếu nhóm.
+- [x] Admin xem trước/xác nhận công bố, lưu điểm và snapshot vào AuditLogs; thu hồi có lý do, giữ điểm trước trong lịch sử và đưa điểm hiện hành về NULL cùng transaction; công bố lại cần bản xem trước mới. Đã kiểm tra form cũ, double-submit, hai Admin và rollback bằng RAM/TestServer.
+- [ ] Đính chính phiếu đã chấm theo yêu cầu/phê duyệt có phạm vi và lịch sử trước/sau; cần duyệt schema tối thiểu và chính sách mở lại. Chưa có endpoint sửa phiếu hoặc tự ghi đè phiếu gốc.
+- [x] Tệp khóa luận PDF tối đa 20 MiB và mã nguồn ZIP tối đa 25 MiB, ngoài wwwroot, quyền từng bản ghi, phiên bản và kiểm tra đường dẫn ZIP; mốc cuối cần PDF+ZIP. CV/báo cáo thực tập PDF tiếp tục dùng dịch vụ đã có; định dạng khác chưa được duyệt.
+- [x] Thông báo bốn vai trò và công bố/thu hồi cho đúng Student, lưu cùng transaction; SignalR chỉ phát sau commit, lỗi vận chuyển không đổi trạng thái nghiệp vụ. Nhắc hạn 7/3/1 ngày có chống trùng và worker mặc định tắt; chưa bật trên database chính.
+- [x] Tìm/lọc/phân trang server cho các module hiện có; danh sách đăng ký doanh nghiệp đã bỏ giới hạn 200 và dùng phân trang 20 dòng, có kiểm tra tìm ngoài 200 bản ghi mới nhất.
+- [x] Thống kê/lọc đợt, khoa, ngành, doanh nghiệp và bốn Excel dành Admin; cùng điều kiện lọc với màn hình. File kết quả Student chỉ chứa snapshot của chính mình; chuỗi giống công thức vẫn là văn bản.
 - [ ] Chốt cách gửi email: giữ DevMail cho môi trường phát triển; chỉ cấu hình/gửi SMTP thật khi có cấu hình và yêu cầu rõ, không coi dữ liệu trộn thư là đã gửi email.
 - [ ] Kiểm thử xuyên suốt thực tập và khóa luận với đủ bốn vai trò: dữ liệu, quyền từng bản ghi/file, cạnh tranh, hạn nộp, lỗi và giao diện responsive; ghi bằng chứng và giới hạn vào README.
 - [ ] Chuẩn bị dữ liệu demo được phép, có đủ tình huống thành công/bị từ chối; không dùng mật khẩu hoặc dữ liệu sinh viên thật trong ảnh/báo cáo công khai.
