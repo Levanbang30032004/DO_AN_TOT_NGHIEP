@@ -55,6 +55,8 @@ builder.Services.AddScoped<NotificationRealtimeDispatcher>();
 builder.Services.AddSignalR(options => { options.EnableDetailedErrors = false; options.MaximumReceiveMessageSize = 4096; });
 builder.Services.AddScoped<AdminReportingService>();
 builder.Services.AddScoped<EvaluationService>();
+builder.Services.AddSingleton<FinalResultPolicy>();
+builder.Services.AddScoped<FinalResultService>();
 builder.Services.AddScoped<InternshipRecruitmentService>();
 builder.Services.AddScoped<InternshipPlacementService>();
 builder.Services.AddScoped<InitialPasswordService>();

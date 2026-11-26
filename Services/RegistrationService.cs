@@ -58,6 +58,33 @@ public sealed class RegistrationService(DoAnDbContext db, IPasswordHasher<User> 
         }
     }
 
+    public async Task<RegistrationPage> PageAsync(int adminId, string? search, string? status, int page)
+    {
+        GradingRules.Require(await ManagementSupport.IsAdminAsync(db, adminId), "Bạn không có quyền xem yêu cầu đăng ký.", 403);
+        search = ManagementSupport.Clean(search);
+        if (search?.Length > 150) search = search[..150];
+        status = ManagementSupport.Clean(status);
+        GradingRules.Require(status is null or "Pending" or "Approved" or "Rejected", "Trạng thái yêu cầu không hợp lệ.", 400);
+        var submissions = db.AuditLogs.AsNoTracking().Where(l => l.EntityName == Entity && l.ActionType == Submitted && l.DetailDescription == AppRoles.Employer &&
+            !db.AuditLogs.Any(n => n.EntityName == Entity && n.ActionType == Submitted && n.DetailDescription == AppRoles.Employer && n.EntityId == l.EntityId && n.LogId > l.LogId));
+        var query = from submitted in submissions
+                    join user in db.Users.AsNoTracking() on submitted.EntityId equals user.UserId.ToString()
+                    let reviewed = db.AuditLogs.Where(r => r.EntityName == Entity && r.EntityId == submitted.EntityId && (r.ActionType == Approved || r.ActionType == Rejected))
+                        .OrderByDescending(r => r.LogId).Select(r => r.ActionType).FirstOrDefault()
+                    select new { user.UserId, user.FullName, user.Email,
+                        Company = user.CompanyCompanyNavigation == null ? "Chưa có hồ sơ doanh nghiệp" : user.CompanyCompanyNavigation.CompanyName,
+                        TaxCode = user.CompanyCompanyNavigation == null ? null : user.CompanyCompanyNavigation.TaxCode,
+                        Status = reviewed == Approved ? "Approved" : reviewed == Rejected ? "Rejected" : "Pending", SubmittedAt = submitted.CreatedAt };
+        var pending = await query.CountAsync(r => r.Status == "Pending");
+        if (search is not null) query = query.Where(r => r.FullName.Contains(search) || r.Email.Contains(search) || r.Company.Contains(search) || r.TaxCode != null && r.TaxCode.Contains(search));
+        if (status is not null) query = query.Where(r => r.Status == status);
+        var total = await query.CountAsync();
+        page = Math.Clamp(page, 1, Math.Max(1, total == 0 ? 1 : (total - 1) / 20 + 1));
+        var rows = await query.OrderByDescending(r => r.SubmittedAt).ThenByDescending(r => r.UserId).Skip((page - 1) * 20).Take(20).ToArrayAsync();
+        return new(rows.Select(r => new RegistrationListRow(r.UserId, r.FullName, r.Email, r.Company, r.TaxCode, r.Status, r.SubmittedAt)).ToArray(), total, pending, page, search, status);
+    }
+
+    // Compatibility for the existing read-only CLI; the administration UI uses the paged query above.
     public async Task<IReadOnlyList<RegistrationRequestDetail>> RequestsAsync()
     {
         // Chỉ Employer có yêu cầu đăng ký/xét duyệt. Audit Student cũ giữ nguyên trong DB.

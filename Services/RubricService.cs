@@ -45,6 +45,7 @@ public sealed class RubricService(DoAnDbContext db, TimeProvider clock)
         if (db.Database.IsSqlServer()) await ManagementSupport.LockAsync(db);
         await GradingRules.LockTemplateAsync(db, id); await Authorize(actor);
         var template = id == 0 ? new RubricTemplate() : await GradingRules.TemplateAsync(db, id, tracking: true);
+        var wasActive = template.IsActive;
         if (id != 0)
         {
             GradingRules.Current(form.Version, await GradingRules.VersionAsync(db, template));
@@ -64,7 +65,7 @@ public sealed class RubricService(DoAnDbContext db, TimeProvider clock)
         template.TemplateName = name; template.ModuleType = form.ModuleType; template.EvaluatorType = form.EvaluatorType; template.IsActive = form.IsActive;
         if (id == 0) db.RubricTemplates.Add(template);
         await db.SaveChangesAsync();
-        if(id==0 && template.IsActive) await NotificationEvents.RubricAvailableAsync(db,template,clock.GetUtcNow().UtcDateTime);
+        if(template.IsActive && (id==0 || !wasActive)) await NotificationEvents.RubricAvailableAsync(db,template,clock.GetUtcNow().UtcDateTime);
         GradingRules.Log(db, clock, actor, id == 0 ? "Rubric.Created" : "Rubric.Updated", "RubricTemplate", template.TemplateId, "Lưu mẫu/tiêu chí; tổng trọng số 100%.");
         await db.SaveChangesAsync(); await transaction.CommitAsync(); return template.TemplateId;
     }

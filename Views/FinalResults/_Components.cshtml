@@ -1,0 +1,7 @@
+@model IReadOnlyList<ResultComponent>
+@foreach(var c in Model) {
+    <section class="rp-panel" data-published-component><h2>@GradingText.Evaluator(c.Type): @c.Total.ToString("0.00") / 10</h2><p>@c.Evaluator · @c.Template · @GradingText.Target(c.Target)</p><p>Chấm lúc @ThesisRoundText.Local(c.At) (UTC+7)</p>
+        <div class="rp-table-wrap" tabindex="0" role="region" aria-label="Điểm từng tiêu chí, cuộn ngang để xem đủ cột"><table class="table"><caption class="sr-only">Phiếu thành phần được dùng để tổng hợp</caption><thead><tr><th>Tiêu chí</th><th>Điểm</th><th>Tối đa</th><th>Trọng số</th><th>Ghi chú</th></tr></thead><tbody>@foreach(var criterion in c.Criteria) { <tr><td>@criterion.Name</td><td>@criterion.Score.ToString("0.00")</td><td>@criterion.Max.ToString("0.##")</td><td>@criterion.Weight.ToString("0.##")%</td><td>@criterion.Note</td></tr> }</tbody></table></div>
+        <h3>Nhận xét chung</h3><p class="rp-message">@(c.Comment ?? "Không có nhận xét bổ sung.")</p>
+    </section>
+}

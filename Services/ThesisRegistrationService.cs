@@ -63,6 +63,9 @@ public sealed class ThesisRegistrationService(DoAnDbContext db, TimeProvider clo
         for (var i = 0; i < selected.Length; i++) db.ThesisRegistrations.Add(new() { GroupId = id, ThesisRoundId = g.ThesisRoundId,
             TopicId = selected[i], PriorityOrder = i + 1, Status = "Pending", RegisteredAt = clock.GetUtcNow().UtcDateTime });
         g.Status = "Registered";
+        if (!before.SequenceEqual(selected))
+            NotificationWriter.Add(db, clock.GetUtcNow().UtcDateTime, await new NotificationRecipientResolver(db).GroupStudentsAsync(id),
+                "Nguyện vọng khóa luận của nhóm đã cập nhật", "Đại diện nhóm đã lưu nguyện vọng. Các thành viên có thể kiểm tra thứ tự đăng ký hiện tại.", $"/Student/Thesis/Preferences/{id}");
         Log(db, clock, actor, "Thesis.PreferencesSaved", "ThesisGroup", id, JsonSerializer.Serialize(new { Before = before, After = selected })); return id;
     });
 }

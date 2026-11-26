@@ -18,13 +18,26 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
         f.Status = ManagementSupport.Clean(f.Status);
         GradingRules.Require(f.Status is null || ReportText.Statuses(f.Kind).Contains(f.Status), "Trạng thái không phù hợp với loại báo cáo.");
         GradingRules.Require(f.DepartmentId is null || await db.Departments.AnyAsync(d => d.DepartmentId == f.DepartmentId), "Không tìm thấy khoa.");
+        GradingRules.Require(f.MajorId is null or >0 && f.CompanyId is null or >0,"Mã ngành/doanh nghiệp phải là số nguyên dương.");
+        if(f.MajorId is int majorId) {
+            var department=await db.Majors.Where(m=>m.MajorId==majorId).Select(m=>(int?)m.DepartmentId).SingleOrDefaultAsync();
+            GradingRules.Require(department!=null && (f.DepartmentId==null || f.DepartmentId==department),"Ngành không thuộc khoa đã chọn hoặc không tồn tại.");
+            f.DepartmentId??=department;
+        }
+        if(f.CompanyId is not null) {
+            GradingRules.Require(await db.Companies.AnyAsync(c=>c.CompanyId==f.CompanyId),"Không tìm thấy doanh nghiệp.");
+            GradingRules.Require(f.Kind is "Placements" or "Evaluations" && f.Module!="Thesis","Doanh nghiệp chỉ áp dụng cho báo cáo thực tập.");
+            if(f.Kind=="Evaluations") f.Module="Internship";
+        }
         GradingRules.Require(f.InternshipRoundId is null || await db.InternshipRounds.AnyAsync(r => r.InternshipRoundId == f.InternshipRoundId && (f.DepartmentId == null || r.DepartmentId == f.DepartmentId)), "Đợt thực tập không thuộc khoa đã chọn hoặc không tồn tại.");
         GradingRules.Require(f.ThesisRoundId is null || await db.ThesisRounds.AnyAsync(r => r.ThesisRoundId == f.ThesisRoundId && (f.DepartmentId == null || r.DepartmentId == f.DepartmentId)), "Đợt khóa luận không thuộc khoa đã chọn hoặc không tồn tại.");
     }
     private IQueryable<InternshipPlacement> Placements(ReportFilter f) => db.InternshipPlacements.AsNoTracking().Where(p =>
-        (f.DepartmentId == null || p.InternshipRound.DepartmentId == f.DepartmentId) && (f.InternshipRoundId == null || p.InternshipRoundId == f.InternshipRoundId));
+        (f.DepartmentId == null || p.InternshipRound.DepartmentId == f.DepartmentId) && (f.InternshipRoundId == null || p.InternshipRoundId == f.InternshipRoundId) &&
+        (f.MajorId==null || p.Student.Class.MajorId==f.MajorId) && (f.CompanyId==null || p.CompanyId==f.CompanyId));
     private IQueryable<ThesisGroup> Groups(ReportFilter f) => db.ThesisGroups.AsNoTracking().Where(g =>
-        (f.DepartmentId == null || g.ThesisRound.DepartmentId == f.DepartmentId) && (f.ThesisRoundId == null || g.ThesisRoundId == f.ThesisRoundId));
+        f.CompanyId==null && (f.DepartmentId == null || g.ThesisRound.DepartmentId == f.DepartmentId) && (f.ThesisRoundId == null || g.ThesisRoundId == f.ThesisRoundId) &&
+        (f.MajorId==null || g.ThesisGroupMembers.Any(m=>m.MemberStatus=="Active" && m.Student.Class.MajorId==f.MajorId)));
     private IQueryable<ReportDataRow> Progress(ReportFilter f)
     {
         var now = clock.GetUtcNow().UtcDateTime;
@@ -56,8 +69,10 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
         else if (f.Kind == "Progress") query = Progress(f);
         else query = db.Evaluations.AsNoTracking().Where(e =>
             (f.Module == "All" || e.Template.ModuleType == f.Module) &&
-            (e.InternshipPlacementId != null && (f.DepartmentId == null || e.InternshipPlacement!.InternshipRound.DepartmentId == f.DepartmentId) && (f.InternshipRoundId == null || e.InternshipPlacement!.InternshipRoundId == f.InternshipRoundId) ||
-             e.ThesisGroupId != null && (f.DepartmentId == null || e.ThesisGroup!.ThesisRound.DepartmentId == f.DepartmentId) && (f.ThesisRoundId == null || e.ThesisGroup!.ThesisRoundId == f.ThesisRoundId)))
+            (e.InternshipPlacementId != null && (f.DepartmentId == null || e.InternshipPlacement!.InternshipRound.DepartmentId == f.DepartmentId) && (f.InternshipRoundId == null || e.InternshipPlacement!.InternshipRoundId == f.InternshipRoundId) &&
+                (f.CompanyId==null || e.InternshipPlacement!.CompanyId==f.CompanyId) && (f.MajorId==null || e.InternshipPlacement!.Student.Class.MajorId==f.MajorId) ||
+             e.ThesisGroupId != null && f.CompanyId==null && (f.DepartmentId == null || e.ThesisGroup!.ThesisRound.DepartmentId == f.DepartmentId) && (f.ThesisRoundId == null || e.ThesisGroup!.ThesisRoundId == f.ThesisRoundId) &&
+                (f.MajorId==null || (e.StudentId!=null ? e.Student!.Class.MajorId==f.MajorId : e.ThesisGroup!.ThesisGroupMembers.Any(m=>m.MemberStatus=="Active" && m.Student.Class.MajorId==f.MajorId)))))
             .Select(e => new ReportDataRow { Id = e.EvaluationId, DetailId = 0, Module = e.Template.ModuleType,
                 RoundId = e.InternshipPlacementId != null ? e.InternshipPlacement!.InternshipRoundId : e.ThesisGroup!.ThesisRoundId,
                 Round = e.InternshipPlacementId != null ? e.InternshipPlacement!.InternshipRound.RoundName : e.ThesisGroup!.ThesisRound.RoundName,
@@ -73,20 +88,23 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
     }
     private async Task<List<ReportMetric>> Metrics(ReportFilter f)
     {
-        var ir = db.InternshipRounds.Where(r => (f.DepartmentId == null || r.DepartmentId == f.DepartmentId) && (f.InternshipRoundId == null || r.InternshipRoundId == f.InternshipRoundId));
-        var tr = db.ThesisRounds.Where(r => (f.DepartmentId == null || r.DepartmentId == f.DepartmentId) && (f.ThesisRoundId == null || r.ThesisRoundId == f.ThesisRoundId));
-        var companies = await db.Companies.GroupBy(c => c.VerificationStatus).Select(g => new { Status = g.Key, Count = g.Count() }).ToListAsync();
+        var ir = db.InternshipRounds.Where(r => (f.DepartmentId == null || r.DepartmentId == f.DepartmentId) && (f.InternshipRoundId == null || r.InternshipRoundId == f.InternshipRoundId) &&
+            (f.CompanyId==null || r.InternshipPositions.Any(p=>p.CompanyId==f.CompanyId) || r.InternshipPlacements.Any(p=>p.CompanyId==f.CompanyId)));
+        var tr = db.ThesisRounds.Where(r => f.CompanyId==null && (f.DepartmentId == null || r.DepartmentId == f.DepartmentId) && (f.ThesisRoundId == null || r.ThesisRoundId == f.ThesisRoundId));
+        var companies = await db.Companies.Where(c=>f.CompanyId==null || c.CompanyId==f.CompanyId).GroupBy(c => c.VerificationStatus).Select(g => new { Status = g.Key, Count = g.Count() }).ToListAsync();
         var topics = await db.ThesisTopics.Where(t => tr.Any(r => r.ThesisRoundId == t.ThesisRoundId)).GroupBy(t => t.ApprovalStatus).Select(g => new { Status = g.Key, Count = g.Count() }).ToListAsync();
         var groups = Groups(f);
+        var placements = Placements(f);
         var rows = new List<ReportMetric> {
-            new("Sinh viên theo khoa", await db.Students.CountAsync(s => f.DepartmentId == null || s.Class.Major.DepartmentId == f.DepartmentId)),
-            new("Giảng viên theo khoa", await db.Lecturers.CountAsync(l => f.DepartmentId == null || l.DepartmentId == f.DepartmentId)),
-            new("Doanh nghiệp toàn hệ thống", companies.Sum(c => c.Count)),
-            new("Doanh nghiệp chờ duyệt (toàn hệ thống)", companies.Where(c => c.Status == "Pending").Sum(c => c.Count)),
-            new("Doanh nghiệp được duyệt (toàn hệ thống)", companies.Where(c => c.Status == "Approved").Sum(c => c.Count)),
+            new("Sinh viên theo khoa", await db.Students.CountAsync(s => (f.DepartmentId == null || s.Class.Major.DepartmentId == f.DepartmentId) && (f.MajorId==null || s.Class.MajorId==f.MajorId) &&
+                (f.CompanyId==null || placements.Any(p=>p.StudentId==s.StudentId)))),
+            new("Giảng viên theo khoa", await db.Lecturers.CountAsync(l => (f.DepartmentId == null || l.DepartmentId == f.DepartmentId) && (f.CompanyId==null || placements.Any(p=>p.SupervisorLecturerId==l.LecturerId)))),
+            new(f.CompanyId==null?"Doanh nghiệp toàn hệ thống":"Doanh nghiệp đã chọn", companies.Sum(c => c.Count)),
+            new(f.CompanyId==null?"Doanh nghiệp chờ duyệt (toàn hệ thống)":"Doanh nghiệp đã chọn: chờ duyệt", companies.Where(c => c.Status == "Pending").Sum(c => c.Count)),
+            new(f.CompanyId==null?"Doanh nghiệp được duyệt (toàn hệ thống)":"Doanh nghiệp đã chọn: được duyệt", companies.Where(c => c.Status == "Approved").Sum(c => c.Count)),
             new("Đợt thực tập", await ir.CountAsync()), new("Đợt khóa luận", await tr.CountAsync()),
-            new("Tin tuyển thực tập", await db.InternshipPositions.CountAsync(p => ir.Any(r => r.InternshipRoundId == p.InternshipRoundId))),
-            new("Đơn ứng tuyển", await db.InternshipApplications.CountAsync(a => ir.Any(r => r.InternshipRoundId == a.Position.InternshipRoundId))),
+            new("Tin tuyển thực tập", await db.InternshipPositions.CountAsync(p => ir.Any(r => r.InternshipRoundId == p.InternshipRoundId) && (f.CompanyId==null || p.CompanyId==f.CompanyId))),
+            new("Đơn ứng tuyển", await db.InternshipApplications.CountAsync(a => ir.Any(r => r.InternshipRoundId == a.Position.InternshipRoundId) && (f.CompanyId==null || a.Position.CompanyId==f.CompanyId) && (f.MajorId==null || a.Student.Class.MajorId==f.MajorId))),
             new("Phân công thực tập", await Placements(f).CountAsync()),
             new("Đề tài đã duyệt", topics.Where(t => t.Status == "Approved").Sum(t => t.Count)),
             new("Đề tài chờ duyệt", topics.Where(t => t.Status == "Pending").Sum(t => t.Count)),
@@ -112,7 +130,7 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
             await supervisors.CountAsync(g => g.Evaluations.Any(e => e.EvaluationTarget == "ThesisGroup" && e.Template.EvaluatorType == "ThesisSupervisor" && e.EvaluatorUserId == g.SupervisorLecturerId)) +
             await reviewers.CountAsync(g => g.Evaluations.Any(e => e.EvaluationTarget == "ThesisGroup" && e.Template.EvaluatorType == "ThesisReviewer" && e.EvaluatorUserId == g.ReviewerLecturerId));
         rows.Add(new("Phiếu theo phân công hiện tại: đã chấm", done)); rows.Add(new("Phiếu theo phân công hiện tại: chưa chấm", expected - done));
-        rows.Add(new("Phiếu cá nhân khóa luận đã ghi nhận (không mặc định bắt buộc)", await db.Evaluations.CountAsync(e => e.EvaluationTarget == "ThesisIndividual" && groups.Any(g => g.GroupId == e.ThesisGroupId))));
+        rows.Add(new("Phiếu cá nhân khóa luận đã ghi nhận (không mặc định bắt buộc)", await db.Evaluations.CountAsync(e => e.EvaluationTarget == "ThesisIndividual" && groups.Any(g => g.GroupId == e.ThesisGroupId) && (f.MajorId==null || e.Student!.Class.MajorId==f.MajorId))));
         return rows;
     }
     public async Task<ReportPage> PageAsync(int userId, ReportFilter f)
@@ -123,7 +141,9 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
         return new(f, await db.Departments.AsNoTracking().OrderBy(d => d.DepartmentName).Select(d => new ReportChoice(d.DepartmentId, d.DepartmentName)).ToListAsync(),
             await db.InternshipRounds.AsNoTracking().Where(r => f.DepartmentId == null || r.DepartmentId == f.DepartmentId).OrderByDescending(r => r.InternshipRoundId).Select(r => new ReportChoice(r.InternshipRoundId, r.RoundName)).ToListAsync(),
             await db.ThesisRounds.AsNoTracking().Where(r => f.DepartmentId == null || r.DepartmentId == f.DepartmentId).OrderByDescending(r => r.ThesisRoundId).Select(r => new ReportChoice(r.ThesisRoundId, r.RoundName)).ToListAsync(),
-            await Metrics(f), rows, total, clock.GetUtcNow().UtcDateTime);
+            await Metrics(f), rows, total, clock.GetUtcNow().UtcDateTime) {
+                Majors=await db.Majors.AsNoTracking().Where(m=>f.DepartmentId==null || m.DepartmentId==f.DepartmentId).OrderBy(m=>m.MajorName).Select(m=>new ReportChoice(m.MajorId,m.MajorName)).ToArrayAsync(),
+                Companies=await db.Companies.AsNoTracking().OrderBy(c=>c.CompanyName).Select(c=>new ReportChoice(c.CompanyId,c.CompanyName)).ToArrayAsync() };
     }
     public static string[] Headers(string kind) => kind switch {
         "Placements" => ["Mã phân công", "Đợt", "Khoa", "Mã sinh viên", "Sinh viên", "Doanh nghiệp", "Giảng viên", "Trạng thái"],
@@ -144,7 +164,7 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
         using var workbook = new XLWorkbook(); var info = workbook.Worksheets.Add("Pham vi");
         info.Cell(1, 1).Value = ReportText.DataNotice;
         info.Cell(2, 1).Value = "Báo cáo"; info.Cell(2, 2).Value = ReportText.Kind(f.Kind);
-        info.Cell(3, 1).Value = "Bộ lọc"; info.Cell(3, 2).Value = $"Khoa={f.DepartmentId}; Đợt thực tập={f.InternshipRoundId}; Đợt khóa luận={f.ThesisRoundId}; Học phần={f.Module}; Trạng thái={f.Status ?? "Tất cả"}";
+        info.Cell(3, 1).Value = "Bộ lọc"; info.Cell(3, 2).Value = $"Khoa={f.DepartmentId}; Ngành={f.MajorId}; Doanh nghiệp={f.CompanyId}; Đợt thực tập={f.InternshipRoundId}; Đợt khóa luận={f.ThesisRoundId}; Học phần={f.Module}; Trạng thái={f.Status ?? "Tất cả"}";
         info.Cell(4, 1).Value = "Tổng dòng"; info.Cell(4, 2).Value = rows.Count;
         info.Cell(5, 1).Value = "Xuất lúc (UTC+7)"; info.Cell(5, 2).Value = Local(clock.GetUtcNow().UtcDateTime);
         info.Cell(6, 1).Value = "Điểm thành phần chưa phải điểm tổng kết; file chỉ dành cho Admin, không phải công bố điểm.";

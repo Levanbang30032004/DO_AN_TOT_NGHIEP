@@ -6,7 +6,7 @@
     var token = center.querySelector('[name="__RequestVerificationToken"]').value;
     var connection = new signalR.HubConnectionBuilder().withUrl('/hubs/notifications', { headers: { RequestVerificationToken: token } })
         .withAutomaticReconnect([0, 2000, 10000, 30000]).configureLogging(signalR.LogLevel.None).build();
-    var latestId = null, busy = false, queued = false, toastTimer, reconnectTimer;
+    var latestId = null, busy = false, queued = false, sessionEnded = false, toastTimer, reconnectTimer;
     function text(node, value) { node.textContent = value; }
     function closed() { panel.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
     function status(value) { text(center.querySelector('[data-notice-connection]'), value); }
@@ -26,10 +26,22 @@
         });
     }
     async function sync(announce) {
+        if (sessionEnded) return;
         if (busy) { queued = true; return; } busy = true;
         try {
             var response = await fetch('/Notifications/Summary', { cache: 'no-store', credentials: 'same-origin' });
-            if (!response.ok || response.redirected) { status('Phiên đăng nhập cần được kiểm tra lại.'); if (response.status === 401 || response.status === 403 || response.redirected) await connection.stop(); return; }
+            if (!response.ok || response.redirected) {
+                status('Phiên đăng nhập cần được kiểm tra lại.');
+                if (response.status === 401 || response.status === 403 || response.redirected) {
+                    sessionEnded = true; clearTimeout(reconnectTimer); closed();
+                    text(center.querySelector('[data-notice-count]'), '0');
+                    text(center.querySelector('[data-notice-latest]'), 'Vui lòng đăng nhập lại để xem thông báo.');
+                    var inbox = document.querySelector('[data-notice-list]');
+                    if (inbox) text(inbox, 'Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.');
+                    await connection.stop();
+                }
+                return;
+            }
             var data = await response.json();
             text(center.querySelector('[data-notice-count]'), data.unread);
             toggle.setAttribute('aria-label', 'Thông báo: ' + data.unread + ' chưa đọc');
@@ -68,14 +80,14 @@
     connection.on('NotificationsChanged', function () { sync(true); });
     connection.onreconnecting(function () { status('Đang kết nối lại…'); });
     connection.onreconnected(function () { status('Đang nhận cập nhật trực tiếp'); sync(true); });
-    connection.onclose(function () { status('Kết nối tạm ngắt; hộp thư vẫn được lưu.'); clearTimeout(reconnectTimer); reconnectTimer = setTimeout(start, 10000); });
+    connection.onclose(function () { clearTimeout(reconnectTimer); if (sessionEnded) return; status('Kết nối tạm ngắt; hộp thư vẫn được lưu.'); reconnectTimer = setTimeout(start, 10000); });
     async function start() {
-        if (connection.state !== signalR.HubConnectionState.Disconnected) return;
+        if (sessionEnded || connection.state !== signalR.HubConnectionState.Disconnected) return;
         try { await connection.start(); status('Đang nhận cập nhật trực tiếp'); await sync(false); }
         catch (_) { status('Chưa kết nối trực tiếp; hộp thư vẫn được lưu.'); reconnectTimer = setTimeout(start, 10000); }
     }
     document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(true); });
     window.addEventListener('online', function () { sync(true); start(); });
-    setInterval(function () { if (!document.hidden) { sync(true); if (connection.state === signalR.HubConnectionState.Connected) connection.invoke('CheckSession').catch(function () {}); } }, 60000);
+    setInterval(function () { if (!document.hidden) sync(true); if (connection.state === signalR.HubConnectionState.Connected) connection.invoke('CheckSession').catch(function () {}); }, 60000);
     sync(false); start();
 })();

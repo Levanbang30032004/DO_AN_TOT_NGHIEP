@@ -8,12 +8,15 @@ public sealed class ReportFilter
     public string Kind { get; set; } = "Placements";
     public string Module { get; set; } = "All";
     [Range(1, int.MaxValue)] public int? DepartmentId { get; set; }
+    [Range(1, int.MaxValue)] public int? MajorId { get; set; }
+    [Range(1, int.MaxValue)] public int? CompanyId { get; set; }
     [Range(1, int.MaxValue)] public int? InternshipRoundId { get; set; }
     [Range(1, int.MaxValue)] public int? ThesisRoundId { get; set; }
     public string? Status { get; set; }
     public int Page { get; set; } = 1;
     public string Url(string path, int? page = null, string? kind = null) => QueryHelpers.AddQueryString(path, new Dictionary<string,string?> {
         ["Kind"] = kind ?? Kind, ["Module"] = kind is null ? Module : "All", ["DepartmentId"] = DepartmentId?.ToString(),
+        ["MajorId"] = MajorId?.ToString(), ["CompanyId"] = CompanyId?.ToString(),
         ["InternshipRoundId"] = InternshipRoundId?.ToString(), ["ThesisRoundId"] = ThesisRoundId?.ToString(),
         ["Status"] = kind is null ? Status : null, ["Page"] = (page ?? Page).ToString() });
 }
@@ -42,12 +45,14 @@ public sealed record ReportMetric(string Label, int Value);
 public sealed record ReportPage(ReportFilter Filter, IReadOnlyList<ReportChoice> Departments, IReadOnlyList<ReportChoice> InternshipRounds,
     IReadOnlyList<ReportChoice> ThesisRounds, IReadOnlyList<ReportMetric> Metrics, IReadOnlyList<ReportDataRow> Rows, int Total, DateTime AsOf)
 {
+    public IReadOnlyList<ReportChoice> Majors { get; init; } = [];
+    public IReadOnlyList<ReportChoice> Companies { get; init; } = [];
     public int Pages => Math.Max(1, (Total + 19) / 20);
 }
 public static class ReportText
 {
     public const string DataNotice = "Dữ liệu hiện có trong hệ thống, có thể bao gồm bản ghi kiểm thử. Chưa xác nhận là số liệu chính thức của nhà trường.";
-    public const string ScopeNotice = "Thẻ tổng hợp theo khoa và hai đợt đã chọn; bộ lọc loại báo cáo, học phần và trạng thái áp dụng cho danh sách và Excel. Doanh nghiệp được đếm toàn hệ thống vì không gắn khoa/đợt.";
+    public const string ScopeNotice = "Thẻ tổng hợp theo khoa, ngành và đợt đã chọn; loại báo cáo, học phần và trạng thái lọc danh sách/Excel. Chọn doanh nghiệp giới hạn phạm vi về thực tập. Nhóm khóa luận có thành viên hoạt động thuộc ngành được tính một lần; phiếu cá nhân lọc đúng ngành của sinh viên được chấm. Danh mục đợt/đề tài và giảng viên chỉ có quan hệ khoa; doanh nghiệp không gắn khoa/ngành nên đếm toàn hệ thống nếu chưa chọn riêng doanh nghiệp.";
     public static readonly string[] Kinds = ["Placements", "Groups", "Progress", "Evaluations"];
     public static string Kind(string kind) => kind switch { "Placements" => "Phân công thực tập", "Groups" => "Nhóm và đề tài khóa luận", "Progress" => "Tiến độ khóa luận theo mốc", _ => "Điểm đánh giá thành phần" };
     public static string Status(string status) => status switch {

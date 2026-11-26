@@ -164,6 +164,8 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
         foreach (var row in form.Scores) evaluation.EvaluationScores.Add(new EvaluationScore { TemplateId = form.TemplateId,
             CriteriaId = row.CriteriaId, Score = row.Score!.Value, Note = ManagementSupport.Clean(row.Note) });
         db.Evaluations.Add(evaluation); await db.SaveChangesAsync();
+        await NotificationEvents.AdminsAsync(db, clock.GetUtcNow().UtcDateTime, "Có phiếu đánh giá mới",
+            "Một phiếu đánh giá thành phần đã được lưu. Nhà trường có thể theo dõi tình trạng hoàn thành trong danh sách đánh giá.", "/Admin/Evaluations");
         GradingRules.Log(db, clock, actor, "Evaluation.Submitted", "Evaluation", evaluation.EvaluationId,
             "Đã lưu phiếu " + form.Target + "; rubric=" + form.TemplateId + "; không tổng hợp/công bố điểm cuối.");
         await db.SaveChangesAsync(); await transaction.CommitAsync(); return evaluation.EvaluationId;

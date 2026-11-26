@@ -46,6 +46,11 @@ public sealed class RegisterEmployerViewModel : RegisterAccountViewModel
 }
 
 public sealed record RegistrationResult(bool Success, string? Field = null, string? Error = null);
+public sealed record RegistrationListRow(int UserId, string FullName, string Email, string Company, string? TaxCode, string Status, DateTime SubmittedAt);
+public sealed record RegistrationPage(IReadOnlyList<RegistrationListRow> Rows, int Total, int Pending, int Page, string? Search, string? Status)
+{
+    public int Pages => Math.Max(1, Total == 0 ? 1 : (Total - 1) / 20 + 1);
+}
 public sealed record RegistrationRequestDetail(int UserId, string FullName, string Email, string? PhoneNumber,
     string Role, string Status, DateTime SubmittedAt, bool IsActive, IReadOnlyList<ProfileField> Fields, string? ReviewNote);
 public class RegistrationDecisionViewModel

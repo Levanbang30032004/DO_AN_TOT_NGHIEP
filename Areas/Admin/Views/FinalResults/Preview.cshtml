@@ -1,0 +1,16 @@
+@model ResultPreview
+@{ ViewData["Title"]="Xem trước công bố điểm"; ViewData["DashboardRole"]=AppRoles.Admin; var r=Model.Result; }
+<div class="reporting-page">
+    <header class="admin-page-heading"><div><p class="page-eyebrow">ĐỐI CHIẾU TRƯỚC KHI CÔNG BỐ</p><h1>@r.Slot.Name</h1><p>@r.Slot.Code · @r.Slot.Round · @r.Slot.Subject</p></div><a class="btn btn-default" href="/Admin/FinalResults?Module=@r.Slot.Module">Về danh sách</a></header>
+    @if(TempData["ResultSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    <section class="rp-panel"><h2>Kết quả dự kiến</h2>
+        <p>Tỷ lệ hiện tại: @r.Weights.First.ToString("0.##")% @GradingText.Evaluator(r.Slot.Module=="Internship"?"Enterprise":"ThesisSupervisor") + @r.Weights.Second.ToString("0.##")% @GradingText.Evaluator(r.Slot.Module=="Internship"?"InternshipLecturer":"ThesisReviewer"). Làm tròn điểm cuối đến hai chữ số thập phân.</p>
+        <p>Tỷ lệ tạm phục vụ đồ án, không phải quy định chính thức của nhà trường. Với khóa luận, từng người chấm ưu tiên phiếu cá nhân hợp lệ của sinh viên; nếu chưa có thì dùng phiếu nhóm.</p>
+        @if(r.Ready) { <p>Điểm cuối dự kiến: <strong data-final-preview>@r.Final!.Value.ToString("0.00") / 10</strong></p><form method="post" action="/Admin/FinalResults/Publish/@r.Slot.Module/@r.Slot.Id">@Html.AntiForgeryToken()<input type="hidden" name="Token" value="@Model.Token" /><p>Chỉ xác nhận sau khi đã đối chiếu sinh viên và hai phiếu bên dưới. Bản xem trước có hiệu lực đến @ThesisRoundText.Local(Model.ExpiresAt) (UTC+7).</p><button type="submit" class="btn btn-success" data-publish-result>Xác nhận công bố cho sinh viên này</button></form> }
+        else { <p class="alert alert-warning" role="status">@r.Reason Không công bố khi còn thiếu thành phần.</p> }
+        @if(r.Published) { <p>Điểm đang công bố: <strong>@r.Slot.StoredScore?.ToString("0.00") / 10</strong>. Phần dự kiến chỉ thay thế kết quả này sau khi xác nhận công bố mới.</p> }
+    </section>
+    <partial name="~/Views/FinalResults/_Components.cshtml" model="r.Components" />
+    @if(r.Published) { <section class="rp-panel"><h2>Thu hồi công bố</h2><p>Sinh viên sẽ không xem hoặc tải kết quả này sau khi thu hồi. Phiếu chấm và lịch sử công bố được giữ lại.</p><form method="post" action="/Admin/FinalResults/Withdraw/@r.Slot.Module/@r.Slot.Id">@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@r.Version" /><div class="form-group"><label for="Reason">Lý do thu hồi</label><textarea class="form-control" id="Reason" name="Reason" maxlength="500" rows="3" required></textarea></div><button class="btn btn-default" type="submit">Thu hồi công bố kết quả này</button></form></section> }
+    @if(Model.History is {Count:>0}) { <section class="rp-panel"><h2>Lịch sử công bố gần nhất</h2><div class="rp-table-wrap" tabindex="0" role="region" aria-label="Lịch sử công bố của sinh viên"><table class="table"><caption class="sr-only">Tối đa 20 lần công bố hoặc thu hồi gần nhất</caption><thead><tr><th>Thời điểm (UTC+7)</th><th>Người xác nhận</th><th>Thao tác</th><th>Điểm</th><th>Lý do</th></tr></thead><tbody>@foreach(var h in Model.History) { <tr><td>@ThesisRoundText.Local(h.At)</td><td>@h.Actor</td><td>@h.Action</td><td>@h.Final?.ToString("0.00")</td><td>@h.Reason</td></tr> }</tbody></table></div></section> }
+</div>

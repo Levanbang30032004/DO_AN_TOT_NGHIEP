@@ -13,10 +13,16 @@
         status.replaceChildren(new Option('Tất cả trạng thái', ''));
         (statuses[kind.value] || []).forEach(function (item) { status.add(new Option(item[1], item[0])); });
         module.disabled = kind.value !== 'Evaluations';
+        var company = form.elements.CompanyId;
+        if (company) { company.disabled = kind.value === 'Groups' || kind.value === 'Progress'; if (company.disabled) company.value = ''; }
     });
     form.elements.DepartmentId.addEventListener('change', function () {
         // A round from the previous department must not silently narrow the new department.
         form.elements.InternshipRoundId.value = '';
         form.elements.ThesisRoundId.value = '';
+        if (form.elements.MajorId) form.elements.MajorId.value = '';
+    });
+    if (form.elements.CompanyId) form.elements.CompanyId.addEventListener('change', function () {
+        if (this.value && kind.value === 'Evaluations') module.value = 'Internship';
     });
 })();

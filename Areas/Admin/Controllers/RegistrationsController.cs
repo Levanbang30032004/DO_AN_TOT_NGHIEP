@@ -12,7 +12,12 @@ namespace DoAnTotNghiep.Areas.Admin.Controllers;
 public class RegistrationsController(RegistrationService registration) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index() => View(await registration.RequestsAsync());
+    public async Task<IActionResult> Index(string? search, string? status, int page = 1)
+    {
+        if (!ModelState.IsValid) return BadRequest("Bộ lọc chưa đúng định dạng.");
+        try { return View(await registration.PageAsync(User.UserId(), search, status, page)); }
+        catch (GradingRuleException error) { return StatusCode(error.Status, error.Message); }
+    }
 
     [HttpGet]
     public async Task<IActionResult> Review(int id)

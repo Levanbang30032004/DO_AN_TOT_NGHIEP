@@ -8,6 +8,127 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+## Tiếp tục hoàn thiện thông báo bốn vai trò — 26/11/2026
+
+**Kế thừa hệ thống đã có; bổ sung phần còn thiếu và kiểm tra lại trên dữ liệu tổng hợp trong SQLite RAM/TestServer. Chưa nghiệm thu thay chủ dự án, chưa xác minh native SQL Server.** Mục này là trạng thái hiện hành của thông báo; các ghi chú ngày trước giữ nguyên làm lịch sử.
+
+### Phần kế thừa và thay đổi mới
+
+- Kế thừa `NotificationHub`, `NotificationEvents`, resolver, writer, dispatcher/filter sau commit, ledger trong `AuditLogs`, broadcast Admin, worker nhắc hạn, hộp thư/chuông/dropdown/toast và các điểm tích hợp nghiệp vụ. Git local sạch khi tiếp nhận; không tải hay ghi đè source từ GitHub.
+- Bổ sung thông báo khi đại diện lưu/thay đổi nguyện vọng cho đúng thành viên Active của nhóm. Lưu lại cùng thứ tự không tạo thêm thông báo; form cũ vẫn bị từ chối tại server.
+- Bổ sung thông báo tình trạng phiếu đánh giá mới cho Admin tại `/Admin/Evaluations`; nội dung không có điểm/nhận xét. Sửa trường hợp bật rubric qua biểu mẫu sửa: nay phát cùng sự kiện như nút bật riêng, chỉ tới người đang có phân công còn thiếu phiếu.
+- Hub dùng chung kiểm tra thu hồi phiên với cookie: tài khoản hoạt động, hồ sơ/quyền hiện tại, phiên bản mật khẩu và audit khóa/đổi tài khoản. `CheckSession` hủy kết nối đã cũ; endpoint giữ `CloseOnAuthenticationExpiration=true`. Client ngừng thử kết nối lại và xóa danh sách thông báo đang hiển thị khi API trả phiên không hợp lệ.
+- Truy vấn xác nhận thông báo đã commit nay chia tối đa 500 ID/lần; tín hiệu SignalR cũng chia tối đa 500 người/lần. Bổ sung kiểm tra nội dung nhạy cảm dạng nhãn ở cả tiêu đề và thân broadcast. Nội dung nhập tay vẫn cần Admin đối chiếu trước khi gửi; bộ lọc mẫu chữ không thể xác nhận mọi dữ liệu cá nhân.
+- Không sửa thuật toán ghép, quyền nộp báo cáo chung của đại diện, công thức chấm điểm, entity/DbContext, package hoặc schema.
+
+### Ma trận sự kiện đã đối chiếu Giai đoạn 1–4
+
+Đường dẫn dưới đây viết gọn bằng `{id}`/`{round}`; ID thực lấy từ nghiệp vụ phía server. Các service gọi writer/event bên trong transaction hiện có. Đích đọc tiếp tục kiểm tra quyền từng bản ghi. `N` = `Notifications.Checks`; `R` = `Reporting.Checks`; `S2` = `Stage2.Checks`; `TW` = `ThesisWorkflow.Checks`; `G` = `Grading.Checks`. “Có” là đã có code và chạy luồng kiểm tra trong lượt này; không phải nghiệm thu SQL Server.
+
+| Sự kiện | Service | Người nhận | Điều kiện gửi | Đường dẫn | Trạng thái | Kiểm tra tương ứng |
+| --- | --- | --- | --- | --- | --- | --- |
+| Employer đăng ký | RegistrationService | Admin hoạt động | Lưu hồ sơ Pending thành công | /Admin/Registrations/Review/{id} | Có | N.Business |
+| Duyệt/từ chối Employer | RegistrationService | Chính Employer | Quyết định hợp lệ, chưa xử lý | /Account/Profile | Có; từ chối vẫn chặn đăng nhập | N.MoreEvents, R.Events |
+| Mở đợt thực tập | InternshipRoundService | Student đủ điều kiện cùng khoa; Lecturer cùng khoa; Employer được duyệt | Chuyển Draft → Open; Student trong thời gian đăng ký | /Student/Internships?roundId={round}; /Lecturer/Internships; /Employer/Internships | Có | N.MoreEvents, S2 |
+| Tin tuyển gửi/gửi lại chờ duyệt | InternshipRecruitmentService | Admin và chủ tin | Tin đã lưu Pending | /Admin/InternshipRounds/Position/{id}; /Employer/Internships/Position/{id} | Có | N.Business, Chrome, S2 |
+| Tin tuyển duyệt/từ chối/đóng | InternshipRecruitmentService | Chủ tin còn quyền Employer | Chuyển trạng thái hợp lệ | /Employer/Internships/Position/{id} | Có | N.Business, S2 |
+| Tin tuyển mới phù hợp | InternshipRecruitmentService | Student hoạt động, đủ GPA/tín chỉ, cùng khoa, chưa có placement/chưa ứng tuyển tin | Approved, đợt mở đúng lịch, tin còn hạn/chỉ tiêu | /Student/Internships/Position/{id} | Có | N.Business, Chrome |
+| Student ứng tuyển | InternshipRecruitmentService | Employer sở hữu tin | Lưu hồ sơ/CV thành công | /Employer/Internships/Applications | Có | N.Business, S2 |
+| Tiếp nhận/từ chối ứng tuyển | InternshipRecruitmentService | Chính Student; Employer có xác nhận tiếp nhận | Quyết định hợp lệ, không phát lại form cũ | /Student/Internships/Applications; /Employer/Internships/Placements | Có | N.Business, R.Events, S2 |
+| Phân công/thay hướng dẫn thực tập | InternshipPlacementService | Student, doanh nghiệp, giảng viên mới; người cũ nhận liên kết danh sách | Giảng viên thực sự thay đổi | /{role}/Internships/Placement/{id}; /Lecturer/Internships | Có | N.Business, S2 |
+| Nộp nhật ký | InternshipPlacementService | Employer/giảng viên hiện được phân công | Nhật ký tuần hợp lệ lưu thành công | /{role}/Internships/Placement/{id} | Có | N.Business, S2 |
+| Phản hồi/xác nhận nhật ký | InternshipPlacementService | Chính Student | Nội dung/trạng thái thực sự thay đổi | /Student/Internships/Placement/{id} | Có | S2 |
+| Nộp/nộp lại báo cáo thực tập | InternshipPlacementService | Employer/giảng viên hiện được phân công | Lưu phiên bản mới thành công | /{role}/Internships/Placement/{id} | Có | N.Business, S2 |
+| Phản hồi/yêu cầu sửa báo cáo thực tập | InternshipPlacementService | Chính Student | Phản hồi đúng phiên bản thuộc quyền | /Student/Internships/Placement/{id} | Có | N.Business, S2 |
+| Mở đợt khóa luận và danh sách đề tài đã duyệt | ThesisRoundService | Student/Lecturer hoạt động cùng khoa | Draft → Open trong lịch được phép | /Student/ThesisGroups?roundId={round}; /Lecturer/ThesisTopics | Có | N.MoreEvents, ThesisRounds.Checks |
+| Đề xuất/gửi lại đề tài | ThesisTopicService | Admin hoạt động | Đề xuất Pending trước hạn | /Admin/ThesisTopics/Details/{id} | Có | N.MoreEvents, ThesisTopics.Checks |
+| Duyệt/từ chối đề tài | ThesisTopicService | Giảng viên tác giả | Quyết định Pending hợp lệ trước RegistrationStart | /Lecturer/ThesisTopics/Details/{id} | Có | N.MoreEvents, R.Events |
+| Quảng bá từng đề tài ngay lúc duyệt | ThesisTopicService | Student | Nghiệp vụ hiện chỉ duyệt trước lúc mở đăng ký | Gộp vào thông báo mở đợt nêu trên | Không tạo sự kiện riêng trước thời gian đăng ký | N.MoreEvents; đối chiếu ReviewOpen |
+| Lời mời nhóm | ThesisGroupService | Student được mời | Lời mời hợp lệ | /Student/ThesisGroups?roundId={round} | Có | N.MoreEvents, R.Events |
+| Chấp nhận/từ chối lời mời | ThesisGroupService | Đại diện hiện tại | Phản hồi lời mời còn hiệu lực | /Student/ThesisGroups/Details/{id} | Có | N.MoreEvents, R.Events |
+| Lưu/thay đổi nguyện vọng | ThesisRegistrationService | Thành viên Active đúng nhóm | Thứ tự đề tài thay đổi, đại diện gửi hợp lệ | /Student/Thesis/Preferences/{id} | Có; bổ sung lượt này | N.MoreEvents, TW |
+| Ghép/chốt thủ công hoặc tự động | ThesisAssignmentService / ThesisMatchingService | Thành viên nhóm được ghép; giảng viên mới | Chốt mới, không ghi đè kết quả cũ | /Student/Thesis/Preferences/{id}; /Lecturer/Thesis hoặc /Lecturer/Thesis/Reports/{id} | Có | N.Business, R.Events, TW |
+| Phân công/thay hướng dẫn/phản biện | ThesisAssignmentService | Giảng viên hiện tại, thành viên nhóm; người cũ nhận danh sách | Thay đổi phân công hợp lệ | /Lecturer/Thesis/Reports/{id}; /Student/Thesis/Reports/{id}; /Lecturer/Thesis | Có | N.Business, N.MoreEvents, TW |
+| Tạo mốc/thay tên, thứ tự hoặc hạn mốc | ThesisMilestoneService | Thành viên nhóm đã chốt và giảng viên được phân công | Mốc mới/thay đổi có ý nghĩa; không thông báo khi chỉ sửa mô tả | /Student/Thesis/Reports/{id}; /Lecturer/Thesis?roundId={round} | Có | N.Business (gia hạn), N.MoreEvents (tạo mốc), TW (CRUD) |
+| Nộp/nộp lại báo cáo khóa luận | ThesisReportService | Hướng dẫn/phản biện hiện tại đúng khoa | Đại diện lưu phiên bản mới hợp lệ | /Lecturer/Thesis/Reports/{id} | Có | N.Business, TW |
+| Nhận xét/yêu cầu sửa/duyệt báo cáo | ThesisReportService | Thành viên Active đúng nhóm | Giảng viên phản hồi phiên bản hiện hành | /Student/Thesis/Reports/{id} | Có | N.Business, R.Events, TW |
+| Rubric mới được bật / có đánh giá cần làm | RubricService | Employer/Lecturer có phân công còn thiếu phiếu cùng loại | Mẫu active hợp lệ; không gửi cho Student hoặc người đã chấm đủ | /Employer/Evaluations; /Lecturer/Evaluations | Có | N.MoreEvents, G |
+| Phiếu đánh giá đã lưu | EvaluationService | Admin hoạt động | Phiếu mới và audit lưu cùng transaction | /Admin/Evaluations | Có; bổ sung lượt này | N.MoreEvents, G |
+| Công bố điểm cho Student | Chưa có cơ chế công bố được duyệt | Không gửi | Không suy diễn phiếu đã tồn tại thành đã công bố | Không mở đường dẫn điểm cho Student | Chưa triển khai theo quy tắc đã chốt | N, R, G, Chrome |
+
+### Nhắc hạn tự động và cấu hình
+
+Kế thừa `DeadlineReminderService`/`DeadlineReminderWorker`; mặc định thiếu cấu hình hoặc `false` thì worker thoát, không ghi dữ liệu. **Không bật trên database chính trong lượt này.** Cấu hình tương ứng trong JSON:
+
+```json
+"Notifications": {
+  "Reminders": {
+    "Enabled": false
+  }
+}
+```
+
+Khóa môi trường tương ứng là `Notifications__Reminders__Enabled`; đổi sang `true` trong môi trường được phép rồi khởi động lại host mới bật worker. Không cần schema/migration. Worker dùng scope riêng, quét lần đầu rồi mỗi 15 phút; hủy timer theo vòng đời host.
+
+| Nhắc hạn | Thời điểm / người nhận | Bỏ qua khi | Đường dẫn |
+| --- | --- | --- | --- |
+| Đăng ký thực tập | Trước hạn thật 7/3/1 ngày → Student đủ điều kiện cùng khoa; Admin theo dõi đợt | Đã có placement/đơn Pending, Interview, Offered, Confirmed; đợt ngoài lịch | /Student/Internships?roundId={round}; /Admin/InternshipRounds |
+| Ứng tuyển tin tuyển | Trước Deadline thật 7/3/1 ngày → Student đủ điều kiện chưa ứng tuyển | Tin/đợt đóng, hết chỉ tiêu, Employer chưa được duyệt/không hoạt động | /Student/Internships/Position/{id} |
+| Nguyện vọng khóa luận | Trước RegistrationEnd thật 7/3/1 ngày → đại diện đủ điều kiện; Admin theo dõi đợt | Nhóm đã có nguyện vọng Pending/Approved, đã chốt/phân công, tài khoản/khoa/điều kiện không phù hợp | /Student/Thesis/Preferences/{id}; /Admin/ThesisWorkflow |
+| Báo cáo khóa luận | Trước DueDate thật 7/3/1 ngày → đại diện cần nộp/sửa và giảng viên hiện tại | Bản mới nhất Approved; Student đã nộp và đang chờ phản hồi thì không nhắc nộp tiếp | /Student/Thesis/Reports/{id}; /Lecturer/Thesis/Reports/{id} |
+| Nhóm chưa ghép/phân công | Khi vừa qua hạn đăng ký → Admin | Không còn nhóm đã đăng ký cần xử lý; không ép nhóm Forming chưa có nguyện vọng vào ghép | /Admin/ThesisWorkflow |
+| Tiến độ quá hạn | Khi vừa qua hạn mốc còn nhóm chưa nộp/nộp trễ → Admin | Đợt không thực hiện/bảo vệ hoặc không còn việc cần theo dõi | /Admin/ThesisWorkflow/Progress/{round} |
+| Hạn nhật ký/báo cáo thực tập | Không tạo nhắc hạn | Schema/nghiệp vụ hiện chưa có hạn riêng cho Outline/Midterm/Final hoặc tuần nhật ký | Chờ nghiệp vụ hạn thật nếu có yêu cầu mới |
+
+Lần quét đầu chỉ lưu checkpoint, không gửi thông báo lịch sử. Nếu ngắt quá 30 phút, chỉ xét cửa sổ 15 phút gần nhất; các mốc cũ bị bỏ qua có chủ ý để tránh gửi dồn. Checkpoint, receipt từng loại/đối tượng/hạn UTC/7–3–1/người nhận và thông báo lưu cùng transaction Serializable, dùng khóa chung hiện có trên role Admin. Receipt tồn tại trong `AuditLogs` giúp kiểm tra gửi lại qua scope mới; không xóa receipt còn hiệu lực. Mỗi lần quét truy vấn lại hạn/trạng thái/người nhận hiện tại; không dùng danh sách hạn cũ đã cache. Lưu UTC, hộp thư và dropdown hiển thị giờ Việt Nam UTC+7.
+
+### File thay đổi và kiểm tra thực tế
+
+Ứng dụng: `Hubs/NotificationHub.cs`, `Security/AccountCookieEvents.cs`, `Services/NotificationRealtimeDispatcher.cs`, `Services/{NotificationBroadcast,Rubric,Evaluation,ThesisRegistration}Service.cs`, `wwwroot/js/notifications.js`, `Properties/AssemblyInfo.cs` (cho bộ kiểm tra truy cập writer nội bộ; không thêm endpoint). Giữ nguyên các thành phần nhắc hạn/ledger đã có.
+
+Bộ kiểm tra **ngoài Git root**, tại workspace `tests/Notifications.Checks`: sửa `Program.cs`, `browser-checks.cjs`; bổ sung `MoreEvents.cs`, `Reliability.cs`, `ReminderFailures.cs`, kế thừa `Business.cs`, `Reminders.cs`, project và fixtures. `tests/Stage1.Checks/TestApp.cs` đặt worker mặc định false để fixture không bị ảnh hưởng bởi cấu hình máy. Các file ngoài Git root không tự nằm trong commit ứng dụng. Áp dụng skill `aspnet-core`, `run-tests` và overlay console runner của dự án.
+
+| Kiểm tra chạy lại trong lượt này | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Notifications.Checks — RAM/HTTP/WebSocket/TimeProvider | 183 | 0 | 0 |
+| Stage1.Checks | 241 | 0 | 0 |
+| Stage2.Checks | 109 | 0 | 0 |
+| ThesisWorkflow.Checks | 169 | 0 | 0 |
+| ThesisGroups.Checks | 97 | 0 | 0 |
+| ThesisTopics.Checks | 129 | 0 | 0 |
+| ThesisRounds.Checks | 97 | 0 | 0 |
+| Grading.Checks | 146 | 0 | 0 |
+| Reporting.Checks | 205 | 0 | 0 |
+| Chrome Notifications.Checks | 64 | 0 | 0 |
+
+Tổng **1.376 assertion RAM/HTTP/WebSocket + 64 assertion Chrome**, exit 0. Đây là số assertion của runner console. Debug và Release build thành công, **0 warnings / 0 errors**; `git diff --check` và `node --check` đạt.
+
+- Realtime: Chrome thật với hai tiến trình trình duyệt, cùng tài khoản ở hai browser và nhiều tab; badge/dropdown/toast, read/unread/read-all đồng bộ, nhận đúng khoa, offline rồi reconnect lấy lại từ database, reload không nhân đôi. HTTP bridge Chrome dùng SignalR Long Polling; WebSocket được kiểm tra riêng bằng giao thức SignalR thật trên TestServer, gồm handshake và hủy kết nối khi tài khoản bị khóa.
+- Transaction: trước commit không có signal; rollback không có thông báo/signal; lỗi transport vẫn đọc lại được hộp thư. Broadcast kiểm tra mọi vai trò/All, nhiều role không trùng, preview không ghi, double-send, danh sách người nhận thay đổi, lịch sử, URL/CSRF/XSS; **2.207 Student/5 lô**, cố tình lỗi giữa batch rồi kiểm tra rollback toàn bộ và retry.
+- Nhắc hạn: TimeProvider giả lập 7/3/1 ngày; quét lặp, scope mới, hai yêu cầu cùng lúc, đổi hạn không nhắc theo hạn cũ, nhóm đã nộp/được duyệt, đã ứng tuyển/có placement, khác khoa, doanh nghiệp không hợp lệ, rollback cả cursor/receipt/thông báo, gián đoạn dài, clock lùi và worker true/false.
+- Bảo mật: cookie/CSRF/IDOR hiện có; WebSocket/cookie bị thu hồi khi khóa tài khoản, audit khóa rồi mở lại, đổi phiên bản mật khẩu; cookie hết hạn không đọc Summary hoặc negotiate lại. Không gửi nội dung riêng qua SignalR; payload chỉ là tín hiệu yêu cầu tải lại Summary theo cookie.
+- Chrome đủ bốn vai trò, responsive **320/390/768/1440 px**, không lỗi JavaScript hoặc tài nguyên. Không lưu ảnh/báo cáo riêng, không thay chủ dự án nghiệm thu trực quan. Host Chrome đã dừng, cổng **56986** được kiểm tra giải phóng; các runner còn lại dùng TestServer/RAM, không mở website TCP.
+- Lượt đầu có phép kiểm tra Chrome đọc danh sách trước khi lần tải bất đồng bộ kết thúc; đã sửa chờ điều kiện thực. Hai assertion bổ sung ban đầu đếm cả phân công/loại nhắc khác; đã thu hẹp đúng fixture/phạm vi rồi chạy lại toàn bộ N. Một lượt build gặp DLL của chính runner đang chạy; đã kết thúc runner và build lại tuần tự. Project ThesisRounds thiếu assets trong output riêng; restore từ cache có sẵn, không đổi dependency.
+
+Lệnh từ workspace root `F:\DO_AN_TOT_NGHIEP` (các console checks cần build trước khi chạy DLL):
+
+```powershell
+dotnet build tests/Notifications.Checks/Notifications.Checks.csproj --no-restore --nologo -v:minimal -p:ArtifactsPath=F:\DO_AN_TOT_NGHIEP\.qa\grading-artifacts -p:UseSharedCompilation=false
+dotnet .qa/grading-artifacts/bin/Notifications.Checks/debug/Notifications.Checks.dll
+node tests/Notifications.Checks/browser-checks.cjs
+dotnet build DO_AN_TOT_NGHIEP.slnx -c Release --no-restore --nologo -v:minimal -p:ArtifactsPath=F:\DO_AN_TOT_NGHIEP\.qa\grading-artifacts -p:UseSharedCompilation=false
+```
+
+Các project hồi quy đã được build riêng cùng ArtifactsPath trước khi chạy DLL. Không dùng `dotnet test`. Restore bổ sung chỉ cho ThesisRounds dùng `--packages .qa/stage3-20261122/packages --configfile .qa/stage3-20261122/NuGet.offline.config -p:NuGetAudit=false` và scratch riêng `.qa/notifications-nuget-scratch`.
+
+### Giới hạn và phần chờ chủ dự án
+
+- **Chưa kiểm tra native SQL Server**, giới hạn tham số thực tế, tải lớn, deadlock và hai tiến trình hệ điều hành dùng chung database sau restart. Kiểm tra đồng thời/scope mới trong SQLite không chứng minh các hành vi đó. Đề xuất bước duyệt riêng: database thử `DO_AN_NOTIFICATIONS_TEST_*`, schema hiện hành và dữ liệu tổng hợp, hai worker/hai host; chưa tạo database/schema hoặc chạy thử SQL.
+- SignalR hiện phục vụ kết nối trong một host, chưa cấu hình backplane/outbox cho nhiều máy chủ. Tín hiệu mất khi host dừng hoặc lỗi truyền được bù bằng Summary khi reconnect và khi trang hoạt động (đồng bộ khoảng 60 giây). Chưa xác minh việc tự đóng WebSocket đúng thời điểm cookie hết hạn bằng timer thực; đã kiểm tra cookie hết hạn tại HTTP và bật cấu hình đóng khi hết hạn.
+- Thông báo đề tài cho Student đi cùng mở đợt vì xét duyệt chỉ diễn ra trước RegistrationStart; không tạo luồng quảng bá Draft hoặc quyền xem đề tài riêng mới. Chưa có hạn thực tập riêng và chưa có cơ chế công bố điểm hợp lệ nên không triển khai nhắc hạn giả/công bố điểm.
+- Chờ chủ dự án nghiệm thu giao diện/nội dung, cho phép môi trường SQL thử nếu muốn xác minh native, và quyết định bật worker khi triển khai. **Không cần thay đổi cấu trúc database cho phần đã làm.**
+- Không kết nối/ghi thử database chính, không broadcast thật, không sửa dữ liệu K63/mật khẩu/GPA/tín chỉ, không migration/seed/DDL. Không dừng website có sẵn của chủ dự án; không stage/commit/push. Hai README được bổ sung độc lập, giữ phần cũ của từng bản.
+
 ## Giai đoạn 4 — Thông báo, thống kê và xuất Excel — 25/11/2026
 
 **Đã hoàn thiện phần thông báo và báo cáo trong phạm vi yêu cầu; giữ nguyên module chấm điểm thành phần. Chưa triển khai tổng hợp/công bố điểm và chưa thay chủ dự án nghiệm thu.** Mục này cập nhật trạng thái mới nhất; các ghi chú cũ bên dưới giữ lại lịch sử.

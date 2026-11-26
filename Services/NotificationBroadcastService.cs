@@ -27,7 +27,7 @@ public sealed class NotificationBroadcastService(DoAnDbContext db, NotificationR
         form.Title=form.Title.Trim(); form.Message=form.Message.Trim(); form.Url=ManagementSupport.Clean(form.Url);
         GradingRules.Require(form.Title.Length>0 && form.Message.Length>0,"Nhập tiêu đề và nội dung.");
         GradingRules.Require(AllowedUrl(form.Url,form.Audience),"Chỉ dùng liên kết chung hoặc danh sách dành cho đúng đối tượng; không gửi liên kết hồ sơ riêng.");
-        GradingRules.Require(!Regex.IsMatch(form.Message,@"(?i)(GPA|mật\s*khẩu|password|token)\s*[:=]"),"Thông báo chung không được chứa thông tin tài khoản hoặc dữ liệu học tập riêng.");
+        GradingRules.Require(!Regex.IsMatch(form.Title+"\n"+form.Message,@"(?i)(GPA|mật\s*khẩu|password|token|điểm\s*(?:cuối|tổng\s*kết|chưa\s*công\s*bố))\s*[:=]"),"Thông báo chung không được chứa thông tin tài khoản hoặc dữ liệu học tập riêng.");
         var ids=await recipients.RoleAsync(form.Audience);
         GradingRules.Require(ids.Length>0,"Không có tài khoản hoạt động phù hợp để nhận.");
         GradingRules.Require(ids.Length<=100000,"Phạm vi vượt 100.000 tài khoản; cần chia nhóm đối tượng.",413);

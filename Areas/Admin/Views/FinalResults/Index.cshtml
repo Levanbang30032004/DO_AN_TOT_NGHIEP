@@ -1,0 +1,19 @@
+@model FinalResultPage
+@{ ViewData["Title"]="Tổng hợp và công bố điểm"; ViewData["DashboardRole"]=AppRoles.Admin; var f=Model.Filter; }
+<div class="reporting-page">
+    <header class="admin-page-heading"><div><p class="page-eyebrow">XÁC NHẬN KẾT QUẢ</p><h1>Tổng hợp và công bố điểm</h1><p>Đối chiếu từng sinh viên, xem trước hai thành phần rồi xác nhận công bố.</p></div><a class="btn btn-default" href="/Admin/Evaluations">Các phiếu đã chấm</a></header>
+    <div class="alert rp-data-notice" role="note">Tỷ lệ tổng hợp tạm phục vụ đồ án, không phải quy định chính thức của nhà trường. Trang xem trước ghi rõ hai phiếu được chọn và tỷ lệ đang áp dụng.</div>
+    <section class="rp-panel"><h2>Phạm vi kết quả</h2><form method="get" class="rp-filter">
+        <div><label for="Module">Học phần</label><select id="Module" name="Module" class="form-control"><option value="Internship" selected="@(f.Module=="Internship")">Thực tập</option><option value="Thesis" selected="@(f.Module=="Thesis")">Khóa luận</option></select></div>
+        <div><label for="DepartmentId">Khoa</label><select id="DepartmentId" name="DepartmentId" class="form-control"><option value="">Tất cả khoa</option>@foreach(var d in Model.Departments) { <option value="@d.Id" selected="@(d.Id==f.DepartmentId)">@d.Name</option> }</select></div>
+        <div><label for="Search">Sinh viên hoặc đợt</label><input id="Search" name="Search" value="@f.Search" maxlength="150" class="form-control" /></div>
+        <div class="rp-actions"><button class="btn btn-success" type="submit">Tìm kết quả</button><a class="btn btn-default" href="/Admin/FinalResults">Đặt lại</a></div>
+    </form></section>
+    <section class="rp-panel"><h2>@Model.Total sinh viên trong phạm vi đã chọn</h2>
+        @if(Model.Total==0) { <p role="status">Chưa có đối tượng phù hợp để tổng hợp.</p> }
+        <div class="rp-table-wrap" role="region" aria-label="Danh sách tổng hợp điểm, cuộn ngang để xem đủ cột" tabindex="0"><table class="table"><caption class="sr-only">Tình trạng điểm từng sinh viên</caption><thead><tr><th>Mã sinh viên</th><th>Sinh viên</th><th>Đợt</th><th>Điểm dự kiến</th><th>Điều kiện</th><th>Công bố</th><th>Đối chiếu</th></tr></thead><tbody>
+        @foreach(var r in Model.Rows) { <tr data-result-row><td>@r.Slot.Code</td><td>@r.Slot.Name</td><td>@r.Slot.Round</td><td>@(r.Final?.ToString("0.00") ?? "Chưa đủ")</td><td>@(r.Reason ?? "Đủ hai thành phần hợp lệ")</td><td>@(r.Published ? "Đã công bố: " + r.Slot.StoredScore?.ToString("0.00") : "Chưa công bố")</td><td><a href="/Admin/FinalResults/Preview/@r.Slot.Module/@r.Slot.Id">Xem trước</a></td></tr> }
+        </tbody></table></div>
+        <nav class="rp-pagination" aria-label="Phân trang kết quả"><span>Trang @f.Page / @Model.Pages · 20 sinh viên mỗi trang</span>@if(f.Page>1) { <a class="btn btn-default" asp-action="Index" asp-route-Module="@f.Module" asp-route-DepartmentId="@f.DepartmentId" asp-route-Search="@f.Search" asp-route-Page="@(f.Page-1)">Trước</a> } @if(f.Page<Model.Pages) { <a class="btn btn-default" asp-action="Index" asp-route-Module="@f.Module" asp-route-DepartmentId="@f.DepartmentId" asp-route-Search="@f.Search" asp-route-Page="@(f.Page+1)">Sau</a> }</nav>
+    </section>
+</div>

@@ -26,9 +26,12 @@ public sealed class NotificationRealtimeDispatcher(IHubContext<NotificationHub> 
         if (db.Database.CurrentTransaction is not null) return;
         var pending = NotificationWriter.Drain(db);
         var ids = pending.Added.Where(n => n.NotificationId > 0).Select(n => n.NotificationId).Distinct().ToArray();
-        var persisted = ids.Length == 0 ? [] : await db.Notifications.AsNoTracking().Where(n => ids.Contains(n.NotificationId))
-            .Select(n => n.RecipientUserId).Distinct().ToArrayAsync(cancellation);
-        await ChangedAsync(persisted.Concat(pending.Changed), cancellation);
+        var persisted = new HashSet<int>(pending.Changed);
+        // A large broadcast must not turn the post-commit check into one SQL IN with thousands of parameters.
+        foreach (var batch in ids.Chunk(500))
+            persisted.UnionWith(await db.Notifications.AsNoTracking().Where(n => batch.Contains(n.NotificationId))
+                .Select(n => n.RecipientUserId).Distinct().ToArrayAsync(cancellation));
+        await ChangedAsync(persisted, cancellation);
         } catch(Exception e) when(e is not OutOfMemoryException) {
             logger.LogWarning("Notification realtime reconciliation unavailable ({ErrorType}); inbox remains persisted.",e.GetType().Name);
         }
