@@ -21,6 +21,21 @@ npm để chọn một suite. `CHECK_ARTIFACTS` có thể đặt đường dẫn
 dùng `channel: chrome`, không cần tự tải Chromium. Log dưới `artifacts/results`;
 node_modules, artifacts và file test tạm không thuộc Git hoặc gói publish.
 
+Launcher luôn truyền `ASPNETCORE_TEST_CONTENTROOT_DOANTOTNGHIEP` bằng Git root cho
+process con. Đây là setting content root được WebApplicationFactory hỗ trợ; nó
+tránh việc suy tìm solution từ thư mục artifacts ở ổ/thư mục khác trước khi tới
+ConfigureWebHost. Nếu chạy DLL trực tiếp ngoài cây nguồn, phải đặt setting này
+bằng đường dẫn source hiện hành. Không dùng đường dẫn hardcode từ máy người phát triển.
+Tham chiếu cơ chế: [WebApplicationFactory của ASP.NET Core](https://github.com/dotnet/aspnetcore/blob/v10.0.0/src/Mvc/Mvc.Testing/src/WebApplicationFactory.cs).
+
+Kiểm tra tĩnh bộ bàn giao bằng `node scripts/verify-handoff.cjs`; script chỉ đọc
+đường dẫn project/source/docs/README và chốt an toàn SQL, không thực thi SQL.
+Kiểm tra gói web bằng `dotnet publish DoAnTotNghiep.csproj -c Release --no-build
+--no-restore --artifacts-path artifacts -o DUONG_DAN_PUBLISH_RIENG`, sau đó
+`node scripts/verify-publish.cjs DUONG_DAN_PUBLISH_RIENG`. Không dùng thư mục nguồn
+làm output publish. Script kiểm inventory và cấu hình JSON, không chạy ứng dụng;
+không thay một lần rà soát secrets toàn lịch sử Git hoặc kiểm chứng môi trường thật.
+
 Các browser suite chạy tuần tự; mỗi suite tạo dữ liệu RAM, đăng nhập cookie thật
 và mở bridge HTTP loopback tạm, dùng tệp riêng tư trong thư mục tạm rồi dừng host.
 Launcher kiểm tra cổng đã đóng khi script kết thúc. Thất bại sẽ có exit code khác 0.

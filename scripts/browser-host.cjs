@@ -11,7 +11,7 @@ const original=cp.spawn;
 cp.spawn=function(command,args,options){
     if(command!=='dotnet')return original.call(this,command,args,options);
     if(!args.includes('--browser-host') || path.basename(args[0])!==project+'.dll')throw new Error('Unexpected browser host command');
-    const child=original.call(this,command,[path.join(output,'bin',project,config,project+'.dll'),'--browser-host'],{...options,windowsHide:true});
+    const child=original.call(this,command,[path.join(output,'bin',project,config,project+'.dll'),'--browser-host'],{...options,env:{...process.env,...options?.env,ASPNETCORE_TEST_CONTENTROOT_DOANTOTNGHIEP:root},windowsHide:true});
     let text='',address;
     child.stdout.on('data',d=>{text+=d;address=text.match(/BROWSER_READY (http:\/\/127\.0\.0\.1:\d+)/)?.[1]||address;});
     child.once('exit',()=>{if(!address)return;const url=new URL(address);const socket=net.createConnection({host:url.hostname,port:Number(url.port)});

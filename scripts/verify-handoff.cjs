@@ -30,7 +30,7 @@ for (const file of projects) {
         } else check(fs.existsSync(path.resolve(path.dirname(file),m[2])), 'Project/source reference is missing');
     }
 }
-for (const file of [...walk(path.join(root,'docs')).filter(p=>p.endsWith('.md')),path.join(root,'AGENTS.md'),path.join(root,'database/README.md')]) {
+for (const file of [...walk(path.join(root,'docs')).filter(p=>p.endsWith('.md')),path.join(root,'README.md'),path.join(root,'AGENTS.md'),path.join(root,'database/README.md')]) {
     for (const m of fs.readFileSync(file,'utf8').matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
         if (/^(https?:|#)/.test(m[1])) continue;
         const target = path.resolve(path.dirname(file),m[1].split('#')[0]);

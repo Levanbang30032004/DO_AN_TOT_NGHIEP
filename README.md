@@ -52,6 +52,33 @@ thông báo mở sớm và vị trí tests ngoài Git được thay thế bởi 
 Các tài liệu lịch sử ngoài gói Git được ghi rõ phạm vi, không chép file riêng tư
 chỉ để làm đường dẫn cũ hoạt động. Không tự đánh dấu nghiệm thu toàn bộ đồ án.
 
+### Xác minh nguồn sạch sau tiếp nhận c72f111 — 27/11/2026
+
+Đã sửa launcher console/Chrome để TestServer lấy đúng content root khi artifacts
+nằm ngoài cây nguồn; bổ sung sáu ca rate limit và kiểm nội dung publish.
+Nguồn sạch được sao riêng từ working tree, loại cấu hình/file riêng; không phải
+lượt Git clone remote và thay đổi mới chưa được commit/push.
+
+| Kiểm tra mới trên bản sao độc lập | Kết quả |
+| --- | --- |
+| Restore / npm ci | Thành công |
+| Build Debug / Release | Cả hai: 0 warning, 0 error |
+| Console Debug 17 suite | 3.244 Passed, 0 Failed, 0 Skipped; gồm Completion 74 chạy lại sau bổ sung |
+| Console Release 17 suite | 3.244 Passed, 0 Failed, 0 Skipped |
+| Chrome 12 suite | 1.704 Passed, 0 Failed, 0 Skipped; 176 trang HTML ở 320/390/768/1440 px |
+| Publish Release | Thành công; 633 tệp được kiểm inventory/config, không chứa config riêng, tests hoặc thư mục/file riêng tư bị cấm |
+
+Đã xác nhận 12 host Chrome dừng và cổng được giải phóng. Các bước đều dùng dữ liệu
+tổng hợp SQLite RAM/TestServer/SMTP giả; không SQL chính, SMTP thật hoặc deploy.
+Phần đóng gói đã hoàn tất trong phạm vi kiểm tra nguồn; native SQL, học vụ, phục
+hồi đợt, thực tập ngoài trường và đính chính vẫn giữ trạng thái chờ duyệt theo
+[báo cáo hiện hành](docs/completion-20261127.md). Chưa nghiệm thu toàn bộ hệ thống.
+
+File mới trong lượt tiếp nhận: `scripts/verify-publish.cjs`,
+`tests/Completion.Checks/RateLimitChecks.cs`. File sửa: launcher console/browser,
+verify-handoff, Completion Program, docs/testing, báo cáo và hai README. Mã nghiệp
+vụ được kế thừa; không đổi schema, công thức điểm hoặc dependency ứng dụng.
+
 ## Rà soát khả năng sử dụng thực tế toàn đồ án — 26/11/2026
 
 **Kết luận hiện hành: đã có và đã kiểm thử nhiều luồng đầy đủ trên SQLite RAM/TestServer/Chrome, nhưng chưa đủ điều kiện tuyên bố website sẵn sàng sử dụng cho toàn bộ sinh viên trên dữ liệu chính.** Các chặn cần giải quyết là chính sách học lực/dữ liệu tín chỉ, đợt khóa luận mở khi chưa có đề tài, đợt thực tập đã chuyển trạng thái, phần giấy tờ/đơn vị ngoài và đính chính còn thiếu, cùng kiểm chứng native SQL Server. **Không tự nghiệm thu, stage, commit hoặc push.** Mục này phân biệt hiện trạng mới nhất với ghi chú/checklist lịch sử bên dưới; dấu `[X]` cũ về chốt ngưỡng không phải bằng chứng đã có cấu hình thật.

@@ -23,7 +23,7 @@ namespace Stage4Checks
                 await app.ReadAsync(db=>db.Database.ProviderName=="Microsoft.EntityFrameworkCore.Sqlite"?Task.FromResult(0):throw new InvalidOperationException("Refusing fixture writes outside SQLite RAM."));
                 await app.SeedAsync();var f=await Fixtures(app);await CompletionFixtures(app,f);
                 if(args.Length>0){await GradingChecks.BrowserHost.Run(app);return;}
-                c=new Checks(app);await CvWorkflow(app,c,f);await Readiness(app,c,f);await Upcoming(app,c,f);await ErrorPages(app,c);await ProductionErrorPipeline(app,c);await EmailChecks(app,c);
+                c=new Checks(app);await CvWorkflow(app,c,f);await Readiness(app,c,f);await Upcoming(app,c,f);await ErrorPages(app,c);await ProductionErrorPipeline(app,c);await EmailChecks(app,c);await RateLimitChecks(c);
                 Console.WriteLine($"Passed: {c.Passed}, Failed: 0, Skipped: 0");
                 Console.WriteLine("Synthetic SQLite RAM, TestServer and fake SMTP only. No main database or real delivery.");
             }catch(Exception e){Console.Error.WriteLine($"Passed: {c?.Passed??0}, Failed: 1, Skipped: 0\n{e}");Environment.ExitCode=1;}

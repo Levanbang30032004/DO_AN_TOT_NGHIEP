@@ -16,7 +16,9 @@ async function worker() {
         const dll=path.join(output,'bin',name,config,name+'.dll');
         if(!fs.existsSync(dll)){failed++;process.stderr.write('MISSING BUILD: '+name+'\n');continue;}
         const result=await new Promise(resolve=>{
-            let text='';const child=spawn('dotnet',[dll],{cwd:root,windowsHide:true,stdio:['ignore','pipe','pipe']});
+            // WebApplicationFactory resolves its root before ConfigureWebHost.
+            // Explicitly supply it when artifacts live outside the source tree.
+            let text='';const child=spawn('dotnet',[dll],{cwd:root,env:{...process.env,ASPNETCORE_TEST_CONTENTROOT_DOANTOTNGHIEP:root},windowsHide:true,stdio:['ignore','pipe','pipe']});
             child.stdout.on('data',d=>text+=d);child.stderr.on('data',d=>text+=d);
             child.once('error',e=>resolve({code:1,text:e.message}));child.once('exit',code=>resolve({code,text}));
         });
