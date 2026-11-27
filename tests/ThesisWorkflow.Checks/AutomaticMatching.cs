@@ -15,7 +15,7 @@ internal static partial class Entry
 {
     private static async Task AutomaticMatching(Checks parent)
     {
-        using var app = new TestApp();
+        using var app = new TestApp(); app.UseVerifiedThesisFixtures = true;
         app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumGpa"] = "2.5";
         app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumCredits"] = "90";
         await app.SeedAsync();
@@ -123,7 +123,7 @@ internal static partial class Entry
         {
             var source = scope.ServiceProvider.GetRequiredService<DoAnDbContext>();
             using var db = new DoAnDbContext(new DbContextOptionsBuilder<DoAnDbContext>().UseSqlite(source.Database.GetDbConnection(), contextOwnsConnection: false).AddInterceptors(new FailAudit()).Options);
-            try { await new ThesisMatchingService(db, app.Clock).ConfirmAsync(f.Round, new() { Version = atomic.Version }, f.AdminActor); throw new InvalidOperationException("Expected injected audit failure."); }
+            try { await new ThesisMatchingService(db, app.Clock, app.Services.GetRequiredService<ThesisEligibilityPolicy>()).ConfirmAsync(f.Round, new() { Version = atomic.Version }, f.AdminActor); throw new InvalidOperationException("Expected injected audit failure."); }
             catch (DbUpdateException) { c.That(true, "Audit failure rejects automatic allocation transaction"); }
         }
         c.That(beforeRollback == await Snapshot(), "Failed batch rolls back every assignment, preference status and audit row");

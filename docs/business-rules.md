@@ -16,8 +16,13 @@ này cùng `AGENTS.md` tại Git root. Không dùng tài liệu lịch sử đ�
 - Điểm thực tập: doanh nghiệp 60%, giảng viên 40%. Điểm khóa luận: hướng dẫn 50%,
   phản biện 50%. Ưu tiên phiếu cá nhân hợp lệ trước phiếu nhóm cùng người chấm;
   thang 10, làm tròn hai chữ số, thiếu thành phần thì không công bố.
-- Chưa có ngưỡng GPA/tín chỉ chính thức trong gói bàn giao. Không dùng các giá trị
-  fixture kiểm thử làm chính sách, không tự sửa học lực để vượt guard.
+- Quy định chủ dự án chốt ngày 27/11/2026 cho khóa luận/đồ án: GPA ≥ 2.0/4 và
+  không nợ bất kỳ môn học nào; chỉ đủ điều kiện chính thức khi cả hai được đáp ứng.
+  Không yêu cầu tín chỉ tối thiểu thay cho không nợ môn. Thiếu GPA hợp lệ hoặc thiếu
+  bằng chứng xác minh nợ môn thì chưa xác nhận đăng ký. Lập nhóm/mở đợt là thao tác
+  riêng, không xác nhận học vụ. Không bỏ ràng buộc đề tài, thời gian, sĩ số, quota.
+- Quy định trên không áp dụng cho thực tập; ngưỡng thực tập vẫn chờ quy định riêng.
+  Không dùng fixture làm chính sách, không sửa học lực để vượt guard.
 - Giữ Boldo/Gentelella, navy/mint và Database First với 30 bảng hiện hành.
 - Database chính `DO_AN_TOT_NGHIEP` chỉ được SELECT cần thiết trong nhiệm vụ này.
   Không ghi thử dù có rollback, không seed/reset/scaffold/migration/ALTER schema.

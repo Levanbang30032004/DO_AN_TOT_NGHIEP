@@ -47,6 +47,14 @@ const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new
     check((await admin.locator('main').innerText()).includes('Xem trước chất lượng dữ liệu học vụ'),'Admin readiness page explains academic data and blockers');
     await fits(admin,'Round readiness');
     await admin.goto(host+'/Admin/ThesisRounds');await admin.locator('a[href*="RoundReadiness"]').first().click();await fits(admin,'Thesis readiness');
+    const academicText=await admin.locator('main').innerText();
+    check(academicText.includes('GPA dưới 2.0')&&academicText.includes('Chờ xác minh nợ môn')&&academicText.includes('Đủ điều kiện chính thức'),'Admin separates GPA categories from official academic verification');
+    await admin.locator('[name="academic"]').selectOption('Eligible');
+    await Promise.all([admin.waitForURL(u=>u.searchParams.get('academic')==='Eligible'),admin.getByRole('button',{name:'Lọc',exact:true}).click()]);
+    check((await admin.locator('main').innerText()).includes('Chưa có sinh viên phù hợp'),'Unverified records never appear as officially eligible in Admin filter');
+    await student.goto(host+'/Student/Thesis');
+    check((await student.locator('main').innerText()).includes('Đạt điều kiện GPA')&&(await student.locator('main').innerText()).includes('Chưa xác minh'),'Student sees passing GPA and pending debt verification separately');
+    await fits(student,'Student academic status');
     check([302,401,403].includes((await student.request.get(host+readiness,{maxRedirects:0})).status()),'Student cannot enter Admin readiness preview');
     for(const [route,status] of [['/missing-completion-browser',404],['/Account/AccessDenied',403],['/Home/Error',500]]){
         const response=await student.goto(host+route);check(response.status()===status && await student.getByRole('link',{name:'Về trang chủ',exact:true}).count()>0,'Friendly error page preserves '+status);await fits(student,'Error '+status);}

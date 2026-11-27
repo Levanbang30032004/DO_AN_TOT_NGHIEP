@@ -7,6 +7,49 @@ gửi email/thông báo thật, không bật worker, không stage/commit/push. M
 [bốn vai trò](feature-matrix.md). Phân biệt code, bằng chứng kiểm thử và điều kiện
 sử dụng thực tế; báo cáo này không thay quyết định nghiệm thu của chủ dự án.
 
+## Bổ sung quy định GPA và xác minh nợ môn — lượt mới 27/11/2026
+
+Quy định mới của chủ dự án thay nhận định "chưa chốt ngưỡng khóa luận" bên dưới:
+**GPA ≥2.0/4 và không nợ môn**, không dùng tín chỉ tối thiểu. Thực tập giữ riêng.
+Xem [thiết kế hiện hành](thesis-academic-verification.md). Phần học lực khóa luận
+ở bảng12 mục lịch sử được cập nhật bằng mục này; ngưỡng đã chốt, nguồn/schema
+xác minh nợ môn vẫn chờ duyệt. Không coi GPA đạt là đủ điều kiện chính thức.
+
+Đã hoàn thiện GPA cố định và giao diện chỉ đọc; GET/POST nguyện vọng kiểm mọi
+thành viên, cả khi gọi thẳng endpoint hoặc giả GPA/credits/trạng thái từ form.
+Chốt đề tài mới và ghép tự động kiểm lại học vụ; không đổi thứ tự xếp GPA/nguyện
+vọng hoặc quota, không thu hồi nhóm đã chốt từ trước. Nhắc hạn Thesis dùng cùng
+điều kiện và bỏ credits, worker thật vẫn tắt. Không sửa entity/DbContext.
+
+Hai SELECT metadata/lịch đợt trên main cho biết30 bảng nghiệp vụ + sysdiagrams,
+không có nguồn nợ môn; Student chỉ có GPA và AccumulatedCredits. Đợt đang Open,
+0 đề tài được duyệt, có ngày bảo vệ; giữ nguyên. Không đọc tên/mã/email/GPA của
+sinh viên thật trong lượt SELECT này. Không thể dùng việc có tín chỉ hoặc nhóm
+làm bằng chứng không nợ môn. Mở bản nháp chỉ cần các guard tổ chức đợt, không
+đồng nghĩa xác nhận học vụ cá nhân.
+
+`UnverifiedThesisAcademicSource` luôn trả chưa xác minh. Test snapshot nguồn đã
+xác minh chỉ nằm trong TestApp RAM và opt-in từng bộ kiểm tra; không có config
+Production/URL/form để bật giá trị không nợ môn. **Chưa sinh viên thật nào được
+ứng dụng tự xác nhận không nợ môn.**
+
+Kết quả hồi quy mới: đang hoàn tất, sẽ ghi theo log lần chạy này; không sử dụng
+số3.244/1.704 của lượt bàn giao trước làm kết quả cho thay đổi GPA.
+
+Schema [ThesisAcademicVerifications DRAFT](../database/proposals/20261127_ThesisAcademicVerifications_DRAFT.sql)
+và events: Student/đợt, ba trạng thái, nợ môn nullable, nguồn/hash/tệp riêng,
+người/ngày/hạn xác nhận, lý do, rowversion, unique kết luận hiện hành, snapshot
+trước/sau và operation key. Cần duyệt nguồn học vụ/người xác minh/hiệu lực/thu
+hồi và quyền events bất biến. Chưa chạy DDL hoặc truy vấn bảng đề xuất. Draft
+ngưỡng GPA/tín chỉ cũ được đánh dấu không còn dùng cho Thesis.
+
+Files/tests: ThesisEligibilityPolicy; ThesisRegistration/Assignment/Matching;
+RoundReadiness service/controller/view/model; DeadlineReminderService; Program;
+Student workflow view/model/partial; Guide; ThesisAcademicChecks, Completion
+Chrome; TestApp và fixture ThesisGroups/ThesisWorkflow/Notifications/Reporting/
+Usability; business-rules/proposals và hai README. Phạm vi Student.cs,
+DoAnDbContext và dữ liệu thật được giữ nguyên.
+
 ## Trạng thái 12 nhóm công việc
 
 | Mục | Trạng thái | Đã có và kiểm tra | Phần chưa thực hiện / nguyên nhân |

@@ -1,5 +1,11 @@
 # Ma trận chức năng hiện hành — 27/11/2026
 
+**Quy định Thesis mới:** GPA ≥2.0/4 và xác minh không nợ môn, không dùng tín chỉ
+tối thiểu. GET/POST và chốt mới kiểm riêng từng thành viên; nguồn thực tế hiện
+chưa xác minh nên GPA đạt vẫn bị chặn. Admin có lọc học vụ, Student có trạng thái
+cá nhân; xem [thiết kế hiện hành](thesis-academic-verification.md). Các nhận định
+GPA/tín chỉ Thesis ở snapshot ngày26 bên dưới là lịch sử, không còn là quy định hiện hành.
+
 Kế thừa ma trận rà soát 26/11 và đối chiếu phần bổ sung 27/11. Các mô tả dữ liệu
 "main"/"SQL chính" trong bảng là snapshot SELECT ngày26, **không phải SELECT mới
 ngày27** và không có thao tác ghi thật. Kết quả test mới ngày27 tại

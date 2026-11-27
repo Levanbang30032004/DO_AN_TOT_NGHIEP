@@ -60,6 +60,8 @@ internal static partial class Entry
             baseline=await Count();await Reject(c,()=>Use<ThesisTopicService,int>(app,async s=> { await s.ReviewAsync(topicId,review,new(f.Admin,AppRoles.Admin));return 0; }),"Repeated topic decision rejected");
             c.That(await Count()==baseline,"Repeated topic decision leaves inbox unchanged");
         }
+        app.UseVerifiedThesisFixtures=true;
+        await app.ReadAsync(async db=>{(await db.Students.FindAsync(f.Student))!.Gpa=3m;await db.SaveChangesAsync();return 0;}); // Synthetic official-approval fixture only.
         var assignment=await Use<ThesisAssignmentService,ThesisAssignmentDetails>(app,s=>s.DetailsAsync(f.MatchingGroup,new(f.Admin,AppRoles.Admin)));
         var assignmentForm=new ThesisAssignmentForm { Version=assignment.Preferences.Version,RegistrationId=assignment.Preferences.Wishes.Single().Id,SupervisorId=f.Teacher };
         await Use<ThesisAssignmentService,int>(app,s=>s.ApproveAsync(f.MatchingGroup,assignmentForm,new(f.Admin,AppRoles.Admin)));

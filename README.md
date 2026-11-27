@@ -9,6 +9,40 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
 <!-- usability-audit-20261126:start -->
+## Điều kiện khóa luận: GPA ≥ 2.0 và xác minh không nợ môn — 27/11/2026
+
+**Quy định đã chốt:** GPA từ2.0 đến4.0 và không nợ bất kỳ môn học nào. Không
+yêu cầu tín chỉ tối thiểu cho khóa luận, không áp dụng quy định này cho thực tập.
+
+| Phần | Trạng thái hiện hành |
+| --- | --- |
+| GPA khóa luận | DONE:1.99 không đạt;2.00/2.01 đạt GPA; null/ngoài0–4 chưa hợp lệ; cấu hình GPA/tín chỉ Thesis cũ không ghi đè quy định này |
+| Thông tin Admin/Student | DONE trong kiểm thử: Admin có số đếm/danh sách lọc/phân trang; Student thấy GPA, kết quả GPA, xác minh nợ môn, kết luận và lý do |
+| Đăng ký/chốt chính thức | PARTIAL: GET/POST và chốt mới thủ công/tự động kiểm từng thành viên; nguồn Production luôn chưa xác minh nên không cho qua chỉ nhờ GPA |
+| Nguồn dữ liệu và schema xác minh | WAITING_APPROVAL: căn cứ học vụ, người được xác nhận, hiệu lực/thu hồi, lịch sử và hai bảng DRAFT; chưa tích hợp bảng mới |
+| Thực tập | Giữ quy định/cấu hình riêng; không chuyển sang GPA2.0 hoặc bỏ ngưỡng tín chỉ thực tập |
+
+SELECT metadata/lịch đợt (không lấy bản ghi sinh viên) xác nhận30 bảng nghiệp vụ
+và sysdiagrams; chưa có nguồn học phần nợ. Đợt hiện ở trạng thái Open, có ngày bảo
+vệ nhưng0 đề tài Approved. Không mở lại hoặc sửa đợt thật. Bản nháp chỉ mở khi
+đúng lịch và có đề tài/giảng viên/quota hợp lệ. Mở đợt không xác nhận học vụ Student.
+
+Chi tiết điều kiện, thiết kế và nguồn kiểm chứng:
+[xác minh học vụ khóa luận](docs/thesis-academic-verification.md),
+[SQL DRAFT chưa áp dụng](database/proposals/20261127_ThesisAcademicVerifications_DRAFT.sql),
+[kết quả kiểm tra mới](docs/completion-20261127.md).
+
+Mã sửa: ThesisEligibilityPolicy, ThesisRegistrationService, ThesisAssignmentService,
+ThesisMatchingService, RoundReadinessService và controller/view/model liên quan,
+DeadlineReminderService, Program DI, trang Student/Thesis và Guide; bổ sung
+ThesisAcademicChecks, cập nhật fixture/check cũ theo quy định mới. Student.cs và
+DoAnDbContext.cs giữ nguyên, không thêm entity/DbSet hoặc migration.
+
+Kết quả build/tests của thay đổi GPA được ghi riêng trong báo cáo hoàn thiện;
+các số kiểm tra bàn giao trước bên dưới là lịch sử, không dùng thay lượt mới.
+Không sửa GPA/tín chỉ/318 tài khoản K63, database hoặc trạng thái đợt thật;
+không chạy SQL DRAFT, bật worker, gửi thư thật hoặc stage/commit/push.
+
 ## Tiếp tục hoàn thiện sau rà soát — 27/11/2026
 
 Đã đối chiếu phần còn dở và thay đổi local của chủ dự án trên nền `ff1d729`.

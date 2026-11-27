@@ -4,6 +4,15 @@ public sealed record RoundReadinessViewModel(string Module, int Id, string Name,
     string Eligibility, bool Configured, int Students, int MissingGpa, int ZeroCredits, int MeetingThresholds,
     IReadOnlyList<string> Blockers, IReadOnlyList<string> Warnings, IReadOnlyList<string> Impact)
 {
+    public int BelowGpa { get; init; }
+    public int GpaPassed { get; init; }
+    public int PendingVerification { get; init; }
+    public int OfficiallyEligible { get; init; }
+    public string? AcademicFilter { get; init; }
+    public int AcademicPage { get; init; } = 1;
+    public int AcademicTotal { get; init; }
+    public IReadOnlyList<ThesisAcademicStudentRow> AcademicRows { get; init; } = [];
     public bool CanOpen => Blockers.Count == 0;
     public string BackUrl => Module == "Internship" ? "/Admin/InternshipRounds" : "/Admin/ThesisRounds";
 }
+public sealed record ThesisAcademicStudentRow(string StudentCode, string Name, DoAnTotNghiep.Services.ThesisAcademicAssessment Assessment);

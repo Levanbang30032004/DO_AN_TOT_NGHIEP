@@ -1,4 +1,8 @@
 -- WAITING_APPROVAL. Design only; not part of the current 30-table schema.
+-- SUPERSEDED FOR THESIS (owner decision 27/11/2026): GPA >= 2.0 AND verified no
+-- outstanding courses. Never use MinimumCredits for thesis. This historical draft
+-- requires redesign for Internship only before any review/application. See the
+-- separate 20261127_ThesisAcademicVerifications_DRAFT.sql; neither draft is applied.
 -- Do not execute against the main database. No official threshold is supplied.
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

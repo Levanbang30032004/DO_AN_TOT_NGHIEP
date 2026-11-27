@@ -3,13 +3,30 @@
 <h1>Kiểm tra sẵn sàng của đợt</h1>
 <section class="x_panel"><div class="x_content">
 <h2>@Model.Name</h2><p>Trạng thái hiện tại: <strong>@Model.Status</strong></p>
-<p>@Model.Eligibility</p><p>Nguồn cấu hình: <code style="overflow-wrap:anywhere">@Model.ConfigurationPath</code>. Cấu hình riêng theo đợt phải có đủ cả hai ngưỡng; không tự kế thừa một phần.</p>
+<p>@Model.Eligibility</p><p>Nguồn quy định: <span style="overflow-wrap:anywhere">@Model.ConfigurationPath</span>.</p>
+@if (Model.Module == "Internship") { <p>Cấu hình thực tập riêng theo đợt phải có đủ cả hai ngưỡng; không tự kế thừa một phần.</p> }
 <h3>Điều kiện mở đợt</h3>
-@if (Model.CanOpen) { <p class="alert alert-success">Các điều kiện kỹ thuật mở đợt hiện đã đáp ứng. Admin cần xác minh học vụ trước khi xác nhận mở ở danh sách đợt.</p> }
+@if (Model.CanOpen) { <p class="alert alert-success">Các điều kiện kỹ thuật mở đợt hiện đã đáp ứng. Mở đợt không xác nhận học vụ cho từng sinh viên; đăng ký vẫn phải qua kiểm tra riêng.</p> }
 else { <div class="alert alert-warning"><ul>@foreach (var item in Model.Blockers) { <li>@item</li> }</ul></div> }
 @foreach (var warning in Model.Warnings) { <p class="help-block">@warning</p> }
 <h3>Xem trước chất lượng dữ liệu học vụ</h3>
-<dl><dt>Sinh viên hoạt động trong khoa</dt><dd>@Model.Students</dd><dt>GPA thiếu hoặc ngoài thang 4</dt><dd>@Model.MissingGpa</dd><dt>Tín chỉ tích lũy bằng 0, cần đối chiếu</dt><dd>@Model.ZeroCredits</dd><dt>Đạt ngưỡng cấu hình trên dữ liệu hiện có</dt><dd>@Model.MeetingThresholds</dd></dl>
+<dl><dt>Sinh viên hoạt động trong khoa</dt><dd>@Model.Students</dd><dt>GPA thiếu hoặc ngoài thang 4</dt><dd>@Model.MissingGpa</dd></dl>
+@if (Model.Module == "Thesis")
+{
+<dl><dt>GPA dưới 2.0</dt><dd>@Model.BelowGpa</dd><dt>GPA từ 2.0 đến 4.0</dt><dd>@Model.GpaPassed</dd><dt>Chờ xác minh nợ môn</dt><dd>@Model.PendingVerification</dd><dt>Đủ điều kiện chính thức</dt><dd>@Model.OfficiallyEligible</dd></dl>
+<form method="get" class="form-inline"><input type="hidden" name="module" value="Thesis" /><input type="hidden" name="id" value="@Model.Id" />
+<label for="academic">Lọc học vụ</label><select id="academic" name="academic" class="form-control"><option value="">Tất cả</option>
+@foreach (var choice in new[] { ("Below", "GPA dưới 2.0"), ("GpaPassed", "Đạt điều kiện GPA"), ("Invalid", "GPA chưa hợp lệ"), ("Pending", "Chờ xác minh nợ môn"), ("Eligible", "Đủ điều kiện chính thức") }) { <option value="@choice.Item1" selected="@(Model.AcademicFilter == choice.Item1)">@choice.Item2</option> }
+</select><button class="btn btn-default" type="submit">Lọc</button></form>
+<div class="table-responsive"><table class="table"><caption>Điều kiện học vụ từng sinh viên trong khoa — chỉ xem, chưa có thao tác xác minh</caption><thead><tr><th>Mã sinh viên</th><th>Họ tên</th><th>GPA / 4</th><th>Điều kiện GPA</th><th>Xác minh nợ môn</th><th>Kết luận</th><th>Lý do</th></tr></thead><tbody>
+@if (Model.AcademicRows.Count == 0) { <tr><td colspan="7">Chưa có sinh viên phù hợp bộ lọc.</td></tr> }
+@foreach (var row in Model.AcademicRows) { <tr><td>@row.StudentCode</td><td>@row.Name</td><td>@(row.Assessment.Gpa?.ToString("0.00") ?? "Chưa có")</td><td>@(row.Assessment.GpaPassed ? "Đạt" : "Chưa đạt")</td><td>@row.Assessment.DebtStatus</td><td>@row.Assessment.OfficialStatus</td><td>@row.Assessment.Reason</td></tr> }
+</tbody></table></div>
+<nav aria-label="Phân trang học vụ"><p>@Model.AcademicTotal sinh viên · Trang @Model.AcademicPage</p>
+@if (Model.AcademicPage > 1) { <a class="btn btn-default" asp-route-module="Thesis" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-page="@(Model.AcademicPage - 1)">Trang trước</a> }
+@if (Model.AcademicPage * 20 < Model.AcademicTotal) { <a class="btn btn-default" asp-route-module="Thesis" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-page="@(Model.AcademicPage + 1)">Trang sau</a> }</nav>
+}
+else { <dl><dt>Tín chỉ tích lũy bằng 0, cần đối chiếu</dt><dd>@Model.ZeroCredits</dd><dt>Đạt ngưỡng cấu hình thực tập</dt><dd>@Model.MeetingThresholds</dd></dl> }
 <p>Nhà trường cung cấp nguồn chính thức → đối chiếu mã sinh viên/lớp/khoa và kỳ học → xem trước các dòng sai/thiếu/trùng → duyệt phạm vi cập nhật → đối soát sau cập nhật. Trang này chỉ đọc số liệu; chưa thực hiện nhập học vụ.</p>
 <h3>Dữ liệu cần bảo toàn khi xử lý đợt</h3><ul>@foreach (var item in Model.Impact) { <li>@item</li> }</ul>
 <p>Gia hạn, hủy, thay thế hoặc phục hồi đợt đang chờ phê duyệt quy trình; không mở quyền quay ngược trạng thái.</p>

@@ -48,11 +48,17 @@ public sealed class ThesisFeedbackForm : ThesisVersionForm
 public sealed record ThesisChoice(int Id, string Label);
 public sealed record ThesisWorkGroupRow(int Id, int RoundId, string Name, string Round, string Status, string? Topic, string? Supervisor, string? Reviewer);
 public sealed record ThesisWorkPage(IReadOnlyList<ThesisWorkGroupRow> Rows, int Total, int Page, int? RoundId, IReadOnlyList<ThesisChoice> Rounds)
-{ public int Pages => Math.Max(1, (Total + 19) / 20); }
+{
+    public DoAnTotNghiep.Services.ThesisAcademicAssessment? Academic { get; init; }
+    public int Pages => Math.Max(1, (Total + 19) / 20);
+}
 public sealed record ThesisTopicOption(int Id, string Title, int MaximumStudents, int MaximumGroups);
 public sealed record ThesisPreferenceRow(int Id, int TopicId, string Title, int Priority, string Status);
 public sealed record ThesisPreferenceDetails(ThesisWorkGroupRow Group, string Version, bool IsRepresentative, bool CanSave,
-    string Eligibility, string? BlockReason, IReadOnlyList<ThesisTopicOption> Topics, IReadOnlyList<ThesisPreferenceRow> Wishes);
+    string Eligibility, string? BlockReason, IReadOnlyList<ThesisTopicOption> Topics, IReadOnlyList<ThesisPreferenceRow> Wishes)
+{
+    public DoAnTotNghiep.Services.ThesisAcademicAssessment? Academic { get; init; }
+}
 public sealed record ThesisAssignmentDetails(ThesisPreferenceDetails Preferences, IReadOnlyList<ThesisChoice> Lecturers, bool CanAssign, bool AlreadyApproved, string QuotaLabel, int? SupervisorId, int? ReviewerId);
 public sealed record ThesisMilestoneRow(int Id, string Name, string? Description, DateTime Due, int Order, bool IsFinal, string Version, bool HasSubmissions);
 public sealed record ThesisMilestonePage(int RoundId, string RoundName, string Version, IReadOnlyList<ThesisMilestoneRow> Rows, bool CanEdit);

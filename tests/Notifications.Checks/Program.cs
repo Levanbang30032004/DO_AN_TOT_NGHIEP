@@ -20,7 +20,7 @@ internal static partial class Entry
         try {
             if(args.Length>0 && !args.SequenceEqual(new[] {"--browser-host"})) throw new InvalidOperationException("Only SQLite RAM/TestServer supported.");
             CultureInfo.DefaultThreadCurrentCulture=CultureInfo.GetCultureInfo("vi-VN");
-            using var app=new TestApp();
+            using var app=new TestApp(); app.UseVerifiedThesisFixtures = true;
             app.AdditionalConfiguration["Thesis:FileDirectory"]=Path.Combine(app.TempRoot,"thesis");
             app.AdditionalConfiguration["Internship:FileDirectory"]=Path.Combine(app.TempRoot,"internship");
             app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumGpa"]="2.5";app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumCredits"]="90";

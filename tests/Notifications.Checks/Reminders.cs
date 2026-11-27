@@ -9,7 +9,7 @@ internal static partial class Entry
 {
     private static async Task Reminders(Checks c)
     {
-        using var app=new TestApp();
+        using var app=new TestApp(); app.UseVerifiedThesisFixtures = true;
         app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumGpa"]="2.5";app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumCredits"]="90";
         app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumGpa"]="2.5";app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumCredits"]="90";
         await app.SeedAsync();var f=await Fixtures(app);var now=app.Clock.GetUtcNow().UtcDateTime;var due=now.AddDays(7).AddMinutes(5);

@@ -6,6 +6,16 @@ vẫn dùng 30 bảng. SQL nháp có chốt mặc định không thi hành; chư
 
 ## 1. Học lực và nguồn dữ liệu học vụ
 
+**Cập nhật quyết định mới ngày 27/11/2026:** ngưỡng khóa luận đã được chủ dự án
+chốt GPA ≥ 2.0/4 và không nợ môn, không có ngưỡng tín chỉ tối thiểu. Phần đề xuất
+ngưỡng GPA/tín chỉ khóa luận cũ bên dưới đã được thay thế, không dùng để cấu hình.
+Thực tập vẫn theo cấu hình riêng, chưa có quyết định mới. Xem
+[thiết kế xác minh học vụ khóa luận](thesis-academic-verification.md) và
+[SQL DRAFT](../database/proposals/20261127_ThesisAcademicVerifications_DRAFT.sql).
+Chỉ GPA đã thực hiện; nguồn dữ liệu, quyền xác minh, thời hạn hiệu lực và schema
+xác minh vẫn **WAITING_APPROVAL**. Adapter hiện tại luôn trả chưa xác minh và không
+truy vấn bảng chưa tồn tại. Lịch sử đề xuất dưới đây không cấp quyền triển khai.
+
 Đã có giao diện chỉ đọc `/Admin/RoundReadiness?module=Internship|Thesis&id=...`:
 cấu hình được chọn, các điều kiện chặn, hồ sơ thiếu GPA, tín chỉ 0 và số đạt ngưỡng
 trong khoa. Số đạt ngưỡng chỉ là kết quả so sánh dữ liệu, chưa phải xác minh học vụ.

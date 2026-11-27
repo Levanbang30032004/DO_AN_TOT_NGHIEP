@@ -41,6 +41,7 @@ builder.Services.AddScoped<ThesisRoundService>();
 builder.Services.AddScoped<RoundReadinessService>();
 builder.Services.AddScoped<ThesisTopicService>();
 builder.Services.AddSingleton<ThesisEligibilityPolicy>();
+builder.Services.AddSingleton<IThesisAcademicVerificationSource, UnverifiedThesisAcademicSource>();
 builder.Services.AddScoped<ThesisGroupService>();
 builder.Services.AddScoped<ThesisRegistrationService>();
 builder.Services.AddScoped<ThesisAssignmentService>();

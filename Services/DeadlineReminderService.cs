@@ -50,9 +50,13 @@ public sealed class DeadlineReminderService(DoAnDbContext db, TimeProvider clock
                         m.ThesisGroup.ThesisGroupMembers.Count(x=>x.MemberStatus=="Active")<=round.MaxGroupSize &&
                         m.ThesisGroup.ThesisGroupMembers.Count(x=>x.MemberStatus=="Active" && x.MemberRole=="Leader")==1 &&
                         m.ThesisGroup.ThesisGroupMembers.All(x=>x.MemberStatus!="Active" || x.Student.StudentNavigation.IsActive && x.Student.StudentNavigation.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Student) &&
-                            x.Student.Class.Major.DepartmentId==round.DepartmentId && x.Student.Gpa!=null && x.Student.Gpa>=condition.MinimumGpa && x.Student.AccumulatedCredits>=condition.MinimumCredits))
+                            x.Student.Class.Major.DepartmentId==round.DepartmentId && x.Student.Gpa!=null && x.Student.Gpa>=condition.MinimumGpa && x.Student.Gpa<=4))
                         .Select(m=>new {m.StudentId,m.GroupId}).ToArrayAsync(cancellation);
-                    foreach(var leader in leaders) count+=await Deliver("thesis-preferences",leader.GroupId,round.RegistrationEnd,days,[leader.StudentId],"Sắp hết hạn đăng ký nguyện vọng",$"Đại diện nhóm cần kiểm tra và gửi nguyện vọng trong khoảng {days} ngày tới.","/Student/Thesis/Preferences/"+leader.GroupId,now,cancellation);
+                    var groupIds=leaders.Select(l=>l.GroupId).ToArray();
+                    var academicGroups=await ThesisGroupRules.Query(db).AsNoTracking().Where(g=>groupIds.Contains(g.GroupId)).ToDictionaryAsync(g=>g.GroupId,cancellation);
+                    foreach(var leader in leaders)
+                        if(academicGroups[leader.GroupId].ThesisGroupMembers.Where(m=>m.MemberStatus=="Active").All(m=>condition.Allows(m.Student,round.DepartmentId)))
+                            count+=await Deliver("thesis-preferences",leader.GroupId,round.RegistrationEnd,days,[leader.StudentId],"Sắp hết hạn đăng ký nguyện vọng",$"Đại diện nhóm cần kiểm tra và gửi nguyện vọng trong khoảng {days} ngày tới.","/Student/Thesis/Preferences/"+leader.GroupId,now,cancellation);
                 }
                 count+=await Deliver("thesis-closing-admin",round.ThesisRoundId,round.RegistrationEnd,days,admins,"Đợt khóa luận sắp hết đăng ký","Đợt khóa luận sắp kết thúc đăng ký. Hãy kiểm tra kế hoạch ghép và phân công sau hạn.","/Admin/ThesisWorkflow",now,cancellation);
             }

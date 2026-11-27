@@ -19,11 +19,12 @@ Biến môi trường ASP.NET Core dùng `__` thay dấu `:`; ví dụ tên bi�
 | Account__DataProtectionKeyDirectory | Đường dẫn bền vững ngoài wwwroot, ACL cho đúng service identity |
 | Internship__FileDirectory / Thesis__FileDirectory / Account__AvatarDirectory | Thư mục riêng ngoài wwwroot, bền vững qua publish/restart; kiểm lại tên khóa trong từng Private*Files |
 | Internship__Eligibility__Rounds__ID__MinimumGpa / MinimumCredits | Hai giá trị cùng nguồn quyết định chính thức cho đúng ID đợt |
-| Thesis__Eligibility__Rounds__ID__MinimumGpa / MinimumCredits | Hai giá trị riêng cho khóa luận; thiếu cấu hình thì giữ guard |
+| Thesis:Eligibility:* (cấu hình cũ) | Không dùng cho Thesis nữa: quy định cố định GPA ≥2.0/4, không ngưỡng tín chỉ; nguồn xác minh không nợ môn còn chờ schema/quy trình được duyệt |
 | Notifications__Reminders__Enabled | Giữ false cho đến khi được duyệt bật trên môi trường đích |
 
-Không điền `ID` hoặc ngưỡng ví dụ vào Production. Override chỉ có một vế vẫn không
-hợp lệ. Trước mở đợt, Admin xem preview học vụ và xác minh nguồn dữ liệu chính thức.
+Không điền `ID` hoặc ngưỡng ví dụ vào Production. Override thực tập chỉ có một vế
+vẫn không hợp lệ. Thesis không dùng override GPA/tín chỉ cũ; thiếu xác minh nợ môn
+vẫn chặn đăng ký chính thức. Mở đợt là thao tác riêng theo lịch/đề tài/quota.
 
 ## HTTPS, cookie, reverse proxy và DataProtection
 

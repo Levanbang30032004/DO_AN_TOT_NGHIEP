@@ -7,7 +7,7 @@ using static DoAnTotNghiep.Services.ThesisWorkflowSupport;
 
 namespace DoAnTotNghiep.Services;
 
-public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock, ThesisRegistrationService registrations)
+public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock, ThesisRegistrationService registrations, ThesisEligibilityPolicy eligibility)
 {
     public async Task<ThesisAssignmentDetails> DetailsAsync(int id, ThesisActor actor)
     {
@@ -17,6 +17,7 @@ public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock
             .Select(l => new ThesisChoice(l.LecturerId, l.LecturerNavigation.FullName + " · hạn mức hướng dẫn " + l.MaxThesisQuota)).ToListAsync();
         var approved = g.ThesisRegistrations.Any(r => r.Status == "Approved");
         var canAssign = approved ? g.ThesisRound.Status is "Open" or "InProgress" or "Defense" && g.Status is "Registered" or "InProgress" or "DefenseAllowed" : MatchingOpen(g);
+        if (!approved) canAssign &= g.ThesisGroupMembers.Where(m => m.MemberStatus == "Active").All(m => eligibility.ForRound(g.ThesisRoundId).Allows(m.Student, g.ThesisRound.DepartmentId));
         return new(await registrations.DetailsAsync(id, actor), lecturers, canAssign, approved,
             "Hạn mức MaxThesisQuota là số nhóm hướng dẫn tối đa trong từng đợt; không áp dụng hạn mức này cho phản biện.", g.SupervisorLecturerId, g.ReviewerLecturerId);
     }
@@ -38,6 +39,8 @@ public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock
         Require(MatchingOpen(g), "Chỉ chốt đề tài sau khi hết đăng ký, khi đợt còn mở hoặc đang thực hiện.", 409);
         Require(!g.ThesisRegistrations.Any(r => r.Status == "Approved"), "Nhóm đã có đề tài chính thức; không được ghi đè.", 409);
         try { ThesisGroupRules.Ready(g); } catch (ThesisGroupRuleException error) { throw new ThesisWorkflowException(error.Message, error.Status); }
+        Require(g.ThesisGroupMembers.Where(m => m.MemberStatus == "Active").All(m => eligibility.ForRound(g.ThesisRoundId).Allows(m.Student, g.ThesisRound.DepartmentId)),
+            "Chưa thể chốt đề tài: mọi thành viên cần GPA từ 2.0/4 và xác minh không nợ môn hợp lệ.");
         var chosen = g.ThesisRegistrations.SingleOrDefault(r => r.RegistrationId == form.RegistrationId && r.Status == "Pending");
         Require(chosen is not null, "Chọn một nguyện vọng đang chờ của chính nhóm này.");
         var topic = chosen!.ThesisTopic;

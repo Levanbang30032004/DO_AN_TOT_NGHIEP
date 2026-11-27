@@ -4,6 +4,7 @@
 @section Scripts { <script src="~/js/thesis-workflow.js" asp-append-version="true"></script> }
 <div class="thesis-workflow"><header class="admin-page-heading"><div><p class="page-eyebrow">@Model.Group.Round</p><h1>Nguyện vọng · @Model.Group.Name</h1><p>Mỗi nhóm đăng ký tối đa ba đề tài, theo thứ tự ưu tiên.</p></div><a class="btn btn-default" href="@root">Về danh sách</a></header>
     <partial name="~/Views/ThesisWorkflow/_Feedback.cshtml" />
+    @if (Model.Academic is not null) { <partial name="~/Views/ThesisWorkflow/_Academic.cshtml" model="Model.Academic" /> }
     <section class="workflow-panel"><h2>Điều kiện đăng ký</h2><p>@Model.Eligibility</p>@if (Model.BlockReason is string reason) { <p class="workflow-notice">@reason</p> }<p>Điều kiện học lực được kiểm tra cho tất cả thành viên khi đại diện gửi nguyện vọng; không áp dụng cho việc lập nhóm.</p></section>
     <section class="workflow-panel"><h2>Nguyện vọng hiện tại</h2>@if (Model.Wishes.Count == 0) { <p>Nhóm chưa gửi nguyện vọng.</p> }else { <ol>@foreach (var wish in Model.Wishes) { <li>@wish.Title · @ThesisWorkText.Status(wish.Status)</li> }</ol> }</section>
     @if (Model.CanSave)

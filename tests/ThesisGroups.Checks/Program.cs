@@ -39,31 +39,27 @@ internal static class Entry
     }
     private static void Policy(Checks c)
     {
-        ThesisEligibility Get(Dictionary<string, string?> data, int id = 1) => new ThesisEligibilityPolicy(new ConfigurationBuilder().AddInMemoryCollection(data).Build()).ForRound(id);
-        const string d = "Thesis:Eligibility:Default:";
-        c.That(!Get([]).Configured, "Missing academic configuration fails closed for future wish registration");
-        c.That(!Get(new() { [d + "MinimumGpa"] = "2.5" }).Configured, "Partial academic configuration is invalid");
-        foreach (var (gpa, credits) in new[] { ("4.1", "1"), ("-1", "1"), ("2,5", "1"), ("2.5", "-1"), ("2.5", "x") })
-            c.That(!Get(new() { [d + "MinimumGpa"] = gpa, [d + "MinimumCredits"] = credits }).Configured, "Reject malformed/out-of-range academic configuration " + gpa + "/" + credits);
-        var values = new Dictionary<string, string?> { [d + "MinimumGpa"] = "2.5", [d + "MinimumCredits"] = "90" };
-        c.That(Get(values).Configured, "Illustrative thresholds can be configured in memory");
-        values["Thesis:Eligibility:Rounds:7:MinimumGpa"] = "3";
-        c.That(!Get(values, 7).Configured && Get(values, 8).Configured, "Partial per-round override never falls back to Default");
-        values["Thesis:Eligibility:Rounds:7:MinimumCredits"] = "100";
-        c.That(Get(values, 7).MinimumCredits == 100, "Complete per-round override is selected");
+        var source = new VerifiedFixtureSource();
+        var rule = new ThesisEligibilityPolicy(new ConfigurationBuilder().Build(), source).ForRound(1);
+        c.That(rule.Configured && rule.MinimumGpa == 2m, "Approved thesis GPA rule needs no credits configuration");
         var role = new Role { RoleCode = AppRoles.Student, RoleName = "Student" };
         var student = new Student { Gpa = 2.5m, AccumulatedCredits = 90, Class = new Class { Major = new Major { DepartmentId = 42 } },
             StudentNavigation = new User { IsActive = true, UserRoles = [new UserRole { Role = role }] } };
-        var rule = Get(values);
+
         c.That(rule.Allows(student, 42), "Academic minimums are inclusive");
         student.Gpa = null; c.That(!rule.Allows(student, 42), "Missing GPA cannot pass future wish eligibility");
-        student.Gpa = 2.49m; c.That(!rule.Allows(student, 42), "Low GPA cannot pass future wish eligibility");
-        student.Gpa = 2.5m; student.AccumulatedCredits = 89; c.That(!rule.Allows(student, 42), "Low credits cannot pass future wish eligibility");
+        student.Gpa = 1.99m; c.That(!rule.Allows(student, 42), "Low GPA cannot pass future wish eligibility");
+        student.Gpa = 2.5m; student.AccumulatedCredits = 89; c.That(rule.Allows(student, 42), "Credits are not a mandatory thesis condition");
         student.AccumulatedCredits = 90;
         c.That(!rule.Allows(student, 43), "Academic eligibility never permits another department");
         student.StudentNavigation.IsActive = false; c.That(!rule.Allows(student, 42), "Academic eligibility rejects inactive accounts");
         student.StudentNavigation.IsActive = true; student.StudentNavigation.UserRoles.Clear();
         c.That(!rule.Allows(student, 42), "Academic eligibility requires a current Student role");
+    }
+    private sealed class VerifiedFixtureSource : IThesisAcademicVerificationSource
+    {
+        public ThesisAcademicVerification? Read(int studentId, int roundId) => new(studentId, roundId, false,
+            "Synthetic evidence", 1, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), 1, "v1");
     }
     private static async Task<T> Service<T>(TestApp app, Func<ThesisGroupService, Task<T>> operation)
     {
@@ -123,7 +119,7 @@ internal static class Entry
         }
         using var student = await c.Login("student"); using var a = await c.Login("group3");
         var list = await student.GetStringAsync(Root);
-        c.That(Checks.Decode(list).Contains("Việc tạo nhóm và xử lý thành viên không xét GPA/tín chỉ.") && Checks.Decode(list).Contains("Chưa có cấu hình GPA/tín chỉ"), "Missing academic configuration explains wishes restriction and still offers group creation");
+        c.That(Checks.Decode(list).Contains("Việc tạo nhóm và xử lý thành viên không xét GPA/tín chỉ.") && Checks.Decode(list).Contains("không nợ bất kỳ môn học"), "Approved academic rule explains wishes restriction and still offers group creation");
         c.That(list.Contains("current-page") && list.Contains("thesis-groups.css") && list.Contains("custom.min.css"), "Group workspace uses the existing menu and Gentelella assets");
         c.That((await student.PostAsync(Root + "/Create", Checks.Form())).StatusCode == HttpStatusCode.BadRequest, "Create requires CSRF");
         foreach (var (name, type) in new[] { ("   ", "Group"), (new string('x', 151), "Group"), ("Bad type", "Admin") })

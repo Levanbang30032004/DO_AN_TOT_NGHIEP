@@ -8,7 +8,7 @@ using static DoAnTotNghiep.Services.ThesisWorkflowSupport;
 
 namespace DoAnTotNghiep.Services;
 
-public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock)
+public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock, ThesisEligibilityPolicy eligibility)
 {
     // Preview is read-only. Read all inputs in one consistent transaction; confirmation
     // takes the same administration/round locks as manual allocation before recomputing.
@@ -78,7 +78,7 @@ public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock)
         var open = round!.Status is "Open" or "InProgress" && clock.GetUtcNow().UtcDateTime > round.RegistrationEnd;
         var block = open ? null : "Chỉ ghép tự động sau hạn đăng ký, khi đợt còn mở hoặc đang thực hiện.";
         // Hash the complete allocation inputs, not client-supplied choices. No GPA rounding
-        // before ordering, no academic threshold recheck after preference registration.
+        // before ordering. Academic evidence is rechecked before new official allocation.
         var version = ManagementSupport.Version(new
         {
             round.ThesisRoundId, round.RoundName, round.Status, round.DepartmentId, round.RegistrationStart, round.RegistrationEnd, round.MaxGroupSize, Open = open,
@@ -88,6 +88,7 @@ public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock)
                 Members = g.ThesisGroupMembers.OrderBy(m => m.GroupMemberId).Select(m => new
                 {
                     m.GroupMemberId, m.ThesisRoundId, m.StudentId, m.MemberStatus, m.MemberRole, m.Student.Gpa,
+                    AcademicEvidence = eligibility.ForRound(roundId).VerificationVersion(m.StudentId),
                     Department = m.Student.Class.Major.DepartmentId, Active = ThesisGroupRules.ActiveAccount(m)
                 }).ToArray(),
                 Wishes = g.ThesisRegistrations.OrderBy(r => r.RegistrationId).Select(r => new
@@ -122,6 +123,8 @@ public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock)
             try { ThesisGroupRules.Ready(g); }
             catch (ThesisGroupRuleException error) { rows.Add(Row("Unmatched", error.Message)); continue; }
             if (!gpa.HasValue) { rows.Add(Row("Unmatched", "Thiếu GPA hợp lệ của thành viên đang hoạt động.")); continue; }
+            if (!g.ThesisGroupMembers.Where(m => m.MemberStatus == "Active").All(m => eligibility.ForRound(roundId).Allows(m.Student, round.DepartmentId)))
+            { rows.Add(Row("Unmatched", "Mọi thành viên cần GPA từ 2.0/4 và xác minh không nợ môn hợp lệ trước khi chốt đề tài.")); continue; }
             var wishes = g.ThesisRegistrations.Where(r => r.Status == "Pending").OrderBy(r => r.PriorityOrder).ToArray();
             if (wishes.Length is < 1 or > 3 || wishes.Select(r => r.TopicId).Distinct().Count() != wishes.Length ||
                 !wishes.Select(r => r.PriorityOrder).SequenceEqual(Enumerable.Range(1, wishes.Length)))

@@ -99,6 +99,7 @@ internal static partial class Entry
             await Use<ThesisGroupService,int>(app,s=>s.InviteAsync(group,new() {Version=groupDetails.Version,StudentCode="PEER"},f.Student));
             var invitation = (await Use<ThesisGroupService,ThesisGroupPage>(app,s=>s.ListAsync(f.Peer,tr,1))).Invitations.Single();
             await Use<ThesisGroupService,int>(app,s=>s.RespondAsync(group,new() {Version=invitation.Version},f.Peer,true));
+            app.UseVerifiedThesisFixtures=true; // Explicit, synthetic no-debt evidence for this positive journey only.
             var preferences = await Use<ThesisRegistrationService,ThesisPreferenceDetails>(app,s=>s.DetailsAsync(group,thesisStudent));
             c.That(preferences.CanSave,"Journey: active representative with eligible peer can submit preferences");
             var savePreferences = await Checks.Post(student,"/Student/Thesis/Preferences/"+group,"/Student/Thesis/Preferences/"+group,new() {

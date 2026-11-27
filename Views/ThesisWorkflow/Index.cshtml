@@ -5,6 +5,7 @@
 <div class="thesis-workflow">
     <header class="admin-page-heading"><div><p class="page-eyebrow">KHÓA LUẬN TỐT NGHIỆP</p><h1>@(admin ? "Điều phối khóa luận" : "Theo dõi khóa luận")</h1><p>Nguyện vọng, đề tài chính thức, phân công và báo cáo chung theo nhóm.</p></div></header>
     <partial name="~/Views/ThesisWorkflow/_Feedback.cshtml" />
+    @if (Model.Academic is not null) { <partial name="~/Views/ThesisWorkflow/_Academic.cshtml" model="Model.Academic" /> }
     <section class="workflow-panel"><form method="get" action="@root" class="workflow-actions"><label for="roundId">Đợt khóa luận</label><select name="roundId" id="roundId" class="form-control"><option value="">Tất cả đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id" selected="@(round.Id == Model.RoundId)">@round.Label</option> }</select><button class="btn btn-default" type="submit">Lọc</button></form>
         @if (admin && Model.RoundId is int roundId) { <div class="workflow-actions"><a class="btn btn-success" href="@root/Matching/@roundId">Ghép tự động</a><a class="btn btn-default" href="@root/Milestones/@roundId">Quản lý mốc</a><a class="btn btn-default" href="@root/Progress/@roundId">Tổng hợp tiến độ</a></div> }
     </section>

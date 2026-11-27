@@ -51,7 +51,7 @@ const ready = new Promise((resolve, reject) => {
       await person.page.locator('#FirstTopicId').selectOption({ label: 'Topic one · tối đa 3 thành viên · 1 nhóm' });
       await person.page.locator('#SecondTopicId').selectOption({ label: 'Topic two · tối đa 3 thành viên · 1 nhóm' });
       await submit(person.page, person.page.getByRole('button', { name: 'Lưu nguyện vọng của nhóm', exact: true }));
-      check((await person.page.locator('.workflow-panel').nth(1).innerText()).includes('Chờ xét'), 'Representative saves preferences for fixture group ' + groupIds.at(-1));
+      check((await person.page.locator('.workflow-panel').filter({has:person.page.getByRole('heading',{name:'Nguyện vọng hiện tại',exact:true})}).innerText()).includes('Chờ xét'), 'Representative saves preferences for fixture group ' + groupIds.at(-1));
     }
     const groupId = groupIds[0];
     await member.page.goto(base + '/Student/Thesis/Preferences/' + groupId);

@@ -33,6 +33,14 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
     public bool IsSqlServer => sqlConnection is not null;
     public ChecksClock Clock { get; } = new();
     public Dictionary<string, string?> AdditionalConfiguration { get; } = new();
+    public bool UseVerifiedThesisFixtures { get; set; }
+    public Dictionary<int, ThesisAcademicVerification?> AcademicEvidence { get; } = new();
+    private sealed class FixtureAcademicSource(TestApp app) : IThesisAcademicVerificationSource
+    {
+        public ThesisAcademicVerification? Read(int studentId, int roundId) => app.AcademicEvidence.TryGetValue(studentId, out var value) ? value :
+            app.UseVerifiedThesisFixtures ? new(studentId, roundId, false, "Synthetic academic evidence only", 1,
+                app.Clock.GetUtcNow().AddDays(-1), app.Clock.GetUtcNow().AddDays(90), 1, "fixture-v1") : null;
+    }
     public string TempRoot { get; } = Path.Combine(Path.GetTempPath(), "DoAnStage1-" + Guid.NewGuid().ToString("N"));
     public string MailDirectory => Path.Combine(TempRoot, "mail");
     private int clients;
@@ -71,6 +79,8 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
             ["Account:PublicBaseUrl"] = "http://stage1.invalid" }).AddInMemoryCollection(AdditionalConfiguration));
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services => {
+            services.RemoveAll<IThesisAcademicVerificationSource>();
+            services.AddSingleton<IThesisAcademicVerificationSource>(new FixtureAcademicSource(this));
             services.RemoveAll<DoAnDbContext>();
             services.RemoveAll<DbContextOptions<DoAnDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<DoAnDbContext>>();

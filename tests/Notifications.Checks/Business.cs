@@ -66,6 +66,7 @@ internal static partial class Entry
         var latest=teacherReports.Reports.Where(r=>r.MilestoneId==milestone.Id).OrderByDescending(r=>r.Version).First();
         await Use<ThesisReportService,int>(app,s=>s.FeedbackAsync(f.Group,latest.Id,new() {Version=latest.VersionToken,Decision="NeedsRevision",Content="Fixture feedback"},new(f.Teacher,AppRoles.Lecturer)));
         c.That(await app.ReadAsync(db=>db.Notifications.AnyAsync(n=>n.Title=="Báo cáo khóa luận có phản hồi" && n.RecipientUserId==f.Member)),"Group feedback reaches active members including offline member");
+        await app.ReadAsync(async db=>{(await db.Students.FindAsync(f.Student))!.Gpa=3m;await db.SaveChangesAsync();return 0;}); // RAM fixture for new official-approval guard.
         var assignment=await Use<ThesisAssignmentService,ThesisAssignmentDetails>(app,s=>s.DetailsAsync(f.MatchingGroup,new(f.Admin,AppRoles.Admin)));
         await Use<ThesisAssignmentService,int>(app,s=>s.ApproveAsync(f.MatchingGroup,new() {Version=assignment.Preferences.Version,RegistrationId=assignment.Preferences.Wishes.Single().Id,SupervisorId=f.Teacher},new(f.Admin,AppRoles.Admin)));
         c.That(await app.ReadAsync(db=>db.Notifications.AnyAsync(n=>n.Title=="Phân công khóa luận được cập nhật" && n.RecipientUserId==f.Teacher && n.TargetUrl=="/Lecturer/Thesis/Reports/"+f.MatchingGroup)),"Assigned thesis teacher receives new assignment before pending FK changes are saved");
