@@ -1,6 +1,6 @@
-using DoAnTotNghiep.Controllers;
+using DoAnTotNghiep.Features.Internship.Controllers;
+using DoAnTotNghiep.Areas.Admin.Services;
 using DoAnTotNghiep.Security;
-using DoAnTotNghiep.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

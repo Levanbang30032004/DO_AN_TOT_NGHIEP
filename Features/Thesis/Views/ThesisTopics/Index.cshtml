@@ -1,0 +1,29 @@
+@model ThesisTopicPage
+@{ Layout = "_DashboardLayout"; var root = (string)ViewData["TopicRoot"]!; var lecturer = (string)ViewData["DashboardRole"]! == AppRoles.Lecturer; ViewData["Title"] = lecturer ? "Đề tài đề xuất" : "Xét duyệt đề tài"; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-topics.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-topics.js" asp-append-version="true"></script> }
+<div class="thesis-topics">
+    <header class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ KHÓA LUẬN</p><h1>@ViewData["Title"]</h1><p>@(lecturer ? "Theo dõi đề xuất, cập nhật nội dung và nhận kết quả xét duyệt của bạn." : "Xem nội dung, chỉ tiêu và xét duyệt các đề xuất của giảng viên trước giờ bắt đầu đăng ký.")</p></div>@if (lecturer) { <a class="btn btn-success" href="@root/Create"><i class="fa fa-plus" aria-hidden="true"></i> Đề xuất đề tài</a> }</header>
+    <partial name="~/Features/Thesis/Views/ThesisTopics/_Feedback.cshtml" />
+    <section class="topic-panel"><form method="get" action="@root" class="topic-toolbar" role="search">
+        <div><label for="search">Tên đề tài, đợt hoặc giảng viên</label><input class="form-control" name="search" id="search" value="@Model.Search" maxlength="150" /></div>
+        <div><label for="roundId">Đợt khóa luận</label><select name="roundId" id="roundId" class="form-control"><option value="">Tất cả đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id" selected="@(Model.RoundId == round.Id)">@round.Name</option> }</select></div>
+        <div><label for="status">Trạng thái</label><select name="status" id="status" class="form-control"><option value="">Tất cả trạng thái</option>@foreach (var status in ThesisTopicText.Statuses) { <option value="@status" selected="@(Model.Status == status)">@ThesisTopicText.Status(status)</option> }</select></div>
+        <button class="btn btn-default" type="submit">Tìm kiếm</button><a class="btn btn-default" href="@root">Bỏ lọc</a>
+    </form><p class="help-block">@Model.Total đề tài phù hợp · Thời gian hiển thị theo giờ Việt Nam (UTC+7).</p></section>
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="topic-empty"><h2>Chưa có đề tài phù hợp</h2><p>@(lecturer ? "Bạn có thể gửi đề xuất khi đợt thuộc khoa của mình còn nhận đề tài, hoặc bỏ bộ lọc để xem các đề xuất đã gửi." : "Các đề xuất giảng viên gửi sẽ xuất hiện tại đây. Hãy thử bỏ bộ lọc để xem đầy đủ.")</p></div>
+    }
+    else
+    {
+        <div class="topic-cards">@foreach (var topic in Model.Rows)
+        {
+            <article class="topic-card" data-topic-id="@topic.Id"><span class="topic-status" data-status="@topic.Status">@ThesisTopicText.Status(topic.Status)</span><h2><a href="@root/Details/@topic.Id">@topic.Title</a></h2><div class="topic-meta"><span><i class="fa fa-calendar" aria-hidden="true"></i>@topic.RoundName</span><span><i class="fa fa-university" aria-hidden="true"></i>@topic.DepartmentName</span><span><i class="fa fa-user" aria-hidden="true"></i>@topic.LecturerName</span></div><div class="topic-capacity"><span>@topic.MaxGroupCount nhóm</span><span>Tối đa @topic.MaxStudentsPerGroup thành viên/nhóm</span></div></article>
+        }</div>
+    }
+    <nav class="topic-pagination" aria-label="Phân trang đề tài"><span>Trang @Model.Page / @Model.Pages</span><div>
+        @if (Model.Page > 1) { <a class="btn btn-default" href="@root?search=@System.Net.WebUtility.UrlEncode(Model.Search)&amp;status=@Model.Status&amp;roundId=@Model.RoundId&amp;page=@(Model.Page - 1)">Trang trước</a> }
+        @if (Model.Page < Model.Pages) { <a class="btn btn-default" href="@root?search=@System.Net.WebUtility.UrlEncode(Model.Search)&amp;status=@Model.Status&amp;roundId=@Model.RoundId&amp;page=@(Model.Page + 1)">Trang sau</a> }
+    </div></nav>
+</div>

@@ -1,8 +1,8 @@
+using DoAnTotNghiep.Features.Thesis.Controllers;
+using DoAnTotNghiep.Features.Thesis.Services;
+using DoAnTotNghiep.Features.Thesis.ViewModels;
 using System.Data.Common;
-using DoAnTotNghiep.Controllers;
-using DoAnTotNghiep.Models.ViewModels;
 using DoAnTotNghiep.Security;
-using DoAnTotNghiep.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

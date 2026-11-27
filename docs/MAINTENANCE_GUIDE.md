@@ -1,0 +1,130 @@
+# Hướng dẫn tìm và bảo trì code
+
+Cập nhật 27/11/2026. Mở `source/DoAnTotNghiep` làm thư mục project trong VS Code.
+Đọc [PROJECT_MAP](../PROJECT_MAP.md) để tra Chức năng → URL → Controller → View →
+Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv) có từng
+đường dẫn trước/sau; tìm bằng tên file cũ nếu tab IDE đang mở báo file đã chuyển.
+
+## Tìm theo việc cần sửa
+
+| Việc cần sửa | Điểm bắt đầu | Các file liên quan |
+| --- | --- | --- |
+| Đăng nhập, đăng xuất, đổi mật khẩu | [AccountController](../Features/Account/Controllers/AccountController.cs) | [AccountService](../Features/Account/Services/AccountService.cs), [AccountViewModels](../Features/Account/ViewModels/AccountViewModels.cs), [Login](../Features/Account/Views/Account/Login.cshtml), [cookie](../Security/AccountCookieEvents.cs) |
+| Hồ sơ sinh viên/giảng viên/doanh nghiệp | [Profile](../Features/Account/Views/Account/Profile.cshtml) | [_StudentProfile](../Features/Account/Views/Account/_StudentProfile.cshtml), [_RoleProfile](../Features/Account/Views/Account/_RoleProfile.cshtml), [AccountProfileService](../Features/Account/Services/AccountProfileService.cs), `student-profile.css/js` |
+| Admin cấp tài khoản Student, Excel, bàn giao | [StudentsController](../Areas/Admin/Controllers/StudentsController.cs) | [StudentAccountService](../Areas/Admin/Services/StudentAccountService.cs), [StudentExcelService](../Areas/Admin/Services/StudentExcelService.cs), [StudentAccountViewModels](../Areas/Admin/ViewModels/StudentAccountViewModels.cs), [Import](../Areas/Admin/Views/Students/Import.cshtml) |
+| Admin cấp Lecturer, sửa hồ sơ/quota | [AccountsController](../Areas/Admin/Controllers/AccountsController.cs) | [AdminAccountService](../Areas/Admin/Services/AdminAccountService.cs), [CreateLecturer](../Areas/Admin/Views/Accounts/CreateLecturer.cshtml), [ManagementViewModels](../Areas/Admin/ViewModels/ManagementViewModels.cs) |
+| Dashboard doanh nghiệp | [EmployerController](../Features/Employer/Controllers/EmployerController.cs) | [DashboardService.GetAsync](../Features/Shared/Services/DashboardService.cs), [RoleDashboard](../Views/Shared/RoleDashboard.cshtml), [_DashboardOverview](../Views/Shared/_DashboardOverview.cshtml), [DashboardViewModels](../Features/Shared/ViewModels/DashboardViewModels.cs) |
+| Dashboard Student/Lecturer/Admin | Controller trong `Features/Student/Controllers`, `Features/Lecturer/Controllers` hoặc [DashboardController Admin](../Areas/Admin/Controllers/DashboardController.cs) | Cùng DashboardService/overview; Admin dùng [Index riêng](../Areas/Admin/Views/Dashboard/Index.cshtml) |
+| Menu bên trái | [_DashboardSidebar](../Views/Shared/_DashboardSidebar.cshtml) | Được nạp bởi [_DashboardLayout](../Views/Shared/_DashboardLayout.cshtml); [_AdminSidebar](../Areas/Admin/Views/Shared/_AdminSidebar.cshtml) là adapter cũ, đọc nội dung trước khi sửa |
+| Giao diện sinh viên | Controller trong [Features/Student](../Features/Student/Controllers/StudentController.cs) | CV: [StudentCv/Index](../Features/Student/Views/StudentCv/Index.cshtml); thực tập: `Features/Internship/Views/Internships`; khóa luận: `Features/Thesis/Views`; kết quả: `Features/Evaluation/Views/Evaluations`; hồ sơ: Account |
+| Đăng ký/ứng tuyển thực tập | [StudentInternshipsController](../Features/Student/Controllers/StudentInternshipsController.cs) | [InternshipRecruitmentService](../Features/Internship/Services/InternshipRecruitmentService.cs), [ApplicationForm](../Features/Internship/Views/Internships/ApplicationForm.cshtml), [InternshipViewModels](../Features/Internship/ViewModels/InternshipViewModels.cs) |
+| CV mặc định và chọn CV cho đơn | [StudentCvController](../Features/Student/Controllers/StudentCvController.cs) | [StudentCvService](../Features/Student/Services/StudentCvService.cs), [PrivateInternshipFiles](../Features/Internship/Services/PrivateInternshipFiles.cs), InternshipRecruitmentService; đơn đã gửi giữ phiên bản CV riêng |
+| Điều kiện GPA và nợ môn khóa luận | [ThesisEligibilityPolicy](../Features/Thesis/Services/ThesisEligibilityPolicy.cs) | [ThesisRegistrationService](../Features/Thesis/Services/ThesisRegistrationService.cs), [ThesisAssignmentService](../Features/Thesis/Services/ThesisAssignmentService.cs), [ThesisMatchingService](../Features/Thesis/Services/ThesisMatchingService.cs), [_Academic](../Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml), [thiết kế học vụ](thesis-academic-verification.md) |
+| Điều kiện học lực thực tập | `InternshipPolicy` trong [InternshipSupport](../Features/Internship/Services/InternshipSupport.cs) | Ngưỡng cấu hình thực tập có luồng riêng; [RoundReadinessService](../Areas/Admin/Services/RoundReadinessService.cs) chỉ hiển thị/đánh giá, không tự cấp ngưỡng |
+| Phân công Lecturer thực tập | [InternshipRoundsController](../Areas/Admin/Controllers/InternshipRoundsController.cs) | [InternshipPlacementService](../Features/Internship/Services/InternshipPlacementService.cs), [Placement](../Features/Internship/Views/Internships/Placement.cshtml) |
+| Phân công hướng dẫn/phản biện khóa luận | [ThesisWorkflowController Admin](../Areas/Admin/Controllers/ThesisWorkflowController.cs) | [ThesisAssignmentService](../Features/Thesis/Services/ThesisAssignmentService.cs), [Assignment](../Features/Thesis/Views/ThesisWorkflow/Assignment.cshtml); ghép tự động ở [ThesisMatchingService](../Features/Thesis/Services/ThesisMatchingService.cs) |
+| Đề xuất/duyệt đề tài | [LecturerThesisTopicsController](../Features/Lecturer/Controllers/LecturerThesisTopicsController.cs), [ThesisTopicsController Admin](../Areas/Admin/Controllers/ThesisTopicsController.cs) | [ThesisTopicService](../Features/Thesis/Services/ThesisTopicService.cs), `Features/Thesis/Views/ThesisTopics` |
+| Báo cáo thực tập và phản hồi | [InternshipPlacementService](../Features/Internship/Services/InternshipPlacementService.cs) | Controller Student/Lecturer/EmployerInternships, [ReportForm](../Features/Internship/Views/Internships/ReportForm.cshtml), Placement, [InternshipFilesController](../Features/Internship/Controllers/InternshipFilesController.cs) |
+| Mốc/báo cáo chung của nhóm khóa luận | [ThesisMilestoneService](../Features/Thesis/Services/ThesisMilestoneService.cs), [ThesisReportService](../Features/Thesis/Services/ThesisReportService.cs) | [StudentThesisController](../Features/Student/Controllers/StudentThesisController.cs), [LecturerThesisController](../Features/Lecturer/Controllers/LecturerThesisController.cs), [Reports](../Features/Thesis/Views/ThesisWorkflow/Reports.cshtml), [PrivateThesisFiles](../Features/Thesis/Services/PrivateThesisFiles.cs) |
+| Rubric, form chấm và điểm thành phần | [EvaluationService](../Features/Evaluation/Services/EvaluationService.cs) | [RubricService](../Features/Evaluation/Services/RubricService.cs), [GradingRules](../Features/Evaluation/Services/GradingRules.cs), [GradingDecimalBinder](../Features/Evaluation/Binding/GradingDecimalBinder.cs), [Grade](../Features/Evaluation/Views/Evaluations/Grade.cshtml) |
+| Tổng hợp/công bố/thu hồi và Student xem kết quả | [FinalResultService](../Features/Evaluation/Services/FinalResultService.cs) | [FinalResultPolicy](../Features/Evaluation/Services/FinalResultPolicy.cs), [FinalResultsController Admin](../Areas/Admin/Controllers/FinalResultsController.cs), [StudentResultsController](../Features/Student/Controllers/StudentResultsController.cs), [Published](../Features/Evaluation/Views/Evaluations/Published.cshtml) |
+| Thông báo, email, realtime và nhắc hạn | `Features/Notifications` | [NotificationEvents](../Features/Notifications/Services/NotificationEvents.cs), [NotificationService](../Features/Notifications/Services/NotificationService.cs), [EmailSender](../Features/Notifications/Services/EmailSender.cs), [NotificationHub](../Features/Notifications/Hubs/NotificationHub.cs), [DeadlineReminderService](../Features/Notifications/Services/DeadlineReminderService.cs), `wwwroot/js/notifications.js` |
+
+GPA khóa luận hiện là ≥2.0/4 và phải có xác minh không nợ môn. Nguồn production
+`UnverifiedThesisAcademicSource` hiện trả chưa xác minh; chỉ đạt GPA chưa đủ để
+chốt đăng ký. Không thay bằng tín chỉ tối thiểu hoặc giá trị fixture. Ngưỡng
+thực tập vẫn theo quyết định/cấu hình riêng. Bản nháp database chưa được áp dụng.
+Một đại diện hợp lệ nộp báo cáo nhóm theo mốc; các thành viên đọc chung.
+
+## CSS và JavaScript nằm ở đâu
+
+Giữ nguyên URL `wwwroot/css`, `wwwroot/js` để các trang, template và cache hiện có
+tiếp tục hoạt động. Controller/View nằm trong Features không làm thay đổi URL CSS.
+
+| Màn hình/phạm vi | CSS | JavaScript |
+| --- | --- | --- |
+| Trang công khai Boldo | [site.css](../wwwroot/css/site.css) | [site.js](../wwwroot/js/site.js) |
+| Tài khoản/form và một số tiện ích form dashboard | [account.css](../wwwroot/css/account.css) | [account.js](../wwwroot/js/account.js) |
+| Dashboard, sidebar, Admin Gentelella | [admin.css](../wwwroot/css/admin.css) | [admin.js](../wwwroot/js/admin.js) |
+| Hồ sơ Student/Lecturer/Employer | [student-profile.css](../wwwroot/css/student-profile.css) | [student-profile.js](../wwwroot/js/student-profile.js) |
+| Thực tập và CV | [internships.css](../wwwroot/css/internships.css) | Đọc section Scripts trong view; không có internships.js riêng |
+| Đợt khóa luận | [thesis-rounds.css](../wwwroot/css/thesis-rounds.css) | [thesis-rounds.js](../wwwroot/js/thesis-rounds.js) |
+| Đề tài khóa luận | [thesis-topics.css](../wwwroot/css/thesis-topics.css) | [thesis-topics.js](../wwwroot/js/thesis-topics.js) |
+| Nhóm khóa luận | [thesis-groups.css](../wwwroot/css/thesis-groups.css) | [thesis-groups.js](../wwwroot/js/thesis-groups.js) |
+| Nguyện vọng, ghép, mốc, báo cáo khóa luận | [thesis-workflow.css](../wwwroot/css/thesis-workflow.css) | [thesis-workflow.js](../wwwroot/js/thesis-workflow.js) |
+| Rubric, chấm, công bố/kết quả | [grading.css](../wwwroot/css/grading.css) | [grading.js](../wwwroot/js/grading.js) |
+| Báo cáo tổng hợp | [reporting.css](../wwwroot/css/reporting.css) | [reporting.js](../wwwroot/js/reporting.js) |
+| Chuông/hộp thư realtime | Đọc layout/dashboard và view | [notifications.js](../wwwroot/js/notifications.js), SignalR ở `wwwroot/lib/signalr` |
+
+Từ view, tìm `section Styles`, `section Scripts`, `Layout`, `partial` và các khóa
+ViewData. Theo sang layout để biết chính xác CSS/JS đang nạp. Sửa CSS theo class
+phạm vi màn hình; giữ navy/mint, Bootstrap 3/Gentelella và Boldo. Không sửa bundle
+vendor chỉ để điều chỉnh một màn hình.
+
+## Các file Shared có thể ảnh hưởng nhiều vai trò
+
+- [Views/Shared/_DashboardLayout](../Views/Shared/_DashboardLayout.cshtml): tài
+  nguyên, shell và thứ tự script chung; [sidebar](../Views/Shared/_DashboardSidebar.cshtml),
+  [header](../Views/Shared/_DashboardHeader.cshtml), [footer](../Views/Shared/_DashboardFooter.cshtml)
+  ảnh hưởng các dashboard, kể cả Admin qua adapter.
+- [RoleDashboard](../Views/Shared/RoleDashboard.cshtml),
+  [_DashboardOverview](../Views/Shared/_DashboardOverview.cshtml) và
+  [DashboardService](../Features/Shared/Services/DashboardService.cs): số liệu và
+  nội dung theo RoleCode; tránh sửa nhánh Employer làm thay nhánh Student.
+- [_Layout](../Views/Shared/_Layout.cshtml), [_AuthLayout](../Views/Shared/_AuthLayout.cshtml),
+  [_Header](../Views/Shared/_Header.cshtml), [_Footer](../Views/Shared/_Footer.cshtml):
+  trang công khai và tài khoản.
+- [_ViewImports](../_ViewImports.cshtml), [_ViewStart](../_ViewStart.cshtml),
+  [Program](../Program.cs): namespace Razor, Tag Helpers, layout mặc định, vị trí
+  tìm view, DI và routing. `Areas/Admin/Views/_ViewStart` vẫn chọn `_AdminLayout`.
+- [ManagementSupport](../Features/Shared/Services/ManagementSupport.cs),
+  [Security/AppRoles](../Security/AppRoles.cs), filter CSRF và cookie: tiện ích
+  transaction/version/audit, claims/phân quyền/xác thực được dùng nhiều nơi.
+- [NotificationBadge/Default](../Views/Shared/Components/NotificationBadge/Default.cshtml)
+  giữ ở đường dẫn convention của ViewComponent dù lớp component ở Notifications.
+- `Features/Internship/Views`, `Features/Thesis/Views`,
+  `Features/Evaluation/Views` dùng chung giữa các vai trò trong cùng nghiệp vụ.
+  Đây là chia sẻ theo chức năng; không cần sao chép vào từng thư mục vai trò.
+
+## Thêm một chức năng MVC
+
+1. Chọn nhóm nghiệp vụ hiện có. Chức năng Admin đặt trong `Areas/Admin`; điểm vào
+   theo vai trò đặt Controller trong `Features/Student`, `Lecturer` hoặc `Employer`.
+2. Đặt Controller, Service, ViewModel và View vào thư mục tương ứng của nhóm.
+   Namespace theo đường dẫn, ví dụ `DoAnTotNghiep.Features.Student.Controllers`.
+   Chỉ tạo thành phần thực sự cần; giữ HTTP ở controller, nghiệp vụ ở service.
+   Nếu dùng entity trùng tên namespace Student/Lecturer/Evaluation, đặt alias
+   bên trong namespace như `InternshipSupport.cs`; giữ nguyên tên/mapping entity.
+3. Dùng `[Authorize]`/role, CSRF và kiểm tra quyền/sở hữu phía service theo luồng
+   hiện có. Thêm action vào controller đang tồn tại khi cùng trách nhiệm; nếu
+   tạo controller mới, đặt route tường minh theo URL mong muốn, tránh trùng route.
+4. Đăng ký service vào `Program.cs` với lifetime phù hợp. Không đổi dependency,
+   DbContext, schema hoặc tạo migration để hoàn tất thao tác tổ chức thư mục.
+5. View có đường dẫn `Features/<nhóm>/Views/<tên controller>/<Action>.cshtml`.
+   Các nhóm hiện có đã được đăng ký trong `ViewLocationFormats` của Program;
+   nhóm mới cần thêm vị trí tương ứng. View dùng chung trong module có thể được
+   gọi bằng đường dẫn `~/Features/.../Views/...cshtml` như base controller hiện tại.
+6. Để tên ngắn cho partial cùng thư mục; partial/layout xuyên module dùng đường
+   dẫn tường minh hoặc convention Shared. Đọc `_ViewStart` gần nhất trước khi
+   chọn layout. `_ViewImports` ở project root cung cấp Tag Helpers và ViewModel.
+7. CSS/JS tùy chỉnh tiếp tục ở `wwwroot/css`, `wwwroot/js`; nạp trong section của
+   trang, dùng `asp-append-version`. Menu tại sidebar chung, giữ phân quyền hiển thị.
+8. Thêm dòng vào PROJECT_MAP; cập nhật hướng dẫn/README. Dùng `rg` theo tên action,
+   service hoặc URL để tìm các tham chiếu trước khi đổi tên/di chuyển tiếp.
+9. Chạy build và suite liên quan theo [testing](testing.md). Completion kiểm hợp
+   đồng MVC trước lượt tái cấu trúc; nếu thêm/đổi endpoint có chủ đích về sau, phải
+   duyệt thay đổi hợp đồng trong `tests/Completion.Checks/mvc-contract.json` cùng
+   code, không tự ghi lại snapshot chỉ để làm test xanh. Chạy Chrome cho view/form.
+
+## Giới hạn và cách kiểm chứng
+
+Không dùng database chính cho kiểm thử ghi, kể cả rollback. Runner chuẩn dùng
+SQLite RAM/TestServer, fixture tổng hợp, thư/file tạm và SMTP giả; Chrome mở host
+loopback riêng rồi dừng và kiểm tra cổng. `StudentAccounts.Checks` chỉ build,
+không chạy vì phụ thuộc SQL. Native SQL, SMTP thật, học vụ production và những
+nghiệp vụ chờ quyết định vẫn được theo dõi trong [báo cáo hiện hành](completion-20261127.md).
+
+Lượt này chỉ tổ chức source, giữ cách tính điểm và 30 entity/DbContext. Không
+chạy SQL nháp, migration, seed, bootstrap Admin, không sửa dữ liệu/tài khoản thật.
+Kết quả kiểm thử mới được ghi riêng ở đầu README; các kết quả lịch sử bên dưới
+không thay thế bằng chứng của lượt này. Chủ dự án tự nghiệm thu, commit và push.

@@ -1,7 +1,7 @@
-using DoAnTotNghiep.Controllers;
-using DoAnTotNghiep.Models.ViewModels;
+using DoAnTotNghiep.Features.Internship.Controllers;
+using DoAnTotNghiep.Features.Internship.Services;
+using DoAnTotNghiep.Features.Internship.ViewModels;
 using DoAnTotNghiep.Security;
-using DoAnTotNghiep.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

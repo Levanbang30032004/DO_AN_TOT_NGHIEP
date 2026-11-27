@@ -1,3 +1,4 @@
+using DoAnTotNghiep.Features.Internship.Services;
 using System.Net;
 using System.Text.RegularExpressions;
 using DoAnTotNghiep.Models.Entities;
@@ -106,7 +107,7 @@ internal static class FailureChecks
         var fileId = await app.ReadAsync(db => db.InternshipReports.Select(r => r.ReportId).FirstAsync());
         using var scope = app.Services.CreateScope();
         var rejected = false;
-        try { scope.ServiceProvider.GetRequiredService<DoAnTotNghiep.Services.PrivateInternshipFiles>().Open("internship/reports/" + new string('a',32) + ".pdf"); }
+        try { scope.ServiceProvider.GetRequiredService<DoAnTotNghiep.Features.Internship.Services.PrivateInternshipFiles>().Open("internship/reports/" + new string('a',32) + ".pdf"); }
         catch (InvalidOperationException) { rejected = true; }
         c.That(rejected, "Private file storage refuses a directory inside wwwroot");
         config["Internship:FileDirectory"] = Path.Combine(app.TempRoot, "internship-files");

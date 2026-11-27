@@ -1,3 +1,4 @@
+@using DoAnTotNghiep.Areas.Admin.ViewModels
 @model AccountEditForm
 @{ ViewData["Title"] = "Hồ sơ và phân quyền"; }
 <div class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ THÀNH VIÊN</p><h1>Hồ sơ và phân quyền</h1><p>@Model.FullName · @(Model.Active ? "Tài khoản đang hoạt động" : "Tài khoản chưa hoạt động")</p></div><a class="btn btn-default" asp-action="Index">← Danh sách tài khoản</a></div>

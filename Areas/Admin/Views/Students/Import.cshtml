@@ -1,3 +1,4 @@
+@using DoAnTotNghiep.Areas.Admin.ViewModels
 @model StudentImportModel
 @{ ViewData["Title"] = "Import Excel sinh viên"; var validCount = Model.Rows.Count(r => r.Valid); var savedCount = Model.Rows.Count(r => r.UserId is not null); }
 <div class="admin-page-heading"><div><p class="page-eyebrow">CẤP TÀI KHOẢN THEO DANH SÁCH</p><h1>Import Excel sinh viên</h1><p>Kiểm tra từng dòng trước khi xác nhận. Các dòng lỗi không được lưu.</p></div><a class="btn btn-default" asp-action="Index">← Danh sách sinh viên</a></div>

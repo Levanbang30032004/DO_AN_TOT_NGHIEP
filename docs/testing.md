@@ -66,3 +66,10 @@ không được in ra log hoặc đưa vào screenshot bàn giao.
 
 Kết quả chạy của ngày 27/11/2026 được ghi tại [README](../README.md) và
 [báo cáo hiện hành](completion-20261127.md), tách rõ kết quả RAM/Chrome và native SQL.
+
+Lượt tổ chức source theo chức năng được ghi riêng ở đầu README.
+Completion kiểm thêm hợp đồng 193 action MVC trước khi di chuyển và khả năng tìm
+Razor view đã biên dịch; snapshot tại `tests/Completion.Checks/mvc-contract.json`.
+`verify-handoff.cjs` kiểm thêm [danh sách di chuyển](source-moves.csv), link trong
+[PROJECT_MAP](../PROJECT_MAP.md), đường dẫn Razor tường minh và tài nguyên static.
+Xem [hướng dẫn bảo trì](MAINTENANCE_GUIDE.md) trước khi thêm nhóm chức năng mới.

@@ -1,10 +1,14 @@
+using DoAnTotNghiep.Features.Evaluation.Services;
+using DoAnTotNghiep.Features.Evaluation.ViewModels;
+using DoAnTotNghiep.Features.Thesis.Services;
+using DoAnTotNghiep.Features.Thesis.ViewModels;
+using DoAnTotNghiep.Features.Internship.Services;
+using DoAnTotNghiep.Features.Internship.ViewModels;
 using System.Globalization;
 using System.IO.Compression;
 using System.Net;
 using System.Text;
-using DoAnTotNghiep.Models.ViewModels;
 using DoAnTotNghiep.Security;
-using DoAnTotNghiep.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Stage1Checks;

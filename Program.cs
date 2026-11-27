@@ -1,9 +1,17 @@
+using DoAnTotNghiep.Features.Notifications.Hubs;
+using DoAnTotNghiep.Features.Notifications.Services;
+using DoAnTotNghiep.Features.Evaluation.Services;
+using DoAnTotNghiep.Features.Thesis.Services;
+using DoAnTotNghiep.Features.Internship.Services;
+using DoAnTotNghiep.Areas.Admin.Services;
+using DoAnTotNghiep.Features.Account.Services;
+using DoAnTotNghiep.Features.Shared.Services;
+using DoAnTotNghiep.Features.Student.Services;
 
 using Microsoft.EntityFrameworkCore;
 using DoAnTotNghiep.Data;
 using DoAnTotNghiep.Models.Entities;
 using DoAnTotNghiep.Security;
-using DoAnTotNghiep.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
@@ -19,6 +27,11 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
     options.Filters.Add<AntiforgeryFailureFilter>();
     options.Filters.Add<NotificationCommitFilter>();
+}).AddRazorOptions(options =>
+{
+    // Feature folders change source locations; controller names and URLs stay stable.
+    foreach (var feature in new[] { "Account", "Student", "Lecturer", "Employer", "Internship", "Thesis", "Evaluation", "Notifications", "Shared" })
+        options.ViewLocationFormats.Insert(0, $"/Features/{feature}/Views/{{1}}/{{0}}.cshtml");
 });
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AccountService>();
@@ -162,7 +175,7 @@ app.Use(async (context, next) =>
     }
     await next(context);
 });
-app.MapHub<DoAnTotNghiep.Hubs.NotificationHub>("/hubs/notifications", options => options.CloseOnAuthenticationExpiration = true);
+app.MapHub<DoAnTotNghiep.Features.Notifications.Hubs.NotificationHub>("/hubs/notifications", options => options.CloseOnAuthenticationExpiration = true);
 
 // 5. Phục vụ CSS, JS, hình ảnh của template
 app.MapStaticAssets().AllowAnonymous();

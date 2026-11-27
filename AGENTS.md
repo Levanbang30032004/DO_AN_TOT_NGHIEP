@@ -32,6 +32,20 @@ Quy trình đầy đủ nằm ở mục "Kết thúc công việc và cập nh�
 - Giữ nguyên package/dependency, target framework và tài nguyên template khi
   tác vụ không yêu cầu thay chúng; không tự cài thư viện frontend hoặc API ngoài.
 
+## Tổ chức source theo chức năng
+
+Từ 27/11/2026, mở [PROJECT_MAP](PROJECT_MAP.md) và
+[hướng dẫn bảo trì](docs/MAINTENANCE_GUIDE.md) để tìm code. Controller theo vai trò
+và nghiệp vụ dùng chung nằm trong `Features/<nhóm>/{Controllers,Services,ViewModels,Views}`
+khi có thành phần tương ứng; Admin giữ `Areas/Admin/{Controllers,Services,ViewModels,Views}`.
+Namespace theo đường dẫn. Không tạo lại các thư mục Services/Controllers phẳng ở root.
+Các view Internship/Thesis/Evaluation dùng chung theo nghiệp vụ; layout, sidebar,
+dashboard và ViewComponent view vẫn theo convention `Views/Shared`.
+`_ViewImports.cshtml` và `_ViewStart.cshtml` ở project root áp dụng cho Features,
+Views và Areas; Admin/module có override riêng. `Program.cs` bổ sung vị trí tìm view
+Features, giữ URL/route và lifetime DI cũ. Giữ DbContext, entity và URL static asset
+ở các vị trí được nêu dưới đây. Xem `docs/source-moves.csv` khi tra đường dẫn cũ.
+
 ## Đọc giao diện trước khi thiết kế
 
 - Đọc view, view model liên quan, layout, partial, CSS và JavaScript đang được nạp.

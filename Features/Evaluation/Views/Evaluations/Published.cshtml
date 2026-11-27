@@ -1,0 +1,6 @@
+@model PublishedResult
+@{ Layout="_DashboardLayout"; ViewData["Title"]="Kết quả đã công bố"; }
+<div class="reporting-page"><header class="admin-page-heading"><div><p class="page-eyebrow">KẾT QUẢ CỦA TÔI</p><h1>@Model.Name</h1><p>@Model.Code · @Model.Round · @Model.Subject</p></div><div class="rp-actions"><a class="btn btn-success" href="/Student/Results/@Model.Module/@Model.Id/Download">Tải kết quả Excel</a><a class="btn btn-default" href="/Student/Results">Về danh sách kết quả</a></div></header>
+    <section class="rp-panel"><h2>Điểm cuối đã công bố: <strong data-published-final>@Model.Final.ToString("0.00") / 10</strong></h2><p>Nhà trường xác nhận lúc @ThesisRoundText.Local(Model.PublishedAt) (UTC+7).</p><p>Tỷ lệ áp dụng tại lần công bố: @Model.Weights.First.ToString("0.##")% thành phần thứ nhất + @Model.Weights.Second.ToString("0.##")% thành phần thứ hai bên dưới. Đây là tỷ lệ tạm phục vụ đồ án.</p></section>
+    <partial name="~/Features/Evaluation/Views/FinalResults/_Components.cshtml" model="Model.Components" />
+</div>

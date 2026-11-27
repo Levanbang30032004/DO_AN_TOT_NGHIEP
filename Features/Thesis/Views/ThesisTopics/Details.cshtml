@@ -1,0 +1,25 @@
+@model ThesisTopicDetails
+@{ Layout = "_DashboardLayout"; var root = (string)ViewData["TopicRoot"]!; var review = ViewData["ReviewForm"] as ThesisTopicReviewForm ?? new(); ViewData["Title"] = "Chi tiết đề tài"; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-topics.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-topics.js" asp-append-version="true"></script> }
+<div class="thesis-topics">
+    <header class="admin-page-heading"><div><p class="page-eyebrow">ĐỀ TÀI KHÓA LUẬN</p><h1>Chi tiết đề tài</h1><p>Theo dõi nội dung, chỉ tiêu và kết quả xét duyệt.</p></div><a class="btn btn-default" href="@root">Về danh sách</a></header>
+    <partial name="~/Features/Thesis/Views/ThesisTopics/_Feedback.cshtml" />
+    <div class="topic-layout">
+        <article class="topic-panel"><span class="topic-status" data-status="@Model.Status">@ThesisTopicText.Status(Model.Status)</span><h2 style="margin-top:18px;overflow-wrap:anywhere">@Model.Title</h2><h3>Mô tả đề tài</h3><p class="topic-copy">@Model.Description</p><h3>Yêu cầu thực hiện</h3><p class="topic-copy">@(Model.Requirements ?? "Chưa bổ sung")</p><h3>Công nghệ dự kiến</h3><p class="topic-copy">@(Model.Technologies ?? "Chưa bổ sung")</p>
+            @if (!string.IsNullOrWhiteSpace(Model.Note)) { <h3>Ghi chú xét duyệt gần nhất của Admin</h3><div class="alert alert-info topic-copy">@Model.Note</div> }
+            @if (Model.CanEdit) { <div class="topic-actions"><a class="btn btn-success" href="@root/Edit/@Model.Id">@(Model.Status == "Rejected" ? "Chỉnh sửa và gửi lại" : "Cập nhật đề xuất")</a></div> }
+        </article>
+        <aside class="topic-panel"><h2>Thông tin đề xuất</h2><div class="topic-meta"><span><i class="fa fa-user" aria-hidden="true"></i>@Model.LecturerName</span><span><i class="fa fa-university" aria-hidden="true"></i>@Model.DepartmentName</span><span><i class="fa fa-calendar" aria-hidden="true"></i>@Model.RoundName</span><span>Trạng thái đợt: @ThesisRoundText.Status(Model.RoundStatus)</span><span>@Model.MaxGroupCount nhóm · Tối đa @Model.MaxStudentsPerGroup thành viên/nhóm</span><span>Đề xuất trước: @ThesisRoundText.Local(Model.ProposalEnd)</span><span>Xét duyệt trước: @ThesisRoundText.Local(Model.RegistrationStart)</span></div>
+            @if (Model.CanReview)
+            {
+                <h2>Xét duyệt đề tài</h2><form method="post" action="@root/Review/@Model.Id" data-topic-submit data-topic-review>
+                    @Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.Version" />
+                    <fieldset class="topic-review-choice"><legend class="sr-only">Kết quả xét duyệt</legend><label><input type="radio" name="Decision" value="Approved" checked="@(review.Decision == "Approved")" required />Duyệt</label><label><input type="radio" name="Decision" value="Rejected" checked="@(review.Decision == "Rejected")" required />Từ chối</label>@Html.ValidationMessage("Decision", new { @class = "text-danger" })</fieldset>
+                    <div class="form-group"><label for="Note">Ghi chú xét duyệt</label><textarea id="Note" name="Note" class="form-control" rows="5" maxlength="500" aria-describedby="note-help note-error">@review.Note</textarea><p class="help-block" id="note-help">Tối đa 500 ký tự. Bắt buộc nhập lý do nếu từ chối.</p><span class="text-danger" id="note-error" asp-validation-for="Note"></span></div><button class="btn btn-success" type="submit">Lưu kết quả xét duyệt</button>
+                </form>
+            }
+            else { <p class="help-block">Chỉ đề tài Chờ duyệt, trong thời gian xét duyệt mới được Admin duyệt hoặc từ chối.</p> }
+        </aside>
+    </div>
+</div>

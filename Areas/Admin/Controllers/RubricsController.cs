@@ -1,7 +1,7 @@
+using DoAnTotNghiep.Features.Evaluation.Services;
+using DoAnTotNghiep.Features.Evaluation.ViewModels;
 using System.Data.Common;
-using DoAnTotNghiep.Models.ViewModels;
 using DoAnTotNghiep.Security;
-using DoAnTotNghiep.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +13,7 @@ namespace DoAnTotNghiep.Areas.Admin.Controllers;
 public sealed class RubricsController(RubricService rubrics) : Controller
 {
     private GradingActor Actor => new(User.UserId(), AppRoles.Admin);
-    private IActionResult Page(string view, object model) => View("~/Views/Rubrics/" + view + ".cshtml", model);
+    private IActionResult Page(string view, object model) => View("~/Features/Evaluation/Views/Rubrics/" + view + ".cshtml", model);
     private IActionResult RuleError(GradingRuleException error) => new ContentResult { StatusCode = error.Status, ContentType = "text/plain; charset=utf-8", Content = error.Message };
     private async Task<IActionResult> Read<T>(string view, Func<Task<T>> read)
     {

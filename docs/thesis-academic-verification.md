@@ -20,7 +20,7 @@ của giảng viên cùng khoa hoạt động có quota; mở đợt không xác
 
 ## Mã hiện có và giới hạn
 
-- [ThesisEligibilityPolicy](../Services/ThesisEligibilityPolicy.cs): GPA cố định2.0,
+- [ThesisEligibilityPolicy](../Features/Thesis/Services/ThesisEligibilityPolicy.cs): GPA cố định2.0,
   không đọc credits. Trả riêng GpaPassed, DebtStatus, OfficialStatus, CanRegister,
   lý do. Trạng thái chính thức: Chưa xác minh / Đủ điều kiện / Không đủ điều kiện.
 - Nguồn `UnverifiedThesisAcademicSource` mặc định luôn trả null. Không có config,

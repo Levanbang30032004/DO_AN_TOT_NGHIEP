@@ -1,9 +1,9 @@
+using DoAnTotNghiep.Features.Thesis.Services;
 using System.Data.Common;
 using System.Net;
 using DoAnTotNghiep.Data;
 using DoAnTotNghiep.Models.Entities;
 using DoAnTotNghiep.Security;
-using DoAnTotNghiep.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;

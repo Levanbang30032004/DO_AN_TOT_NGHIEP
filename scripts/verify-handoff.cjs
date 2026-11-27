@@ -30,12 +30,28 @@ for (const file of projects) {
         } else check(fs.existsSync(path.resolve(path.dirname(file),m[2])), 'Project/source reference is missing');
     }
 }
-for (const file of [...walk(path.join(root,'docs')).filter(p=>p.endsWith('.md')),path.join(root,'README.md'),path.join(root,'AGENTS.md'),path.join(root,'database/README.md')]) {
+for (const file of [...walk(path.join(root,'docs')).filter(p=>p.endsWith('.md')),path.join(root,'PROJECT_MAP.md'),path.join(root,'README.md'),path.join(root,'AGENTS.md'),path.join(root,'database/README.md')]) {
     for (const m of fs.readFileSync(file,'utf8').matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
         if (/^(https?:|#)/.test(m[1])) continue;
         const target = path.resolve(path.dirname(file),m[1].split('#')[0]);
         check(target.startsWith(root+path.sep) && fs.existsSync(target), 'Current handoff documentation must have an existing target inside the repository: '+path.relative(root,file)+' -> '+m[1]);
     }
+}
+const moves = fs.readFileSync(path.join(root,'docs/source-moves.csv'),'utf8').replace(/^\uFEFF/,'').trim().split(/\r?\n/).slice(1).map(line=>line.split(','));
+check(new Set(moves.map(row=>row[1])).size === moves.length, 'Every source move must have a unique destination');
+for (const [before, after] of moves) {
+    check(!fs.existsSync(path.join(root,before)), 'Moved source must not remain as a duplicate: '+before);
+    check(fs.existsSync(path.join(root,after)), 'Moved source destination is missing: '+after);
+}
+const source = ['Features','Views','Areas'].flatMap(name=>walk(path.join(root,name)));
+for (const file of source.filter(p=>p.endsWith('.cshtml') || p.endsWith('.cs'))) {
+    const text = fs.readFileSync(file,'utf8');
+    for (const match of text.matchAll(/["']~?\/(Features|Views|Areas)\/([^"'<>\r\n]+\.cshtml)["']/g)) {
+        if(match[2].includes('@')) continue;
+        check(fs.existsSync(path.join(root,match[1],match[2])), 'Absolute Razor view/partial/layout path is missing: '+path.relative(root,file));
+    }
+    for (const match of text.matchAll(/(?:src|href)="~?\/(css|js|lib|template|admin-template)\/([^"?@]+)(?:\?[^"]*)?"/g))
+        check(fs.existsSync(path.join(root,'wwwroot',match[1],match[2])), 'Static asset reference is missing: '+path.relative(root,file));
 }
 for (const file of walk(path.join(root,'scripts')).filter(p=>p.endsWith('.cjs'))) {
     // Parsing the script must not launch hosts or tests.

@@ -1,3 +1,4 @@
+@using DoAnTotNghiep.Areas.Admin.ViewModels
 @model CatalogForm
 @{ ViewData["Title"] = (Model.Id == 0 ? "Thêm " : "Sửa ") + Model.Title.ToLowerInvariant(); }
 <div class="admin-page-heading"><div><p class="page-eyebrow">DANH MỤC ĐÀO TẠO</p><h1>@ViewData["Title"]</h1><p>Kiểm tra thông tin trước khi lưu để dùng thống nhất trong hệ thống.</p></div><a class="btn btn-default" asp-action="Index" asp-route-kind="@Model.Kind">← Danh sách</a></div>

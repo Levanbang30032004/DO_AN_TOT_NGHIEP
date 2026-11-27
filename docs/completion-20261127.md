@@ -76,15 +76,15 @@ về nghiệp vụ khi đã có thể bàn giao proposal; các quyết định c
 | Mức | Vấn đề / bằng chứng | Hướng xử lý / file |
 | --- | --- | --- |
 | P0 | Chưa tái hiện lỗi P0 trong phạm vi test tổng hợp; chưa có chứng cứ để khẳng định môi trường thật không còn lỗi | Giữ kiểm chứng native và nghiệm thu của chủ dự án |
-| P1 | Thiếu ngưỡng học vụ chính thức; snapshot SELECT ngày26 có tín chỉ0 và đợt không phù hợp tuyển/đề xuất | Không tự điền học lực; dùng [preview](../Services/RoundReadinessService.cs#L11), duyệt [quy tắc/import và phục hồi](proposals-20261127.md) |
+| P1 | Thiếu ngưỡng học vụ chính thức; snapshot SELECT ngày26 có tín chỉ0 và đợt không phù hợp tuyển/đề xuất | Không tự điền học lực; dùng [preview](../Areas/Admin/Services/RoundReadinessService.cs#L11), duyệt [quy tắc/import và phục hồi](proposals-20261127.md) |
 | P1 | Thực tập ngoài trường, giấy tiếp nhận/kế hoạch có phiên bản, danh tính người chấm chưa có workflow | [Thiết kế đề xuất](proposals-20261127.md); không tạo placement/phiếu điểm giả |
 | P1 | Chưa có quy trình đính chính đã triển khai | [SQL nháp](../database/proposals/20261127_EvaluationCorrectionRequests_DRAFT.sql), không mở UPDATE trước duyệt |
 | P1 | Native locking/decimal/unique/rollback/concurrency/backup chưa kiểm chứng | [Kịch bản SQL riêng](native-sql-validation.md); không chạy thử trên main |
 | P1 trước deploy | SMTP thật, proxy/trusted forwarded headers, key persistence/restore và ACL chưa xác minh môi trường đích | [Runbook](deployment.md), không public website từ kết quả localhost |
 | P2 | Employer Rejected không có cookie nên không đọc được thông báo từ chối trong inbox | Cần chính sách email đã xác minh hoặc token tra cứu; không kích hoạt tài khoản |
 | P2 | Interview/Offered, Completed/Dropped, DefenseAllowed và hai cột mở rộng chưa có thao tác riêng | [Quyết định chuyển trạng thái](proposals-20261127.md), không tự thêm nút |
-| P2 | CV chỉ xác minh PDF signature; cleanup chạy khi thay CV, không phải worker storage toàn hệ thống | [StudentCvService](../Services/StudentCvService.cs#L25), [PrivateInternshipFiles](../Services/PrivateInternshipFiles.cs); cần thiết kế riêng nếu yêu cầu quét nội dung/virus |
-| P2 | Rate limit theo process/IP; known/unknown reset cùng phản hồi nhưng chưa chứng minh đồng nhất thời gian SMTP | [Program](../Program.cs), [recovery](../Services/PasswordRecoveryService.cs); đánh giá hạ tầng nếu nhiều instance |
+| P2 | CV chỉ xác minh PDF signature; cleanup chạy khi thay CV, không phải worker storage toàn hệ thống | [StudentCvService](../Features/Student/Services/StudentCvService.cs#L25), [PrivateInternshipFiles](../Features/Internship/Services/PrivateInternshipFiles.cs); cần thiết kế riêng nếu yêu cầu quét nội dung/virus |
+| P2 | Rate limit theo process/IP; known/unknown reset cùng phản hồi nhưng chưa chứng minh đồng nhất thời gian SMTP | [Program](../Program.cs), [recovery](../Features/Account/Services/PasswordRecoveryService.cs); đánh giá hạ tầng nếu nhiều instance |
 | P2 đã sửa | Reexecute trang lỗi cho POST SignalR làm401 đổi thành400 | [Program](../Program.cs#L138) chỉ render status page GET/HEAD ngoài hub; có regression |
 | P2 đã sửa | Publish có thể kèm appsettings.Development và package metadata | MSBuild Content inventory tái hiện PreserveNewest; [csproj](../DoAnTotNghiep.csproj) loại khỏi publish |
 | P2 đã sửa trong lượt tiếp nhận c72f111 | Đặt artifacts ở ngoài cây source làm WebApplicationFactory đi tìm solution ở thư mục profile và lỗi trước khi khởi động TestServer | [run-checks](../scripts/run-checks.cjs) và [browser-host](../scripts/browser-host.cjs) truyền content root tường minh cho process con; xác nhận bằng chạy bản sao sạch ở ổC |
@@ -162,8 +162,8 @@ kết nối giả) đều bị từ chối, giá trị giả không bị in ra o
 
 ## File thay đổi và điều kiện sử dụng
 
-- CV: [controller](../Controllers/StudentCvController.cs), [service](../Services/StudentCvService.cs),
-  [form](../Models/ViewModels/StudentCvForm.cs), [view](../Views/StudentCv/Index.cshtml),
+- CV: [controller](../Features/Student/Controllers/StudentCvController.cs), [service](../Features/Student/Services/StudentCvService.cs),
+  [form](../Features/Student/ViewModels/StudentCvForm.cs), [view](../Features/Student/Views/StudentCv/Index.cshtml),
   private file helper, application service/view model/form và link profile.
 - Readiness: Admin controller/view, RoundReadinessService/ViewModel; hai round
   services và view danh sách. Không ghi ngưỡng hoặc học lực vào database.

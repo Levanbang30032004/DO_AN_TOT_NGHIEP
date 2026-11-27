@@ -1,0 +1,8 @@
+@model InternshipPage<InternshipPlacementRow>
+@{ ViewData["Title"] = "Phân công thực tập"; }
+<partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
+<section class="x_panel"><div class="x_content"><form method="get" class="internship-search"><label for="search">Tìm mã/tên sinh viên hoặc đợt</label><div><input id="search" name="search" value="@Model.Search" class="form-control" maxlength="150" /><input type="hidden" name="roundId" value="@Model.RoundId" /><button class="btn btn-default" type="submit">Tìm kiếm</button>@if(Model.RoundId.HasValue) { <a href="?" class="btn btn-default">Bỏ lọc đợt</a> }</div></form>
+<div class="table-responsive"><table class="table table-striped"><thead><tr><th>Sinh viên</th><th>Doanh nghiệp</th><th>Đợt</th><th>Giảng viên</th><th>Trạng thái</th><th>Theo dõi</th></tr></thead><tbody>
+@if(Model.Rows.Count == 0) { <tr><td colspan="6">Chưa có phân công trong phạm vi của bạn.</td></tr> }
+@foreach(var row in Model.Rows) { <tr><td>@row.Student<br />@row.StudentCode</td><td>@row.Company</td><td>@row.Round</td><td>@(row.Lecturer ?? "Chưa phân công")</td><td>@InternshipText.Status(row.Status)</td><td><a asp-action="Placement" asp-route-id="@row.Id">Nhật ký và báo cáo</a></td></tr> }
+</tbody></table></div><partial name="~/Features/Internship/Views/Internships/_Pager.cshtml" model="@(new InternshipPaging(Model.Page, Model.Pages, Model.Total, Model.Search, Model.RoundId))" /></div></section>

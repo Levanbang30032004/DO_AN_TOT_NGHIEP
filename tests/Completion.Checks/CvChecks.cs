@@ -1,7 +1,7 @@
+using DoAnTotNghiep.Features.Student.Services;
+using DoAnTotNghiep.Features.Student.ViewModels;
 using System.Net;
 using System.Text;
-using DoAnTotNghiep.Models.ViewModels;
-using DoAnTotNghiep.Services;
 using Microsoft.EntityFrameworkCore;
 using Stage1Checks;
 

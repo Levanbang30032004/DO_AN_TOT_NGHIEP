@@ -1,0 +1,17 @@
+@model ThesisPreferenceDetails
+@{ ViewData["Title"] = "Nguyện vọng đề tài"; var root = (string)ViewData["ThesisRoot"]!; var form = ViewData["PreferenceForm"] as ThesisPreferenceForm; var selected = new int?[] { form?.FirstTopicId ?? Model.Wishes.FirstOrDefault(w => w.Priority == 1)?.TopicId, form?.SecondTopicId ?? Model.Wishes.FirstOrDefault(w => w.Priority == 2)?.TopicId, form?.ThirdTopicId ?? Model.Wishes.FirstOrDefault(w => w.Priority == 3)?.TopicId }; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-workflow.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-workflow.js" asp-append-version="true"></script> }
+<div class="thesis-workflow"><header class="admin-page-heading"><div><p class="page-eyebrow">@Model.Group.Round</p><h1>Nguyện vọng · @Model.Group.Name</h1><p>Mỗi nhóm đăng ký tối đa ba đề tài, theo thứ tự ưu tiên.</p></div><a class="btn btn-default" href="@root">Về danh sách</a></header>
+    <partial name="~/Features/Thesis/Views/ThesisWorkflow/_Feedback.cshtml" />
+    @if (Model.Academic is not null) { <partial name="~/Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml" model="Model.Academic" /> }
+    <section class="workflow-panel"><h2>Điều kiện đăng ký</h2><p>@Model.Eligibility</p>@if (Model.BlockReason is string reason) { <p class="workflow-notice">@reason</p> }<p>Điều kiện học lực được kiểm tra cho tất cả thành viên khi đại diện gửi nguyện vọng; không áp dụng cho việc lập nhóm.</p></section>
+    <section class="workflow-panel"><h2>Nguyện vọng hiện tại</h2>@if (Model.Wishes.Count == 0) { <p>Nhóm chưa gửi nguyện vọng.</p> }else { <ol>@foreach (var wish in Model.Wishes) { <li>@wish.Title · @ThesisWorkText.Status(wish.Status)</li> }</ol> }</section>
+    @if (Model.CanSave)
+    {
+        <section class="workflow-panel"><h2>Chọn và sắp xếp lại</h2><form method="post" action="@root/Preferences/@Model.Group.Id" class="workflow-form">@Html.AntiForgeryToken()<input name="Version" type="hidden" value="@Model.Version" />
+            @for (var i = 0; i < 3; i++) { var field = i == 0 ? "FirstTopicId" : i == 1 ? "SecondTopicId" : "ThirdTopicId"; <div class="form-group"><label for="@field">Nguyện vọng @(i + 1) @(i == 0 ? "(bắt buộc)" : "(tùy chọn)")</label><select name="@field" id="@field" class="form-control" required="@(i == 0)" aria-describedby="wish-help"><option value="">Chọn đề tài</option>@foreach (var topic in Model.Topics) { <option value="@topic.Id" selected="@(selected[i] == topic.Id)">@topic.Title · tối đa @topic.MaximumStudents thành viên · @topic.MaximumGroups nhóm</option> }</select></div> }
+            <p id="wish-help" class="help-block">Chọn các đề tài khác nhau, không bỏ trống nguyện vọng giữa. Chỉ tiêu được kiểm tra lại khi Admin chốt; đăng ký chưa bảo đảm được chọn đề tài.</p><button class="btn btn-success" type="submit">Lưu nguyện vọng của nhóm</button></form></section>
+    }
+    else if (!Model.IsRepresentative) { <section class="workflow-panel"><p>Chỉ đại diện nhóm được gửi hoặc thay đổi thứ tự nguyện vọng.</p></section> }
+</div>

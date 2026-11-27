@@ -1,0 +1,36 @@
+@model ThesisGroupPage
+@{ Layout = "~/Views/Shared/_DashboardLayout.cshtml"; ViewData["Title"] = "Nhóm khóa luận"; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-groups.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-groups.js" asp-append-version="true"></script> }
+<div class="thesis-groups">
+    <header class="admin-page-heading"><div><p class="page-eyebrow">KHÓA LUẬN TỐT NGHIỆP</p><h1>Nhóm khóa luận</h1><p>Tạo nhóm, nhận lời mời và thống nhất người đại diện cho báo cáo chung.</p></div></header>
+    <partial name="~/Features/Thesis/Views/ThesisGroups/_Feedback.cshtml" />
+    <section class="group-panel"><form method="get" asp-action="Index" class="group-round-filter"><label for="roundId">Đợt khóa luận</label><select name="roundId" id="roundId" class="form-control">@foreach (var round in Model.Rounds) { <option value="@round.Id" selected="@(Model.RoundId == round.Id)">@round.Name · @ThesisRoundText.Status(round.Status)</option> }</select><button class="btn btn-default" type="submit">Xem đợt</button></form></section>
+    @if (Model.RoundId is null)
+    {
+        <section class="group-panel"><h2>Chưa có đợt khóa luận</h2><p>Các đợt thuộc khoa của bạn sẽ xuất hiện tại đây khi nhà trường tạo đợt.</p></section>
+    }
+    else
+    {
+        <section class="group-panel"><h2>@Model.RoundName</h2><p>Tối đa @Model.MaxGroupSize thành viên/nhóm. Thời gian lập nhóm: @Model.Start?.AddHours(7).ToString("dd/MM/yyyy HH:mm") – @Model.End?.AddHours(7).ToString("dd/MM/yyyy HH:mm") (giờ Việt Nam).</p><p>Việc tạo nhóm và xử lý thành viên không xét GPA/tín chỉ.</p><p class="group-notice">@Model.Eligibility</p>
+            @if (Model.OwnGroupId is int ownId) { <a class="btn btn-success" href="/Student/ThesisGroups/Details/@ownId">Xem nhóm của tôi</a> }
+        </section>
+        <div class="group-columns">
+            <section class="group-panel"><h2>Tạo nhóm mới</h2>
+                @if (Model.CanCreate) { <partial name="~/Features/Thesis/Views/ThesisGroups/_Create.cshtml" model="Model.Create" /> }
+                else { <p>@(Model.OwnGroupId is not null ? "Bạn đã có nhóm trong đợt này." : "Chỉ có thể tạo nhóm khi đợt đang mở và còn trong thời gian đăng ký.")</p> }
+            </section>
+            <section class="group-panel"><h2>Lời mời của tôi <span class="group-count">@Model.Total</span></h2>
+                @if (Model.Invitations.Count == 0) { <p>Chưa có lời mời trong đợt này. Đại diện nhóm có thể mời bạn bằng mã sinh viên.</p> }
+                @foreach (var invitation in Model.Invitations)
+                {
+                    <article class="group-invitation" data-group-id="@invitation.GroupId"><h3>@invitation.Name <small>#@invitation.GroupId</small></h3><div class="group-actions">
+                        @if (invitation.CanAccept) { <form method="post" asp-action="Accept" asp-route-id="@invitation.GroupId"><input type="hidden" name="Version" value="@invitation.Version" /><input type="hidden" name="roundId" value="@Model.RoundId" /><button class="btn btn-success" type="submit">Chấp nhận</button></form> }
+                        <form method="post" asp-action="Decline" asp-route-id="@invitation.GroupId"><input type="hidden" name="Version" value="@invitation.Version" /><input type="hidden" name="roundId" value="@Model.RoundId" /><button class="btn btn-default" type="submit">Từ chối</button></form>
+                    </div>@if (!invitation.CanAccept) { <p class="help-block">Chưa thể nhận lời: bạn đã có nhóm, nhóm đã đủ thành viên hoặc không còn nhận thành viên. Có thể tải lại để xem cập nhật.</p> }</article>
+                }
+                @if (Model.Pages > 1) { <nav class="group-actions" aria-label="Phân trang lời mời"><span>Trang @Model.Page / @Model.Pages</span>@if (Model.Page > 1) { <a class="btn btn-default" href="/Student/ThesisGroups?roundId=@Model.RoundId&amp;page=@(Model.Page - 1)">Trang trước</a> }@if (Model.Page < Model.Pages) { <a class="btn btn-default" href="/Student/ThesisGroups?roundId=@Model.RoundId&amp;page=@(Model.Page + 1)">Trang sau</a> }</nav> }
+            </section>
+        </div>
+    }
+</div>

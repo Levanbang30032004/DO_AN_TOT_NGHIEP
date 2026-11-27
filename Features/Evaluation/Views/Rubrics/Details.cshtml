@@ -1,0 +1,11 @@
+@model RubricDetails
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Chi tiết mẫu đánh giá"; ViewData["DashboardRole"] = AppRoles.Admin; }
+@section Styles { <link rel="stylesheet" href="~/css/grading.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/grading.js" asp-append-version="true"></script> }
+<div class="grading-page"><header class="admin-page-heading"><div><p class="page-eyebrow">MẪU ĐÁNH GIÁ</p><h1>@Model.Name</h1><p>@GradingText.Module(Model.Module) · @GradingText.Evaluator(Model.EvaluatorType)</p></div><a class="btn btn-default" href="/Admin/Rubrics">Về danh sách</a></header>
+<partial name="~/Features/Evaluation/Views/Evaluations/_Feedback.cshtml" />
+<section class="gr-panel"><div class="gr-panel-heading"><h2>Tiêu chí và trọng số</h2><span class="gr-badge">Tổng @Model.TotalWeight.ToString("0.##")%</span></div><div class="table-responsive"><table class="table gr-table"><caption class="sr-only">Các tiêu chí của mẫu đánh giá</caption><thead><tr><th>Thứ tự</th><th>Tiêu chí</th><th>Điểm tối đa</th><th>Trọng số</th></tr></thead><tbody>@foreach (var c in Model.Criteria) { <tr><td>@c.Order</td><td>@c.Name</td><td>@c.MaxScore.ToString("0.##")</td><td>@c.Weight.ToString("0.##")%</td></tr> }</tbody></table></div>
+<p class="gr-help">Điểm phiếu (thang 10) = Σ (điểm tiêu chí ÷ điểm tối đa × trọng số ÷ 100 × 10), làm tròn hai chữ số thập phân.</p>
+@if (Model.Used) { <p class="alert alert-info">Mẫu đã được dùng để chấm điểm. Nội dung và tiêu chí được giữ nguyên để bảo toàn các phiếu đã lưu.</p> }
+<div class="gr-actions">@if (!Model.Used) { <a class="btn btn-default" href="/Admin/Rubrics/Edit/@Model.Id">Chỉnh sửa mẫu</a> }
+<form method="post" action="/Admin/Rubrics/SetActive/@Model.Id" data-grading-submit>@Html.AntiForgeryToken()<input type="hidden" name="Version" value="@Model.Version" /><input type="hidden" name="IsActive" value="@((!Model.Active).ToString().ToLowerInvariant())" /><button class="btn @(Model.Active ? "btn-warning" : "btn-success")" type="submit">@(Model.Active ? "Tắt mẫu đánh giá" : "Bật mẫu đánh giá")</button></form></div></section></div>

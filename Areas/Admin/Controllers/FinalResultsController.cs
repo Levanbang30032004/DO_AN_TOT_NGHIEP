@@ -1,6 +1,6 @@
-using DoAnTotNghiep.Models.ViewModels;
+using DoAnTotNghiep.Features.Evaluation.Services;
+using DoAnTotNghiep.Features.Evaluation.ViewModels;
 using DoAnTotNghiep.Security;
-using DoAnTotNghiep.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

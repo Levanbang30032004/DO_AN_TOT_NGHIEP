@@ -1,3 +1,5 @@
+using DoAnTotNghiep.Features.Thesis.Services;
+using DoAnTotNghiep.Features.Thesis.ViewModels;
 using System.Data.Common;
 using System.IO.Compression;
 using System.Net;
@@ -5,9 +7,7 @@ using System.Text;
 using System.Text.Json;
 using DoAnTotNghiep.Data;
 using DoAnTotNghiep.Models.Entities;
-using DoAnTotNghiep.Models.ViewModels;
 using DoAnTotNghiep.Security;
-using DoAnTotNghiep.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
