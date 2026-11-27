@@ -1,0 +1,11 @@
+{
+  "name": "do-an-tot-nghiep-checks",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "checks": "node scripts/run-checks.cjs",
+    "checks:chrome": "node scripts/run-browsers.cjs"
+  },
+  "devDependencies": { "playwright": "1.65.0" }
+}

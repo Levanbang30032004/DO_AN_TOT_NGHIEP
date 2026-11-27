@@ -25,13 +25,14 @@
     <tr><td><strong>@row.Name</strong><br />@row.Department<br /><span>@row.Term</span></td><td>@row.MaxGroupSize thành viên</td>
     <td>Đề xuất: @ThesisRoundText.Local(row.TopicProposalEnd)<br />Đăng ký: @ThesisRoundText.Local(row.RegistrationStart)<br />đến @ThesisRoundText.Local(row.RegistrationEnd)</td><td>@(row.DefenseDate?.ToString("dd/MM/yyyy") ?? "Chưa ấn định")</td>
     <td><span class="label @(row.Status == "Draft" || row.Status == "Closed" ? "label-default" : "label-success")">@ThesisRoundText.Status(row.Status)</span><div class="thesis-actions">
+    <a class="btn btn-default" href="/Admin/RoundReadiness?module=Thesis&amp;id=@row.Id">Kiểm tra sẵn sàng / học vụ</a>
     @if (row.Status == "Draft") { <a class="btn btn-default" asp-action="Edit" asp-route-id="@row.Id">Sửa bản nháp</a> }
     @if (next is not null)
     {
         <form method="post" asp-action="SetStatus" asp-route-id="@row.Id" data-thesis-submit>
         <input type="hidden" name="Version" value="@row.Version" /><input type="hidden" name="Decision" value="@next" />
         <input type="hidden" name="search" value="@Model.Search" /><input type="hidden" name="status" value="@Model.Status" /><input type="hidden" name="page" value="@Model.Page" />
-        <button class="btn @(next == "Closed" ? "btn-warning" : "btn-success")" type="submit" aria-label="@(ThesisRoundText.Action(next) + ": " + row.Name)">@ThesisRoundText.Action(next)</button></form>
+        <button class="btn @(next == "Closed" ? "btn-warning" : "btn-success")" type="submit" disabled="@(next == "Open" && !row.CanOpen)" aria-label="@(ThesisRoundText.Action(next) + ": " + row.Name)">@ThesisRoundText.Action(next)</button></form>
     }
     </div></td></tr>
 }

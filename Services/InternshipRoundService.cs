@@ -18,7 +18,7 @@ public sealed class InternshipRoundService(DoAnDbContext db, InternshipPolicy po
         var rows = await query.OrderByDescending(r => r.InternshipRoundId).Skip((page - 1) * 20).Take(20).ToListAsync();
         return new(rows.Select(r => new InternshipRoundRow(r.InternshipRoundId, r.RoundName, r.Department.DepartmentName,
             r.Term.TermName, r.RegistrationStart, r.RegistrationEnd, r.InternshipStart, r.InternshipEnd, r.Status,
-            InternshipSupport.Version(r), policy.ForRound(r.InternshipRoundId).Label)).ToArray(), total, page, search);
+            InternshipSupport.Version(r), policy.ForRound(r.InternshipRoundId).Label, policy.ForRound(r.InternshipRoundId).Configured)).ToArray(), total, page, search);
     }
     public async Task PopulateAsync(InternshipRoundForm form)
     {

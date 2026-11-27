@@ -21,8 +21,11 @@ internal static class NotificationEvents
     public static async Task InternshipOpenedAsync(DoAnDbContext db, InternshipRound round, InternshipPolicy policy, DateTime now)
     {
         var resolver = new NotificationRecipientResolver(db,policy);
-        NotificationWriter.Add(db,now,await resolver.EligibleInternshipStudentsAsync(round,policy.ForRound(round.InternshipRoundId),null,now),
-            "Đợt thực tập đã mở", "Khoa của bạn có đợt thực tập mở đăng ký. Xem điều kiện và các tin tuyển đã duyệt.", "/Student/Internships?roundId="+round.InternshipRoundId);
+        var upcoming = now < round.RegistrationStart;
+        NotificationWriter.Add(db,now,await resolver.EligibleInternshipStudentsAsync(round,policy.ForRound(round.InternshipRoundId),null,now,includeUpcoming:true),
+            upcoming ? "Lịch đăng ký đợt thực tập" : "Đợt thực tập đã mở",
+            upcoming ? $"Đợt thực tập dự kiến bắt đầu nhận đăng ký lúc {InternshipSupport.Local(round.RegistrationStart):dd/MM/yyyy HH:mm} (giờ Việt Nam). Hãy kiểm tra lịch và trạng thái hiện hành trước khi nộp hồ sơ."
+                : "Khoa của bạn có đợt thực tập mở đăng ký. Xem điều kiện và các tin tuyển đã duyệt.", "/Student/Internships?roundId="+round.InternshipRoundId);
         NotificationWriter.Add(db,now,await resolver.LecturersAsync(round.DepartmentId),"Đợt thực tập của khoa đã mở","Đợt thực tập của khoa đã mở. Hồ sơ riêng chỉ hiển thị khi bạn có phân công.","/Lecturer/Internships");
         NotificationWriter.Add(db,now,await resolver.RoleAsync(AppRoles.Employer),"Đợt thực tập nhận tin tuyển","Nhà trường đã mở đợt thực tập. Doanh nghiệp được duyệt có thể xem đợt và gửi tin tuyển để xét duyệt.","/Employer/Internships");
     }

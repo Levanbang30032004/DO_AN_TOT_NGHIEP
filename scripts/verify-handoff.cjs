@@ -1,0 +1,44 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+let checks = 0;
+function check(ok, description) { checks++; if (!ok) throw new Error(description); }
+function walk(directory) {
+    return fs.readdirSync(directory, { withFileTypes: true }).flatMap(e => {
+        if (['bin','obj','node_modules','artifacts','.git','.qa','App_Data'].includes(e.name)) return [];
+        const p = path.join(directory,e.name); return e.isDirectory() ? walk(p) : [p];
+    });
+}
+const config = JSON.parse(fs.readFileSync(path.join(root,'appsettings.json'),'utf8').replace(/^\uFEFF/,''));
+check(config.ConnectionStrings.DefaultConnection === '', 'Shared configuration must not contain a local connection');
+const sql = fs.readFileSync(path.join(root,'database/baseline/30-tables-clean-DRAFT.sql'),'utf8');
+check((sql.match(/^CREATE TABLE /gm)||[]).length === 30, 'Baseline must contain exactly 30 current tables');
+for (const file of walk(path.join(root,'database')).filter(p=>p.endsWith('.sql'))) {
+    const text = fs.readFileSync(file,'utf8');
+    check(/DECLARE @ApplyReviewedDraft bit = 0;/.test(text), 'SQL draft must default to no execution');
+    check(text.indexOf('RETURN;') < text.indexOf('CREATE TABLE'), 'SQL no-execution guard must precede DDL');
+    check(text.includes("DB_NAME() = N'DO_AN_TOT_NGHIEP'") && text.includes('STAGE1[_]TEST'), 'SQL draft must refuse the main database');
+    check(!/^\s*(GO\b|USE\b|INSERT\b|UPDATE\b|DELETE\b|DROP\b|CREATE DATABASE\b)/im.test(text), 'No database selection, data writes or batch bypass in SQL drafts');
+}
+const projects = [path.join(root,'DoAnTotNghiep.csproj'), ...walk(path.join(root,'tests')).filter(p=>p.endsWith('.csproj'))];
+check(projects.length === 19, 'Expected web and 18 console projects');
+for (const file of projects) {
+    const text = fs.readFileSync(file,'utf8');
+    for (const m of text.matchAll(/<(ProjectReference|Compile) Include="([^"]+)"/g)) {
+        if (m[2].includes('*')) {
+            check(fs.existsSync(path.resolve(path.dirname(file),path.dirname(m[2]))), 'Linked source directory is missing');
+        } else check(fs.existsSync(path.resolve(path.dirname(file),m[2])), 'Project/source reference is missing');
+    }
+}
+for (const file of [...walk(path.join(root,'docs')).filter(p=>p.endsWith('.md')),path.join(root,'AGENTS.md'),path.join(root,'database/README.md')]) {
+    for (const m of fs.readFileSync(file,'utf8').matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
+        if (/^(https?:|#)/.test(m[1])) continue;
+        const target = path.resolve(path.dirname(file),m[1].split('#')[0]);
+        check(target.startsWith(root+path.sep) && fs.existsSync(target), 'Current handoff documentation must have an existing target inside the repository: '+path.relative(root,file)+' -> '+m[1]);
+    }
+}
+for (const file of walk(path.join(root,'scripts')).filter(p=>p.endsWith('.cjs'))) {
+    // Parsing the script must not launch hosts or tests.
+    new (require('node:vm').Script)(fs.readFileSync(file,'utf8'),{filename:file}); checks++;
+}
+process.stdout.write('Handoff static checks: '+checks+' passed. SQL drafts were inspected as text and never executed.\n');

@@ -9,6 +9,49 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
 <!-- usability-audit-20261126:start -->
+## Tiếp tục hoàn thiện sau rà soát — 27/11/2026
+
+Đã đối chiếu phần còn dở và thay đổi local của chủ dự án trên nền `ff1d729`.
+Không ghi database chính, không đổi GPA/tín chỉ/318 tài khoản K63 hoặc trạng thái
+thật, không chạy SQL nháp, không gửi thư thật, không bật worker và không stage/commit/push.
+
+| Phân biệt | Kết quả và điều kiện |
+| --- | --- |
+| Đã có code | CV mặc định có UI/Controller/Service/private storage, chọn CV khi ứng tuyển; Admin xem readiness/học vụ chỉ đọc; thông báo mở sớm; SMTP cấu hình; trang lỗi đúng HTTP |
+| Đã qua kiểm thử | Các số mới ngày27 và từng suite được ghi tại [báo cáo](docs/completion-20261127.md); không dùng kết quả ngày26 thay cho lần chạy mới |
+| Có thể sử dụng theo điều kiện | CV cần Student hợp lệ và quyền storage; readiness cần Admin. Ứng tuyển/nguyện vọng vẫn cần cấu hình học vụ chính thức, dữ liệu hợp lệ, lịch/đề tài/quota; chưa thao tác ghi lên môi trường thật để chứng minh native |
+| Chưa triển khai | Workflow thực tập ngoài trường, giấy tiếp nhận/kế hoạch có phiên bản, đính chính phiếu, chuyển riêng Interview/Offered/Completed/Dropped/DefenseAllowed, Student đề xuất đề tài và Lecturer xếp hạng nhóm |
+| Chờ quyết định | Ngưỡng/nguồn học vụ; phục hồi/gia hạn/hủy đợt; quyền duyệt giấy tờ và người chấm ngoài trường; schema đính chính; kênh trả kết quả Employer Rejected |
+| Chờ kiểm chứng native SQL Server | Decimal/FK/unique/locking/deadlock/concurrency/rollback/backup-restore trên DB thử riêng được phép ghi; SMTP thật và Production chưa xác nhận |
+
+Đã sửa lỗi reexecute trang lỗi làm POST SignalR401 thành400; có ca hồi quy.
+Đã chặn mở khóa luận thiếu đề tài được duyệt và thiếu cấu hình, giữ bản nháp sửa
+được. Mở thực tập sớm gửi lịch dự kiến ngay, không mở ứng tuyển trước giờ.
+Thay CV mặc định giữ nguyên CV của đơn đã gửi; cleanup chỉ bỏ tệp quản lý không
+còn tham chiếu. PDF chỉ kiểm đuôi/kích thước/signature, chưa có quét malware.
+
+`tests`, `docs`, `database`, `scripts`, solution và npm lock đã nằm trong Git root;
+không copy `.qa`, App_Data, node_modules, bin/obj, file bàn giao hoặc backup vào gói
+nguồn. Kết nối local giữ trong `appsettings.Development.json` được ignore;
+`appsettings.json` bàn giao để trống kết nối và không có ngưỡng học vụ tự chọn.
+Đã loại cấu hình local/Production riêng và package metadata khỏi publish web.
+
+- [Trạng thái DONE/PARTIAL/WAITING_APPROVAL cho 12 mục và P0/P1/P2](docs/completion-20261127.md).
+- [Ma trận chức năng bốn vai trò hiện hành](docs/feature-matrix.md).
+- [Các quyết định/schema chờ duyệt](docs/proposals-20261127.md), [SQL sạch và SQL nháp](database/README.md).
+- [Restore/build/console/Chrome từ repository riêng](docs/testing.md), [native SQL](docs/native-sql-validation.md), [triển khai](docs/deployment.md).
+
+Chạy từ Git root: `dotnet restore DoAnTotNghiep.slnx --artifacts-path artifacts`,
+build Debug/Release cùng artifacts path, `npm ci`, `npm run checks`,
+`npm run checks:chrome`, `node scripts/verify-handoff.cjs`.
+Runner SQL cũ StudentAccounts chỉ build, không chạy mặc định. Chưa có môi trường
+SQL thử được duyệt; không tính phần này là Skipped của các kiểm tra RAM.
+
+Các mục ngày26 trở về trước dưới đây giữ làm lịch sử. Mô tả cũ về CV chưa có,
+thông báo mở sớm và vị trí tests ngoài Git được thay thế bởi phần ngày27 này.
+Các tài liệu lịch sử ngoài gói Git được ghi rõ phạm vi, không chép file riêng tư
+chỉ để làm đường dẫn cũ hoạt động. Không tự đánh dấu nghiệm thu toàn bộ đồ án.
+
 ## Rà soát khả năng sử dụng thực tế toàn đồ án — 26/11/2026
 
 **Kết luận hiện hành: đã có và đã kiểm thử nhiều luồng đầy đủ trên SQLite RAM/TestServer/Chrome, nhưng chưa đủ điều kiện tuyên bố website sẵn sàng sử dụng cho toàn bộ sinh viên trên dữ liệu chính.** Các chặn cần giải quyết là chính sách học lực/dữ liệu tín chỉ, đợt khóa luận mở khi chưa có đề tài, đợt thực tập đã chuyển trạng thái, phần giấy tờ/đơn vị ngoài và đính chính còn thiếu, cùng kiểm chứng native SQL Server. **Không tự nghiệm thu, stage, commit hoặc push.** Mục này phân biệt hiện trạng mới nhất với ghi chú/checklist lịch sử bên dưới; dấu `[X]` cũ về chốt ngưỡng không phải bằng chứng đã có cấu hình thật.
@@ -28,7 +71,7 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 ### Dữ liệu chính: chỉ SELECT, không thao tác website thật
 
-Đã chạy helper SELECT-only được kiểm tra nguồn [usability-main-readonly.ps1:1](../../.qa/usability-main-readonly.ps1#L1): 14 SELECT aggregate/metadata/lịch đợt, không lấy tên, mã, email sinh viên, mật khẩu hoặc connection string vào báo cáo. Không đăng nhập tài khoản thật, không chạy worker/bootstrap/seed/migration/DDL, không thử ghi rồi rollback trên database chính.
+Đã chạy helper SELECT-only được kiểm tra nguồn usability-main-readonly.ps1:1 (tham chiếu lịch sử ngoài gói Git): 14 SELECT aggregate/metadata/lịch đợt, không lấy tên, mã, email sinh viên, mật khẩu hoặc connection string vào báo cáo. Không đăng nhập tài khoản thật, không chạy worker/bootstrap/seed/migration/DDL, không thử ghi rồi rollback trên database chính.
 
 | Nội dung | Kết quả đọc trên DO_AN_TOT_NGHIEP |
 | --- | --- |
@@ -52,11 +95,11 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 | P1/P2 — US-05, **chưa triển khai/chờ phạm vi** | Giấy tiếp nhận, kế hoạch thực tập, đăng ký đơn vị bên ngoài, CV mặc định chưa có luồng hoàn chỉnh. | Schema có cột; U xác nhận không có form/endpoint giấy tờ (404), CV vẫn bắt tải mỗi đơn. Chỉ đọc được tên ExternalCompanyName; FinalResult cần CompanyId hợp lệ nên đơn vị ngoài chưa đi xuyên tới điểm cuối. | Chốt người tải/duyệt/tải lại giấy tờ, quyền người hướng dẫn ngoài hệ thống và ai chấm 60% doanh nghiệp. CV mặc định là P2; nếu giấy tờ/đơn vị ngoài bắt buộc thì là P1. Không tự thêm tài khoản hoặc đường đi chấm ngoài. | [InternshipPlacement.cs:30](Models/Entities/InternshipPlacement.cs#L30); [Student.cs:20](Models/Entities/Student.cs#L20); [FinalResultService.cs:36](Services/FinalResultService.cs#L36) |
 | P1 — US-06, **chưa triển khai/chờ schema** | Phiếu đánh giá đã lưu không có yêu cầu/phê duyệt/áp dụng đính chính. | G chặn phiếu trùng; F kiểm tra thu hồi không mở sửa phiếu. Metadata SELECT không có bảng Correction/Revision/Publication riêng. Audit công bố không thay thế phiên bản phiếu. | Xem đề xuất riêng bên dưới: phiếu nguồn và snapshot trước/sau, phê duyệt một lần, thu hồi mọi kết quả dùng phiếu trước khi sửa; không UPDATE/xóa phiếu trực tiếp. | [EvaluationService.cs:137](Services/EvaluationService.cs#L137); [FinalResultService.cs:229](Services/FinalResultService.cs#L229) |
 | P1 — US-07, **chờ kiểm chứng native SQL Server** | RAM không chứng minh khóa/cạnh tranh/decimal/rollback, backup tệp hoặc khôi phục sau sự cố trên SQL Server. | F kiểm tra dịch truy vấn/provider; không mở connection native để ghi. SQL chính trong lượt này chỉ SELECT. Công bố còn phụ thuộc tính toàn vẹn/lưu giữ AuditLogs. | Cấp database thử riêng cùng schema và quyền ghi cụ thể; kiểm tra hai Admin đồng thời, quota, precision, failure injection và khôi phục DB+tệp. Không dùng database chính kể cả rollback. | [FinalResultService.cs:180](Services/FinalResultService.cs#L180); [ThesisWorkflowSupport.cs:71](Services/ThesisWorkflowSupport.cs#L71) |
-| P1 — US-08, **chưa đóng gói đầy đủ** | Bản clone Git chưa có tests/docs/database, solution workspace và phần hướng dẫn chung. | git ls-files tests docs database không có file. 17 csproj kiểm tra ở workspace, một bộ HTTP SQL không chạy trong rà soát này. Chrome phụ thuộc Playwright cục bộ .qa/node_modules. | Chuẩn bị cây bàn giao theo đề xuất bên dưới, sửa project references/content root/browser launcher và xác minh từ clone sạch; không tự move Git root hoặc chép cả workspace. | [AGENTS.md:5](AGENTS.md#L5); [DO_AN_TOT_NGHIEP.slnx:1](../../DO_AN_TOT_NGHIEP.slnx#L1) |
+| P1 — US-08, **chưa đóng gói đầy đủ** | Bản clone Git chưa có tests/docs/database, solution workspace và phần hướng dẫn chung. | git ls-files tests docs database không có file. 17 csproj kiểm tra ở workspace, một bộ HTTP SQL không chạy trong rà soát này. Chrome phụ thuộc Playwright cục bộ .qa/node_modules. | Chuẩn bị cây bàn giao theo đề xuất bên dưới, sửa project references/content root/browser launcher và xác minh từ clone sạch; không tự move Git root hoặc chép cả workspace. | [AGENTS.md:5](AGENTS.md#L5); DO_AN_TOT_NGHIEP.slnx:1 (tham chiếu lịch sử ngoài gói Git) |
 | P2 — US-09, **chờ quyết định thông báo** | Mở đợt thực tập sớm không gửi Student; đến giờ bắt đầu không có sự kiện bù. | U: mở trước 2 ngày, thông báo Student=0; tiến đồng hồ đến giờ đăng ký thì tin dùng được nhưng vẫn 0; chạy reminder cũng không bù sự kiện Open. Lecturer/Employer vẫn nhận khi mở. | Chọn gửi thông báo lịch tương lai ngay khi mở hoặc lập lịch phát lúc bắt đầu; cần kiểm tra một lần/người/đợt và thay lịch. Không tự bật worker hay tự gửi thông báo trên SQL chính. | [NotificationEvents.cs:21](Services/NotificationEvents.cs#L21); [NotificationRecipientResolver.cs:51](Services/NotificationRecipientResolver.cs#L51) |
 | P2 — US-10, **chờ kênh trả kết quả** | Employer Rejected không đọc được thông báo từ chối đã lưu trong hộp thư. | U/EA: thông báo tồn tại nhưng đăng nhập không cấp cookie; /Notifications yêu cầu xác thực. Không phải lỗi thiếu bản ghi. | Chốt kênh trả kết quả phù hợp như email được cấu hình hoặc cơ chế tra cứu riêng đã duyệt; giữ nguyên chặn quyền Employer; không kích hoạt tài khoản để đọc thông báo. | [AccountService.cs:27](Services/AccountService.cs#L27); [NotificationsController.cs:8](Controllers/NotificationsController.cs#L8) |
 | P2 — US-11, **đã sửa** | About/Guide phủ nhận rubric/công bố đã tồn tại. | Đã đọc HTML trước sửa và tái hiện qua U/H; hai trang ghi chấm/công bố chưa triển khai. | Đã mô tả đủ người chấm→Admin công bố→Student xem/tải, phân biệt phản hồi với điểm; đính chính vẫn ghi chưa triển khai. | [About.cshtml:47](Views/Home/About.cshtml#L47); [Guide.cshtml:25](Views/Home/Guide.cshtml#L25) |
-| P2 — US-12, **đã sửa bộ kiểm tra** | StudentProvisioning.UnitChecks không build do constructor AccountController đã thêm AccountProfileService. | Build tái hiện CS7036; sửa fixture truyền đúng service, không sửa chức năng ứng dụng. H cập nhật assertion mô tả công bố; U sửa tên filter Kind và chờ chuyển tab/selector sidebar. | Build lại toàn solution kiểm tra thành công; SP chạy lại trong RAM. Các lỗi chuẩn bị harness không được tính là lỗi nghiệp vụ còn mở. | [ProvisioningInMemoryChecks.cs:126](../../tests/StudentProvisioning.UnitChecks/ProvisioningInMemoryChecks.cs#L126) |
+| P2 — US-12, **đã sửa bộ kiểm tra** | StudentProvisioning.UnitChecks không build do constructor AccountController đã thêm AccountProfileService. | Build tái hiện CS7036; sửa fixture truyền đúng service, không sửa chức năng ứng dụng. H cập nhật assertion mô tả công bố; U sửa tên filter Kind và chờ chuyển tab/selector sidebar. | Build lại toàn solution kiểm tra thành công; SP chạy lại trong RAM. Các lỗi chuẩn bị harness không được tính là lỗi nghiệp vụ còn mở. | ProvisioningInMemoryChecks.cs:126 (tham chiếu lịch sử ngoài gói Git) |
 | P2 — US-13, **đã sửa đường dẫn; còn giới hạn clone** | README tại Git root có 63 liên kết không tìm thấy đích trong bản cũ. | Đường dẫn source/DoAnTotNghiep/... hoặc tests/docs/database được tính nhầm từ Git root. | Đã sửa các href có đích thực xác định được; giữ văn bản/dấu checklist và lịch sử riêng hai README. Liên kết ../../ vẫn cần workspace đầy đủ; xử lý US-08 trước bàn giao clone. | [AGENTS.md:9](AGENTS.md#L9) |
 | P2 — US-14, **giới hạn trang lỗi** | URL lạ trả 404 rỗng; một số lỗi quyền/nghiệp vụ trả text thuần, thiếu lối quay lại. | U tái hiện status 404 và body rỗng. AccessDenied trả 403 có trang; RegisterStudent 410 có giải thích; Home/Error có view chung. Chưa fault-inject toàn bộ lỗi 500/reverse proxy. | Đề xuất trang trạng thái chung giữ nguyên mã HTTP và không lộ dữ liệu; chưa thay middleware rộng trong lượt này. | [Program.cs:128](Program.cs#L128); [InternshipControllerBase.cs:40](Controllers/InternshipControllerBase.cs#L40) |
 | P2 — US-15, **chờ vận hành** | Nhắc hạn có code nhưng không tự chạy trên cấu hình hiện tại. | JSON không bật Notifications:Reminders:Enabled; worker thoát khi thiếu/false. SELECT không có ledger Reminder. N chứng minh cơ chế opt-in/checkpoint trong RAM. | Chốt môi trường, lịch và phạm vi dữ liệu trước khi bật; không coi có worker là đã gửi nhắc hạn thật. | [DeadlineReminderService.cs:104](Services/DeadlineReminderService.cs#L104) |
@@ -200,7 +243,7 @@ Chỉ bàn giao tài liệu nghiệp vụ/kiểm thử và SQL **schema sạch �
 ### File sửa và chạy lại
 
 - Ứng dụng: [InternshipPlacementService.cs:63](Services/InternshipPlacementService.cs#L63), [ThesisAssignmentService.cs:58](Services/ThesisAssignmentService.cs#L58), [About.cshtml:47](Views/Home/About.cshtml#L47), [Guide.cshtml:25](Views/Home/Guide.cshtml#L25). Không đổi schema/entity/DbContext, package, màu template hoặc guard phía server.
-- Kiểm tra ngoài Git: [Program.cs:1](../../tests/Usability.Checks/Program.cs#L1), Navigation/Conditions/ErrorStates/Journeys/browser-checks cùng thư mục; cập nhật assertion [Program.cs:82](../../tests/HomePortal.Checks/Program.cs#L82), hủy request khi dừng [BrowserHost.cs:24](../../tests/HomePortal.Checks/BrowserHost.cs#L24) và fixture [ProvisioningInMemoryChecks.cs:126](../../tests/StudentProvisioning.UnitChecks/ProvisioningInMemoryChecks.cs#L126). Helper solution/launcher/source-link audit nằm trong `.qa`, không phải thành phần đã có trong clone Git.
+- Kiểm tra ngoài Git: Program.cs:1 (tham chiếu lịch sử ngoài gói Git), Navigation/Conditions/ErrorStates/Journeys/browser-checks cùng thư mục; cập nhật assertion Program.cs:82 (tham chiếu lịch sử ngoài gói Git), hủy request khi dừng BrowserHost.cs:24 (tham chiếu lịch sử ngoài gói Git) và fixture ProvisioningInMemoryChecks.cs:126 (tham chiếu lịch sử ngoài gói Git). Helper solution/launcher/source-link audit nằm trong `.qa`, không phải thành phần đã có trong clone Git.
 - Hai README sửa độc lập; đã chỉnh href sai có đích xác định, không thay checklist nghiệm thu của chủ dự án. Kết quả runner tổng hợp nằm cục bộ `.qa/usability-artifacts/*.console.log` và `*.browser.log`, chỉ chứa fixture tổng hợp; không đưa log SQL/tài khoản thật vào bàn giao.
 
 Các lệnh sau chạy từ **F:\DO_AN_TOT_NGHIEP**; chỉ dùng các runner RAM đã kiểm tra nguồn, không dùng SQL flags:
@@ -301,7 +344,7 @@ Luồng sau khi được duyệt schema: người chấm gửi yêu cầu/lý do
 ### File và cách chạy lại
 
 - Source sửa: `Services/FinalResultService.cs`, `Services/EvaluationService.cs`, `Models/ViewModels/FinalResultViewModels.cs`, `Areas/Admin/Views/FinalResults/{Index,Preview}.cshtml`. FinalResultPolicy và hai controller được rà soát/kiểm tra, không viết lại.
-- Bộ mới ngoài Git root: [FinalResults.Checks](../../tests/FinalResults.Checks/FinalResults.Checks.csproj), gồm runner, kiểm tra nguồn/biên nhận/giao dịch và Chrome; tái sử dụng fixture/kiểm tra nền từ Stage4.Checks và TestApp của Stage1.Checks.
+- Bộ mới ngoài Git root: FinalResults.Checks (tham chiếu lịch sử ngoài gói Git), gồm runner, kiểm tra nguồn/biên nhận/giao dịch và Chrome; tái sử dụng fixture/kiểm tra nền từ Stage4.Checks và TestApp của Stage1.Checks.
 - Helper cục bộ ngoài Git: `.qa/final-results-regression.slnx`, `.qa/final-results-browser-regression.cjs`, `.qa/final-results-schema-readonly.ps1`; sửa hủy request khi dừng proxy tại `tests/ThesisWorkflow.Checks/BrowserHost.cs`. Hai README được cập nhật riêng, giữ khác biệt đường dẫn và phần chỉnh riêng có sẵn.
 
 ```powershell
@@ -620,7 +663,7 @@ Tất cả lệnh chạy từ **workspace root**. Dùng `-p:ArtifactsPath=F:\DO_
 
 ### File và kiểm tra thực tế
 
-Giao diện: [Index.cshtml](Views/Home/Index.cshtml), [About.cshtml](Views/Home/About.cshtml), [Guide.cshtml](Views/Home/Guide.cshtml), [vùng truy cập](Views/Home/_PortalAccess.cshtml), ba partial Header/Footer/CallToAction và [_PortalActions.cshtml](Views/Shared/_PortalActions.cshtml), [site.css](wwwroot/css/site.css). Cấu hình trình bày: [PortalNavigation.cs](Models/ViewModels/PortalNavigation.cs), [HomeController.cs](Controllers/HomeController.cs). Kiểm tra: [HomePortal.Checks](../../tests/HomePortal.Checks/Program.cs), project console, BrowserHost.cs và browser-checks.cjs; dùng lại TestApp/Checks của Stage1, không thêm package. Cập nhật riêng cả hai README; không sửa site.js hoặc backend nghiệp vụ.
+Giao diện: [Index.cshtml](Views/Home/Index.cshtml), [About.cshtml](Views/Home/About.cshtml), [Guide.cshtml](Views/Home/Guide.cshtml), [vùng truy cập](Views/Home/_PortalAccess.cshtml), ba partial Header/Footer/CallToAction và [_PortalActions.cshtml](Views/Shared/_PortalActions.cshtml), [site.css](wwwroot/css/site.css). Cấu hình trình bày: [PortalNavigation.cs](Models/ViewModels/PortalNavigation.cs), [HomeController.cs](Controllers/HomeController.cs). Kiểm tra: HomePortal.Checks (tham chiếu lịch sử ngoài gói Git), project console, BrowserHost.cs và browser-checks.cjs; dùng lại TestApp/Checks của Stage1, không thêm package. Cập nhật riêng cả hai README; không sửa site.js hoặc backend nghiệp vụ.
 
 | Kiểm tra ngày 22/11 | Kết quả |
 | --- | --- |
@@ -664,7 +707,7 @@ Restore dùng lại cache/config offline từ lượt trước, giữ dependency
 
 ### File và kiểm tra thực tế
 
-File mới: [ThesisMatchingService.cs](Services/ThesisMatchingService.cs), [ThesisMatchingViewModels.cs](Models/ViewModels/ThesisMatchingViewModels.cs), [Matching.cshtml](Views/ThesisWorkflow/Matching.cshtml), [AutomaticMatching.cs](../../tests/ThesisWorkflow.Checks/AutomaticMatching.cs), [Chrome workflow](../../tests/ThesisWorkflow.Checks/browser-checks.cjs). Tích hợp hẹp tại `Program.cs`, `Areas/Admin/Controllers/ThesisWorkflowController.cs`, `Views/ThesisWorkflow/Index.cshtml`, `tests/ThesisWorkflow.Checks/Program.cs`; sửa nhãn phiên bản ở `Views/ThesisWorkflow/Reports.cshtml` và `Progress.cshtml`; cập nhật riêng cả hai README, giữ các thay đổi có sẵn.
+File mới: [ThesisMatchingService.cs](Services/ThesisMatchingService.cs), [ThesisMatchingViewModels.cs](Models/ViewModels/ThesisMatchingViewModels.cs), [Matching.cshtml](Views/ThesisWorkflow/Matching.cshtml), AutomaticMatching.cs (tham chiếu lịch sử ngoài gói Git), Chrome workflow (tham chiếu lịch sử ngoài gói Git). Tích hợp hẹp tại `Program.cs`, `Areas/Admin/Controllers/ThesisWorkflowController.cs`, `Views/ThesisWorkflow/Index.cshtml`, `tests/ThesisWorkflow.Checks/Program.cs`; sửa nhãn phiên bản ở `Views/ThesisWorkflow/Reports.cshtml` và `Progress.cshtml`; cập nhật riêng cả hai README, giữ các thay đổi có sẵn.
 
 | Kiểm tra chạy lại ngày 22/11 | Kết quả |
 | --- | --- |
@@ -726,7 +769,7 @@ PDF tối đa 20 MiB, ZIP tối đa 25 MiB; mốc cuối bắt buộc cả hai. 
 - Service: [ThesisWorkflowSupport.cs](Services/ThesisWorkflowSupport.cs), [ThesisRegistrationService.cs](Services/ThesisRegistrationService.cs), [ThesisAssignmentService.cs](Services/ThesisAssignmentService.cs), [ThesisMilestoneService.cs](Services/ThesisMilestoneService.cs), [ThesisReportService.cs](Services/ThesisReportService.cs), [PrivateThesisFiles.cs](Services/PrivateThesisFiles.cs).
 - MVC: `Controllers/ThesisWorkflowControllerBase.cs`, `Controllers/StudentThesisController.cs`, `Controllers/LecturerThesisController.cs`, `Areas/Admin/Controllers/ThesisWorkflowController.cs`, `Models/ViewModels/ThesisWorkflowViewModels.cs`, `Views/ThesisWorkflow/`, `wwwroot/css/thesis-workflow.css`, `wwwroot/js/thesis-workflow.js`.
 - Tích hợp hẹp: `Program.cs`, `Services/ThesisRoundService.cs`, `Views/Shared/_DashboardSidebar.cshtml`, `Views/ThesisGroups/Details.cshtml`. Giữ các thay đổi có sẵn; không sửa Entity/DbContext scaffold, dependency, account hoặc SQL.
-- Kiểm thử: [ThesisWorkflow.Checks/Program.cs](../../tests/ThesisWorkflow.Checks/Program.cs), project console tương ứng và [BrowserHost.cs](../../tests/ThesisWorkflow.Checks/BrowserHost.cs); dùng lại harness/dependency hiện có của Stage1.Checks, không thêm test SDK/package.
+- Kiểm thử: ThesisWorkflow.Checks/Program.cs (tham chiếu lịch sử ngoài gói Git), project console tương ứng và BrowserHost.cs (tham chiếu lịch sử ngoài gói Git); dùng lại harness/dependency hiện có của Stage1.Checks, không thêm test SDK/package.
 
 ### Kết quả thực tế và cách xem bản RAM
 
@@ -756,7 +799,7 @@ dotnet "$thesisArtifacts/bin/ThesisWorkflow.Checks/debug/ThesisWorkflow.Checks.d
 dotnet .qa/thesis-workflow-20261121/artifacts/bin/ThesisWorkflow.Checks/debug/ThesisWorkflow.Checks.dll --browser-host
 ```
 
-Mở URL loopback sau `THESIS_WORKFLOW_BROWSER_READY`, thêm `/__checks` để vào trang điều khiển. Tài khoản fixture được định nghĩa trong [TestApp.cs](../../tests/Stage1.Checks/TestApp.cs) và runner mới; dùng phiên trình duyệt riêng cho Student/Admin/Lecturer, không dùng tài khoản thật. Chọn nguyện vọng bằng Student; Admin tạo mốc, dùng nút clock RAM qua hạn đăng ký, chốt/phân công rồi chuyển đợt sang InProgress; Student nộp, Lecturer yêu cầu sửa/xác nhận, thành viên xem/tải, Admin xem tổng hợp. **Ngưỡng 2.5/90 chỉ có trong fixture RAM**, không phải quy định trường.
+Mở URL loopback sau `THESIS_WORKFLOW_BROWSER_READY`, thêm `/__checks` để vào trang điều khiển. Tài khoản fixture được định nghĩa trong TestApp.cs (tham chiếu lịch sử ngoài gói Git) và runner mới; dùng phiên trình duyệt riêng cho Student/Admin/Lecturer, không dùng tài khoản thật. Chọn nguyện vọng bằng Student; Admin tạo mốc, dùng nút clock RAM qua hạn đăng ký, chốt/phân công rồi chuyển đợt sang InProgress; Student nộp, Lecturer yêu cầu sửa/xác nhận, thành viên xem/tải, Admin xem tổng hợp. **Ngưỡng 2.5/90 chỉ có trong fixture RAM**, không phải quy định trường.
 
 Nhấn Enter tại terminal để dừng; TestServer/RAM và tệp TEMP được dispose/dọn. Lần smoke đã kiểm tra host dừng exit 0 và cổng loopback đóng. Hiện không để host kiểm thử chạy. Chưa chạy Chrome/kiểm tra trực quan hoặc native SQL Server; SQLite không chứng minh khóa/giao dịch SQL Server. Không tự tạo database thử hoặc dùng database chính để kiểm tra ghi.
 
@@ -787,7 +830,7 @@ Nhấn Enter tại terminal để dừng; TestServer/RAM và tệp TEMP được
 - Service: [ThesisGroupService.cs](Services/ThesisGroupService.cs), [ThesisGroupRules.cs](Services/ThesisGroupRules.cs), [ThesisEligibilityPolicy.cs](Services/ThesisEligibilityPolicy.cs).
 - MVC: [StudentThesisGroupsController.cs](Controllers/StudentThesisGroupsController.cs), [ThesisGroupViewModels.cs](Models/ViewModels/ThesisGroupViewModels.cs), `Views/ThesisGroups/`, `wwwroot/css/thesis-groups.css`, `wwwroot/js/thesis-groups.js`.
 - Tích hợp: [Program.cs](Program.cs), [sidebar](Views/Shared/_DashboardSidebar.cshtml), [ThesisRoundService.cs](Services/ThesisRoundService.cs). Giữ nguyên các chỉnh sửa có sẵn ngoài phạm vi; không đổi entity, DbContext scaffold, schema hoặc dependency ứng dụng.
-- Bộ kiểm tra: [ThesisGroups.Checks](../../tests/ThesisGroups.Checks/Program.cs) và project console tương ứng; tái sử dụng TestApp/Checks và dependency kiểm tra hiện có từ Stage1.Checks.
+- Bộ kiểm tra: ThesisGroups.Checks (tham chiếu lịch sử ngoài gói Git) và project console tương ứng; tái sử dụng TestApp/Checks và dependency kiểm tra hiện có từ Stage1.Checks.
 
 ### Kết quả kiểm tra thực tế
 
@@ -1148,8 +1191,8 @@ Công cụ/bằng chứng audit ở `.qa/takeover-audit-20261121/`: inspector/in
 
 ### Mở phiên TEST để xem giao diện
 
-- File bàn giao riêng ngoài wwwroot/Git: [Excel 5 tài khoản TEST](App_Data/TestData/TEST_S2_20261121/TEST_S2_20261121_ACCOUNTS_PRIVATE.xlsx). Không chia sẻ file tổng; tài khoản Admin TEST có quyền quản trị đầy đủ, chỉ thao tác các bản ghi có nhãn TEST.
-- [Launcher phiên TEST](App_Data/TestData/TEST_S2_20261121/Start-TestSession.ps1) dùng bản ứng dụng đã build/kiểm tra, giữ kết nối từ project, chỉ đặt ngưỡng **2,00/60 cho RoundId=1 trong môi trường tiến trình tạm**, không đặt Default. Khi kết thúc sẽ khôi phục biến môi trường của shell. Launcher kiểm tra cổng trước và không dừng tiến trình khác; chưa khởi chạy launcher trong lượt bàn giao.
+- File bàn giao riêng ngoài wwwroot/Git: Excel 5 tài khoản TEST (tệp riêng tư tại máy, không thuộc gói bàn giao). Không chia sẻ file tổng; tài khoản Admin TEST có quyền quản trị đầy đủ, chỉ thao tác các bản ghi có nhãn TEST.
+- Launcher phiên TEST (tệp riêng tư tại máy, không thuộc gói bàn giao) dùng bản ứng dụng đã build/kiểm tra, giữ kết nối từ project, chỉ đặt ngưỡng **2,00/60 cho RoundId=1 trong môi trường tiến trình tạm**, không đặt Default. Khi kết thúc sẽ khôi phục biến môi trường của shell. Launcher kiểm tra cổng trước và không dừng tiến trình khác; chưa khởi chạy launcher trong lượt bàn giao.
 
 Từ Git root `F:\DO_AN_TOT_NGHIEP\source\DoAnTotNghiep`:
 
@@ -1215,12 +1258,12 @@ Source ứng dụng và các appsettings được đối chiếu trước/sau v�
 
 | Tệp | Khóa lưu riêng tư | Dung lượng | Kiểm tra |
 | --- | --- | --- | --- |
-| [Cv01](App_Data/InternshipFiles/cv/1e5779843400416183749472b804cbe9.pdf) | `internship/cv/1e5779843400416183749472b804cbe9.pdf` | 2027 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
-| [Cv02](App_Data/InternshipFiles/cv/c00cccce762d44019483ab5b049a4784.pdf) | `internship/cv/c00cccce762d44019483ab5b049a4784.pdf` | 2028 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
-| [Outline](App_Data/InternshipFiles/reports/a86ebc22345843c1850c9f2555b5e04e.pdf) | `internship/reports/a86ebc22345843c1850c9f2555b5e04e.pdf` | 2024 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
-| [Midterm](App_Data/InternshipFiles/reports/59b8c907d57a401cabed11434b24a692.pdf) | `internship/reports/59b8c907d57a401cabed11434b24a692.pdf` | 2028 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
-| [Final01](App_Data/InternshipFiles/reports/87be6faa45d7402b9f1b9d7456b96f4b.pdf) | `internship/reports/87be6faa45d7402b9f1b9d7456b96f4b.pdf` | 2027 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
-| [Final02](App_Data/InternshipFiles/reports/b1afa80240bb49d79b33dade6a84f79c.pdf) | `internship/reports/b1afa80240bb49d79b33dade6a84f79c.pdf` | 2038 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| Cv01 (tệp riêng tư tại máy, không thuộc gói bàn giao) | `internship/cv/1e5779843400416183749472b804cbe9.pdf` | 2027 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| Cv02 (tệp riêng tư tại máy, không thuộc gói bàn giao) | `internship/cv/c00cccce762d44019483ab5b049a4784.pdf` | 2028 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| Outline (tệp riêng tư tại máy, không thuộc gói bàn giao) | `internship/reports/a86ebc22345843c1850c9f2555b5e04e.pdf` | 2024 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| Midterm (tệp riêng tư tại máy, không thuộc gói bàn giao) | `internship/reports/59b8c907d57a401cabed11434b24a692.pdf` | 2028 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| Final01 (tệp riêng tư tại máy, không thuộc gói bàn giao) | `internship/reports/87be6faa45d7402b9f1b9d7456b96f4b.pdf` | 2027 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
+| Final02 (tệp riêng tư tại máy, không thuộc gói bàn giao) | `internship/reports/b1afa80240bb49d79b33dade6a84f79c.pdf` | 2038 byte | Tồn tại, 1 trang, đọc được, hash khớp, Save/Open đạt |
 
 Đã chạy các hàm policy/thời gian/phạm vi hiện tại: cấu hình TEST riêng không làm đợt khác có ngưỡng; cả bốn vai trò hợp lệ đọc được phân công dự kiến theo CanRead; Student02 bị từ chối. Helper không mở kết nối SQL và không sửa source để vượt quyền.
 
@@ -1233,7 +1276,7 @@ Hai khối dưới đây được chép nguyên văn từ file, không rút gọ
 <details>
 <summary>20261121_stage2_backup_DRAFT.sql — toàn bộ nội dung</summary>
 
-[File SQL](../../database/proposals/20261121_stage2_backup_DRAFT.sql)
+File SQL (tham chiếu lịch sử ngoài gói Git)
 
 SHA-256 file: `E848EEA18D8B5467871DE50AB921ECADDEAD7FA9803EC7376BCECB031F8C68A1`
 
@@ -1305,7 +1348,7 @@ ORDER BY bs.backup_finish_date DESC;
 <details>
 <summary>20261121_stage2_test_data_DRAFT.sql — toàn bộ nội dung</summary>
 
-[File SQL](../../database/proposals/20261121_stage2_test_data_DRAFT.sql)
+File SQL (tham chiếu lịch sử ngoài gói Git)
 
 SHA-256 file: `946A40390A24034B48DE8562E8F10DD401436DA638FA31193E7E727D0CD7D86B`
 
@@ -1652,8 +1695,8 @@ Chưa tạo .bak hoặc chạy bất kỳ lệnh BACKUP/RESTORE nào trong lư�
 
 Hai bản nháp đã viết để xem xét, **chưa chạy**, chưa xác minh cú pháp bằng thực thi SQL:
 
-- [Backup DRAFT](../../database/proposals/20261121_stage2_backup_DRAFT.sql): mặc định ExecuteBackup=0, kiểm tra đúng server/database và tên file mới; khi được phép mới backup và VERIFYONLY. Không có RESTORE DATABASE/DROP/CREATE DATABASE.
-- [Seed DRAFT](../../database/proposals/20261121_stage2_test_data_DRAFT.sql): mặc định Apply=0 qua SESSION_CONTEXT; bí mật đầu vào chỉ truyền tham số trong bộ nhớ, không sửa file để điền mật khẩu/hash. Không thực thi bản nháp này trong lượt chuẩn bị.
+- Backup DRAFT (tham chiếu lịch sử ngoài gói Git): mặc định ExecuteBackup=0, kiểm tra đúng server/database và tên file mới; khi được phép mới backup và VERIFYONLY. Không có RESTORE DATABASE/DROP/CREATE DATABASE.
+- Seed DRAFT (tham chiếu lịch sử ngoài gói Git): mặc định Apply=0 qua SESSION_CONTEXT; bí mật đầu vào chỉ truyền tham số trong bộ nhớ, không sửa file để điền mật khẩu/hash. Không thực thi bản nháp này trong lượt chuẩn bị.
 
 Thiết kế khi áp dụng:
 
@@ -2657,7 +2700,7 @@ Số liệu này có thể thay đổi do Query Store và hoạt động nội b
 
 Theo yêu cầu kiểm tra/sửa phân quyền của chủ dự án, đã đọc trực tiếp `DO_AN_TOT_NGHIEP`, đối chiếu `Roles`/`UserRoles` với `Students`, `Lecturers`, `Companies` và sửa đúng lỗi tìm được. **Trước sửa:** 318 hồ sơ Student hợp lệ nhưng 319 liên kết Student, do một Admin được gán thêm Student mà không có hồ sơ sinh viên. Lecturer và Employer đều khớp hồ sơ, doanh nghiệp hiện tại đã Approved. Không phát hiện hoán đổi vai trò giữa ba loại hồ sơ.
 
-**Đã áp dụng lên SQL Server chính:** xóa đúng **1** liên kết Student thừa trên Admin, giữ Admin và thêm **1** audit `Account.Update` để cookie cũ của tài khoản đó phải đăng nhập lại. Actor của tác vụ bảo trì để NULL, không giả danh tài khoản Admin. Script [sửa quyền có điều kiện](../../database/maintenance/20261119-remove-student-role-without-profile-from-admin.sql) mặc định `@Apply = 0` chỉ xem số ứng viên; lượt sửa được yêu cầu này bật áp dụng trong bộ nhớ. Có transaction Serializable, khóa chung role Admin, chặn nếu có hơn một ứng viên hoặc số dòng ảnh hưởng khác dự kiến. Không chạy lại script khởi tạo/seed, không đổi schema và không dùng database chính cho fixture hay thử rollback.
+**Đã áp dụng lên SQL Server chính:** xóa đúng **1** liên kết Student thừa trên Admin, giữ Admin và thêm **1** audit `Account.Update` để cookie cũ của tài khoản đó phải đăng nhập lại. Actor của tác vụ bảo trì để NULL, không giả danh tài khoản Admin. Script sửa quyền có điều kiện (tham chiếu lịch sử ngoài gói Git) mặc định `@Apply = 0` chỉ xem số ứng viên; lượt sửa được yêu cầu này bật áp dụng trong bộ nhớ. Có transaction Serializable, khóa chung role Admin, chặn nếu có hơn một ứng viên hoặc số dòng ảnh hưởng khác dự kiến. Không chạy lại script khởi tạo/seed, không đổi schema và không dùng database chính cho fixture hay thử rollback.
 
 | Vai trò trong SQL sau sửa | RoleId thực tế | Số tài khoản | Hồ sơ khớp vai trò |
 | --- | --- | --- | --- |
@@ -2671,7 +2714,7 @@ Khoảng trống RoleId là hợp lệ; ứng dụng cấp/kiểm tra theo `Role
 **Sửa phòng ngừa trong ứng dụng:** `AccessRoles` giờ yêu cầu có hồ sơ Student/Lecturer tương ứng; Employer tiếp tục cần Company Approved. Tải đủ hồ sơ khi đăng nhập, kiểm tra cookie và cấp cookie mới sau đổi mật khẩu. Quyền được gán vẫn hiện đầy đủ cho Admin quản lý; tài khoản nhiều vai trò chỉ nhận quyền đủ điều kiện, không bị lặp đăng nhập vì một role thừa thiếu hồ sơ. Cookie Student/Lecturer mất hiệu lực khi hồ sơ tương ứng không còn. Không thay cơ chế cookie, PasswordHasher hoặc quyền Admin.
 
 - File ứng dụng: [AccountService.cs](Services/AccountService.cs), [AccountCookieEvents.cs](Security/AccountCookieEvents.cs), [AccountController.cs](Controllers/AccountController.cs). Giữ nguyên các thay đổi chưa commit có sẵn.
-- Kiểm thử mới: [RoleProfiles.cs](../../tests/Stage1.Checks/RoleProfiles.cs), nối vào [runner Giai đoạn 1](../../tests/Stage1.Checks/Program.cs). Thêm **34 assertion** gồm ma trận 4×4 với RoleId 1/2/4/5, role thiếu hồ sơ, tài khoản nhiều role có một hồ sơ thiếu, cookie cũ và đăng nhập mới sau mất hồ sơ. Tất cả dữ liệu giả chỉ ở SQLite RAM.
+- Kiểm thử mới: RoleProfiles.cs (tham chiếu lịch sử ngoài gói Git), nối vào runner Giai đoạn 1 (tham chiếu lịch sử ngoài gói Git). Thêm **34 assertion** gồm ma trận 4×4 với RoleId 1/2/4/5, role thiếu hồ sơ, tài khoản nhiều role có một hồ sơ thiếu, cookie cũ và đăng nhập mới sau mất hồ sơ. Tất cả dữ liệu giả chỉ ở SQLite RAM.
 - Build ba project `Stage1.Checks`, `EmployerAccess.Checks`, `Stage2.Checks` từ workspace root bằng `dotnet build <project> --no-restore -p:UseSharedCompilation=false -p:UseAppHost=false -nodeReuse:false -p:OutDir=F:/DO_AN_TOT_NGHIEP/.qa/role-sql-review-20261119/`: cả ba exit code **0**, **0 cảnh báo, 0 lỗi**. `git diff --check` cho ba file ứng dụng đạt.
 - Chạy từng DLL bằng `dotnet F:/DO_AN_TOT_NGHIEP/.qa/role-sql-review-20261119/<suite>.dll`: **Stage1.Checks 241/0/0**, **EmployerAccess.Checks 55/0/0**, **Stage2.Checks 109/0/0** theo Passed/Failed/Skipped, cả ba exit code **0**. Tổng **405 assertion đạt** bằng SQLite RAM/TestServer; không truy cập SQL Server trong các bộ kiểm tra. Kiểm tra đổi/khôi phục mật khẩu bốn vai trò và quyền theo hồ sơ/phân công vẫn đạt.
 - Các runner đã kết thúc; không mở cổng HTTP kiểm thử. Output build giữ tại `.qa/role-sql-review-20261119/`. Website có sẵn PID **10288** được giữ nguyên, chưa khởi động lại để nạp code phòng ngừa mới; phần sửa liên kết quyền SQL đã commit. Cần chạy lại website để nạp code mới và đăng nhập lại tài khoản bị sửa quyền. Chưa kiểm chứng giao diện trên phiên website thật hoặc kiểm thử tải/cạnh tranh SQL Server cho thay đổi này.
@@ -2713,8 +2756,8 @@ Các thao tác ghi dùng transaction Serializable và khóa chung hiện có; fo
 
 | Bộ kiểm tra | Kết quả thực tế |
 | --- | --- |
-| [Stage2.Checks](../../tests/Stage2.Checks/Stage2.Checks.csproj) | **Passed: 109, Failed: 0, Skipped: 0**, exit code 0; SQLite RAM/TestServer, form/cookie/CSRF thật |
-| [Chrome Giai đoạn 2](../../tests/Stage2.Checks/browser-checks.cjs) | **Passed: 30, Failed: 0, Skipped: 0**, exit code 0; luồng bốn vai trò từ mở đợt tới nhận xét báo cáo, hai phiên bản và responsive |
+| Stage2.Checks (tham chiếu lịch sử ngoài gói Git) | **Passed: 109, Failed: 0, Skipped: 0**, exit code 0; SQLite RAM/TestServer, form/cookie/CSRF thật |
+| Chrome Giai đoạn 2 (tham chiếu lịch sử ngoài gói Git) | **Passed: 30, Failed: 0, Skipped: 0**, exit code 0; luồng bốn vai trò từ mở đợt tới nhận xét báo cáo, hai phiên bản và responsive |
 | Hồi quy `Stage1.Checks` trên code ứng dụng mới | **Passed: 207, Failed: 0, Skipped: 0**, exit code 0 |
 | Hồi quy Chrome Giai đoạn 1 | **Passed: 16, Failed: 0, Skipped: 0**, exit code 0; thêm/import/Excel bàn giao và giao diện Admin |
 | Build ứng dụng và hai project Stage1/Stage2 | **0 cảnh báo, 0 lỗi**, exit code 0; output tách biệt để không ghi đè DLL website đang chạy |
@@ -2728,7 +2771,7 @@ Các con số là số assertion có PASS, gồm cả đăng nhập chuẩn bị
 - Controller mới: `Areas/Admin/Controllers/InternshipRoundsController.cs`, `Controllers/{Employer,Student,Lecturer}InternshipsController.cs`, `InternshipControllerBase.cs`, `InternshipFilesController.cs`. `DashboardController.Internships` chuyển tới màn hình mới.
 - Service mới: `InternshipRoundService.cs`, `InternshipRecruitmentService.cs`, `InternshipPlacementService.cs`, `InternshipSupport.cs`/`InternshipPolicy`, `PrivateInternshipFiles.cs`; đăng ký DI trong `Program.cs`.
 - View model: [InternshipViewModels.cs](Models/ViewModels/InternshipViewModels.cs). Giao diện: [Views/Internships](Views/Internships), [internships.css](wwwroot/css/internships.css); sửa `_DashboardLayout.cshtml` và `_DashboardSidebar.cshtml` để nạp CSS có phạm vi và thêm menu, không sửa bundle vendor.
-- Kiểm tra: [tests/Stage2.Checks](../../tests/Stage2.Checks) gồm `Program.cs`, `Workflow.cs`, `FailureChecks.cs`, `BrowserHost.cs`, `browser-checks.cjs`, project console `net10.0`. Dùng các phiên bản MVC.Testing/SQLite đã có; không đổi dependency ứng dụng. `tests/Stage1.Checks/TestApp.cs` thêm cấu hình tùy chọn cho fixture RAM; bộ Stage1 vẫn đạt 207/16 như trên. Các thay đổi chưa commit từ trước được giữ nguyên.
+- Kiểm tra: tests/Stage2.Checks (tham chiếu lịch sử ngoài gói Git) gồm `Program.cs`, `Workflow.cs`, `FailureChecks.cs`, `BrowserHost.cs`, `browser-checks.cjs`, project console `net10.0`. Dùng các phiên bản MVC.Testing/SQLite đã có; không đổi dependency ứng dụng. `tests/Stage1.Checks/TestApp.cs` thêm cấu hình tùy chọn cho fixture RAM; bộ Stage1 vẫn đạt 207/16 như trên. Các thay đổi chưa commit từ trước được giữ nguyên.
 
 Các lệnh dưới đây chạy từ `F:\DO_AN_TOT_NGHIEP`, dùng output riêng như lượt đã kiểm tra. Thư mục output của lượt này đã được xóa; build sẽ tạo lại khi chủ dự án chạy lệnh:
 
@@ -2741,7 +2784,7 @@ $env:STAGE2_CHECKS_DLL = "$reviewOut/Stage2.Checks.dll"
 node tests/Stage2.Checks/browser-checks.cjs
 ```
 
-Để tự xem giao diện và sửa dữ liệu GPA giả trong RAM, sau build có thể mở terminal riêng chạy `dotnet "$reviewOut/Stage2.Checks.dll" --browser-host`, mở URL loopback được in sau `STAGE2_BROWSER_READY`. Các tài khoản fixture được định nghĩa trong [TestApp.cs](../../tests/Stage1.Checks/TestApp.cs) và `Stage2.Checks/Program.cs`; không dùng tài khoản thật cho demo RAM. Ngưỡng demo đã có 2.0/60; khoa/học kỳ và GPA giả được chuẩn bị, đợt/tin vẫn do Admin/Employer tạo qua giao diện. Nhấn Enter tại terminal để dừng; dữ liệu và tệp demo được dọn. Demo không thay cấu hình kết nối của website thật.
+Để tự xem giao diện và sửa dữ liệu GPA giả trong RAM, sau build có thể mở terminal riêng chạy `dotnet "$reviewOut/Stage2.Checks.dll" --browser-host`, mở URL loopback được in sau `STAGE2_BROWSER_READY`. Các tài khoản fixture được định nghĩa trong TestApp.cs (tham chiếu lịch sử ngoài gói Git) và `Stage2.Checks/Program.cs`; không dùng tài khoản thật cho demo RAM. Ngưỡng demo đã có 2.0/60; khoa/học kỳ và GPA giả được chuẩn bị, đợt/tin vẫn do Admin/Employer tạo qua giao diện. Nhấn Enter tại terminal để dừng; dữ liệu và tệp demo được dọn. Demo không thay cấu hình kết nối của website thật.
 
 Hồi quy đã chạy bằng `dotnet "$reviewOut/Stage1.Checks.dll"` sau build project Stage1 cùng `OutDir`; Chrome Stage1 dùng launcher `node -e` như mục nghiệm thu Giai đoạn 1 dưới đây, chỉ đổi đường dẫn DLL sang output của lượt này. Không chạy lại bộ Employer 55 hoặc cấp tài khoản 46 trong lượt triển khai Giai đoạn 2; các kết quả tương ứng phía dưới thuộc lượt rà soát Giai đoạn 1 trước đó.
 
@@ -2822,14 +2865,14 @@ node -e $browserLauncher
 
 | Bộ kiểm tra | Kết quả và bằng chứng |
 | --- | --- |
-| [Stage1.Checks](../../tests/Stage1.Checks/Stage1.Checks.csproj) | **Passed: 207, Failed: 0, Skipped: 0**, exit code 0; SQLite RAM, TestServer, cookie và antiforgery thật |
-| [Chrome browser checks](../../tests/Stage1.Checks/browser-checks.cjs) | **Passed: 16, Failed: 0, Skipped: 0**, exit code 0; Chrome headless với tài khoản giả và bridge loopback tới TestServer |
-| [StudentProvisioning.UnitChecks](../../tests/StudentProvisioning.UnitChecks/StudentProvisioning.UnitChecks.csproj) | Chạy lại thành công, 46 dòng PASS; xuất/đọc tới 10.000 dòng và tạo 1.000 tài khoản trong RAM, không ghi SQL Server |
-| [EmployerAccess.Checks](../../tests/EmployerAccess.Checks/EmployerAccess.Checks.csproj) | Chạy lại sau build: **Passed: 55, Failed: 0, Skipped: 0**, exit code 0 |
+| Stage1.Checks (tham chiếu lịch sử ngoài gói Git) | **Passed: 207, Failed: 0, Skipped: 0**, exit code 0; SQLite RAM, TestServer, cookie và antiforgery thật |
+| Chrome browser checks (tham chiếu lịch sử ngoài gói Git) | **Passed: 16, Failed: 0, Skipped: 0**, exit code 0; Chrome headless với tài khoản giả và bridge loopback tới TestServer |
+| StudentProvisioning.UnitChecks (tham chiếu lịch sử ngoài gói Git) | Chạy lại thành công, 46 dòng PASS; xuất/đọc tới 10.000 dòng và tạo 1.000 tài khoản trong RAM, không ghi SQL Server |
+| EmployerAccess.Checks (tham chiếu lịch sử ngoài gói Git) | Chạy lại sau build: **Passed: 55, Failed: 0, Skipped: 0**, exit code 0 |
 | Bảo vệ cấu hình SQL test | Đã xác nhận từ chối `DO_AN_TOT_NGHIEP` trước khi kết nối và từ chối chế độ ghi thiếu cờ xác nhận; đây là kiểm tra cấu hình, không phải kiểm thử native SQL Server |
 | Build | Ứng dụng và các project kiểm tra đã build 0 cảnh báo, 0 lỗi |
 
-Các số trên là số phép kiểm tra/assertion có kết quả PASS, không phải số luồng nghiệp vụ độc lập. Bộ mới ở [tests/Stage1.Checks](../../tests/Stage1.Checks) gồm `TestApp.cs`, `Checks.cs`, `Program.cs`, `Students.cs`, `Management.cs`, `Registrations.cs`, `DataScopes.cs`, `Authentication.cs`, `Bootstrap.cs`, `Concurrency.cs`, `BrowserHost.cs`, `browser-checks.cjs` và file project. Không thay thế các bộ kiểm tra hiện có.
+Các số trên là số phép kiểm tra/assertion có kết quả PASS, không phải số luồng nghiệp vụ độc lập. Bộ mới ở tests/Stage1.Checks (tham chiếu lịch sử ngoài gói Git) gồm `TestApp.cs`, `Checks.cs`, `Program.cs`, `Students.cs`, `Management.cs`, `Registrations.cs`, `DataScopes.cs`, `Authentication.cs`, `Bootstrap.cs`, `Concurrency.cs`, `BrowserHost.cs`, `browser-checks.cjs` và file project. Không thay thế các bộ kiểm tra hiện có.
 
 File hướng dẫn được cập nhật: [ngữ cảnh run-tests](.agents/skill-overlays/dotnet-test/run-tests.md), bổ sung runner RAM/browser và giới hạn chế độ SQL. File ghi kết quả được cập nhật là `README.md` này; hai file `AGENTS.md` và nội dung các Skill gốc giữ nguyên trong lượt hoàn thiện Giai đoạn 1.
 
@@ -2876,7 +2919,7 @@ Phần còn chờ: xác minh `UPDLOCK/HOLDLOCK`, tranh chấp ghi, cấp lại/d
 - `AccountCookieEvents` tải lại User/role/Company ở các request cần xác thực. Khi Employer hết điều kiện, principal của request bị loại quyền Employer; `[Authorize(Roles = "Employer")]` hiện có chặn truy cập ở server. Tài khoản nhiều role giữ các role hợp lệ khác; tài khoản chỉ có Employer không còn đủ điều kiện sẽ bị kết thúc phiên. Không sửa role trong database hoặc quy trình Admin xét duyệt.
 - Giữ kiểm tra phiên bản mật khẩu, thời điểm bắt đầu phiên, audit khóa/cập nhật tài khoản và việc thu hồi các role khác. Việc điều chỉnh claims Employer trên request không tự gia hạn cookie. Khóa toàn bộ tài khoản qua IsActive vẫn kết thúc tất cả quyền như trước.
 - File ứng dụng đã sửa: [AccountService.cs](Services/AccountService.cs), [AccountController.cs](Controllers/AccountController.cs), [AccountCookieEvents.cs](Security/AccountCookieEvents.cs). Không sửa View, Entity scaffold, schema, migration, dependency ứng dụng hoặc luồng duyệt đăng ký.
-- Thêm bộ console checks riêng: [EmployerAccess.Checks.csproj](../../tests/EmployerAccess.Checks/EmployerAccess.Checks.csproj), [Program.cs](../../tests/EmployerAccess.Checks/Program.cs). Tận dụng MVC.Testing và EF SQLite phiên bản 10.0.15 đã có trong workspace; không đổi hoặc xóa hai bộ kiểm tra Student hiện có.
+- Thêm bộ console checks riêng: EmployerAccess.Checks.csproj (tham chiếu lịch sử ngoài gói Git), Program.cs (tham chiếu lịch sử ngoài gói Git). Tận dụng MVC.Testing và EF SQLite phiên bản 10.0.15 đã có trong workspace; không đổi hoặc xóa hai bộ kiểm tra Student hiện có.
 
 **Kết quả thực tế:** build ứng dụng và bộ Employer đều **0 cảnh báo, 0 lỗi**; bộ kiểm tra trả **Passed: 55, Failed: 0, Skipped: 0**, exit code 0. Dùng SQLite `:memory:` và TestServer với form đăng nhập, antiforgery và Cookie Authentication thật; không thay cơ chế xác thực ứng dụng bằng header role.
 
@@ -2925,11 +2968,11 @@ dotnet tests/EmployerAccess.Checks/bin/Debug/net10.0/EmployerAccess.Checks.dll
 - File sửa: `source/DoAnTotNghiep/Controllers/AccountController.cs` (phần đọc hồ sơ), `Models/ViewModels/AccountViewModels.cs`, `Views/Account/Profile.cshtml`, `Views/Account/EditProfile.cshtml`. File thêm: `Views/Account/_StudentProfile.cshtml`, `wwwroot/css/student-profile.css`, `wwwroot/js/student-profile.js`, `wwwroot/images/default-student-avatar.svg`. Các đường dẫn sau file đầu tiên đều tính từ `source/DoAnTotNghiep/`.
 - Đã kiểm tra bản mới tại `http://localhost:5107`; sinh viên đăng nhập và mở `/Account/Profile`. Hiện website đã được dừng sau kiểm tra để chủ dự án chủ động chạy bằng `dotnet run`, tránh trùng cổng. Thư mục `design-preview` trước đó đã được xóa theo yêu cầu.
 
-**Quyết định chính thức về mật khẩu sinh viên — 14/11/2026:** Admin cấp tài khoản và mật khẩu ban đầu riêng bằng thêm thủ công/import Excel; sinh viên đăng nhập sử dụng ngay, **đổi mật khẩu hoàn toàn tự nguyện** tại Hồ sơ cá nhân → Đổi mật khẩu. Không thêm `Users.MustChangePassword`, không chạy script đề xuất cũ và không xây logic ép đổi. Chỉ cập nhật mật khẩu tài khoản đang có khi chủ dự án xác nhận hoặc Admin chủ động cấp lại. Xem [quy trình hàng loạt và checklist mới](../../docs/phuong-an-cap-tai-khoan-hang-loat.md).
+**Quyết định chính thức về mật khẩu sinh viên — 14/11/2026:** Admin cấp tài khoản và mật khẩu ban đầu riêng bằng thêm thủ công/import Excel; sinh viên đăng nhập sử dụng ngay, **đổi mật khẩu hoàn toàn tự nguyện** tại Hồ sơ cá nhân → Đổi mật khẩu. Không thêm `Users.MustChangePassword`, không chạy script đề xuất cũ và không xây logic ép đổi. Chỉ cập nhật mật khẩu tài khoản đang có khi chủ dự án xác nhận hoặc Admin chủ động cấp lại. Xem quy trình hàng loạt và checklist mới (tham chiếu lịch sử ngoài gói Git).
 
 ## Kết quả rà soát — cập nhật 19/11/2026
 
-Đã đối chiếu với yêu cầu đã chốt, code hiện có, biên bản ngày 13–15/11 và các bộ kiểm tra RAM/HTTP/Chrome ngày 18–19/11. **Giai đoạn 1 đã được chủ dự án xác nhận nghiệm thu phạm vi RAM/HTTP/Chrome ngày 19/11; native SQL Server/CLI trực tiếp còn chờ xác minh riêng.** [Báo cáo rà soát ngày 14/11](../../docs/ra-soat-do-an-20261114.md) giữ bối cảnh và đề xuất ban đầu; trạng thái mới nhất nằm ở mục rà soát ngày 19/11 phía trên.
+Đã đối chiếu với yêu cầu đã chốt, code hiện có, biên bản ngày 13–15/11 và các bộ kiểm tra RAM/HTTP/Chrome ngày 18–19/11. **Giai đoạn 1 đã được chủ dự án xác nhận nghiệm thu phạm vi RAM/HTTP/Chrome ngày 19/11; native SQL Server/CLI trực tiếp còn chờ xác minh riêng.** Báo cáo rà soát ngày 14/11 (tham chiếu lịch sử ngoài gói Git) giữ bối cảnh và đề xuất ban đầu; trạng thái mới nhất nằm ở mục rà soát ngày 19/11 phía trên.
 
 | Phần | Trạng thái thực tế |
 | --- | --- |
@@ -2946,13 +2989,13 @@ dotnet tests/EmployerAccess.Checks/bin/Debug/net10.0/EmployerAccess.Checks.dll
 | Khóa luận | Có schema/Entity và dashboard/danh sách đọc; chưa triển khai quy trình nghiệp vụ Giai đoạn 3 |
 | Rubric, chấm/công bố điểm, thông báo, SMTP, xuất báo cáo | Chưa hoàn thiện; rubric mới có dữ liệu mẫu. Đã có file riêng tư CV/báo cáo và audit cho thực tập, chưa bao phủ khóa luận/mã nguồn |
 
-**Sinh viên không tự đăng ký; Admin cấp thủ công hoặc import .xlsx.** Chỉ doanh nghiệp được đăng ký công khai; giảng viên do Admin cấp, Admin cấp riêng. Xem [hướng dẫn quản lý sinh viên](../../docs/quan-ly-tai-khoan-sinh-vien.md).
+**Sinh viên không tự đăng ký; Admin cấp thủ công hoặc import .xlsx.** Chỉ doanh nghiệp được đăng ký công khai; giảng viên do Admin cấp, Admin cấp riêng. Xem hướng dẫn quản lý sinh viên (tham chiếu lịch sử ngoài gói Git).
 
 **Quy định xuyên suốt về cấp tài khoản:** nhà trường được đại diện bởi Admin. Admin chủ động sử dụng danh sách sinh viên chính thức gồm mã, họ tên, email, lớp, ngành, khoa để thêm thủ công hoặc import Excel; tạo `Users` + `Students`, gán Student trong `UserRoles`. Lớp liên kết ngành/khoa qua `Students → Classes → Majors → Departments`, không lưu lặp hoặc để sinh viên tự khai lại dữ liệu học tập.
 
 Admin chủ động cấp email đăng nhập và mật khẩu ban đầu ngẫu nhiên riêng, tải Excel bàn giao một lần; SQL Server chỉ lưu PasswordHasher. File tổng chỉ dành cho Admin, có sheet trộn thư để phân phối riêng qua kênh nhà trường. Sinh viên đăng nhập sử dụng ngay và xem hồ sơ đã có mã/lớp/ngành/khoa; tự nguyện đổi mật khẩu bất cứ lúc nào. **Không có Student tự tạo tài khoản hoặc gửi yêu cầu đăng ký chờ duyệt.** Admin quản lý/sửa, khóa/mở và hỗ trợ cấp lại mật khẩu; chỉ doanh nghiệp có quy trình đăng ký và xét duyệt. Audit Student cũ giữ nguyên làm lịch sử, không tự kích hoạt hoặc đổi mật khẩu tài khoản cũ.
 
-Đã kiểm tra schema: năm bảng nhóm/mốc/bài nộp/phản hồi có nền tảng Leader, phiên bản và phản hồi cho báo cáo chung. Chưa có ba trường nội dung tiến độ riêng; có [script SQL đề xuất chưa duyệt, chưa chạy](../../database/proposals/20261114_thesis_progress_fields_DRAFT.sql). **Quy định cho toàn bộ các giai đoạn: giữ database chính `DO_AN_TOT_NGHIEP`; không tự tạo/xóa/sửa bảng, đổi cột, chạy migration hoặc sửa dữ liệu khi chưa được chủ dự án xác nhận. Mọi thay đổi cấu trúc phải trình bày lý do và script trước, chờ xác nhận rồi mới thực hiện.** Bản SQL đề xuất không phải sự cho phép chạy.
+Đã kiểm tra schema: năm bảng nhóm/mốc/bài nộp/phản hồi có nền tảng Leader, phiên bản và phản hồi cho báo cáo chung. Chưa có ba trường nội dung tiến độ riêng; có script SQL đề xuất chưa duyệt, chưa chạy (tham chiếu lịch sử ngoài gói Git). **Quy định cho toàn bộ các giai đoạn: giữ database chính `DO_AN_TOT_NGHIEP`; không tự tạo/xóa/sửa bảng, đổi cột, chạy migration hoặc sửa dữ liệu khi chưa được chủ dự án xác nhận. Mọi thay đổi cấu trúc phải trình bày lý do và script trước, chờ xác nhận rồi mới thực hiện.** Bản SQL đề xuất không phải sự cho phép chạy.
 
 **Không tạo dữ liệu kiểm thử tổng hợp trên database chính nếu chưa được cho phép, kể cả có rollback.** Bộ kiểm tra hiện chặn mặc định khi trỏ tới `DO_AN_TOT_NGHIEP`; không tự tạo database test. Các lần kiểm tra Student trước khi đọc xong quy định mới đã rollback và xác nhận không còn dữ liệu thử; xem giới hạn trong báo cáo rà soát.
 
@@ -2960,7 +3003,7 @@ Admin chủ động cấp email đăng nhập và mật khẩu ban đầu ngẫu
 
 File bàn giao và biên nhận của lần cấp K63 trước nằm riêng trong `source/DoAnTotNghiep/App_Data/StudentImports/K63_20261114/`, ngoài wwwroot và bị loại khỏi Git. Lần nhập ban đầu dùng liên kết thiết lập 24 giờ. **Theo xác nhận tiếp theo ngày 14/11/2026, đã áp dụng đúng 318 mật khẩu trong file Excel bàn giao do chủ dự án gửi**, kiểm tra khớp đủ 318/318 và thêm 318 audit cập nhật mật khẩu. Giữ nguyên hồ sơ, trạng thái, quyền, cấu trúc SQL và ba tài khoản ngoài danh sách. Liên kết thiết lập cũ của 318 tài khoản này mất hiệu lực theo phiên bản hash mới. Bản Excel riêng cho Admin có hậu tố `DA_AP_DUNG.xlsx`, ghi đúng trạng thái và đổi mật khẩu tự nguyện. Luồng cấp mới dùng mật khẩu ban đầu và Excel tải một lần, không bắt buộc gửi link. Không đưa dữ liệu cá nhân, token hoặc mật khẩu vào README. Địa chỉ hiện tại là `http://localhost:5107`; cần địa chỉ truy cập chung cho sinh viên ở máy khác.
 
-Chi tiết cập nhật và kiểm tra đăng nhập bằng mật khẩu Excel: [biên bản áp dụng mật khẩu K63](../../docs/cap-nhat-mat-khau-k63-20261114.md).
+Chi tiết cập nhật và kiểm tra đăng nhập bằng mật khẩu Excel: biên bản áp dụng mật khẩu K63 (tham chiếu lịch sử ngoài gói Git).
 
 **Khôi phục mật khẩu hiện dùng hộp thư local theo lựa chọn của Bằng, chưa gửi email thật.** Ở Production khi chưa cấu hình email, hệ thống báo chưa sẵn sàng. Quy trình mật khẩu giảng viên sẽ được thống nhất ở giai đoạn tiếp theo. Các nghiệp vụ thực tập/khóa luận tiếp tục ở các bước sau.
 
@@ -3046,7 +3089,7 @@ Admin đại diện nhà trường, chủ động cấp tài khoản sinh viên 
 
 Cần có Admin đang hoạt động trước khi mở tiếp nhận doanh nghiệp; nếu chưa có thì biểu mẫu báo chưa mở và máy chủ cũng từ chối lưu. Yêu cầu bị từ chối được giữ lại để đối chiếu, chưa có luồng tự sửa/gửi lại hoặc thông báo kết quả tự động. Doanh nghiệp cần liên hệ nhà trường; email đã lưu vẫn giữ tính duy nhất. Danh sách Admin hiển thị tối đa 200 yêu cầu doanh nghiệp gần nhất. Chưa có nút thay đổi quyết định đã chốt.
 
-Đăng ký doanh nghiệp dùng Users, UserRoles, Companies và AuditLogs sẵn có, **không thêm bảng hoặc yêu cầu chạy lại SQL**. Quy tắc Student hiện hành nằm ở [hướng dẫn cấp tài khoản sinh viên](../../docs/quan-ly-tai-khoan-sinh-vien.md); [biên bản đăng ký cũ](../../docs/dang-ky-va-xac-minh-tai-khoan.md) chỉ giữ làm lịch sử.
+Đăng ký doanh nghiệp dùng Users, UserRoles, Companies và AuditLogs sẵn có, **không thêm bảng hoặc yêu cầu chạy lại SQL**. Quy tắc Student hiện hành nằm ở hướng dẫn cấp tài khoản sinh viên (tham chiếu lịch sử ngoài gói Git); biên bản đăng ký cũ (tham chiếu lịch sử ngoài gói Git) chỉ giữ làm lịch sử.
 
 ## Admin quản lý tài khoản và danh mục
 
@@ -3057,9 +3100,9 @@ Cần có Admin đang hoạt động trước khi mở tiếp nhận doanh nghi�
 
 Biểu mẫu cũ bị từ chối nếu dữ liệu đã thay đổi; cần tải lại để đối chiếu trước khi lưu. GPA/tín chỉ do Admin nhập sau khi đối chiếu với nhà trường; hạn mức giảng viên chấp nhận 0 và chưa kiểm tra tải phân công theo đợt. Cấu hình EF bổ sung nằm trong `DoAnDbContext.Management.cs`, giữ nguyên file scaffold và SQL.
 
-Hướng dẫn đọc code, quy tắc và giới hạn: [quản trị tài khoản và danh mục](../../docs/quan-tri-tai-khoan-va-danh-muc.md).
+Hướng dẫn đọc code, quy tắc và giới hạn: quản trị tài khoản và danh mục (tham chiếu lịch sử ngoài gói Git).
 
-Ảnh minh họa bằng dữ liệu thử: [tạo giảng viên](../../docs/preview/tao-giang-vien.png), [quản lý tài khoản](../../docs/preview/quan-ly-tai-khoan.png), [hồ sơ và phân quyền](../../docs/preview/ho-so-phan-quyen.png), [danh mục học kỳ](../../docs/preview/danh-muc-hoc-ky.png).
+Ảnh minh họa bằng dữ liệu thử: tạo giảng viên (tham chiếu lịch sử ngoài gói Git), quản lý tài khoản (tham chiếu lịch sử ngoài gói Git), hồ sơ và phân quyền (tham chiếu lịch sử ngoài gói Git), danh mục học kỳ (tham chiếu lịch sử ngoài gói Git).
 
 ## Thử khôi phục mật khẩu tại máy
 
@@ -3073,7 +3116,7 @@ Link có hạn **30 phút** và không thể dùng lại sau khi mật khẩu đ
 
 ## Đọc code theo từng phần
 
-Xem [hướng dẫn từng bước tài khoản](../../docs/huong-dan-tung-buoc-tai-khoan.md). Thứ tự dễ theo dõi:
+Xem hướng dẫn từng bước tài khoản (tham chiếu lịch sử ngoài gói Git). Thứ tự dễ theo dõi:
 
 | File | Vai trò |
 | --- | --- |
@@ -3101,15 +3144,15 @@ Xem [hướng dẫn từng bước tài khoản](../../docs/huong-dan-tung-buoc-
 
 Các đường dẫn trong bảng tính từ `source/DoAnTotNghiep/`. Không nạp Bootstrap 5 của Boldo lẫn với Bootstrap 3 của Gentelella trong cùng trang.
 
-Ảnh đã xem: [đăng nhập](../../docs/preview/dang-nhap.png), [dashboard sinh viên](../../docs/preview/dashboard-sinh-vien.png). Ảnh dashboard dùng dữ liệu thử tổng hợp, không phải dữ liệu thật của Bằng.
+Ảnh đã xem: đăng nhập (tham chiếu lịch sử ngoài gói Git), dashboard sinh viên (tham chiếu lịch sử ngoài gói Git). Ảnh dashboard dùng dữ liệu thử tổng hợp, không phải dữ liệu thật của Bằng.
 
-Ảnh lịch sử của giai đoạn trước: [đăng ký sinh viên cũ — đã đóng](../../docs/preview/dang-ky-sinh-vien.png), [đăng ký doanh nghiệp](../../docs/preview/dang-ky-doanh-nghiep.png), [danh sách yêu cầu](../../docs/preview/yeu-cau-dang-ky.png), [Admin xác minh](../../docs/preview/xac-minh-dang-ky.png). Các hồ sơ trong ảnh Admin đều là dữ liệu thử.
+Ảnh lịch sử của giai đoạn trước: đăng ký sinh viên cũ — đã đóng (tham chiếu lịch sử ngoài gói Git), đăng ký doanh nghiệp (tham chiếu lịch sử ngoài gói Git), danh sách yêu cầu (tham chiếu lịch sử ngoài gói Git), Admin xác minh (tham chiếu lịch sử ngoài gói Git). Các hồ sơ trong ảnh Admin đều là dữ liệu thử.
 
 ## Kết quả kiểm tra và lịch sử
 
-Quy trình mật khẩu ban đầu/đổi tự nguyện mới đã chạy đạt **46 kiểm tra trong bộ nhớ/SQLite RAM** (gồm tạo 1.000 tài khoản, login trực tiếp và đổi mật khẩu qua controller thật) và **22 kiểm tra HTTP chỉ đọc**. Build 0 cảnh báo, 0 lỗi. Đã so sánh hash trước/sau của toàn bộ **321 tài khoản thật**, không thay đổi; vẫn 318 Students/7 Classes và không có MustChangePassword. Chi tiết/giới hạn tại [quy trình hàng loạt](../../docs/phuong-an-cap-tai-khoan-hang-loat.md#kiểm-tra-không-ghi-vào-sql-server-chính).
+Quy trình mật khẩu ban đầu/đổi tự nguyện mới đã chạy đạt **46 kiểm tra trong bộ nhớ/SQLite RAM** (gồm tạo 1.000 tài khoản, login trực tiếp và đổi mật khẩu qua controller thật) và **22 kiểm tra HTTP chỉ đọc**. Build 0 cảnh báo, 0 lỗi. Đã so sánh hash trước/sau của toàn bộ **321 tài khoản thật**, không thay đổi; vẫn 318 Students/7 Classes và không có MustChangePassword. Chi tiết/giới hạn tại quy trình hàng loạt (tham chiếu lịch sử ngoài gói Git).
 
-Lượt bổ sung quy định Admin chủ động cấp Student: build **0 cảnh báo, 0 lỗi**, chạy đạt **15 kiểm tra chỉ đọc** bằng TestServer/EF. Chỉ có SELECT; không ghi/sửa dữ liệu thật, không tạo fixture hoặc sửa SQL. Nhánh duyệt Student lịch sử đã bị loại khỏi service/UI; hồ sơ đọc thêm ngành/khoa qua lớp. Việc hiển thị hồ sơ thật còn thiếu ở thời điểm đó đã được kiểm tra tiếp ngày 15/11: đối chiếu hai Student thật, đạt 36 kiểm tra và kiểm tra trình duyệt; xem [kết quả hồ sơ sinh viên](#hồ-sơ-cá-nhân-sinh-viên--hoàn-thành-15112026). Xem ngữ cảnh kiểm tra chỉ đọc tại [hướng dẫn sinh viên](../../docs/quan-ly-tai-khoan-sinh-vien.md#kiểm-tra-và-các-giới-hạn).
+Lượt bổ sung quy định Admin chủ động cấp Student: build **0 cảnh báo, 0 lỗi**, chạy đạt **15 kiểm tra chỉ đọc** bằng TestServer/EF. Chỉ có SELECT; không ghi/sửa dữ liệu thật, không tạo fixture hoặc sửa SQL. Nhánh duyệt Student lịch sử đã bị loại khỏi service/UI; hồ sơ đọc thêm ngành/khoa qua lớp. Việc hiển thị hồ sơ thật còn thiếu ở thời điểm đó đã được kiểm tra tiếp ngày 15/11: đối chiếu hai Student thật, đạt 36 kiểm tra và kiểm tra trình duyệt; xem [kết quả hồ sơ sinh viên](#hồ-sơ-cá-nhân-sinh-viên--hoàn-thành-15112026). Xem ngữ cảnh kiểm tra chỉ đọc tại hướng dẫn sinh viên (tham chiếu lịch sử ngoài gói Git).
 
 Phần Student đã có các kiểm tra HTTP/service trước đây; giao diện hồ sơ và cookie Student thật được kiểm tra ngày 15/11. Ngày 18/11 đã bổ sung HTTP cấp lại mật khẩu, logic bootstrap hiện tại, giao diện quản trị Chrome và hồi quy bốn vai trò trong bộ RAM. Chủ dự án xác nhận nghiệm thu phạm vi RAM/HTTP/Chrome ngày 19/11; phần còn chờ là cạnh tranh native SQL Server và CLI trực tiếp trên SQL Server thử. Xem mục rà soát ngày 19/11 đầu README.
 
@@ -3128,7 +3171,7 @@ Các kết quả bên dưới thuộc biên bản các giai đoạn trước; kh
 - Hai Admin khóa chéo đồng thời vẫn giữ một Admin hoạt động; phiên trước khóa/mở hoặc thu hồi/cấp lại role không sống lại: đạt.
 - CRUD bốn danh mục, chặn xóa khi có liên kết/chuyển đơn vị không hợp lệ, ngày/mã/học kỳ trùng và một học kỳ hiện hành: đạt. Phân trang máy chủ kiểm tra với 27 tài khoản (20 + 7) và 23 khoa (20 + 3), tìm kiếm ngoài trang đầu: đạt.
 
-Các lần kiểm tra cũ dùng database riêng: [biên bản kiểm thử tài khoản](../../docs/kiem-thu-tai-khoan-4-vai-tro.md). Kiểm tra Student đã có INSERT tổng hợp trong transaction rollback trên database chính trước khi đọc xong quy định mới; không còn dữ liệu thử sau kiểm tra. **Không tiếp tục cách kiểm tra này nếu chưa được phép.** Xem [giới hạn và cách chặn kiểm tra ghi trên database chính](../../docs/quan-ly-tai-khoan-sinh-vien.md#kiểm-tra-và-các-giới-hạn). Không publish hoặc tạo bộ cài.
+Các lần kiểm tra cũ dùng database riêng: biên bản kiểm thử tài khoản (tham chiếu lịch sử ngoài gói Git). Kiểm tra Student đã có INSERT tổng hợp trong transaction rollback trên database chính trước khi đọc xong quy định mới; không còn dữ liệu thử sau kiểm tra. **Không tiếp tục cách kiểm tra này nếu chưa được phép.** Xem giới hạn và cách chặn kiểm tra ghi trên database chính (tham chiếu lịch sử ngoài gói Git). Không publish hoặc tạo bộ cài.
 
 ## Checklist bốn giai đoạn
 
@@ -3146,7 +3189,7 @@ Tiến độ hiện hành ngày 26/11/2026: Giai đoạn 1 đã được chủ d
 - [x] Loại nhánh xét duyệt Student cũ khỏi service/UI; xét duyệt chỉ dành cho Employer, giữ nguyên dữ liệu lịch sử.
 - [x] Hiển thị lớp/ngành/khoa/khóa học trong hồ sơ Student qua liên kết lớp, không lưu trùng hoặc cho sinh viên tự khai học vụ; đã đối chiếu hai hồ sơ thật ngày 15/11.
 - [x] Hoàn thiện giao diện hồ sơ Student navy–mint, giữ layout chung, chỉ sửa điện thoại/kỹ năng; đã kiểm tra 36 ca và trình duyệt 320–1440 px ngày 15/11. Bằng chứng: [kết quả hồ sơ](#hồ-sơ-cá-nhân-sinh-viên--hoàn-thành-15112026).
-- [x] Có kiểm tra service cấp lại mật khẩu trong bộ SQLite RAM: mật khẩu mới dùng được, mật khẩu cũ thất bại, form cấp lại cũ bị từ chối. Bằng chứng: [bộ 46 kiểm tra đã ghi nhận](../../docs/phuong-an-cap-tai-khoan-hang-loat.md#kiểm-tra-không-ghi-vào-sql-server-chính); chưa thay thế kiểm thử SQL Server.
+- [x] Có kiểm tra service cấp lại mật khẩu trong bộ SQLite RAM: mật khẩu mới dùng được, mật khẩu cũ thất bại, form cấp lại cũ bị từ chối. Bằng chứng: bộ 46 kiểm tra đã ghi nhận (tham chiếu lịch sử ngoài gói Git); chưa thay thế kiểm thử SQL Server.
 - [x] Hiển thị ngành/khoa từ lớp tại danh sách Admin; kiểm tra hai lớp khác nhau, lọc lớp, trạng thái rỗng và Chrome. Không thêm cột học vụ hoặc yêu cầu sinh viên nhập lại.
 - [x] Kiểm thử giao diện thêm/import/Excel bàn giao của Admin bằng Chrome: lỗi từng dòng, xác nhận một lần, đúng Admin tải, hết hạn, tải lại, không lộ mật khẩu trong HTML text/attribute; giữ template navy–mint, không tràn toàn trang ở 320/390 px.
 - [x] Kiểm thử HTTP cấp lại mật khẩu trong RAM: quyền Admin, tài khoản khóa/thiếu hồ sơ/thiếu role, stale form, mật khẩu/cookie cũ, Excel một lần; hai yêu cầu đồng thời chỉ một thành công trên SQLite. Xác minh native SQL Server tách ở mục chưa hoàn tất bên dưới.
@@ -3224,11 +3267,11 @@ Phân quyền của bốn dashboard đã có; các thao tác nghiệp vụ thêm
 
 ## Database và tài liệu
 
-- File chính: [database/DO_AN_TOT_NGHIEP_30_BANG.sql](../../database/DO_AN_TOT_NGHIEP_30_BANG.sql), 30 bảng, bốn role và VerifiedByUserId. Đây là script khởi tạo, không phải migration.
-- [Hướng dẫn các file SQL](../../database/README.md); `archive/` giữ bản cũ, `reference/` giữ đầu vào/bản xuất cấu trúc. Không chạy lại file khởi tạo trên database đang có bảng.
-- [Đối chiếu giáo trình](../../docs/doi-chieu-giao-trinh-4-vai-tro.md), [kiểm tra tiến độ trước phần tài khoản](../../docs/kiem-tra-tien-do-4-vai-tro.md), [cập nhật SQL](../../docs/cap-nhat-sql-4-vai-tro.md).
-- [Lịch sử README trước khi chốt phần tài khoản](../../docs/lich-su-readme-truoc-khi-chot-tai-khoan-20261113.md) giữ nguyên các công việc/ghi chú cũ; trạng thái hiện tại nằm ở README này.
-- [Ghép Boldo](../../docs/tich-hop-template.md), [ghép Gentelella ban đầu](../../docs/tich-hop-template-admin.md), [kiểm tra tích hợp ban đầu](../../docs/kiem-tra-tich-hop.md).
+- File chính: database/DO_AN_TOT_NGHIEP_30_BANG.sql (tham chiếu lịch sử ngoài gói Git), 30 bảng, bốn role và VerifiedByUserId. Đây là script khởi tạo, không phải migration.
+- Hướng dẫn các file SQL (tham chiếu lịch sử ngoài gói Git); `archive/` giữ bản cũ, `reference/` giữ đầu vào/bản xuất cấu trúc. Không chạy lại file khởi tạo trên database đang có bảng.
+- Đối chiếu giáo trình (tham chiếu lịch sử ngoài gói Git), kiểm tra tiến độ trước phần tài khoản (tham chiếu lịch sử ngoài gói Git), cập nhật SQL (tham chiếu lịch sử ngoài gói Git).
+- Lịch sử README trước khi chốt phần tài khoản (tham chiếu lịch sử ngoài gói Git) giữ nguyên các công việc/ghi chú cũ; trạng thái hiện tại nằm ở README này.
+- Ghép Boldo (tham chiếu lịch sử ngoài gói Git), ghép Gentelella ban đầu (tham chiếu lịch sử ngoài gói Git), kiểm tra tích hợp ban đầu (tham chiếu lịch sử ngoài gói Git).
 
 ## Nguồn giao diện
 

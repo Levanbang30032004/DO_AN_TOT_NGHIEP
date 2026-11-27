@@ -32,3 +32,8 @@ secrets.json
 
 # Local student import data
 /App_Data/
+/.qa/
+**/node_modules/
+/artifacts/
+playwright-report/
+test-results/

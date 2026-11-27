@@ -7,14 +7,20 @@ using Microsoft.AspNetCore.Mvc;
 namespace DoAnTotNghiep.Controllers;
 
 [Authorize(Roles = AppRoles.Student), Route("Student/Internships")]
-public sealed class StudentInternshipsController(InternshipRecruitmentService recruitment, InternshipPlacementService placements) : InternshipControllerBase
+public sealed class StudentInternshipsController(InternshipRecruitmentService recruitment, InternshipPlacementService placements, StudentCvService cvs) : InternshipControllerBase
 {
     private const string Root = "/Student/Internships";
     private InternshipActor Actor => new(User.UserId(), AppRoles.Student);
     [HttpGet("")] public async Task<IActionResult> Index(string? search, int? roundId, int page = 1) => Page("Positions", await recruitment.ListAsync(Actor, search, roundId, page), Actor.Role, Root);
     [HttpGet("Position/{id:int}")] public async Task<IActionResult> Position(int id) => Page("Position", await recruitment.DetailsAsync(id, Actor), Actor.Role, Root);
     [HttpGet("Apply/{id:int}")] public Task<IActionResult> Apply(int id) => ApplicationForm(id, new());
-    private async Task<IActionResult> ApplicationForm(int id, InternshipApplicationForm form) { form.Position = await recruitment.DetailsAsync(id, Actor); return Page("ApplicationForm", form, Actor.Role, Root); }
+    private async Task<IActionResult> ApplicationForm(int id, InternshipApplicationForm form)
+    {
+        form.Position = await recruitment.DetailsAsync(id, Actor);
+        var cv = await cvs.LoadAsync(Actor.UserId);
+        form.HasDefaultCv = cv.HasCv; form.DefaultCvVersion ??= cv.Version;
+        return Page("ApplicationForm", form, Actor.Role, Root);
+    }
     [HttpPost("Apply/{id:int}"), RequestSizeLimit(6 * 1024 * 1024)]
     public Task<IActionResult> Apply(int id, InternshipApplicationForm form) => Commit(() => recruitment.ApplyAsync(id, form, Actor), () => ApplicationForm(id, form), _ => Root + "/Applications");
     [HttpGet("Applications")] public async Task<IActionResult> Applications(string? search, int? roundId, int page = 1) => Page("Applications", await recruitment.ApplicationsAsync(Actor, search, roundId, page), Actor.Role, Root);

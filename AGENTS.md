@@ -2,14 +2,16 @@
 
 Phạm vi: ứng dụng trong thư mục này và cấu hình Skills của ứng dụng.
 Git root nằm tại đây, bên trong workspace đồ án. Khi bắt đầu công việc,
-**đọc và tuân thủ [quy tắc nghiệp vụ chung](../../AGENTS.md)** nếu chưa đọc trong phiên;
-không dựa vào việc Codex tự nạp file ngoài Git root. Nghiệp vụ chỉ định nghĩa ở
-file chung; file này bổ sung hướng dẫn kỹ thuật.
+**đọc và tuân thủ [quy tắc nghiệp vụ bàn giao](docs/business-rules.md)** nếu chưa đọc
+trong phiên. Khi làm trong workspace đầy đủ, đọc thêm `AGENTS.md` ở workspace
+(hai cấp phía trên); không dựa vào việc Codex tự nạp file ngoài Git root.
+Bản nghiệp vụ bàn giao giữ các quyết định hiện hành; file này bổ sung hướng dẫn kỹ thuật.
 
 ## Bàn giao cuối ngày và README
 
 Theo yêu cầu mới nhất của chủ dự án ngày 20/11/2026, khi hoàn tất công việc trong ngày,
-cập nhật kết quả thực tế vào `README.md` tại Git root và [README workspace](../../README.md),
+cập nhật kết quả thực tế vào `README.md` tại Git root và README workspace khi có
+workspace đầy đủ (hai cấp phía trên),
 để chủ dự án tự commit và push. Mặc định không tự stage, commit hoặc push; chỉ thực hiện
 nếu được yêu cầu rõ lại cho tác vụ cụ thể. Quy ước tự commit/push mỗi ngày trước đó
 không còn áp dụng. Đối chiếu và giữ các chỉnh sửa riêng của chủ dự án trong hai README;
@@ -47,8 +49,8 @@ Quy trình đầy đủ nằm ở mục "Kết thúc công việc và cập nh�
   Đối chiếu CSS trước khi dùng, không đồng nhất cưỡng ép hai template.
 - Ưu tiên CSS tùy chỉnh có phạm vi; giữ tài nguyên Gentelella và Boldo riêng,
   không nạp chéo hoặc sửa trực tiếp bundle của vendor để chỉnh một trang.
-- Tham khảo [tích hợp Boldo](../../docs/tich-hop-template.md) và
-  [tích hợp Gentelella](../../docs/tich-hop-template-admin.md).
+- Tham khảo layout/CSS thực tế phía trên. Tài liệu tích hợp lịch sử ở thư mục
+  docs của workspace đầy đủ không phải phụ thuộc để clone/build repository riêng.
 
 ## Sử dụng Skills
 

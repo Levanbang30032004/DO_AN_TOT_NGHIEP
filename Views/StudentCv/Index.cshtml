@@ -1,0 +1,16 @@
+@model StudentCvForm
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "CV cá nhân"; }
+<h1>CV cá nhân</h1>
+<section class="x_panel"><div class="x_content">
+<p>CV mặc định giúp bạn ứng tuyển nhanh hơn. CV đã gửi trong các đơn trước được giữ nguyên khi bạn thay CV mặc định.</p>
+@if (TempData["InternshipSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+@if (Model.HasCv) { <p><a class="btn btn-default" href="/Student/Cv/Download">Tải CV hiện tại</a></p> }
+else { <p>Chưa có CV mặc định khả dụng. Hãy tải một tệp PDF lên.</p> }
+<form method="post" enctype="multipart/form-data" action="/Student/Cv">
+@Html.AntiForgeryToken()
+<input type="hidden" asp-for="Version" />
+<div class="form-group"><label asp-for="Cv"></label><input asp-for="Cv" type="file" accept=".pdf,application/pdf" class="form-control" required aria-describedby="cv-help" /><p id="cv-help" class="help-block">Chỉ người có quyền xử lý đơn ứng tuyển được xem CV đã gửi.</p></div>
+<button type="submit" class="btn btn-success">Lưu CV mặc định</button>
+<a class="btn btn-default" href="/Account/Profile">Quay lại hồ sơ</a>
+</form></div></section>

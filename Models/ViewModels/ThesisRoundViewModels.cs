@@ -48,7 +48,7 @@ public sealed class ThesisRoundStatusForm
 public sealed record ThesisRoundChoice(int Id, string Label);
 public sealed record ThesisRoundRow(int Id, string Name, string Department, string Term, int MaxGroupSize,
     DateTime TopicProposalEnd, DateTime RegistrationStart, DateTime RegistrationEnd, DateOnly? DefenseDate,
-    string Status, string Version);
+    string Status, string Version, bool CanOpen = false);
 public sealed record ThesisRoundPage(IReadOnlyList<ThesisRoundRow> Rows, int Total, int Page, string? Search, string? Status)
 {
     public int Pages => Math.Max(1, Total == 0 ? 1 : (Total - 1) / 20 + 1);

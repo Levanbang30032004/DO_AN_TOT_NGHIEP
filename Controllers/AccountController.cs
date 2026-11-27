@@ -191,7 +191,13 @@ public class AccountController(AccountService accounts, PasswordRecoveryService 
         {
             var user = await accounts.FindByEmailAsync(model.Email);
             if (user is { IsActive: true } && AccountService.Roles(user).Length > 0)
-                await recovery.SendDevelopmentEmailAsync(user);
+                await recovery.SendAsync(user);
+            return RedirectToAction(nameof(ForgotPasswordConfirmation));
+        }
+        catch (Exception e) when (e is System.Net.Mail.SmtpException or IOException or OperationCanceledException or UnauthorizedAccessException)
+        {
+            // Keep the same public response for known/unknown addresses, including delivery failure.
+            logger.LogWarning("Password recovery email delivery failed ({ErrorType}).", e.GetType().Name);
             return RedirectToAction(nameof(ForgotPasswordConfirmation));
         }
         catch (SqlException)

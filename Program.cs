@@ -25,6 +25,8 @@ builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<AccountProfileService>();
 builder.Services.AddScoped<PrivateAvatarFiles>();
 builder.Services.AddScoped<PasswordRecoveryService>();
+builder.Services.AddSingleton<ISmtpTransport, SystemSmtpTransport>();
+builder.Services.AddScoped<IEmailSender, ConfiguredEmailSender>();
 builder.Services.AddScoped<AccountCookieEvents>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<RegistrationService>();
@@ -33,8 +35,10 @@ builder.Services.AddScoped<AdminCatalogService>();
 builder.Services.AddScoped<StudentAccountService>();
 builder.Services.AddSingleton<InternshipPolicy>();
 builder.Services.AddScoped<PrivateInternshipFiles>();
+builder.Services.AddScoped<StudentCvService>();
 builder.Services.AddScoped<InternshipRoundService>();
 builder.Services.AddScoped<ThesisRoundService>();
+builder.Services.AddScoped<RoundReadinessService>();
 builder.Services.AddScoped<ThesisTopicService>();
 builder.Services.AddSingleton<ThesisEligibilityPolicy>();
 builder.Services.AddScoped<ThesisGroupService>();
@@ -131,6 +135,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 // 4. Cấu hình định tuyến
+// Render browser errors on safe reads only. Re-executing a failed POST would
+// invoke MVC antiforgery validation again and could replace a 401/403 with 400.
+app.UseWhen(context => (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)) &&
+    !context.Request.Path.StartsWithSegments("/hubs"), branch =>
+    branch.UseStatusCodePagesWithReExecute("/Home/StatusPage", "?code={0}"));
 app.UseRouting();
 
 app.UseRateLimiter();

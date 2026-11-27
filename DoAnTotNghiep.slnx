@@ -1,0 +1,21 @@
+<Solution>
+  <Project Path="DoAnTotNghiep.csproj" />
+  <Project Path="tests/Completion.Checks/Completion.Checks.csproj" />
+  <Project Path="tests/EmployerAccess.Checks/EmployerAccess.Checks.csproj" />
+  <Project Path="tests/FinalResults.Checks/FinalResults.Checks.csproj" />
+  <Project Path="tests/Grading.Checks/Grading.Checks.csproj" />
+  <Project Path="tests/HomePortal.Checks/HomePortal.Checks.csproj" />
+  <Project Path="tests/Notifications.Checks/Notifications.Checks.csproj" />
+  <Project Path="tests/Profile.Checks/Profile.Checks.csproj" />
+  <Project Path="tests/Reporting.Checks/Reporting.Checks.csproj" />
+  <Project Path="tests/Stage1.Checks/Stage1.Checks.csproj" />
+  <Project Path="tests/Stage2.Checks/Stage2.Checks.csproj" />
+  <Project Path="tests/Stage4.Checks/Stage4.Checks.csproj" />
+  <Project Path="tests/StudentAccounts.Checks/StudentAccounts.Checks.csproj" />
+  <Project Path="tests/StudentProvisioning.UnitChecks/StudentProvisioning.UnitChecks.csproj" />
+  <Project Path="tests/ThesisGroups.Checks/ThesisGroups.Checks.csproj" />
+  <Project Path="tests/ThesisRounds.Checks/ThesisRounds.Checks.csproj" />
+  <Project Path="tests/ThesisTopics.Checks/ThesisTopics.Checks.csproj" />
+  <Project Path="tests/ThesisWorkflow.Checks/ThesisWorkflow.Checks.csproj" />
+  <Project Path="tests/Usability.Checks/Usability.Checks.csproj" />
+</Solution>

@@ -7,10 +7,22 @@ mode: extend
 # Ngữ cảnh chạy kiểm tra của đồ án
 
 Đọc [hướng dẫn kỹ thuật](../../../AGENTS.md) và
-[quy tắc nghiệp vụ chung](../../../../../AGENTS.md) nếu chưa được nạp.
+[quy tắc nghiệp vụ bàn giao](../../../docs/business-rules.md) nếu chưa được nạp.
 Ngữ cảnh này bổ sung Skill gốc, không thay đổi package, runner hay bộ kiểm tra.
 
-## Vị trí và cơ chế hiện có
+## Vị trí hiện hành từ 27/11/2026
+
+Tests chuẩn bàn giao nằm trong `tests` ngay tại Git root. Solution hiện hành là
+`DoAnTotNghiep.slnx` tại Git root, gồm web và các console checks; bản ngoài workspace
+được giữ làm lịch sử. Dùng [testing.md](../../../docs/testing.md): restore/build
+với `--artifacts-path artifacts`, `npm ci`, `npm run checks`, `npm run checks:chrome`.
+Runner mặc định chọn 17 suite SQLite RAM/TestServer, không chạy SQL hoặc SMTP thật.
+`StudentAccounts.Checks` chỉ build, không chạy vì phụ thuộc SQL. Chrome mở host
+loopback tổng hợp và kiểm cổng đã đóng khi kết thúc. Không dùng kết quả RAM để kết
+luận native SQL. Những lệnh workspace dưới đây giữ để tra cứu bản cũ, không phải
+lệnh chạy chuẩn từ clone riêng.
+
+## Vị trí và cơ chế lịch sử trong workspace đầy đủ
 
 - Git/project root: `source/DoAnTotNghiep` trong workspace đồ án.
   Workspace root nằm hai cấp phía trên project root.
@@ -59,7 +71,8 @@ Xác minh đích kết nối và chế độ interceptor trước khi chạy.
   Chế độ ghi thử/rollback trên database chính cần được cho phép riêng cho thao tác đó.
 - Không tự tạo database SQL Server thử, seed fixtures, chạy script `.qa`, bootstrap Admin,
   migration hoặc script khởi tạo để làm cho kiểm tra chạy được.
-- Tham khảo [quy trình kiểm tra cấp tài khoản](../../../../../docs/phuong-an-cap-tai-khoan-hang-loat.md).
+- Trong workspace đầy đủ có tài liệu cấp tài khoản hàng loạt tại docs của workspace;
+  bản bàn giao tuân thủ [quy tắc hiện hành](../../../docs/business-rules.md).
 - Báo cáo đúng lệnh, working directory, exit code và kết quả console thực tế.
   Phân biệt lỗi restore/build với lỗi assertion. Không tự gán số test Passed/Failed/Skipped
   nếu chương trình không cung cấp các số đó; chỉ đếm khi có bằng chứng đầy đủ.

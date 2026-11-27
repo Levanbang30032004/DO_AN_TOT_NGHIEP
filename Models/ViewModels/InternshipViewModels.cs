@@ -21,7 +21,7 @@ public record InternshipPage<T>(IReadOnlyList<T> Rows, int Total, int Page, stri
     public int Pages => Math.Max(1, (Total + 19) / 20);
 }
 public record InternshipRoundRow(int Id, string Name, string Department, string Term, DateTime RegistrationStart,
-    DateTime RegistrationEnd, DateOnly Start, DateOnly End, string Status, string Version, string Eligibility);
+    DateTime RegistrationEnd, DateOnly Start, DateOnly End, string Status, string Version, string Eligibility, bool EligibilityConfigured = true);
 public record InternshipPositionRow(int Id, int RoundId, string Title, string Company, string Round, string? Location,
     int Quota, int Taken, DateTime Deadline, string Status, string Version);
 public record InternshipApplicationRow(int Id, string Student, string StudentCode, decimal? Gpa, int Credits,
@@ -37,7 +37,7 @@ public record InternshipPlacementDetails(InternshipPlacementRow Placement, DateO
     IReadOnlyList<InternshipDiaryRow> Diaries, IReadOnlyList<InternshipReportRow> Reports,
     IReadOnlyList<InternshipChoice> Lecturers, string RoundStatus);
 public record InternshipPositionDetails(InternshipPositionRow Position, string Description, string Requirements,
-    string? Benefits, string? ReviewNote, string Eligibility);
+    string? Benefits, string? ReviewNote, string Eligibility, bool EligibilityConfigured = true);
 
 public class InternshipRoundForm
 {
@@ -70,7 +70,10 @@ public class InternshipPositionForm
 }
 public class InternshipApplicationForm
 {
-    [Required, Display(Name = "CV định dạng PDF, tối đa 5 MB")] public IFormFile? Cv { get; set; }
+    [Display(Name = "CV định dạng PDF, tối đa 5 MB")] public IFormFile? Cv { get; set; }
+    [Display(Name = "Dùng CV mặc định trong hồ sơ")] public bool UseDefaultCv { get; set; }
+    public bool HasDefaultCv { get; set; }
+    public string? DefaultCvVersion { get; set; }
     [StringLength(5000), Display(Name = "Thư ứng tuyển")] public string? CoverLetter { get; set; }
     public InternshipPositionDetails? Position { get; set; }
 }

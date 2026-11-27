@@ -1,0 +1,17 @@
+@model RoundReadinessViewModel
+@{ ViewData["Title"] = "Kiểm tra sẵn sàng của đợt"; }
+<h1>Kiểm tra sẵn sàng của đợt</h1>
+<section class="x_panel"><div class="x_content">
+<h2>@Model.Name</h2><p>Trạng thái hiện tại: <strong>@Model.Status</strong></p>
+<p>@Model.Eligibility</p><p>Nguồn cấu hình: <code style="overflow-wrap:anywhere">@Model.ConfigurationPath</code>. Cấu hình riêng theo đợt phải có đủ cả hai ngưỡng; không tự kế thừa một phần.</p>
+<h3>Điều kiện mở đợt</h3>
+@if (Model.CanOpen) { <p class="alert alert-success">Các điều kiện kỹ thuật mở đợt hiện đã đáp ứng. Admin cần xác minh học vụ trước khi xác nhận mở ở danh sách đợt.</p> }
+else { <div class="alert alert-warning"><ul>@foreach (var item in Model.Blockers) { <li>@item</li> }</ul></div> }
+@foreach (var warning in Model.Warnings) { <p class="help-block">@warning</p> }
+<h3>Xem trước chất lượng dữ liệu học vụ</h3>
+<dl><dt>Sinh viên hoạt động trong khoa</dt><dd>@Model.Students</dd><dt>GPA thiếu hoặc ngoài thang 4</dt><dd>@Model.MissingGpa</dd><dt>Tín chỉ tích lũy bằng 0, cần đối chiếu</dt><dd>@Model.ZeroCredits</dd><dt>Đạt ngưỡng cấu hình trên dữ liệu hiện có</dt><dd>@Model.MeetingThresholds</dd></dl>
+<p>Nhà trường cung cấp nguồn chính thức → đối chiếu mã sinh viên/lớp/khoa và kỳ học → xem trước các dòng sai/thiếu/trùng → duyệt phạm vi cập nhật → đối soát sau cập nhật. Trang này chỉ đọc số liệu; chưa thực hiện nhập học vụ.</p>
+<h3>Dữ liệu cần bảo toàn khi xử lý đợt</h3><ul>@foreach (var item in Model.Impact) { <li>@item</li> }</ul>
+<p>Gia hạn, hủy, thay thế hoặc phục hồi đợt đang chờ phê duyệt quy trình; không mở quyền quay ngược trạng thái.</p>
+<a class="btn btn-default" href="@Model.BackUrl">Quay lại danh sách đợt</a>
+</div></section>

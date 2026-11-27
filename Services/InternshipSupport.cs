@@ -16,7 +16,7 @@ public record InternshipEligibility(decimal? MinimumGpa, int? MinimumCredits)
 {
     public bool Configured => MinimumGpa is >= 0 and <= 4 && MinimumCredits is >= 0 and <= 1000;
     public string Label => Configured ? $"GPA tối thiểu {MinimumGpa:0.00}/4; tín chỉ tích lũy tối thiểu {MinimumCredits}." : "Chưa có điều kiện GPA/tín chỉ hợp lệ; chưa thể mở đăng ký.";
-    public bool Allows(Student student) => Configured && student.Gpa.HasValue && student.Gpa >= MinimumGpa && student.AccumulatedCredits >= MinimumCredits;
+    public bool Allows(Student student) => Configured && student.Gpa is >= 0 and <= 4 && student.Gpa >= MinimumGpa && student.AccumulatedCredits >= MinimumCredits;
 }
 public sealed class InternshipPolicy(IConfiguration configuration)
 {
@@ -25,7 +25,7 @@ public sealed class InternshipPolicy(IConfiguration configuration)
     {
         var round = configuration.GetSection($"Internship:Eligibility:Rounds:{roundId}");
         var section = round.Exists() ? round : configuration.GetSection("Internship:Eligibility:Default");
-        return new(decimal.TryParse(section["MinimumGpa"], System.Globalization.NumberStyles.Number,
+        return new(decimal.TryParse(section["MinimumGpa"], System.Globalization.NumberStyles.AllowDecimalPoint,
             System.Globalization.CultureInfo.InvariantCulture, out var gpa) ? gpa : null,
             int.TryParse(section["MinimumCredits"], out var credits) ? credits : null);
     }

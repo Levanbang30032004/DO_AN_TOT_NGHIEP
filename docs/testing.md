@@ -1,0 +1,53 @@
+# Build và kiểm tra từ repository riêng
+
+Chạy tại Git root, nơi có `DoAnTotNghiep.csproj`, `DoAnTotNghiep.slnx`, `package.json`.
+Cần .NET SDK 10, Node.js >=20 và Google Chrome đã cài. Dependency Node chỉ phục vụ
+kiểm tra, không thay framework giao diện. Không cần SQL Server hoặc SMTP thật để
+chạy các lệnh dưới đây. Không khởi chạy ứng dụng chính bằng kết nối database thật.
+
+```powershell
+dotnet restore DoAnTotNghiep.slnx --artifacts-path artifacts
+dotnet build DoAnTotNghiep.slnx -c Debug --no-restore --artifacts-path artifacts
+dotnet build DoAnTotNghiep.slnx -c Release --no-restore --artifacts-path artifacts
+npm ci
+npm run checks
+npm run checks:chrome
+```
+
+`npm run checks` chạy 17 executable console bằng SQLite RAM/TestServer. Không dùng
+`dotnet test` để thay thế: chưa có test adapter. Thêm `-- Completion.Checks` sau lệnh
+npm để chọn một suite. `CHECK_ARTIFACTS` có thể đặt đường dẫn tuyệt đối tới artifacts;
+`CHECK_CONFIGURATION=Release` chọn binary Release; mặc định Debug. Script Chrome
+dùng `channel: chrome`, không cần tự tải Chromium. Log dưới `artifacts/results`;
+node_modules, artifacts và file test tạm không thuộc Git hoặc gói publish.
+
+Các browser suite chạy tuần tự; mỗi suite tạo dữ liệu RAM, đăng nhập cookie thật
+và mở bridge HTTP loopback tạm, dùng tệp riêng tư trong thư mục tạm rồi dừng host.
+Launcher kiểm tra cổng đã đóng khi script kết thúc. Thất bại sẽ có exit code khác 0.
+Không chạy song song build với browser host đang giữ DLL. Không dừng tiến trình
+khác để khắc phục khóa file; dừng đúng host do phiên kiểm tra tạo.
+
+| Nhóm | Console | Chrome | Phạm vi |
+| --- | --- | --- | --- |
+| Completion | Có | Có | CV mặc định/ứng tuyển/version/cleanup, preview học vụ, mở sớm, SMTP giả, lỗi HTTP |
+| Usability | Có | Có | Crawl menu/link/form/redirect bốn vai trò, guard cấu hình/trạng thái, viewport |
+| FinalResults / Grading | Có | Có | Rubric, hai thành phần, ưu tiên cá nhân, công bố/thu hồi/quyền tải |
+| Stage1 / Stage2 | Có | Có | Tài khoản/doanh nghiệp, tuyển thực tập/tiếp nhận/nhật ký/báo cáo |
+| ThesisRounds / ThesisGroups | Có | Qua workflow/crawl | Ngày giờ, vòng đời, quota, nhóm/đại diện/quyền |
+| ThesisTopics / ThesisWorkflow | Có | Có | Đề xuất/duyệt, nguyện vọng/ghép/phân công/mốc/báo cáo nhóm |
+| Reporting / Notifications | Có | Có | Bộ lọc/phân trang/Excel, SignalR/quyền/nhắc hạn/chống trùng |
+| HomePortal / Profile | Có | Có | Trang công khai/tài khoản, About/Guide, profile/quyền/upload |
+| Stage4 / EmployerAccess / StudentProvisioning.UnitChecks | Có | Qua các suite trên | Tích hợp công bố, khóa Employer, import/cấp tài khoản synthetic |
+
+`StudentProvisioning.UnitChecks` hiện in các dòng `PASS:` thay vì tổng riêng;
+launcher chỉ đếm những dòng quan sát được. `StudentAccounts.Checks` được build để
+phát hiện lệch API nhưng **không được chạy mặc định**, vì runner cũ kết nối SQL.
+Không đưa cờ SQL/connection string vào launcher RAM. Xem [giới hạn native SQL](native-sql-validation.md).
+
+Giá trị GPA/tín chỉ trong fixture chỉ kiểm guard. Không chuyển chúng vào cấu hình
+triển khai. Email chỉ ghi DevMail vào thư mục tạm hoặc gửi tới transport giả/
+TcpListener SMTP loopback do test tạo; không gửi tới máy chủ thật. Token nhạy cảm
+không được in ra log hoặc đưa vào screenshot bàn giao.
+
+Kết quả chạy của ngày 27/11/2026 được ghi tại [README](../README.md) và
+[báo cáo hiện hành](completion-20261127.md), tách rõ kết quả RAM/Chrome và native SQL.

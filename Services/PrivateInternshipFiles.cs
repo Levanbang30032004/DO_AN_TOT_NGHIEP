@@ -45,6 +45,12 @@ public sealed class PrivateInternshipFiles(IWebHostEnvironment environment, ICon
         }
         catch { DeleteOwned(key); throw; }
     }
+    // Keys are immutable. Applications may retain a previous default CV indefinitely.
+    public static bool IsOwnedCv(string? key) => key is not null && Regex.IsMatch(key,
+        @"\Ainternship/cv/[a-f0-9]{32}\.pdf\z", RegexOptions.CultureInvariant);
+    public IEnumerable<string> CvKeys() => Directory.Exists(Path.Combine(Root, "cv"))
+        ? Directory.EnumerateFiles(Path.Combine(Root, "cv"), "*.pdf").Select(p => "internship/cv/" + Path.GetFileName(p)).Where(IsOwnedCv).ToArray()
+        : [];
     private string Resolve(string key)
     {
         InternshipSupport.Require(Regex.IsMatch(key, @"\Ainternship/(cv|reports)/[a-f0-9]{32}\.pdf\z", RegexOptions.CultureInvariant), "Không tìm thấy tệp.", 404);

@@ -46,11 +46,11 @@ public sealed class NotificationRecipientResolver(DoAnDbContext db, InternshipPo
         var eligibility = policy?.ForRound(roundId) ?? new InternshipEligibility(null, null);
         return await EligibleInternshipStudentsAsync(round, eligibility, positionId, now);
     }
-    internal Task<int[]> EligibleInternshipStudentsAsync(InternshipRound round, InternshipEligibility eligibility, int? positionId, DateTime now)
+    internal Task<int[]> EligibleInternshipStudentsAsync(InternshipRound round, InternshipEligibility eligibility, int? positionId, DateTime now, bool includeUpcoming = false)
     {
-        if (!eligibility.Configured || round.Status != "Open" || now < round.RegistrationStart || now > round.RegistrationEnd) return Task.FromResult(Array.Empty<int>());
+        if (!eligibility.Configured || round.Status != "Open" || !includeUpcoming && now < round.RegistrationStart || now > round.RegistrationEnd) return Task.FromResult(Array.Empty<int>());
         return Active.Where(u => u.Student != null && u.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student) && u.Student.Class.Major.DepartmentId == round.DepartmentId &&
-            u.Student.Gpa != null && u.Student.Gpa >= eligibility.MinimumGpa && u.Student.AccumulatedCredits >= eligibility.MinimumCredits &&
+            u.Student.Gpa != null && u.Student.Gpa >= 0 && u.Student.Gpa <= 4 && u.Student.Gpa >= eligibility.MinimumGpa && u.Student.AccumulatedCredits >= eligibility.MinimumCredits &&
             !db.InternshipPlacements.Any(p => p.StudentId == u.UserId && p.InternshipRoundId == round.InternshipRoundId) &&
             (positionId == null || !db.InternshipApplications.Any(a => a.StudentId == u.UserId && a.PositionId == positionId)))
             .Select(u => u.UserId).ToArrayAsync();

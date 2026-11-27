@@ -54,7 +54,7 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
             var separator = decision?.IndexOf(": ", StringComparison.Ordinal) ?? -1;
             if (separator >= 0) reviewNote = ManagementSupport.Clean(decision![(separator + 2)..]);
         }
-        return new(Row(p!, p!.Company.CompanyName, p.InternshipRound.RoundName, taken), p.Description, p.Requirements, p.Benefits, reviewNote, policy.ForRound(p.InternshipRoundId).Label);
+        return new(Row(p!, p!.Company.CompanyName, p.InternshipRound.RoundName, taken), p.Description, p.Requirements, p.Benefits, reviewNote, policy.ForRound(p.InternshipRoundId).Label, policy.ForRound(p.InternshipRoundId).Configured);
     }
     public async Task PopulateAsync(InternshipPositionForm form)
     {
@@ -138,8 +138,23 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
                 await EligibleAsync(student, p.InternshipRound);
                 InternshipSupport.Require(!await db.InternshipApplications.AnyAsync(a => a.PositionId == id && a.StudentId == actor.UserId), "Bạn đã ứng tuyển vị trí này.", 409);
                 InternshipSupport.Require(await db.InternshipPlacements.CountAsync(x => x.Application != null && x.Application.PositionId == id && x.Status != "Dropped") < p.Quota, "Vị trí đã đủ chỉ tiêu.", 409);
-                key = await files.SaveAsync(form.Cv!, "cv", 5 * 1024 * 1024);
-                var application = new InternshipApplication { StudentId = actor.UserId, PositionId = id, CvFileUrl = key,
+                string applicationCv;
+                if (form.UseDefaultCv)
+                {
+                    InternshipSupport.Require(form.Cv is null, "Chọn CV mặc định hoặc tải CV mới, chỉ dùng một lựa chọn.");
+                    InternshipSupport.Current(StudentCvService.Version(student.DefaultCvUrl), form.DefaultCvVersion);
+                    InternshipSupport.Require(PrivateInternshipFiles.IsOwnedCv(student.DefaultCvUrl), "Chưa có CV mặc định hợp lệ. Hãy tải CV mới.");
+                    using var existing = files.Open(student.DefaultCvUrl!);
+                    InternshipSupport.Require(existing is not null, "Không tìm thấy CV mặc định. Hãy tải CV mới.");
+                    applicationCv = student.DefaultCvUrl!;
+                }
+                else
+                {
+                    InternshipSupport.Require(form.Cv is not null, "Hãy chọn CV PDF hoặc dùng CV mặc định.");
+                    key = await files.SaveAsync(form.Cv!, "cv", 5 * 1024 * 1024);
+                    applicationCv = key;
+                }
+                var application = new InternshipApplication { StudentId = actor.UserId, PositionId = id, CvFileUrl = applicationCv,
                     CoverLetter = ManagementSupport.Clean(form.CoverLetter), Status = "Pending", AppliedAt = Now };
                 db.InternshipApplications.Add(application); await db.SaveChangesAsync();
                 NotificationWriter.Add(db,Now,[p.CompanyId],"Có hồ sơ ứng tuyển mới","Một sinh viên đã ứng tuyển vào tin tuyển của doanh nghiệp. Vui lòng kiểm tra hồ sơ và phản hồi.","/Employer/Internships/Applications");

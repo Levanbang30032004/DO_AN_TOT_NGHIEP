@@ -1,0 +1,23 @@
+const cp=require('node:child_process');
+const path=require('node:path');
+const net=require('node:net');
+const project=process.argv[2];
+const allowed=['Completion.Checks','Usability.Checks','FinalResults.Checks','Stage1.Checks','Stage2.Checks','ThesisTopics.Checks','ThesisWorkflow.Checks','Grading.Checks','Reporting.Checks','Notifications.Checks','HomePortal.Checks','Profile.Checks'];
+if(!allowed.includes(project))throw new Error('Only isolated browser hosts are allowed.');
+const root=path.resolve(__dirname,'..');
+const output=path.resolve(process.env.CHECK_ARTIFACTS||path.join(root,'artifacts'));
+const config=(process.env.CHECK_CONFIGURATION||'Debug').toLowerCase();
+const original=cp.spawn;
+cp.spawn=function(command,args,options){
+    if(command!=='dotnet')return original.call(this,command,args,options);
+    if(!args.includes('--browser-host') || path.basename(args[0])!==project+'.dll')throw new Error('Unexpected browser host command');
+    const child=original.call(this,command,[path.join(output,'bin',project,config,project+'.dll'),'--browser-host'],{...options,windowsHide:true});
+    let text='',address;
+    child.stdout.on('data',d=>{text+=d;address=text.match(/BROWSER_READY (http:\/\/127\.0\.0\.1:\d+)/)?.[1]||address;});
+    child.once('exit',()=>{if(!address)return;const url=new URL(address);const socket=net.createConnection({host:url.hostname,port:Number(url.port)});
+        socket.once('error',()=>process.stdout.write('CLEANUP VERIFIED: '+project+' port '+url.port+' released\n'));
+        socket.once('connect',()=>{socket.destroy();process.stderr.write('FAIL: owned host port remains open\n');process.exitCode=1;});
+        socket.setTimeout(1500,()=>{socket.destroy();process.stderr.write('FAIL: cleanup timed out\n');process.exitCode=1;});
+    });return child;
+};
+require(path.join(root,'tests',project,'browser-checks.cjs'));

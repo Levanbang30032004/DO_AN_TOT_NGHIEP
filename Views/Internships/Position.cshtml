@@ -6,6 +6,6 @@
 <p><strong>Điều kiện học vụ:</strong> @Model.Eligibility</p>
 @if (!string.IsNullOrWhiteSpace(Model.ReviewNote)) { <div class="internship-feedback"><strong>Nhận xét xét duyệt gần nhất</strong><p class="internship-pre">@Model.ReviewNote</p></div> }
 <h3>Mô tả công việc</h3><p class="internship-pre">@Model.Description</p><h3>Yêu cầu</h3><p class="internship-pre">@Model.Requirements</p><h3>Quyền lợi</h3><p class="internship-pre">@(Model.Benefits ?? "Chưa cập nhật")</p>
-@if(role == AppRoles.Student && Model.Position.Taken < Model.Position.Quota) { <a class="btn btn-success" asp-action="Apply" asp-route-id="@Model.Position.Id">Nộp hồ sơ ứng tuyển</a> }
+@if(role == AppRoles.Student && Model.EligibilityConfigured && Model.Position.Taken < Model.Position.Quota) { <a class="btn btn-success" asp-action="Apply" asp-route-id="@Model.Position.Id">Nộp hồ sơ ứng tuyển</a> }
 <a class="btn btn-default" asp-action="@(role == AppRoles.Admin ? "Positions" : "Index")">Quay lại danh sách</a>
 </div></section>

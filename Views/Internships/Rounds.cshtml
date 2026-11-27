@@ -7,11 +7,11 @@
 @if (Model.Rows.Count == 0) { <tr><td colspan="6">Chưa có đợt phù hợp. Chọn Tạo đợt thực tập để bắt đầu.</td></tr> }
 @foreach (var row in Model.Rows) {
 <tr><td><strong>@row.Name</strong><br />@row.Department</td><td>@row.Term</td><td>@InternshipText.Local(row.RegistrationStart)<br />@InternshipText.Local(row.RegistrationEnd)</td><td>@row.Start.ToString("dd/MM/yyyy")<br />@row.End.ToString("dd/MM/yyyy")</td><td>@row.Eligibility</td><td><span class="internship-status">@InternshipText.Status(row.Status)</span>
-<div class="internship-actions"><a asp-action="Positions" asp-route-roundId="@row.Id">Tin trong đợt</a><a asp-action="Placements" asp-route-roundId="@row.Id">Phân công</a>
+<div class="internship-actions"><a href="/Admin/RoundReadiness?module=Internship&amp;id=@row.Id">Kiểm tra sẵn sàng / học vụ</a><a asp-action="Positions" asp-route-roundId="@row.Id">Tin trong đợt</a><a asp-action="Placements" asp-route-roundId="@row.Id">Phân công</a>
 @if (row.Status == "Draft") { <a asp-action="Edit" asp-route-id="@row.Id">Sửa bản nháp</a> }
 @if (row.Status != "Closed") {
 <form method="post" asp-action="SetStatus" asp-route-id="@row.Id"><input type="hidden" name="Version" value="@row.Version" />
-@if (row.Status == "Draft") { <button class="btn btn-success btn-sm" name="Decision" value="Open">Mở đăng ký</button> }
+@if (row.Status == "Draft") { <button class="btn btn-success btn-sm" name="Decision" value="Open" disabled="@(!row.EligibilityConfigured)">Mở đăng ký</button> }
 @if (row.Status == "Open") { <button class="btn btn-default btn-sm" name="Decision" value="InProgress">Bắt đầu thực tập</button> }
 @if (row.Status is "Open" or "InProgress") { <button class="btn btn-warning btn-sm" name="Decision" value="Closed">Đóng đợt</button> }
 </form> }

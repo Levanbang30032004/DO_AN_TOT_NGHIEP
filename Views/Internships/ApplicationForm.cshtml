@@ -3,7 +3,15 @@
 <partial name="~/Views/Internships/_Nav.cshtml" />
 <section class="x_panel"><div class="x_content internship-form"><p>Doanh nghiệp: <strong>@Model.Position.Position.Company</strong>. Điều kiện học vụ, hạn đăng ký và chỉ tiêu được kiểm tra lại khi nộp.</p>
 <form method="post" enctype="multipart/form-data" asp-action="Apply" asp-route-id="@Model.Position.Position.Id">
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+@if (Model.HasDefaultCv) {
+<input type="hidden" asp-for="DefaultCvVersion" />
+<div class="checkbox"><label><input asp-for="UseDefaultCv" /> Dùng CV mặc định trong hồ sơ</label> <a href="/Student/Cv/Download">Tải CV hiện tại</a></div>
+<p class="help-block">Khi dùng CV mặc định, hãy để trống ô tải tệp bên dưới.</p>
+} else { <p><a href="/Student/Cv">Thiết lập CV mặc định</a> hoặc tải CV cho đơn này.</p> }
 <div class="form-group"><label asp-for="Cv"></label><input asp-for="Cv" type="file" accept=".pdf,application/pdf" class="form-control" /><span asp-validation-for="Cv" class="text-danger"></span><p class="help-block">CV chỉ được cung cấp cho người có quyền xử lý hồ sơ và phân công của bạn.</p></div>
 <div class="form-group"><label asp-for="CoverLetter"></label><textarea asp-for="CoverLetter" rows="6" class="form-control"></textarea><span asp-validation-for="CoverLetter" class="text-danger"></span></div>
-<button type="submit" class="btn btn-success">Nộp hồ sơ</button><a class="btn btn-default" asp-action="Position" asp-route-id="@Model.Position.Position.Id">Quay lại tin</a>
+@if (Model.Position.EligibilityConfigured) { <button type="submit" class="btn btn-success">Nộp hồ sơ</button> }
+else { <p class="alert alert-warning">@Model.Position.Eligibility</p> }
+<a class="btn btn-default" asp-action="Position" asp-route-id="@Model.Position.Position.Id">Quay lại tin</a>
 </form></div></section>

@@ -1,0 +1,10 @@
+@model int
+@{
+    ViewData["Title"] = Model == 404 ? "Không tìm thấy trang" : Model == 403 ? "Không có quyền truy cập" : "Chưa thể xử lý yêu cầu";
+}
+<section class="section-space"><div class="container narrow-content">
+<p class="eyebrow">MÃ PHẢN HỒI @Model</p><h1>@ViewData["Title"]</h1>
+<p>@(Model == 404 ? "Trang hoặc tệp không tồn tại trong phạm vi bạn được phép xem. Hãy kiểm tra đường dẫn hoặc quay lại trang tổng quan." : Model == 403 ? "Tài khoản hiện tại chưa được phép thực hiện thao tác này." : "Yêu cầu chưa thể hoàn tất. Bạn có thể quay lại trang tổng quan và thử lại.")</p>
+<a class="btn btn-success" href="/">Về trang chủ</a>
+@if (User.Identity?.IsAuthenticated == true) { <a class="btn btn-default" href="/Account/Dashboard">Về trang tổng quan</a> }
+</div></section>

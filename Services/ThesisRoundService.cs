@@ -15,7 +15,7 @@ public sealed class ThesisRoundRuleException(string message, int status = 422, s
 }
 public sealed record ThesisRoundActor(int UserId, string Role);
 
-public sealed class ThesisRoundService(DoAnDbContext db, TimeProvider clock)
+public sealed class ThesisRoundService(DoAnDbContext db, TimeProvider clock, ThesisEligibilityPolicy eligibility)
 {
     private static void Require(bool condition, string message, int status = 422, string? field = null)
     { if (!condition) throw new ThesisRoundRuleException(message, status, field); }
@@ -56,12 +56,18 @@ public sealed class ThesisRoundService(DoAnDbContext db, TimeProvider clock)
         var rows = await query.OrderByDescending(r => r.ThesisRoundId).Skip((page - 1) * 20).Take(20)
             .Select(r => new { Round = r, Department = r.Department.DepartmentName, Term = r.Term.TermName }).ToListAsync();
         var ids = rows.Select(r => r.Round.ThesisRoundId.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        var roundIds = rows.Select(r => r.Round.ThesisRoundId).ToArray();
+        var readyTopicRounds = await RoundReadinessService.ApprovedTopics(db).Where(t => roundIds.Contains(t.ThesisRoundId))
+            .Select(t => t.ThesisRoundId).Distinct().ToArrayAsync();
+        var now = clock.GetUtcNow().UtcDateTime;
         var revisions = ids.Length == 0 ? new Dictionary<string, long>() : await db.AuditLogs
             .Where(l => l.EntityName == "ThesisRound" && ids.Contains(l.EntityId!)).GroupBy(l => l.EntityId!)
             .Select(g => new { Id = g.Key, Revision = g.Max(l => l.LogId) }).ToDictionaryAsync(x => x.Id, x => x.Revision);
         return new(rows.Select(x => new ThesisRoundRow(x.Round.ThesisRoundId, x.Round.RoundName, x.Department, x.Term,
             x.Round.MaxGroupSize, x.Round.TopicProposalEnd, x.Round.RegistrationStart, x.Round.RegistrationEnd,
-            x.Round.DefenseDate, x.Round.Status, Version(x.Round, revisions.GetValueOrDefault(x.Round.ThesisRoundId.ToString(System.Globalization.CultureInfo.InvariantCulture))))).ToArray(), total, page, search, status);
+            x.Round.DefenseDate, x.Round.Status, Version(x.Round, revisions.GetValueOrDefault(x.Round.ThesisRoundId.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+            x.Round.Status == "Draft" && x.Round.DefenseDate != null && now >= x.Round.RegistrationStart && now < x.Round.RegistrationEnd &&
+                eligibility.ForRound(x.Round.ThesisRoundId).Configured && readyTopicRounds.Contains(x.Round.ThesisRoundId))).ToArray(), total, page, search, status);
     }
 
     public async Task PopulateAsync(ThesisRoundForm form, ThesisRoundActor actor)
@@ -146,6 +152,8 @@ public sealed class ThesisRoundService(DoAnDbContext db, TimeProvider clock)
         var now = clock.GetUtcNow().UtcDateTime; var today = DateOnly.FromDateTime(Local(now));
         if (form.Decision == "Open")
         {
+            Require(eligibility.ForRound(id).Configured, eligibility.ForRound(id).Label);
+            Require(await RoundReadinessService.ApprovedTopicAsync(db, id), "Chưa có đề tài được duyệt với giảng viên hoạt động cùng khoa và có chỉ tiêu hướng dẫn.");
             Require(r.DefenseDate is not null, "Cần có ngày bảo vệ trước khi mở đợt. Hãy bổ sung trong bản nháp.");
             Require(now >= r.RegistrationStart, "Chưa đến thời điểm bắt đầu đăng ký, không thể mở đợt.");
             Require(now < r.RegistrationEnd, "Không thể mở đợt đã hết hạn đăng ký.");

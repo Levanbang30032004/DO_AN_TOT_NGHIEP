@@ -17,24 +17,30 @@ public sealed class PasswordRecoveryService
     private readonly AccountService _accounts;
     private readonly IWebHostEnvironment _environment;
     private readonly IConfiguration _configuration;
+    private readonly IEmailSender _sender;
     private sealed record ResetPayload(int UserId, string PasswordVersion);
 
     public PasswordRecoveryService(IDataProtectionProvider protection, DoAnDbContext db,
-        AccountService accounts, IWebHostEnvironment environment, IConfiguration configuration)
+        AccountService accounts, IWebHostEnvironment environment, IConfiguration configuration, IEmailSender sender)
     {
         _protector = protection.CreateProtector("DoAnTotNghiep.PasswordReset.v1").ToTimeLimitedDataProtector();
         _db = db; _accounts = accounts; _environment = environment; _configuration = configuration;
+        _sender = sender;
     }
 
-    public bool DeliveryAvailable => _environment.IsDevelopment();
+    public bool DeliveryAvailable => _sender.Available && BaseUri() is not null;
+    private Uri? BaseUri()
+    {
+        var url = _configuration["Account:PublicBaseUrl"] ?? (_environment.IsDevelopment() ? "http://localhost:5107" : null);
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+            (uri.Scheme == "https" || _environment.IsDevelopment() && uri.Scheme == "http") &&
+            string.IsNullOrEmpty(uri.UserInfo) && string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment) ? uri : null;
+    }
 
-    public async Task SendDevelopmentEmailAsync(User user)
+    public async Task SendAsync(User user)
     {
         if (!DeliveryAvailable) throw new InvalidOperationException("Chưa cấu hình dịch vụ email.");
-        var publicUrl = _configuration["Account:PublicBaseUrl"] ?? "http://localhost:5107";
-        if (!Uri.TryCreate(publicUrl, UriKind.Absolute, out var baseUri) ||
-            (baseUri.Scheme != "http" && baseUri.Scheme != "https") || !string.IsNullOrEmpty(baseUri.UserInfo))
-            throw new InvalidOperationException("Account:PublicBaseUrl chưa hợp lệ.");
+        var baseUri = BaseUri()!;
 
         var payload = JsonSerializer.SerializeToUtf8Bytes(new ResetPayload(user.UserId, AccountClaims.Version(user.PasswordHash)));
         var token = WebEncoders.Base64UrlEncode(_protector.Protect(payload, DateTimeOffset.UtcNow.AddMinutes(30)));
@@ -45,9 +51,7 @@ public sealed class PasswordRecoveryService
             $"<body><h1>Đặt lại mật khẩu</h1><p>Gửi đến: {encoder.Encode(user.Email)}</p>" +
             $"<p>Liên kết có hiệu lực 30 phút và chỉ sử dụng được một lần.</p><p><a href=\"{encoder.Encode(link)}\">Đặt mật khẩu mới</a></p>" +
             "<p>Nếu bạn không yêu cầu, hãy bỏ qua thư này.</p></body></html>";
-        var folder = _configuration["Account:DevMailDirectory"] ?? Path.Combine(_environment.ContentRootPath, "App_Data", "DevMail");
-        Directory.CreateDirectory(folder);
-        await File.WriteAllTextAsync(Path.Combine(folder, $"{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N}.html"), html);
+        await _sender.SendAsync(new(user.Email, "Đặt lại mật khẩu — Đồ án tốt nghiệp", html));
     }
 
     public async Task<User?> ValidateAsync(string token)
