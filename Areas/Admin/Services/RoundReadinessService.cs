@@ -10,34 +10,27 @@ namespace DoAnTotNghiep.Areas.Admin.Services;
 public sealed class RoundReadinessService(DoAnDbContext db, InternshipPolicy internships, ThesisEligibilityPolicy theses,
     IConfiguration configuration, TimeProvider clock)
 {
-    public async Task<RoundReadinessViewModel> PreviewAsync(string module, int id, InternshipActor actor, string? academic = null, int page = 1)
+    public async Task<RoundReadinessViewModel> PreviewAsync(string module, int id, InternshipActor actor, string? academic = null, int page = 1, string? search = null)
     {
         await InternshipSupport.AuthorizeAsync(db, actor, AppRoles.Admin);
         InternshipSupport.Require(module is "Internship" or "Thesis", "Không tìm thấy học phần.", 404);
-        InternshipSupport.Require(academic is null or "" or "Below" or "GpaPassed" or "Invalid" or "Pending" or "Eligible", "Bộ lọc học vụ không hợp lệ.", 400);
+        InternshipSupport.Require(academic is null or "" or "Below" or "GpaPassed" or "Invalid" or "Pending" or "Eligible" ||
+            module == "Internship" && academic is "Ineligible" or "Debt" or "Verified", "Bộ lọc học vụ không hợp lệ.", 400);
         var blockers = new List<string>(); var warnings = new List<string>(); var impact = new List<string>();
-        string name, status, label; int department; bool configured; decimal? gpa; int? credits;
+        string name, status, label; int department; bool configured;
         var now = clock.GetUtcNow().UtcDateTime;
         if (module == "Internship")
         {
             var round = await db.InternshipRounds.AsNoTracking().SingleOrDefaultAsync(r => r.InternshipRoundId == id);
             InternshipSupport.Require(round is not null, "Không tìm thấy đợt.", 404);
-            name = round!.RoundName; status = round.Status; department = round.DepartmentId;
-            var rule = internships.ForRound(id); configured = rule.Configured; label = rule.Label; gpa = rule.MinimumGpa; credits = rule.MinimumCredits;
-            if (round.RegistrationEnd < now) blockers.Add("Đã hết hạn đăng ký. Chỉ sửa lịch khi còn bản nháp.");
-            if (round.RegistrationEnd < round.RegistrationStart || round.InternshipEnd < round.InternshipStart || DateOnly.FromDateTime(round.RegistrationEnd.AddHours(7)) > round.InternshipEnd)
-                blockers.Add("Lịch đăng ký và thực tập không hợp lệ.");
-            if (round.RegistrationStart > now) warnings.Add("Mở sớm sẽ gửi lịch dự kiến ngay; sinh viên chỉ ứng tuyển được từ giờ bắt đầu.");
-            impact.Add($"Đơn ứng tuyển hiện có: {await db.InternshipApplications.CountAsync(a => a.Position.InternshipRoundId == id)}.");
-            impact.Add($"Phân công hiện có: {await db.InternshipPlacements.CountAsync(p => p.InternshipRoundId == id)}.");
-            warnings.Add("Tin tuyển do doanh nghiệp gửi sau khi mở đợt, vẫn cần Admin duyệt trước khi sinh viên ứng tuyển.");
+            return await InternshipPreviewAsync(round!, academic, page, search);
         }
         else
         {
             var round = await db.ThesisRounds.AsNoTracking().SingleOrDefaultAsync(r => r.ThesisRoundId == id);
             InternshipSupport.Require(round is not null, "Không tìm thấy đợt.", 404);
             name = round!.RoundName; status = round.Status; department = round.DepartmentId;
-            var rule = theses.ForRound(id); configured = true; label = rule.Label; gpa = rule.MinimumGpa; credits = null;
+            var rule = theses.ForRound(id); configured = true; label = rule.Label;
             if (now < round.RegistrationStart) blockers.Add("Chưa đến thời điểm bắt đầu đăng ký khóa luận.");
             if (now >= round.RegistrationEnd) blockers.Add("Đã hết hạn đăng ký khóa luận.");
             if (round.DefenseDate is null) blockers.Add("Chưa có ngày bảo vệ; cần bổ sung trong bản nháp.");
@@ -74,10 +67,47 @@ public sealed class RoundReadinessService(DoAnDbContext db, InternshipPolicy int
                 AcademicFilter = academic, AcademicPage = page, AcademicTotal = filtered.Length, AcademicRows = filtered.Skip((page - 1) * 20).Take(20).ToArray()
             };
         }
-        var zero = await students.CountAsync(s => s.AccumulatedCredits == 0);
-        var eligible = configured ? await students.CountAsync(s => s.Gpa >= 0 && s.Gpa <= 4 && s.Gpa >= gpa && s.AccumulatedCredits >= credits) : 0;
-        if (missing > 0 || zero > 0) warnings.Add("Có hồ sơ cần đối chiếu học vụ. Tín chỉ bằng 0 cần xác minh từ nguồn chính thức; số đếm đạt ngưỡng không chứng minh dữ liệu đã được xác minh.");
-        return new(module, id, name, status, path, label, configured, total, missing, zero, eligible, blockers, warnings, impact);
+        throw new InternshipRuleException("Không tìm thấy học phần.", 404);
+    }
+    private async Task<RoundReadinessViewModel> InternshipPreviewAsync(Models.Entities.InternshipRound round, string? academic, int page, string? search)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var blockers = new List<string>(); var warnings = new List<string>();
+        if (round.Status != "Draft") blockers.Add("Đợt không còn là bản nháp; không mở lại hoặc quay ngược trạng thái.");
+        if (!InternshipSupport.ValidSchedule(round)) blockers.Add("Lịch đăng ký và thực tập không hợp lệ; cần sửa bản nháp.");
+        if (round.RegistrationEnd < now) blockers.Add("Đã hết hạn đăng ký. Chỉ sửa lịch khi còn bản nháp.");
+        if (!await db.AcademicTerms.AnyAsync(t => t.TermId == round.TermId) || !await db.Departments.AnyAsync(d => d.DepartmentId == round.DepartmentId))
+            blockers.Add("Khoa hoặc học kỳ không tồn tại.");
+        if (round.RegistrationStart > now) warnings.Add("Mở sớm sẽ gửi lịch dự kiến; sinh viên chỉ ứng tuyển được từ giờ bắt đầu.");
+        warnings.Add("Mở đợt không xác nhận học vụ của sinh viên. GPA đạt vẫn cần xác minh không nợ môn đúng phạm vi thực tập và đợt; nguồn học vụ thật đang chờ phê duyệt/tích hợp.");
+        warnings.Add("Tin tuyển do doanh nghiệp gửi sau khi mở đợt, vẫn cần Admin duyệt trước khi sinh viên ứng tuyển.");
+        var profiles = await db.Students.AsNoTracking().Where(s => s.Class.Major.DepartmentId == round.DepartmentId)
+            .Include(s => s.Class).ThenInclude(c => c.Major)
+            .Include(s => s.StudentNavigation).ThenInclude(u => u.UserRoles).ThenInclude(r => r.Role)
+            .OrderBy(s => s.StudentCode).ThenBy(s => s.StudentId).ToListAsync();
+        var rule = internships.ForRound(round.InternshipRoundId);
+        var rows = profiles.Select(s => new InternshipAcademicStudentRow(s.StudentCode, s.StudentNavigation.FullName,
+            rule.Assess(s, round.DepartmentId))).ToArray();
+        search = InternshipSupport.Search(search);
+        var filtered = rows.Where(r => (search is null || r.StudentCode.Contains(search, StringComparison.OrdinalIgnoreCase) || r.Name.Contains(search, StringComparison.OrdinalIgnoreCase)) && (academic switch {
+            "Below" => r.Assessment.Gpa is >= 0 and < 2m, "GpaPassed" => r.Assessment.GpaPassed,
+            "Invalid" => r.Assessment.Gpa is null or < 0 or > 4, "Pending" => r.Assessment.DebtStatus == "Chưa xác minh",
+            "Eligible" => r.Assessment.CanRegister, "Ineligible" => !r.Assessment.CanRegister,
+            "Debt" => r.Assessment.DebtStatus == "Có nợ môn", "Verified" => r.Assessment.DebtStatus == "Đã xác minh không nợ môn", _ => true })).ToArray();
+        page = InternshipSupport.Page(page, filtered.Length);
+        var impact = new[] {
+            $"Đơn ứng tuyển hiện có: {await db.InternshipApplications.CountAsync(a => a.Position.InternshipRoundId == round.InternshipRoundId)}.",
+            $"Phân công hiện có: {await db.InternshipPlacements.CountAsync(p => p.InternshipRoundId == round.InternshipRoundId)}."
+        };
+        return new("Internship", round.InternshipRoundId, round.RoundName, round.Status,
+            "Quy định chủ dự án ngày 28/11/2026; xác minh riêng theo học phần thực tập, sinh viên và đợt", rule.Label, true,
+            rows.Length, rows.Count(r => r.Assessment.Gpa is null or < 0 or > 4), 0, rows.Count(r => r.Assessment.GpaPassed), blockers, warnings, impact) {
+                BelowGpa = rows.Count(r => r.Assessment.Gpa is >= 0 and < 2m), GpaPassed = rows.Count(r => r.Assessment.GpaPassed),
+                PendingVerification = rows.Count(r => r.Assessment.DebtStatus == "Chưa xác minh"), OfficiallyEligible = rows.Count(r => r.Assessment.CanRegister),
+                Ineligible = rows.Count(r => !r.Assessment.CanRegister), OutstandingDebt = rows.Count(r => r.Assessment.DebtStatus == "Có nợ môn"),
+                AcademicFilter = academic, AcademicSearch = search, AcademicPage = page, AcademicTotal = filtered.Length,
+                InternshipAcademicRows = filtered.Skip((page - 1) * 20).Take(20).ToArray()
+            };
     }
     internal static Task<bool> ApprovedTopicAsync(DoAnDbContext db, int id) => ApprovedTopics(db).AnyAsync(t => t.ThesisRoundId == id);
     internal static IQueryable<Models.Entities.ThesisTopic> ApprovedTopics(DoAnDbContext db) => db.ThesisTopics.Where(t =>

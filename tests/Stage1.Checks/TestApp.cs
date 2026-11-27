@@ -1,4 +1,5 @@
 using DoAnTotNghiep.Features.Thesis.Services;
+using DoAnTotNghiep.Features.Internship.Services;
 using System.Data.Common;
 using System.Net;
 using DoAnTotNghiep.Data;
@@ -34,6 +35,18 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
     public ChecksClock Clock { get; } = new();
     public Dictionary<string, string?> AdditionalConfiguration { get; } = new();
     public bool UseVerifiedThesisFixtures { get; set; }
+    public bool UseVerifiedInternshipFixtures { get; set; }
+    public Dictionary<(int StudentId, int RoundId), InternshipAcademicVerification?> InternshipAcademicEvidence { get; } = new();
+    private sealed class FixtureInternshipAcademicSource(TestApp app) : IInternshipAcademicVerificationSource
+    {
+        public InternshipAcademicVerification? Read(int studentId, int roundId)
+        {
+            if (app.IsSqlServer) return null; // Synthetic evidence is never used for a SQL environment.
+            if (app.InternshipAcademicEvidence.TryGetValue((studentId, roundId), out var evidence)) return evidence;
+            return app.UseVerifiedInternshipFixtures ? new(studentId, roundId, false, "Synthetic internship evidence only", 1,
+                app.Clock.GetUtcNow().AddDays(-1), app.Clock.GetUtcNow().AddDays(90), 1, "internship-fixture-v1") : null;
+        }
+    }
     public Dictionary<int, ThesisAcademicVerification?> AcademicEvidence { get; } = new();
     private sealed class FixtureAcademicSource(TestApp app) : IThesisAcademicVerificationSource
     {
@@ -79,6 +92,8 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
             ["Account:PublicBaseUrl"] = "http://stage1.invalid" }).AddInMemoryCollection(AdditionalConfiguration));
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services => {
+            services.RemoveAll<IInternshipAcademicVerificationSource>();
+            services.AddSingleton<IInternshipAcademicVerificationSource>(new FixtureInternshipAcademicSource(this));
             services.RemoveAll<IThesisAcademicVerificationSource>();
             services.AddSingleton<IThesisAcademicVerificationSource>(new FixtureAcademicSource(this));
             services.RemoveAll<DoAnDbContext>();

@@ -8,6 +8,94 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+<!-- internship-academic-20261128:start -->
+## Điều kiện đăng ký thực tập và quản lý đợt — 28/11/2026
+
+Tiếp tục từ **131c14cd2dafc78f8845c87f185176ec48ff76b5**. Kiểm trên working tree
+đang sửa, tách với lượt clone sạch a49afa5 ở mục lịch sử bên dưới. Giữ Feature
+Folders, Areas/Admin và bốn vai trò; không triển khai yêu cầu buổi họp chưa chốt,
+không đổi Entity, DbContext, SQL, dependency hoặc mã khóa luận.
+
+**Đã triển khai không đổi schema:** GPA hợp lệ từ **2.0/4** và xác minh **không
+nợ bất kỳ môn học nào**; Student hoạt động, đúng khoa và cửa sổ đăng ký. Bỏ tín
+chỉ tối thiểu; cấu hình ngưỡng thực tập cũ không ghi đè quy định. Server kiểm lại
+khi ứng tuyển và khi Employer tiếp nhận, kể cả form giả; không sửa GPA/tín chỉ
+để vượt điều kiện. Giữ lịch xét tiếp nhận hiện có sau hạn đăng ký khi đợt còn
+hoạt động; giới hạn lại lịch này là quyết định riêng chưa áp dụng.
+
+Mở Draft kiểm Admin, version, lịch, khoa/học kỳ và chưa hết hạn; có thể công bố
+sớm. Mở đợt không xác nhận học vụ từng sinh viên. Thông báo lịch có thể đến người
+đạt GPA đang chờ xác minh và ghi rõ chưa phải xác nhận đủ điều kiện; thông báo
+vị trí/nhắc hạn đủ điều kiện cần chứng cứ hợp lệ. Không gửi thông báo lịch cho
+người đã xác minh còn nợ môn, không tạo thông báo trên dữ liệu thật.
+
+Admin có danh sách chỉ đọc theo khoa: đạt/không đạt/thiếu GPA, chưa xác minh,
+xác minh còn nợ/không nợ, đủ điều kiện học vụ và không đủ hoặc chưa được xác nhận.
+Tìm mã/họ tên, lọc và phân trang 20 dòng tại server; inactive vẫn hiện lý do.
+Student thấy kết quả riêng tại chi tiết vị trí/form ứng tuyển; Employer thấy
+lý do và nút tiếp nhận không khả dụng khi chưa đạt. Giữ palette/template.
+
+**Chưa thể vận hành xác minh thật:** schema hiện hành chưa có nguồn nợ môn có
+thẩm quyền. DI production dùng `UnverifiedInternshipAcademicSource` trả chưa xác
+minh, nên **đăng ký/tiếp nhận mới vẫn bị chặn dù GPA đạt**. Chưa có bảng, API ghi
+xác minh hoặc import học vụ thật. Không dùng tín chỉ hoặc kết quả khóa luận thay
+bằng chứng thực tập. Kiểm đúng sinh viên/học phần/đợt, nguồn/người/lịch sử/phiên
+bản và thời hạn chứng cứ; bản thiếu, sai phạm vi hoặc hết hạn không được dùng.
+
+| Nhóm file đã sửa/bổ sung | File liên quan |
+| --- | --- |
+| Chính sách/đăng ký | `Features/Internship/Services/`: `InternshipSupport.cs`, `InternshipRoundService.cs`, `InternshipRecruitmentService.cs`; `Features/Internship/ViewModels/InternshipViewModels.cs`; `Program.cs` |
+| Giao diện | `Features/Internship/Views/Internships/`: `Rounds.cshtml`, `RoundForm.cshtml`, `Position.cshtml`, `ApplicationForm.cshtml`, `Applications.cshtml`, partial mới `_Academic.cshtml` |
+| Admin | `Areas/Admin/Controllers/RoundReadinessController.cs`, `Services/RoundReadinessService.cs`, `ViewModels/RoundReadinessViewModel.cs`, `Views/RoundReadiness/Index.cshtml` |
+| Thông báo/hướng dẫn | `Features/Notifications/Services/NotificationEvents.cs`, `NotificationRecipientResolver.cs`; `Features/Shared/Views/Home/Guide.cshtml` |
+| Kiểm thử | Completion: `InternshipAcademicChecks.cs` mới, `Program.cs`, `ReadinessChecks.cs`, `browser-checks.cjs`, `mvc-contract.json`; Stage1 `TestApp.cs`; Stage2 `Program.cs`, `Workflow.cs`; Notifications `Program.cs`, `Reminders.cs`, `ReminderFailures.cs`; Usability `Program.cs`, `Conditions.cs`; HomePortal `Program.cs` |
+| Tài liệu | Hai README, `PROJECT_MAP.md`, `docs/business-rules.md`, `MAINTENANCE_GUIDE.md`, `feature-matrix.md`, `proposals-20261127.md`, `testing.md` và phương án mới bên dưới |
+
+| Kiểm tra thực chạy của lượt này | Kết quả |
+| --- | --- |
+| Restore solution vào artifacts riêng | PASS, exit 0 |
+| Build Debug (web + 18 console project) | PASS, 0 warning, 0 error |
+| Build Release toàn solution | PASS, 0 warning, 0 error; lượt này không chạy console/Chrome Release |
+| Console Debug, 17 suite chuẩn | PASS: **3.452 Passed, 0 Failed, 0 Skipped** |
+| Chrome Debug, 12 suite | PASS: **1.727 Passed, 0 Failed, 0 Skipped**; Completion có 71, 11 suite còn lại có 1.656 |
+| Dừng host kiểm thử | PASS: 12 host Chrome đã dừng, 12 cổng loopback được runner xác nhận giải phóng |
+| Đường dẫn tài liệu/project/Razor và chốt SQL DRAFT | PASS bằng `node scripts/verify-handoff.cjs`; chỉ đọc SQL dưới dạng văn bản |
+
+Completion có **291** assertion: GPA null/âm/1.99/2.0/2.01/4.0/trên4; tín chỉ0
+vẫn đăng ký được nếu đủ điều kiện khác; nợ môn có/không/chưa xác minh; chứng cứ
+sai sinh viên/đợt/học phần, hết hạn/thiếu metadata; inactive/sai khoa/thiếu Student;
+form giả, ngoài lịch và kiểm tra lại lúc tiếp nhận. Kiểm cả mở hợp lệ/mở sớm,
+hết hạn/lịch sai không mở hoặc gửi thông báo; quyền Admin và phân trang20+1.
+Chrome thêm tìm/lọc, lý do nợ môn/GPA, trạng thái chưa xác minh và viewport
+320/390/768/1440. Hợp đồng có **193 action MVC**, chỉ bổ sung `search` tùy chọn
+cho RoundReadiness theo nhiệm vụ; route/HTTP verb/quyền/filter còn lại giữ nguyên.
+Tìm được **119 Razor view** biên dịch, thêm một partial thực tập.
+
+Console dùng launcher whitelist, không dùng `dotnet test`. Fixture SQLite RAM,
+TestServer/loopback, private files/DevMail tạm và SMTP giả; provider xác minh giả
+mặc định tắt, chỉ bật rõ trong các luồng thử thành công. Không truy cập SQL chính,
+không tác động 318 tài khoản K63, không SMTP thật, migration/seed/SQL DRAFT hoặc
+bootstrap Admin trên database chính. `StudentAccounts.Checks` chỉ build, không
+chạy vì chưa có SQL Server thử riêng được cấp phép.
+
+**Lỗi phát hiện và đã sửa:** guard cũ dùng tín chỉ/cấu hình và chưa xác minh nợ
+môn. Partial Razor mới ban đầu dùng tên tương đối gây500, đã đổi sang đường dẫn
+Features tường minh. Fixture thiếu học kỳ, assertion redirect từ chối quyền/nội
+dung cũ và selector Chrome nhầm “Lọc” với “Tìm và lọc” đã sửa. Ngoài lịch đăng ký,
+service từ chối422; HTTP giữ404 theo phạm vi đọc tin hiện có. Không nới guard để
+làm kiểm thử đạt. Lượt console/Chrome cuối không còn lỗi trong phạm vi kiểm tra.
+
+**Chờ duyệt/chưa kiểm chứng:** chọn nguồn học vụ chính thức chỉ đọc hoặc bảng
+xác minh riêng kèm lịch sử; chốt định nghĩa nợ môn, quyền, hiệu lực, thu hồi,
+đối chiếu và xử lý sau tiếp nhận. Chưa triển khai schema/luồng ghi. Đọc
+[phương án chi tiết](docs/internship-academic-verification.md) và
+[quy định nghiệp vụ cập nhật](docs/business-rules.md).
+Chưa kiểm chứng native SQL Server, locking/decimal/FK thực tế, nguồn học vụ thật,
+SMTP thật hoặc deploy Production. Không coi RAM/Chrome là nghiệm thu toàn hệ
+thống. Không tự stage, commit hoặc push; chủ dự án duyệt và tự đẩy lên GitHub.
+
+<!-- internship-academic-20261128:end -->
+
 <!-- clean-clone-audit-20261128:start -->
 ## Kiểm tra cuối từ Git clone sạch a49afa5 — 28/11/2026
 

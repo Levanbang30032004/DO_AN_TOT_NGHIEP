@@ -64,6 +64,14 @@ triển khai. Email chỉ ghi DevMail vào thư mục tạm hoặc gửi tới t
 TcpListener SMTP loopback do test tạo; không gửi tới máy chủ thật. Token nhạy cảm
 không được in ra log hoặc đưa vào screenshot bàn giao.
 
+Từ 28/11/2026, Completion có thêm ma trận GPA thực tập null/âm/1.99/2.0/2.01/4/
+trên4, nợ môn có/không/chưa xác minh, chứng cứ hết hạn/sai phạm vi/thiếu metadata,
+form giả, ngoài lịch đăng ký và kiểm tra lại lúc tiếp nhận. Chrome kiểm trạng thái
+chưa xác minh, nguyên nhân chặn, tìm/lọc/phân trang roster thực tập và responsive.
+`TestApp.UseVerifiedInternshipFixtures` mặc định false; các luồng thành công cũ
+phải bật provider giả rõ ràng, chỉ SQLite RAM. Không bật provider giả trên SQL
+hoặc production và không mượn xác minh Thesis để cấp điều kiện Internship.
+
 Kết quả chạy của ngày 27/11/2026 được ghi tại [README](../README.md) và
 [báo cáo hiện hành](completion-20261127.md), tách rõ kết quả RAM/Chrome và native SQL.
 

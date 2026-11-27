@@ -82,7 +82,7 @@ internal static class Entry
         var about = Checks.Decode(await guest.GetStringAsync("/Home/About"));
         c.That(about.Contains("công bố hợp lệ") && about.Contains("đính chính") && !about.Contains("chấm điểm theo rubric và công bố điểm chưa được triển khai"), "About explains implemented grading/publication and the pending correction workflow");
         var guide = Checks.Decode(await guest.GetStringAsync("/Home/Guide"));
-        c.That(guide.Contains("một báo cáo chung") && guide.Contains("GPA/tín chỉ") && guide.Contains("Chưa triển khai:"), "Guide explains group reporting, eligibility and pending scope");
+        c.That(guide.Contains("một báo cáo chung") && guide.Contains("GPA từ 2.0/4") && guide.Contains("không nợ bất kỳ môn học nào") && guide.Contains("Không yêu cầu tín chỉ tối thiểu") && guide.Contains("Chưa triển khai:"), "Guide explains group reporting, approved GPA/debt eligibility and pending scope");
         foreach (var url in Destinations.Values.SelectMany(x => x).Distinct())
             c.That(Checks.Denied(await guest.GetAsync(url)), "Server rejects guest access to protected destination " + url);
 

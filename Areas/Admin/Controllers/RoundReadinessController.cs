@@ -10,5 +10,5 @@ namespace DoAnTotNghiep.Areas.Admin.Controllers;
 public sealed class RoundReadinessController(RoundReadinessService readiness) : InternshipControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> Index(string module, int id, string? academic = null, int page = 1) => View(await readiness.PreviewAsync(module, id, new(User.UserId(), AppRoles.Admin), academic, page));
+    public async Task<IActionResult> Index(string module, int id, string? academic = null, int page = 1, string? search = null) => View(await readiness.PreviewAsync(module, id, new(User.UserId(), AppRoles.Admin), academic, page, search));
 }

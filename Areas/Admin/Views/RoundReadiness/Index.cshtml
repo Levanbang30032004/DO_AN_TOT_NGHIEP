@@ -5,13 +5,13 @@
 <section class="x_panel"><div class="x_content">
 <h2>@Model.Name</h2><p>Trạng thái hiện tại: <strong>@Model.Status</strong></p>
 <p>@Model.Eligibility</p><p>Nguồn quy định: <span style="overflow-wrap:anywhere">@Model.ConfigurationPath</span>.</p>
-@if (Model.Module == "Internship") { <p>Cấu hình thực tập riêng theo đợt phải có đủ cả hai ngưỡng; không tự kế thừa một phần.</p> }
+@if (Model.Module == "Internship") { <p>Điều kiện thực tập đã chốt: GPA từ 2.0/4, không nợ môn có xác minh; không dùng ngưỡng tín chỉ hoặc cấu hình cũ để thay thế.</p> }
 <h3>Điều kiện mở đợt</h3>
 @if (Model.CanOpen) { <p class="alert alert-success">Các điều kiện kỹ thuật mở đợt hiện đã đáp ứng. Mở đợt không xác nhận học vụ cho từng sinh viên; đăng ký vẫn phải qua kiểm tra riêng.</p> }
 else { <div class="alert alert-warning"><ul>@foreach (var item in Model.Blockers) { <li>@item</li> }</ul></div> }
 @foreach (var warning in Model.Warnings) { <p class="help-block">@warning</p> }
 <h3>Xem trước chất lượng dữ liệu học vụ</h3>
-<dl><dt>Sinh viên hoạt động trong khoa</dt><dd>@Model.Students</dd><dt>GPA thiếu hoặc ngoài thang 4</dt><dd>@Model.MissingGpa</dd></dl>
+<dl><dt>@(Model.Module == "Internship" ? "Hồ sơ sinh viên trong khoa" : "Sinh viên hoạt động trong khoa")</dt><dd>@Model.Students</dd><dt>GPA thiếu hoặc ngoài thang 4</dt><dd>@Model.MissingGpa</dd></dl>
 @if (Model.Module == "Thesis")
 {
 <dl><dt>GPA dưới 2.0</dt><dd>@Model.BelowGpa</dd><dt>GPA từ 2.0 đến 4.0</dt><dd>@Model.GpaPassed</dd><dt>Chờ xác minh nợ môn</dt><dd>@Model.PendingVerification</dd><dt>Đủ điều kiện chính thức</dt><dd>@Model.OfficiallyEligible</dd></dl>
@@ -27,7 +27,25 @@ else { <div class="alert alert-warning"><ul>@foreach (var item in Model.Blockers
 @if (Model.AcademicPage > 1) { <a class="btn btn-default" asp-route-module="Thesis" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-page="@(Model.AcademicPage - 1)">Trang trước</a> }
 @if (Model.AcademicPage * 20 < Model.AcademicTotal) { <a class="btn btn-default" asp-route-module="Thesis" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-page="@(Model.AcademicPage + 1)">Trang sau</a> }</nav>
 }
-else { <dl><dt>Tín chỉ tích lũy bằng 0, cần đối chiếu</dt><dd>@Model.ZeroCredits</dd><dt>Đạt ngưỡng cấu hình thực tập</dt><dd>@Model.MeetingThresholds</dd></dl> }
+else
+{
+<h3>Điều kiện đăng ký thực tập của từng sinh viên</h3>
+<p>Mỗi hồ sơ được kiểm tra riêng. Đạt GPA hoặc nhận thông báo mở đợt chưa phải xác nhận đủ điều kiện đăng ký. Tài khoản không hoạt động vẫn được hiển thị để Admin biết lý do bị chặn.</p>
+<dl><dt>GPA dưới 2.0</dt><dd>@Model.BelowGpa</dd><dt>Đạt GPA từ 2.0 đến 4.0</dt><dd>@Model.GpaPassed</dd><dt>Chưa xác minh nợ môn</dt><dd>@Model.PendingVerification</dd><dt>Đã xác minh còn nợ môn</dt><dd>@Model.OutstandingDebt</dd><dt>Đủ điều kiện học vụ</dt><dd>@Model.OfficiallyEligible</dd><dt>Không đủ hoặc chưa được xác nhận</dt><dd>@Model.Ineligible</dd></dl>
+<form method="get" class="form-inline">
+<input type="hidden" name="module" value="Internship" /><input type="hidden" name="id" value="@Model.Id" />
+<div class="form-group"><label for="academicSearch">Tìm mã sinh viên hoặc họ tên</label> <input id="academicSearch" name="search" value="@Model.AcademicSearch" maxlength="150" class="form-control" /></div>
+<div class="form-group"><label for="academic">Lọc học vụ</label> <select id="academic" name="academic" class="form-control"><option value="">Tất cả</option>
+@foreach (var choice in new[] { ("GpaPassed", "Đạt điều kiện GPA"), ("Below", "GPA dưới 2.0"), ("Invalid", "GPA thiếu hoặc không hợp lệ"), ("Pending", "Chưa xác minh nợ môn"), ("Debt", "Đã xác minh còn nợ môn"), ("Verified", "Đã xác minh không nợ môn"), ("Eligible", "Đủ điều kiện học vụ"), ("Ineligible", "Không đủ hoặc chưa được xác nhận") }) { <option value="@choice.Item1" selected="@(Model.AcademicFilter == choice.Item1)">@choice.Item2</option> }
+</select></div> <button class="btn btn-default" type="submit">Tìm và lọc</button></form>
+<div class="table-responsive"><table class="table"><caption>Học vụ thực tập theo sinh viên và đợt — chỉ đọc, chưa có thao tác xác minh</caption><thead><tr><th>Mã sinh viên</th><th>Họ tên</th><th>GPA / 4</th><th>Điều kiện GPA</th><th>Xác minh nợ môn</th><th>Kết luận</th><th>Lý do</th></tr></thead><tbody>
+@if (Model.InternshipAcademicRows.Count == 0) { <tr><td colspan="7">Chưa có sinh viên phù hợp bộ lọc.</td></tr> }
+@foreach (var row in Model.InternshipAcademicRows) { <tr><td>@row.StudentCode</td><td>@row.Name</td><td>@(row.Assessment.Gpa?.ToString("0.00") ?? "Chưa có")</td><td>@(row.Assessment.GpaPassed ? "Đạt" : "Chưa đạt")</td><td>@row.Assessment.DebtStatus</td><td>@row.Assessment.OfficialStatus</td><td>@row.Assessment.Reason</td></tr> }
+</tbody></table></div>
+<nav aria-label="Phân trang học vụ thực tập"><p>@Model.AcademicTotal sinh viên · Trang @Model.AcademicPage</p>
+@if (Model.AcademicPage > 1) { <a class="btn btn-default" asp-route-module="Internship" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-search="@Model.AcademicSearch" asp-route-page="@(Model.AcademicPage - 1)">Trang trước</a> }
+@if (Model.AcademicPage * 20 < Model.AcademicTotal) { <a class="btn btn-default" asp-route-module="Internship" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-search="@Model.AcademicSearch" asp-route-page="@(Model.AcademicPage + 1)">Trang sau</a> }</nav>
+}
 <p>Nhà trường cung cấp nguồn chính thức → đối chiếu mã sinh viên/lớp/khoa và kỳ học → xem trước các dòng sai/thiếu/trùng → duyệt phạm vi cập nhật → đối soát sau cập nhật. Trang này chỉ đọc số liệu; chưa thực hiện nhập học vụ.</p>
 <h3>Dữ liệu cần bảo toàn khi xử lý đợt</h3><ul>@foreach (var item in Model.Impact) { <li>@item</li> }</ul>
 <p>Gia hạn, hủy, thay thế hoặc phục hồi đợt đang chờ phê duyệt quy trình; không mở quyền quay ngược trạng thái.</p>

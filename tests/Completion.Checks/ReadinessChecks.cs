@@ -33,10 +33,21 @@ internal static partial class Entry
         var r=await missing.ReadAsync(async db=>{var round=new InternshipRound{Term=new(){TermName="No official policy",AcademicYear="2026-2027",Semester=1,StartDate=DateOnly.FromDateTime(now),EndDate=DateOnly.FromDateTime(now.AddDays(50))},DepartmentId=await db.Lecturers.Select(l=>l.DepartmentId).SingleAsync(),RoundName="Missing real thresholds",Status="Draft",RegistrationStart=now,RegistrationEnd=now.AddDays(4),InternshipStart=DateOnly.FromDateTime(now.AddDays(5)),InternshipEnd=DateOnly.FromDateTime(now.AddDays(30))};db.InternshipRounds.Add(round);await db.SaveChangesAsync();return round.InternshipRoundId;});
         var local=new Checks(missing,c);using var missingAdmin=await local.Login("admin");
         var html=Checks.Decode(await missingAdmin.GetStringAsync("/Admin/InternshipRounds"));
-        c.That(html.Contains("Chưa có điều kiện GPA/tín chỉ hợp lệ") && html.Contains("disabled"),"Missing real thresholds disable the Open button with explanation");
+        c.That(html.Contains("GPA từ 2.0/4") && html.Contains("không xác nhận học vụ"),"Approved policy is explained independently of individual verification");
         var localAdmin=await local.Id("admin");
         var model=await Use<RoundReadinessService,RoundReadinessViewModel>(missing,s=>s.PreviewAsync("Internship",r,new(localAdmin,AppRoles.Admin)));
-        c.That(!model.Configured && !model.CanOpen && model.ZeroCredits>0,"Readiness exposes missing policy and zero-credit records without altering them");
+        c.That(model.Configured && model.CanOpen && model.PendingVerification>0 && model.OfficiallyEligible==0,"Unverified students do not prevent opening a valid Draft and are never certified eligible");
+        foreach (var expired in new[] { true, false }) {
+            await missing.ReadAsync(async db => { var round = (await db.InternshipRounds.FindAsync(r))!;
+                round.RegistrationStart = now.AddDays(expired ? -10 : 2); round.RegistrationEnd = now.AddDays(expired ? -1 : 1);
+                await db.SaveChangesAsync(); return 0; });
+            var invalidPreview = await Use<RoundReadinessService,RoundReadinessViewModel>(missing,s=>s.PreviewAsync("Internship",r,new(localAdmin,AppRoles.Admin)));
+            var invalidRow = (await Use<InternshipRoundService,InternshipPage<InternshipRoundRow>>(missing,s=>s.ListAsync(new(localAdmin,AppRoles.Admin),null,1))).Rows.Single();
+            c.That(!invalidPreview.CanOpen && !invalidRow.CanOpen,"Preview and round list block invalid or expired opening: expired="+expired);
+            try { await Use<InternshipRoundService,int>(missing,s=>s.SetStatusAsync(r,new(){Version=invalidRow.Version,Decision="Open"},new(localAdmin,AppRoles.Admin)));c.That(false,"Invalid round must not open"); }
+            catch(InternshipRuleException error){c.That(error.Status==422,"Direct opening revalidates dates at the server: expired="+expired);}
+            c.That(await missing.ReadAsync(async db=>await db.InternshipRounds.AnyAsync(x=>x.InternshipRoundId==r&&x.Status=="Draft")&&!await db.Notifications.AnyAsync()),"Rejected opening preserves Draft without sending notices: expired="+expired);
+        }
     }
     private static async Task Upcoming(TestApp app,Checks c,Fixture f)
     {

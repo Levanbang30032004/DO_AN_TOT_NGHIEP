@@ -19,10 +19,10 @@ internal static partial class Entry
             await missing.SeedAsync();var localChecks=new Checks(missing,c);using var admin=await localChecks.Login("admin");
             var r=await missing.ReadAsync(async db=>{var now=missing.Clock.GetUtcNow().UtcDateTime;var d=await db.Departments.FirstAsync();var t=new AcademicTerm {TermName="No policy fixture",AcademicYear="2026-2027",Semester=1,StartDate=DateOnly.FromDateTime(now),EndDate=DateOnly.FromDateTime(now.AddDays(90))};var round=new InternshipRound {Term=t,DepartmentId=d.DepartmentId,RoundName="No eligibility policy",Status="Draft",RegistrationStart=now.AddDays(-1),RegistrationEnd=now.AddDays(5),InternshipStart=DateOnly.FromDateTime(now.AddDays(6)),InternshipEnd=DateOnly.FromDateTime(now.AddDays(45))};db.InternshipRounds.Add(round);await db.SaveChangesAsync();return round.InternshipRoundId;});
             var html=await admin.GetStringAsync("/Admin/InternshipRounds");
-            c.That(Checks.Decode(html).Contains("Chưa có điều kiện GPA/tín chỉ hợp lệ"),"Missing production-style policy is explained on the round list");
+            c.That(Checks.Decode(html).Contains("GPA từ 2.0/4"),"Fixed approved GPA/no-debt rule is explained without old configuration");
             var form=await missing.ReadAsync(async db=>{var actor=await db.Users.Where(u=>u.Email=="admin@example.invalid").Select(u=>u.UserId).SingleAsync();return (await new InternshipRoundService(db,new(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),missing.Clock).ListAsync(new(actor,AppRoles.Admin),null,1)).Rows.Single(x=>x.Id==r).Version;});
             var response=await Checks.Post(admin,"/Admin/InternshipRounds","/Admin/InternshipRounds/SetStatus/"+r,new() {["Version"]=form,["Decision"]="Open"});
-            c.That(response.StatusCode==HttpStatusCode.UnprocessableEntity && Checks.Decode(await response.Content.ReadAsStringAsync()).Contains("GPA/tín chỉ"),"Actual form cannot open internship registration without configured thresholds");
+            c.That(Checks.Redirect(response),"Opening registration is independent of legacy thresholds and individual debt verification");
         }
         using var student=await c.Login("student");using var teacher=await c.Login("lecturer");using var adminClient=await c.Login("admin");
         var position=await app.ReadAsync(db=>db.InternshipPositions.Where(p=>p.Title=="Usability approved role").Select(p=>p.PositionId).SingleAsync());

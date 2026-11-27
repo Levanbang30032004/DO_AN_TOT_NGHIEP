@@ -1,5 +1,12 @@
 # Các quyết định và schema đang chờ duyệt — 27/11/2026
 
+**Cập nhật 28/11/2026:** điều kiện thực tập đã được chủ dự án chốt GPA ≥2.0/4 và
+không nợ bất kỳ môn học nào, không có tín chỉ tối thiểu. Phần đề xuất ngưỡng/cấu
+hình thực tập cũ dưới đây được thay thế. Nguồn xác minh, quyền, hiệu lực và schema
+vẫn chờ duyệt theo [phương án riêng thực tập](internship-academic-verification.md).
+Mở đợt không còn phụ thuộc cấu hình ngưỡng; đăng ký/tiếp nhận mới vẫn chặn nếu
+chưa có bằng chứng. Các mục còn lại giữ nguyên phạm vi và trạng thái phê duyệt.
+
 Tất cả mục dưới đây có trạng thái **WAITING_APPROVAL**. Không có migration, bảng
 mới, endpoint sửa điểm hay thao tác lên database chính được thực hiện. Mã hiện tại
 vẫn dùng 30 bảng. SQL nháp có chốt mặc định không thi hành; chưa được chạy native.

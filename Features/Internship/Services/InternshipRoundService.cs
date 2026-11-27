@@ -20,7 +20,9 @@ public sealed class InternshipRoundService(DoAnDbContext db, InternshipPolicy po
         var rows = await query.OrderByDescending(r => r.InternshipRoundId).Skip((page - 1) * 20).Take(20).ToListAsync();
         return new(rows.Select(r => new InternshipRoundRow(r.InternshipRoundId, r.RoundName, r.Department.DepartmentName,
             r.Term.TermName, r.RegistrationStart, r.RegistrationEnd, r.InternshipStart, r.InternshipEnd, r.Status,
-            InternshipSupport.Version(r), policy.ForRound(r.InternshipRoundId).Label, policy.ForRound(r.InternshipRoundId).Configured)).ToArray(), total, page, search);
+            InternshipSupport.Version(r), policy.ForRound(r.InternshipRoundId).Label, policy.ForRound(r.InternshipRoundId).Configured) {
+                CanOpen = r.Status == "Draft" && InternshipSupport.ValidSchedule(r) && r.RegistrationEnd >= clock.GetUtcNow().UtcDateTime
+            }).ToArray(), total, page, search);
     }
     public async Task PopulateAsync(InternshipRoundForm form)
     {
@@ -71,7 +73,9 @@ public sealed class InternshipRoundService(DoAnDbContext db, InternshipPolicy po
         InternshipSupport.Require((round!.Status, form.Decision) is ("Draft", "Open") or ("Open", "InProgress") or ("Open", "Closed") or ("InProgress", "Closed"), "Chuyển trạng thái đợt không hợp lệ.", 409);
         if (form.Decision == "Open")
         {
-            InternshipSupport.Require(policy.ForRound(id).Configured, policy.ForRound(id).Label);
+            InternshipSupport.Require(InternshipSupport.ValidSchedule(round), "Lịch đăng ký và thực tập không hợp lệ; cần sửa bản nháp trước khi mở đợt.");
+            InternshipSupport.Require(await db.AcademicTerms.AnyAsync(t => t.TermId == round.TermId) &&
+                await db.Departments.AnyAsync(d => d.DepartmentId == round.DepartmentId), "Khoa hoặc học kỳ không tồn tại.");
             InternshipSupport.Require(round.RegistrationEnd >= clock.GetUtcNow().UtcDateTime, "Không thể mở đợt đã hết hạn đăng ký.");
         }
         round.Status = form.Decision;

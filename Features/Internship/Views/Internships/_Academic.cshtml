@@ -1,0 +1,8 @@
+@model DoAnTotNghiep.Features.Internship.Services.InternshipAcademicAssessment
+<section class="alert @(Model.CanRegister ? "alert-success" : "alert-warning")" aria-label="Điều kiện học vụ thực tập của bạn">
+    <h3>Điều kiện học vụ thực tập của bạn</h3>
+    <dl><dt>GPA / 4</dt><dd>@(Model.Gpa?.ToString("0.00") ?? "Chưa có") — @(Model.GpaPassed ? "Đạt điều kiện GPA" : "Chưa đạt điều kiện GPA")</dd>
+    <dt>Xác minh nợ môn</dt><dd>@Model.DebtStatus</dd><dt>Kết luận</dt><dd>@Model.OfficialStatus</dd></dl>
+    <p>@Model.Reason</p>
+    <p>Không yêu cầu tín chỉ tích lũy tối thiểu. Mở đợt và nhận thông báo không đồng nghĩa đã được xác nhận đủ điều kiện đăng ký.</p>
+</section>

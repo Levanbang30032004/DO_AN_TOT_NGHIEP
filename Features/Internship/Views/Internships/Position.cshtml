@@ -4,8 +4,9 @@
 <section class="x_panel"><div class="x_title"><h2>@Model.Position.Company</h2><div class="clearfix"></div></div><div class="x_content internship-copy">
 <p><strong>Đợt:</strong> @Model.Position.Round · <strong>Hạn:</strong> @InternshipText.Local(Model.Position.Deadline) (giờ Việt Nam)</p><p><strong>Địa điểm:</strong> @Model.Position.Location · <strong>Đã nhận/chỉ tiêu:</strong> @Model.Position.Taken / @Model.Position.Quota · @InternshipText.Status(Model.Position.Status)</p>
 <p><strong>Điều kiện học vụ:</strong> @Model.Eligibility</p>
+@if (Model.Academic is not null) { <partial name="~/Features/Internship/Views/Internships/_Academic.cshtml" model="Model.Academic" /> }
 @if (!string.IsNullOrWhiteSpace(Model.ReviewNote)) { <div class="internship-feedback"><strong>Nhận xét xét duyệt gần nhất</strong><p class="internship-pre">@Model.ReviewNote</p></div> }
 <h3>Mô tả công việc</h3><p class="internship-pre">@Model.Description</p><h3>Yêu cầu</h3><p class="internship-pre">@Model.Requirements</p><h3>Quyền lợi</h3><p class="internship-pre">@(Model.Benefits ?? "Chưa cập nhật")</p>
-@if(role == AppRoles.Student && Model.EligibilityConfigured && Model.Position.Taken < Model.Position.Quota) { <a class="btn btn-success" asp-action="Apply" asp-route-id="@Model.Position.Id">Nộp hồ sơ ứng tuyển</a> }
+@if(role == AppRoles.Student && Model.CanApply) { <a class="btn btn-success" asp-action="Apply" asp-route-id="@Model.Position.Id">Nộp hồ sơ ứng tuyển</a> }
 <a class="btn btn-default" asp-action="@(role == AppRoles.Admin ? "Positions" : "Index")">Quay lại danh sách</a>
 </div></section>

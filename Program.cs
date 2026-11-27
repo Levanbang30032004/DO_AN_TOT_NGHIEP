@@ -47,6 +47,7 @@ builder.Services.AddScoped<AdminAccountService>();
 builder.Services.AddScoped<AdminCatalogService>();
 builder.Services.AddScoped<StudentAccountService>();
 builder.Services.AddSingleton<InternshipPolicy>();
+builder.Services.AddSingleton<IInternshipAcademicVerificationSource, UnverifiedInternshipAcademicSource>();
 builder.Services.AddScoped<PrivateInternshipFiles>();
 builder.Services.AddScoped<StudentCvService>();
 builder.Services.AddScoped<InternshipRoundService>();

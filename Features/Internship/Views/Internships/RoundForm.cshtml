@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = Model.Id == 0 ? "Tạo đợt thực tập" : "Sửa đợt thực tập"; }
 <partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
 <section class="x_panel"><div class="x_content internship-form">
-<p class="management-hint">Đợt được lưu ở trạng thái Bản nháp. Kiểm tra lịch, khoa và điều kiện trước khi mở đăng ký. @Model.Eligibility</p>
+<p class="management-hint">Đợt được lưu ở trạng thái Bản nháp. Điều kiện mở đợt là lịch, học kỳ và phạm vi khoa hợp lệ; mở đợt không xác nhận học vụ của sinh viên. @Model.Eligibility</p>
 <form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? (int?)null : Model.Id)">
 <input asp-for="Version" type="hidden" /><input asp-for="Id" type="hidden" />
 <div class="form-group"><label asp-for="Name"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>

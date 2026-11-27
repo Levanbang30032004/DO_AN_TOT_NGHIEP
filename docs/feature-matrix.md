@@ -1,5 +1,16 @@
 # Ma trận chức năng hiện hành — 27/11/2026
 
+**Cập nhật thực tập ngày 28/11/2026:** GPA hợp lệ từ 2.0/4, không nợ bất kỳ môn
+học nào có xác minh riêng theo sinh viên/đợt thực tập, tài khoản Student hoạt động,
+đúng khoa và lịch đăng ký. Không yêu cầu tín chỉ tối thiểu hoặc cấu hình ngưỡng
+cũ. GET hiển thị lý do, POST ứng tuyển/tiếp nhận kiểm lại; mở Draft hợp lệ độc lập
+xác minh từng sinh viên. Admin tìm/lọc/phân trang 20 dòng ở RoundReadiness.
+Provider production hiện trả chưa xác minh, nên chưa cho đăng ký/tiếp nhận mới
+trên dữ liệu thật. Thông báo lịch ghi rõ chưa xác nhận học vụ; thông báo vị trí/
+nhắc hạn đủ điều kiện cần bằng chứng hợp lệ. Nguồn thật/schema chờ duyệt trong
+[phương án xác minh thực tập](internship-academic-verification.md). Các mô tả
+ngưỡng tín chỉ/cấu hình thực tập trong snapshot ngày26/27 bên dưới là lịch sử.
+
 **Quy định Thesis mới:** GPA ≥2.0/4 và xác minh không nợ môn, không dùng tín chỉ
 tối thiểu. GET/POST và chốt mới kiểm riêng từng thành viên; nguồn thực tế hiện
 chưa xác minh nên GPA đạt vẫn bị chặn. Admin có lọc học vụ, Student có trạng thái

@@ -1,6 +1,6 @@
 # Bản đồ source code
 
-Cập nhật 27/11/2026. Đường dẫn trong tài liệu tính từ Git/project root
+Cập nhật 28/11/2026. Đường dẫn trong tài liệu tính từ Git/project root
 `source/DoAnTotNghiep` khi làm trong workspace đầy đủ.
 
 Mở nhóm chức năng trong `Features`; Admin ở `Areas/Admin`. Trong nhóm có
@@ -8,6 +8,14 @@ Mở nhóm chức năng trong `Features`; Admin ở `Areas/Admin`. Trong nhóm c
 Controller Student/Lecturer/Employer dùng service và view chung của Internship,
 Thesis, Evaluation; không tạo bản sao theo vai trò. Các bảng dưới đây được đối
 chiếu từ source và DbContext, không phải kết quả truy vấn database trong lượt này.
+
+Điều kiện đăng ký thực tập: [InternshipSupport](Features/Internship/Services/InternshipSupport.cs)
+và [InternshipRecruitmentService](Features/Internship/Services/InternshipRecruitmentService.cs).
+Danh sách học vụ chỉ đọc: [RoundReadinessService](Areas/Admin/Services/RoundReadinessService.cs)
+và [view Admin](Areas/Admin/Views/RoundReadiness/Index.cshtml). Quy định GPA ≥2.0/4,
+xác minh không nợ môn và phần tích hợp còn chờ duyệt nằm trong
+[thiết kế riêng thực tập](docs/internship-academic-verification.md); không dùng
+chung kết quả xác minh khóa luận hoặc tạo thêm entity trong lượt này.
 
 ## Cấu trúc trước và sau
 

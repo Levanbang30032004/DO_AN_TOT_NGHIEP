@@ -9,6 +9,10 @@ public sealed record RoundReadinessViewModel(string Module, int Id, string Name,
     public int GpaPassed { get; init; }
     public int PendingVerification { get; init; }
     public int OfficiallyEligible { get; init; }
+    public int Ineligible { get; init; }
+    public int OutstandingDebt { get; init; }
+    public string? AcademicSearch { get; init; }
+    public IReadOnlyList<InternshipAcademicStudentRow> InternshipAcademicRows { get; init; } = [];
     public string? AcademicFilter { get; init; }
     public int AcademicPage { get; init; } = 1;
     public int AcademicTotal { get; init; }
@@ -17,3 +21,4 @@ public sealed record RoundReadinessViewModel(string Module, int Id, string Name,
     public string BackUrl => Module == "Internship" ? "/Admin/InternshipRounds" : "/Admin/ThesisRounds";
 }
 public sealed record ThesisAcademicStudentRow(string StudentCode, string Name, DoAnTotNghiep.Features.Thesis.Services.ThesisAcademicAssessment Assessment);
+public sealed record InternshipAcademicStudentRow(string StudentCode, string Name, DoAnTotNghiep.Features.Internship.Services.InternshipAcademicAssessment Assessment);

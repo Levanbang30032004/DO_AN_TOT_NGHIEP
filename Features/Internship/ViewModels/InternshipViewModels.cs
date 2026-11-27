@@ -21,11 +21,17 @@ public record InternshipPage<T>(IReadOnlyList<T> Rows, int Total, int Page, stri
     public int Pages => Math.Max(1, (Total + 19) / 20);
 }
 public record InternshipRoundRow(int Id, string Name, string Department, string Term, DateTime RegistrationStart,
-    DateTime RegistrationEnd, DateOnly Start, DateOnly End, string Status, string Version, string Eligibility, bool EligibilityConfigured = true);
+    DateTime RegistrationEnd, DateOnly Start, DateOnly End, string Status, string Version, string Eligibility, bool EligibilityConfigured = true)
+{
+    public bool CanOpen { get; init; } = true;
+}
 public record InternshipPositionRow(int Id, int RoundId, string Title, string Company, string Round, string? Location,
     int Quota, int Taken, DateTime Deadline, string Status, string Version);
 public record InternshipApplicationRow(int Id, string Student, string StudentCode, decimal? Gpa, int Credits,
-    string Title, string Company, string Round, string Status, string? Note, DateTime AppliedAt, string Version, string? CoverLetter);
+    string Title, string Company, string Round, string Status, string? Note, DateTime AppliedAt, string Version, string? CoverLetter)
+{
+    public DoAnTotNghiep.Features.Internship.Services.InternshipAcademicAssessment? Academic { get; init; }
+}
 public record InternshipPlacementRow(int Id, string Student, string StudentCode, string Company, string Round,
     string? Lecturer, string Status, string Version);
 public record InternshipDiaryRow(int Id, int Week, DateOnly Start, DateOnly End, string Tasks, string? Results,
@@ -37,7 +43,11 @@ public record InternshipPlacementDetails(InternshipPlacementRow Placement, DateO
     IReadOnlyList<InternshipDiaryRow> Diaries, IReadOnlyList<InternshipReportRow> Reports,
     IReadOnlyList<InternshipChoice> Lecturers, string RoundStatus);
 public record InternshipPositionDetails(InternshipPositionRow Position, string Description, string Requirements,
-    string? Benefits, string? ReviewNote, string Eligibility, bool EligibilityConfigured = true);
+    string? Benefits, string? ReviewNote, string Eligibility, bool EligibilityConfigured = true)
+{
+    public DoAnTotNghiep.Features.Internship.Services.InternshipAcademicAssessment? Academic { get; init; }
+    public bool CanApply => Academic?.CanRegister == true && Position.Taken < Position.Quota;
+}
 
 public class InternshipRoundForm
 {

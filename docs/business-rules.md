@@ -1,6 +1,6 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
-Bản tóm tắt quy tắc đã được chủ dự án chốt, cập nhật 27/11/2026. Trong workspace
+Bản tóm tắt quy tắc đã được chủ dự án chốt, cập nhật 28/11/2026. Trong workspace
 đầy đủ, đọc thêm `AGENTS.md` ở workspace; khi clone riêng repository, dùng tài liệu
 này cùng `AGENTS.md` tại Git root. Không dùng tài liệu lịch sử để tự đổi quy tắc.
 
@@ -21,7 +21,13 @@ này cùng `AGENTS.md` tại Git root. Không dùng tài liệu lịch sử đ�
   Không yêu cầu tín chỉ tối thiểu thay cho không nợ môn. Thiếu GPA hợp lệ hoặc thiếu
   bằng chứng xác minh nợ môn thì chưa xác nhận đăng ký. Lập nhóm/mở đợt là thao tác
   riêng, không xác nhận học vụ. Không bỏ ràng buộc đề tài, thời gian, sĩ số, quota.
-- Quy định trên không áp dụng cho thực tập; ngưỡng thực tập vẫn chờ quy định riêng.
+- Quy định thực tập được chủ dự án chốt ngày 28/11/2026: GPA hợp lệ từ 2.0/4,
+  không nợ bất kỳ môn học nào có xác minh riêng theo sinh viên/học phần/đợt;
+  Student đang hoạt động, đúng khoa và thời gian đăng ký. Không yêu cầu tín chỉ
+  tích lũy tối thiểu; cấu hình ngưỡng cũ không thay thế quy định này. GPA đạt nhưng
+  thiếu chứng cứ nợ môn vẫn chưa đủ điều kiện. Mở đợt chỉ công bố lịch/phạm vi.
+  Nguồn xác minh thật/schema đang chờ duyệt; adapter mặc định trả chưa xác minh.
+  Xem [thiết kế xác minh thực tập](internship-academic-verification.md).
   Không dùng fixture làm chính sách, không sửa học lực để vượt guard.
 - Giữ Boldo/Gentelella, navy/mint và Database First với 30 bảng hiện hành.
 - Database chính `DO_AN_TOT_NGHIEP` chỉ được SELECT cần thiết trong nhiệm vụ này.

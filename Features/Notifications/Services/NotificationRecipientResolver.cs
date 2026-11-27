@@ -47,16 +47,32 @@ public sealed class NotificationRecipientResolver(DoAnDbContext db, InternshipPo
     public async Task<int[]> EligibleInternshipStudentsAsync(int roundId, int? positionId, DateTime now)
     {
         var round = await db.InternshipRounds.AsNoTracking().SingleAsync(r => r.InternshipRoundId == roundId);
-        var eligibility = policy?.ForRound(roundId) ?? new InternshipEligibility(null, null);
+        if (policy is null) return [];
+        var eligibility = policy.ForRound(roundId);
         return await EligibleInternshipStudentsAsync(round, eligibility, positionId, now);
     }
-    internal Task<int[]> EligibleInternshipStudentsAsync(InternshipRound round, InternshipEligibility eligibility, int? positionId, DateTime now, bool includeUpcoming = false)
+    private IQueryable<Student> InternshipCandidates(InternshipRound round, int? positionId) => db.Students.AsNoTracking()
+        .Include(s => s.Class).ThenInclude(c => c.Major)
+        .Include(s => s.StudentNavigation).ThenInclude(u => u.UserRoles).ThenInclude(r => r.Role)
+        .Where(s => s.StudentNavigation.IsActive && s.StudentNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student) &&
+            s.Class.Major.DepartmentId == round.DepartmentId && s.Gpa >= InternshipEligibility.RequiredGpa && s.Gpa <= 4 &&
+            !db.InternshipPlacements.Any(p => p.StudentId == s.StudentId && p.InternshipRoundId == round.InternshipRoundId) &&
+            (positionId == null || !db.InternshipApplications.Any(a => a.StudentId == s.StudentId && a.PositionId == positionId)));
+    internal async Task<int[]> EligibleInternshipStudentsAsync(InternshipRound round, InternshipEligibility eligibility, int? positionId, DateTime now)
     {
-        if (!eligibility.Configured || round.Status != "Open" || !includeUpcoming && now < round.RegistrationStart || now > round.RegistrationEnd) return Task.FromResult(Array.Empty<int>());
-        return Active.Where(u => u.Student != null && u.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student) && u.Student.Class.Major.DepartmentId == round.DepartmentId &&
-            u.Student.Gpa != null && u.Student.Gpa >= 0 && u.Student.Gpa <= 4 && u.Student.Gpa >= eligibility.MinimumGpa && u.Student.AccumulatedCredits >= eligibility.MinimumCredits &&
-            !db.InternshipPlacements.Any(p => p.StudentId == u.UserId && p.InternshipRoundId == round.InternshipRoundId) &&
-            (positionId == null || !db.InternshipApplications.Any(a => a.StudentId == u.UserId && a.PositionId == positionId)))
-            .Select(u => u.UserId).ToArrayAsync();
+        if (!InternshipSupport.RegistrationOpen(round, now)) return [];
+        var candidates = await InternshipCandidates(round, positionId).OrderBy(s => s.StudentId).ToListAsync();
+        return candidates.Where(s => eligibility.Allows(s, round.DepartmentId)).Select(s => s.StudentId).ToArray();
+    }
+    // A schedule announcement can reach GPA-qualified students awaiting evidence.
+    // It never certifies eligibility; position/deadline reminders above require verified eligibility.
+    internal async Task<int[]> InternshipAnnouncementStudentsAsync(InternshipRound round, InternshipEligibility eligibility, DateTime now)
+    {
+        if (round.Status != "Open" || now > round.RegistrationEnd) return [];
+        var candidates = await InternshipCandidates(round, null).OrderBy(s => s.StudentId).ToListAsync();
+        return candidates.Where(s => {
+            var assessment = eligibility.Assess(s, round.DepartmentId);
+            return assessment.CanRegister || assessment.DebtStatus == "Chưa xác minh";
+        }).Select(s => s.StudentId).ToArray();
     }
 }

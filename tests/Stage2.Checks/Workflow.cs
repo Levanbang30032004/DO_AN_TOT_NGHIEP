@@ -37,7 +37,7 @@ internal static class Workflow
         c.That(await app.ReadAsync(db => db.InternshipRounds.AllAsync(r => r.Status == "Draft" && r.DepartmentId == dept)), "Forged status cannot open a newly created round");
         var config = app.Services.GetRequiredService<IConfiguration>();
         config["Internship:Eligibility:Default:MinimumGpa"] = null;
-        c.That((await Http.Post(admin, "/Admin/InternshipRounds", $"/Admin/InternshipRounds/SetStatus/{roundId}", new() { ["Decision"] = "Open" }, true)).StatusCode == HttpStatusCode.UnprocessableEntity, "Opening fails closed when GPA policy is missing");
+        c.That(Checks.Decode(await admin.GetStringAsync("/Admin/InternshipRounds")).Contains("GPA từ 2.0/4"), "Approved GPA/no-debt policy is present without legacy configuration");
         config["Internship:Eligibility:Default:MinimumGpa"] = "2.0";
         var roundPage = await admin.GetStringAsync("/Admin/InternshipRounds");
         var openVersion = Http.Version(roundPage, $"/Admin/InternshipRounds/SetStatus/{roundId}");
@@ -61,8 +61,8 @@ internal static class Workflow
         c.That((await Http.Upload(low, apply, apply, "Cv")).StatusCode == HttpStatusCode.UnprocessableEntity, "Low synthetic GPA prevents applying");
         var studentId = await c.Id("student");
         await app.ReadAsync(async db => { var s = await db.Students.FindAsync(studentId); s!.AccumulatedCredits = 0; await db.SaveChangesAsync(); return 0; });
-        c.That((await Http.Upload(student, apply, apply, "Cv")).StatusCode == HttpStatusCode.UnprocessableEntity, "Insufficient accumulated credits prevent applying");
-        await app.ReadAsync(async db => { var s = await db.Students.FindAsync(studentId); s!.AccumulatedCredits = 90; s.Gpa = null; await db.SaveChangesAsync(); return 0; });
+        c.That(Checks.Decode(await student.GetStringAsync(apply)).Contains("Không yêu cầu tín chỉ"), "Zero credits are not an internship eligibility condition");
+        await app.ReadAsync(async db => { var s = await db.Students.FindAsync(studentId); s!.Gpa = null; await db.SaveChangesAsync(); return 0; });
         c.That((await Http.Upload(student, apply, apply, "Cv")).StatusCode == HttpStatusCode.UnprocessableEntity, "Missing GPA is not silently randomized during real business processing");
         await app.ReadAsync(async db => { var s = await db.Students.FindAsync(studentId); s!.Gpa = 3.25m; await db.SaveChangesAsync(); return 0; });
         c.That(Checks.Redirect(await Http.Upload(student, apply, apply, "Cv", new() { ["CoverLetter"] = "Stage2 cover letter", ["StudentId"] = "9999" }, "../../cv.pdf")), "Student submits its own CV and application over HTTP");

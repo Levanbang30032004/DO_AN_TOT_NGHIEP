@@ -1,6 +1,6 @@
 # Hướng dẫn tìm và bảo trì code
 
-Cập nhật 27/11/2026. Mở `source/DoAnTotNghiep` làm thư mục project trong VS Code.
+Cập nhật 28/11/2026. Mở `source/DoAnTotNghiep` làm thư mục project trong VS Code.
 Đọc [PROJECT_MAP](../PROJECT_MAP.md) để tra Chức năng → URL → Controller → View →
 Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv) có từng
 đường dẫn trước/sau; tìm bằng tên file cũ nếu tab IDE đang mở báo file đã chuyển.
@@ -20,7 +20,7 @@ Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv)
 | Đăng ký/ứng tuyển thực tập | [StudentInternshipsController](../Features/Student/Controllers/StudentInternshipsController.cs) | [InternshipRecruitmentService](../Features/Internship/Services/InternshipRecruitmentService.cs), [ApplicationForm](../Features/Internship/Views/Internships/ApplicationForm.cshtml), [InternshipViewModels](../Features/Internship/ViewModels/InternshipViewModels.cs) |
 | CV mặc định và chọn CV cho đơn | [StudentCvController](../Features/Student/Controllers/StudentCvController.cs) | [StudentCvService](../Features/Student/Services/StudentCvService.cs), [PrivateInternshipFiles](../Features/Internship/Services/PrivateInternshipFiles.cs), InternshipRecruitmentService; đơn đã gửi giữ phiên bản CV riêng |
 | Điều kiện GPA và nợ môn khóa luận | [ThesisEligibilityPolicy](../Features/Thesis/Services/ThesisEligibilityPolicy.cs) | [ThesisRegistrationService](../Features/Thesis/Services/ThesisRegistrationService.cs), [ThesisAssignmentService](../Features/Thesis/Services/ThesisAssignmentService.cs), [ThesisMatchingService](../Features/Thesis/Services/ThesisMatchingService.cs), [_Academic](../Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml), [thiết kế học vụ](thesis-academic-verification.md) |
-| Điều kiện học lực thực tập | `InternshipPolicy` trong [InternshipSupport](../Features/Internship/Services/InternshipSupport.cs) | Ngưỡng cấu hình thực tập có luồng riêng; [RoundReadinessService](../Areas/Admin/Services/RoundReadinessService.cs) chỉ hiển thị/đánh giá, không tự cấp ngưỡng |
+| Điều kiện GPA và nợ môn thực tập | `InternshipPolicy` trong [InternshipSupport](../Features/Internship/Services/InternshipSupport.cs) | GPA ≥2.0/4, không có tín chỉ tối thiểu; nguồn xác minh riêng mặc định chưa xác minh. [Readiness](../Areas/Admin/Services/RoundReadinessService.cs) tìm/lọc/phân trang học vụ; [thiết kế và phần chờ duyệt](internship-academic-verification.md) |
 | Phân công Lecturer thực tập | [InternshipRoundsController](../Areas/Admin/Controllers/InternshipRoundsController.cs) | [InternshipPlacementService](../Features/Internship/Services/InternshipPlacementService.cs), [Placement](../Features/Internship/Views/Internships/Placement.cshtml) |
 | Phân công hướng dẫn/phản biện khóa luận | [ThesisWorkflowController Admin](../Areas/Admin/Controllers/ThesisWorkflowController.cs) | [ThesisAssignmentService](../Features/Thesis/Services/ThesisAssignmentService.cs), [Assignment](../Features/Thesis/Views/ThesisWorkflow/Assignment.cshtml); ghép tự động ở [ThesisMatchingService](../Features/Thesis/Services/ThesisMatchingService.cs) |
 | Đề xuất/duyệt đề tài | [LecturerThesisTopicsController](../Features/Lecturer/Controllers/LecturerThesisTopicsController.cs), [ThesisTopicsController Admin](../Areas/Admin/Controllers/ThesisTopicsController.cs) | [ThesisTopicService](../Features/Thesis/Services/ThesisTopicService.cs), `Features/Thesis/Views/ThesisTopics` |
@@ -32,8 +32,11 @@ Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv)
 
 GPA khóa luận hiện là ≥2.0/4 và phải có xác minh không nợ môn. Nguồn production
 `UnverifiedThesisAcademicSource` hiện trả chưa xác minh; chỉ đạt GPA chưa đủ để
-chốt đăng ký. Không thay bằng tín chỉ tối thiểu hoặc giá trị fixture. Ngưỡng
-thực tập vẫn theo quyết định/cấu hình riêng. Bản nháp database chưa được áp dụng.
+chốt đăng ký. Không thay bằng tín chỉ tối thiểu hoặc giá trị fixture. Thực tập từ
+28/11 cũng GPA ≥2.0/4 và xác minh không nợ môn, nhưng có provider riêng theo đợt
+thực tập; không lấy chứng cứ khóa luận dùng chéo. `UnverifiedInternshipAcademicSource`
+chặn đăng ký/tiếp nhận mới khi chưa tích hợp nguồn thật. Mở đợt độc lập xác minh.
+Bản nháp database chưa được áp dụng.
 Một đại diện hợp lệ nộp báo cáo nhóm theo mốc; các thành viên đọc chung.
 
 ## CSS và JavaScript nằm ở đâu
@@ -124,7 +127,9 @@ loopback riêng rồi dừng và kiểm tra cổng. `StudentAccounts.Checks` ch�
 không chạy vì phụ thuộc SQL. Native SQL, SMTP thật, học vụ production và những
 nghiệp vụ chờ quyết định vẫn được theo dõi trong [báo cáo hiện hành](completion-20261127.md).
 
-Lượt này chỉ tổ chức source, giữ cách tính điểm và 30 entity/DbContext. Không
-chạy SQL nháp, migration, seed, bootstrap Admin, không sửa dữ liệu/tài khoản thật.
+Lượt 27/11 chỉ tổ chức source; lượt 28/11 bổ sung điều kiện và danh sách học vụ
+thực tập theo [quy định riêng](internship-academic-verification.md). Giữ cách tính
+điểm và 30 entity/DbContext. Không chạy SQL nháp, migration, seed hoặc bootstrap
+Admin trên database chính, không sửa dữ liệu/tài khoản thật.
 Kết quả kiểm thử mới được ghi riêng ở đầu README; các kết quả lịch sử bên dưới
 không thay thế bằng chứng của lượt này. Chủ dự án tự nghiệm thu, commit và push.
