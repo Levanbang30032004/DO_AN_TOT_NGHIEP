@@ -8,6 +8,79 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+<!-- clean-clone-audit-20261128:start -->
+## Kiểm tra cuối từ Git clone sạch a49afa5 — 28/11/2026
+
+Đã xóa file thừa **`tatus` tại Git root trong working tree bàn giao**. File vẫn
+thuộc commit a49afa5 trên GitHub cho đến khi chủ dự án tự commit/push việc xóa.
+Giữ nguyên Feature Folders và `Areas/Admin`; lượt này không sửa code ứng dụng,
+Entity, DbContext, schema, giao diện, dependency hoặc nghiệp vụ đã thống nhất.
+
+Đã chạy **`git clone` trực tiếp từ origin GitHub**, xác nhận HEAD
+`a49afa50bd373241ad06fa98d323b42c4c153b9c` và working tree sạch trước/sau kiểm tra.
+Clone giữ nguyên nội dung commit được kiểm chứng; không chép cấu hình Development/
+Production, `App_Data`, Excel, database, node_modules hoặc binary từ working tree.
+Restore/build tạo artifacts riêng trên ổ C; `npm ci` cài đúng lock file của clone.
+Đây là clone mới trên cùng máy Windows, dùng .NET SDK 10.0.100, Node 22.22.3,
+Chrome và cache NuGet có sẵn, không phải kiểm chứng trên máy trắng hoặc Linux.
+
+| Kiểm tra mới trên clone | Kết quả thực chạy |
+| --- | --- |
+| `dotnet restore DoAnTotNghiep.slnx --artifacts-path ...` | PASS, exit 0 |
+| `npm ci` | PASS, exit 0; 2 package được cài, audit báo 0 vulnerability tại thời điểm chạy |
+| Build Debug toàn solution, web + 18 console project | PASS: 0 warning, 0 error |
+| Build Release toàn solution, web + 18 console project | PASS: 0 warning, 0 error |
+| Console Debug, 17 suite | PASS: 3.393 Passed, 0 Failed, 0 Skipped |
+| Console Release, 17 suite | PASS: 3.393 Passed, 0 Failed, 0 Skipped |
+| Chrome **Release**, 12 suite | PASS: 1.711 Passed, 0 Failed, 0 Skipped |
+| Đường dẫn trong clone trước/sau chạy | PASS: 1.319 kiểm tra mỗi lượt; tài liệu, 171 cặp di chuyển, project reference, Razor và static asset |
+| Cleanup browser | PASS: 12 host thử do runner tạo đã dừng, 12 cổng loopback được xác nhận giải phóng |
+
+Console dùng launcher chuẩn, **không dùng `dotnet test`**. `CHECK_ARTIFACTS` trỏ
+đến artifacts riêng; `CHECK_CONFIGURATION` lần lượt là Debug và Release. Chrome
+lượt này chạy binary Release trong host thử; cấu hình build Release không đồng
+nghĩa đã kiểm chứng triển khai Production. Mỗi lượt StudentProvisioning có 46 dòng PASS thực
+quan sát; không cộng các lượt chạy lặp thành số use case độc lập.
+
+Trong cả hai cấu hình, Completion đối chiếu **193 action MVC** với hợp đồng trước
+refactor và tìm được **118 Razor view** biên dịch. Các suite HTTP/Chrome kiểm URL,
+redirect, đăng nhập/đăng xuất, sidebar/layout, form POST/CSRF, đúng/sai vai trò,
+quyền sở hữu, tài nguyên và responsive cho **Admin, Student, Lecturer, Employer**;
+cùng các luồng tài khoản, thực tập, nhóm/nguyện vọng/phân công/báo cáo khóa luận,
+đánh giá/công bố, hồ sơ và thông báo. Không phát hiện thay đổi ngoài hợp đồng trong
+phạm vi hồi quy này. Không còn namespace cũ trong source và tests chuẩn.
+
+Đã đối chiếu Git: Entity, hai file DbContext, `wwwroot`, cấu hình dùng chung và
+manifest dependency không đổi giữa commit refactor và commit cha; lượt kiểm tra
+hiện tại cũng không đổi code ứng dụng. Bản đồ và hướng dẫn vẫn ở
+[PROJECT_MAP](PROJECT_MAP.md), [MAINTENANCE_GUIDE](docs/MAINTENANCE_GUIDE.md),
+[danh sách di chuyển](docs/source-moves.csv); lệnh chuẩn tại [testing](docs/testing.md).
+
+**Lỗi/phát hiện:** file `tatus` bị đưa vào commit, đã xóa ở working tree.
+Lượt Chrome đầu chỉ hoàn tất 2 suite (1.125 Passed); 10 host tiếp theo không khởi
+động được vì thiếu DLL `Microsoft.AspNetCore.Mvc.Testing` trong output. Kiểm kê
+xác nhận nhiều DLL dependency không còn ở output Debug/Release dù các console
+vừa chạy đạt; bản trong cache NuGet vẫn có. Chưa xác định tiến trình đã loại các
+file này. Đã lưu log lỗi, khôi phục output bằng build, kiểm SHA256 các dependency
+cần thiết trước khi chạy lại toàn bộ Chrome. Lượt cuối là các số PASS ở bảng trên;
+không sửa code ứng dụng hoặc bỏ assertion để xử lý lỗi môi trường.
+Kết nối GitHub và truy cập thư mục clone bị sandbox chặn lúc đầu; đã dùng quyền
+clone/restore/chạy audit riêng được phê duyệt, không sửa code để né lỗi môi trường.
+Ổ F ít dung lượng nên dùng ổ C và chỉ dọn output tạm do lượt kiểm tra trước tạo,
+giữ log cũ và artifact của chủ dự án.
+
+**Chưa kiểm chứng:** ghi/cạnh tranh/locking/decimal/FK native SQL Server, SMTP thật,
+deploy/Production, máy trắng/Linux hoặc restore không dùng cache. Chưa có SQL
+Server thử riêng được cấp phép; `StudentAccounts.Checks` chỉ build ở cả hai cấu
+hình, không chạy và không tính thành một suite Skipped của runner RAM.
+Tất cả dữ liệu kiểm thử là fixture tổng hợp SQLite RAM/TestServer, storage/DevMail
+tạm và SMTP giả; không truy cập/ghi database chính, không tác động dữ liệu thật
+hoặc 318 tài khoản K63, không migration, seed, SQL DRAFT hoặc bootstrap Admin.
+Không tự nghiệm thu toàn hệ thống, stage, commit hoặc push. Các mục ngày27 bên
+dưới giữ làm lịch sử; kết quả clone mới của ngày28 là các số trong mục này.
+
+<!-- clean-clone-audit-20261128:end -->
+
 <!-- source-organization-20261127:start -->
 ## Tổ chức source theo chức năng — 27/11/2026
 
