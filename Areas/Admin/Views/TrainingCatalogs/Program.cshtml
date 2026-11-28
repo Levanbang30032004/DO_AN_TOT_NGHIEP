@@ -1,0 +1,13 @@
+@using DoAnTotNghiep.Areas.Admin.ViewModels
+@model TrainingProgramForm
+@{ViewData["Title"]="Phiên bản chương trình";}
+<h1>Phiên bản chương trình</h1><div class="x_panel"><div class="x_content">
+<form method="post" asp-action="SaveProgram"><input type="hidden" asp-for="Id"/><input type="hidden" asp-for="Version"/><div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<div class="form-group"><label asp-for="Code"></label><input class="form-control" asp-for="Code" required maxlength="30"/></div><div class="form-group"><label asp-for="Name"></label><input class="form-control" asp-for="Name" required maxlength="200"/></div>
+<div class="form-group"><label asp-for="CohortId"></label><select class="form-control" asp-for="CohortId" required><option value="">Chọn khóa</option>@foreach(var x in Model.Cohorts){<option value="@x.Id">@x.Name</option>}</select></div><div class="form-group"><label asp-for="MajorId"></label><select class="form-control" asp-for="MajorId" required><option value="">Chọn ngành</option>@foreach(var x in Model.Majors){<option value="@x.Id">@x.Name</option>}</select></div>
+<div class="form-group"><label asp-for="VersionNumber"></label><input class="form-control" asp-for="VersionNumber" type="number" min="1" required/></div>
+<div class="form-group"><label asp-for="InternshipCredits"></label><input class="form-control" asp-for="InternshipCredits" type="number" step="0.01" min="0.01" max="999.99" inputmode="decimal" data-training-credit/></div><div class="form-group"><label asp-for="ThesisCredits"></label><input class="form-control" asp-for="ThesisCredits" type="number" step="0.01" min="0.01" max="999.99" inputmode="decimal" data-training-credit/></div>
+<p role="status">Tổng tín chỉ hai học phần: <output data-training-total>Chưa xác định</output></p><p>Nhập theo văn bản chính thức. Bản nháp được để trống; trước khi duyệt phải có đủ hai tín chỉ dương, tối đa hai chữ số thập phân. Đây không phải tín chỉ tích lũy tối thiểu.</p>
+<div class="form-group"><label asp-for="SourceReference"></label><textarea class="form-control" asp-for="SourceReference" maxlength="300"></textarea></div><button class="btn btn-success">Lưu bản nháp</button><a class="btn btn-default" href="/Admin/Training?category=Programs">Quay lại</a></form>
+</div></div>
+@section Scripts{<script src="~/js/training-catalogs.js" asp-append-version="true"></script>}

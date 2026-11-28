@@ -27,7 +27,7 @@ const definitions = new Map([...sql.matchAll(/^CREATE TABLE (?:dbo\.)?(\w+) \(([
 check(definitions.size===35, 'Stage 3 must extend the 30-table baseline by exactly five distinct entities');
 const newTables=[...stage3.matchAll(/^CREATE TABLE dbo\.(\w+)/gm)].map(m=>m[1]);
 check(JSON.stringify(newTables)===JSON.stringify(['TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments']), 'Unexpected Stage 3 table');
-const addedColumns=[...stage3.matchAll(/^ALTER TABLE dbo\.(\w+) ADD (?!CONSTRAINT\b)(\w+) ([^;]+);/gm)];
+const addedColumns=[...stage3.matchAll(/^(?:EXEC\(N')?ALTER TABLE dbo\.(\w+) ADD (?!CONSTRAINT\b)(\w+) ([^;]+);/gm)];
 check(addedColumns.length===1&&addedColumns[0][1]==='Students'&&addedColumns[0][2]==='TrainingProgramVersionId'&&addedColumns[0][3]==='int NULL', 'Only the reviewed nullable Student mapping may extend an existing entity');
 for(const match of stage3.matchAll(/REFERENCES dbo\.(\w+)\(([^)]+)\)/g)){
     const body=definitions.get(match[1]);check(!!body, 'Stage 3 FK target table is absent from baseline/proposal');
@@ -39,8 +39,13 @@ for(const match of stage3.matchAll(/REFERENCES dbo\.(\w+)\(([^)]+)\)/g)){
 }
 check(!/\b(?:Gpa|AccumulatedCredits|PasswordHash)\b/i.test(stage3.replace(/--[^\r\n]*/g,'')), 'Stage 3 DDL must not change or filter academic/account values');
 check(stage3.includes('BEGIN TRANSACTION;')&&stage3.includes('ROLLBACK TRANSACTION;')&&stage3.includes('XACT_ABORT ON'), 'Stage 3 DDL requires atomic error handling');
+const metadataSql=fs.readFileSync(path.join(root,'scripts/stage3-schema-fingerprint.sql'),'utf8').trim();
+check(fs.readFileSync(path.join(root,'Data/Stage3SchemaVerifier.cs'),'utf8').includes(metadataSql),'Runtime and standalone metadata verification must use the same canonical query');
+const deployment=fs.readFileSync(path.join(root,'database/deployment/20261128_Stage3_APPROVED.sql'),'utf8');
+check(deployment.includes('DECLARE @AllowMainDeployment bit = 0;'),'Main deployment requires its separate disabled opt-in');
+check(deployment.slice(deployment.indexOf('BEGIN TRY'),deployment.indexOf('    COMMIT TRANSACTION;'))===stage3.slice(stage3.indexOf('BEGIN TRY'),stage3.indexOf('    COMMIT TRANSACTION;')),'Deployment DDL must exactly match the native-tested proposal body');
 const projects = [path.join(root,'DoAnTotNghiep.csproj'), ...walk(path.join(root,'tests')).filter(p=>p.endsWith('.csproj'))];
-check(projects.length === 19, 'Expected web and 18 console projects');
+check(projects.length === 20, 'Expected web, 17 isolated console suites and two opt-in SQL runners');
 for (const file of projects) {
     const text = fs.readFileSync(file,'utf8');
     for (const m of text.matchAll(/<(ProjectReference|Compile) Include="([^"]+)"/g)) {

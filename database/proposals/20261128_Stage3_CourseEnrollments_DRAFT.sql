@@ -1,5 +1,5 @@
--- WAITING_APPROVAL. Stage 3 additive design against the reviewed 30-table baseline.
--- Prepared only; NOT executed or native SQL Server validated. No source/student data.
+-- APPROVED DESIGN from 81fd48f. Test-only execution against the reviewed 30-table baseline.
+-- Native-tested on DO_AN_STAGE1_TEST_STAGE3_20261128 using synthetic data only; never applied to main.
 -- Do not apply to DO_AN_TOT_NGHIEP. Design approval is not deployment approval.
 -- Ten guarded tables need reviewed EF SQL Server OUTPUT compatibility before writers resume.
 -- See docs/stage3-design.md; no current entity/DbContext changes are authorized by this file.
@@ -18,6 +18,46 @@ IF OBJECT_ID(N'dbo.Students', N'U') IS NULL OR OBJECT_ID(N'dbo.Classes', N'U') I
    OBJECT_ID(N'dbo.Users', N'U') IS NULL OR OBJECT_ID(N'dbo.AuditLogs', N'U') IS NULL OR
    OBJECT_ID(N'dbo.InternshipRounds', N'U') IS NULL OR OBJECT_ID(N'dbo.ThesisRounds', N'U') IS NULL
     THROW 51101, 'The reviewed existing schema is required; this script never initializes a database.', 1;
+-- Full baseline: columns, identities, precision, nulls, computed/defaults, keys, FK actions, checks, indexes and triggers.
+DECLARE @Stage3BaselineOnly bit=0;
+DECLARE @schema nvarchar(max)=CONCAT(
+ CONVERT(nvarchar(max),(SELECT s.name AS [schema],t.name AS [table],c.name,c.column_id,c.is_nullable,c.is_identity,c.is_computed,
+     ty.name AS [type],c.max_length,c.precision,c.scale,c.collation_name,
+     REPLACE(cc.definition,CHAR(13),'') AS computed_definition,REPLACE(dc.definition,CHAR(13),'') AS default_definition,
+     cc.is_persisted,CONVERT(nvarchar(100),ic.seed_value) AS seed_value,CONVERT(nvarchar(100),ic.increment_value) AS increment_value
+  FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id
+  JOIN sys.types ty ON ty.user_type_id=c.user_type_id
+  LEFT JOIN sys.computed_columns cc ON cc.object_id=c.object_id AND cc.column_id=c.column_id
+  LEFT JOIN sys.default_constraints dc ON dc.object_id=c.default_object_id
+  LEFT JOIN sys.identity_columns ic ON ic.object_id=c.object_id AND ic.column_id=c.column_id
+  WHERE t.is_ms_shipped=0 AND (@Stage3BaselineOnly=0 OR (t.name NOT IN ('TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments') AND NOT(t.name='Students' AND c.name='TrainingProgramVersionId'))) ORDER BY s.name,t.name,c.column_id FOR XML PATH('column'),TYPE)),
+ CONVERT(nvarchar(max),(SELECT t.name,i.type,i.is_unique,i.is_primary_key,i.is_unique_constraint,REPLACE(i.filter_definition,CHAR(13),'') AS filter_definition,i.is_disabled,
+     (SELECT c.name,ic.key_ordinal,ic.is_descending_key,ic.is_included_column FROM sys.index_columns ic
+       JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id
+       WHERE ic.object_id=i.object_id AND ic.index_id=i.index_id ORDER BY ic.index_column_id FOR XML PATH('key'),TYPE) AS keys
+  FROM sys.tables t JOIN sys.indexes i ON i.object_id=t.object_id
+  WHERE t.is_ms_shipped=0 AND i.index_id>0 AND (@Stage3BaselineOnly=0 OR (t.name NOT IN ('TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments') AND i.name<>'IX_Students_TrainingProgram'))
+  ORDER BY t.name,i.is_primary_key DESC,i.type,i.is_unique,i.filter_definition,
+    (SELECT c.name+',' FROM sys.index_columns ic JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id
+     WHERE ic.object_id=i.object_id AND ic.index_id=i.index_id ORDER BY ic.index_column_id FOR XML PATH(''))
+  FOR XML PATH('index'),TYPE)),
+ CONVERT(nvarchar(max),(SELECT OBJECT_NAME(f.parent_object_id) AS parent_table,OBJECT_NAME(f.referenced_object_id) AS referenced_table,
+      f.delete_referential_action,f.update_referential_action,f.is_disabled,f.is_not_trusted,
+     (SELECT pc.name AS parent_column,rc.name AS referenced_column FROM sys.foreign_key_columns fc
+      JOIN sys.columns pc ON pc.object_id=fc.parent_object_id AND pc.column_id=fc.parent_column_id
+      JOIN sys.columns rc ON rc.object_id=fc.referenced_object_id AND rc.column_id=fc.referenced_column_id
+      WHERE fc.constraint_object_id=f.object_id ORDER BY fc.constraint_column_id FOR XML PATH('fkcolumn'),TYPE) AS columns
+  FROM sys.foreign_keys f WHERE @Stage3BaselineOnly=0 OR (OBJECT_NAME(f.parent_object_id) NOT IN ('TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments') AND f.name<>'FK_Students_TrainingProgram') ORDER BY parent_table,referenced_table,
+     (SELECT pc.name+',' FROM sys.foreign_key_columns fc JOIN sys.columns pc ON pc.object_id=fc.parent_object_id AND pc.column_id=fc.parent_column_id
+      WHERE fc.constraint_object_id=f.object_id ORDER BY fc.constraint_column_id FOR XML PATH(''))
+  FOR XML PATH('foreignkey'),TYPE)),
+ CONVERT(nvarchar(max),(SELECT OBJECT_NAME(parent_object_id) AS [table],REPLACE(definition,CHAR(13),'') AS definition,is_disabled,is_not_trusted
+  FROM sys.check_constraints WHERE @Stage3BaselineOnly=0 OR OBJECT_NAME(parent_object_id) NOT IN ('TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments') ORDER BY [table],definition FOR XML PATH('check'),TYPE)),
+ CONVERT(nvarchar(max),(SELECT OBJECT_NAME(parent_id) AS [table],name,is_disabled,REPLACE(OBJECT_DEFINITION(object_id),CHAR(13),'') AS definition
+  FROM sys.triggers WHERE parent_class=1 AND (@Stage3BaselineOnly=0 OR name NOT LIKE 'TR[_]Stage3[_]%') ORDER BY [table],name FOR XML PATH('trigger'),TYPE)));
+IF CONVERT(varchar(64),HASHBYTES('SHA2_256',@schema),2) <> '0945C7C971EDB32BAB7F2146D8BF38F57D417824E83B022871DF495E3F331ACF'
+    THROW 51103, 'Full 30-table baseline metadata mismatch; no schema changes applied.', 1;
+
 IF OBJECT_ID(N'dbo.TrainingCohorts', N'U') IS NOT NULL OR OBJECT_ID(N'dbo.TrainingProgramVersions', N'U') IS NOT NULL OR
    OBJECT_ID(N'dbo.RoundTrainingScopes', N'U') IS NOT NULL OR OBJECT_ID(N'dbo.CourseEnrollmentBatches', N'U') IS NOT NULL OR
    OBJECT_ID(N'dbo.CourseEnrollments', N'U') IS NOT NULL OR COL_LENGTH(N'dbo.Students', N'TrainingProgramVersionId') IS NOT NULL
@@ -78,6 +118,7 @@ CREATE UNIQUE INDEX UX_RoundTrainingScopes_Internship ON dbo.RoundTrainingScopes
 CREATE UNIQUE INDEX UX_RoundTrainingScopes_Thesis ON dbo.RoundTrainingScopes(ThesisRoundId, ProgramVersionId) WHERE ThesisRoundId IS NOT NULL;
 CREATE TABLE dbo.CourseEnrollmentBatches (
     BatchId int IDENTITY(1,1) NOT NULL CONSTRAINT PK_CourseEnrollmentBatches PRIMARY KEY,
+    CreationTransactionId bigint NOT NULL CONSTRAINT DF_CourseEnrollmentBatches_Transaction DEFAULT CURRENT_TRANSACTION_ID(),
     ScopeId int NOT NULL CONSTRAINT FK_CourseEnrollmentBatches_Scope REFERENCES dbo.RoundTrainingScopes(ScopeId),
     InputKind varchar(10) NOT NULL,
     SourceReference nvarchar(300) NOT NULL,
@@ -114,9 +155,9 @@ CREATE UNIQUE INDEX UX_CourseEnrollments_StudentThesis ON dbo.CourseEnrollments(
 CREATE INDEX IX_CourseEnrollments_Batch ON dbo.CourseEnrollments(BatchId, EnrollmentId);
 CREATE INDEX IX_CourseEnrollments_ScopeStatus ON dbo.CourseEnrollments(ScopeId, RegistrationStatus, StudentId);
 CREATE INDEX IX_CourseEnrollmentBatches_ScopeTime ON dbo.CourseEnrollmentBatches(ScopeId, ConfirmedAt, BatchId);
-ALTER TABLE dbo.Students ADD TrainingProgramVersionId int NULL;
-ALTER TABLE dbo.Students ADD CONSTRAINT FK_Students_TrainingProgram FOREIGN KEY (TrainingProgramVersionId) REFERENCES dbo.TrainingProgramVersions(ProgramVersionId);
-CREATE INDEX IX_Students_TrainingProgram ON dbo.Students(TrainingProgramVersionId) WHERE TrainingProgramVersionId IS NOT NULL;
+EXEC(N'ALTER TABLE dbo.Students ADD TrainingProgramVersionId int NULL;');
+EXEC(N'ALTER TABLE dbo.Students ADD CONSTRAINT FK_Students_TrainingProgram FOREIGN KEY (TrainingProgramVersionId) REFERENCES dbo.TrainingProgramVersions(ProgramVersionId);');
+EXEC(N'CREATE INDEX IX_Students_TrainingProgram ON dbo.Students(TrainingProgramVersionId) WHERE TrainingProgramVersionId IS NOT NULL;');
 
 -- Small set-based guards avoid duplicating cohort/major/department fields on scopes.
 -- TR_Stage3_CohortHistory
@@ -202,16 +243,22 @@ BEGIN
         THROW 51118, ''Class major change would invalidate a student program mapping.'', 1;
 END;');
 -- TR_Stage3_BatchHistory
-EXEC(N'CREATE TRIGGER dbo.TR_Stage3_BatchHistory ON dbo.CourseEnrollmentBatches AFTER UPDATE, DELETE AS
+EXEC(N'CREATE TRIGGER dbo.TR_Stage3_BatchHistory ON dbo.CourseEnrollmentBatches AFTER INSERT, UPDATE, DELETE AS
 BEGIN
     SET NOCOUNT ON;
     IF EXISTS (SELECT 1 FROM deleted)
         THROW 51119, ''Confirmed batch receipts are append-only.'', 1;
+    IF EXISTS (SELECT 1 FROM inserted WHERE CreationTransactionId<>CURRENT_TRANSACTION_ID())
+        THROW 51125, ''Batch transaction identity must be generated by the current database transaction.'', 1;
 END;');
 -- TR_Stage3_EnrollmentIntegrity
 EXEC(N'CREATE TRIGGER dbo.TR_Stage3_EnrollmentIntegrity ON dbo.CourseEnrollments AFTER INSERT, UPDATE, DELETE AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (SELECT 1 FROM inserted i LEFT JOIN deleted d ON d.EnrollmentId=i.EnrollmentId
+        JOIN dbo.CourseEnrollmentBatches b WITH (UPDLOCK,HOLDLOCK) ON b.BatchId=i.BatchId
+        WHERE d.EnrollmentId IS NULL AND b.CreationTransactionId<>CURRENT_TRANSACTION_ID())
+        THROW 51126, ''Enrollments may only be added in the transaction that creates their batch.'', 1;
     IF EXISTS (SELECT 1 FROM deleted d LEFT JOIN inserted i ON i.EnrollmentId=d.EnrollmentId WHERE i.EnrollmentId IS NULL)
         THROW 51120, ''Course enrollment history cannot be deleted.'', 1;
     IF EXISTS (SELECT 1 FROM inserted i JOIN deleted d ON d.EnrollmentId=i.EnrollmentId WHERE

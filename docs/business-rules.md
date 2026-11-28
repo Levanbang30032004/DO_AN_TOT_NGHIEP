@@ -13,10 +13,10 @@ có, tách khỏi cấp tài khoản, nguyện vọng và placement. Nhà trư�
 vẫn giữ như kênh hỗ trợ. Một giảng viên hướng dẫn nhiều sinh viên không đồng nghĩa
 những sinh viên đó cùng làm một nhóm đề tài.
 
-Giai đoạn 3 từ b9d2f01 đã nối màn hình chuẩn bị Excel/thủ công với dữ liệu hiện
-có và kiểm tra chương trình trong snapshot; xem [thiết kế trình duyệt](stage3-design.md).
-Chưa có xác nhận nhập học phần, cấu hình tín chỉ, phân bổ trường chủ động, hội
-đồng hoặc công thức điểm mới được đưa vào vận hành. Số tín chỉ 4/8/12/15 và định
+Giai đoạn 3 được phê duyệt từ 81fd48f: 35 bảng/10 trigger trên SQL thử riêng,
+quản lý đào tạo và xác nhận học phần có audit/transaction; xem [thiết kế](stage3-design.md).
+Main chưa truy cập/áp dụng. Stage3 tắt mặc định, chỉ bật sau kiểm metadata. Chưa
+triển khai phân bổ trường chủ động, hội đồng hoặc công thức điểm mới. Số tín chỉ 4/8/12/15 và định
 mức8 là ví dụ, không phải dữ liệu K63. Không suy khóa từ MSSV/tên lớp hoặc lấy
 `Classes.CohortYear` chưa đối chiếu làm ánh xạ chính thức.
 
@@ -26,7 +26,7 @@ dưới. `MaxThesisQuota` đang tính theo nhóm; không đổi ý nghĩa sang s
 cho đợt cũ. Thiết kế mới phải ghi đơn vị định mức và phiên bản áp dụng theo đợt.
 
 Tiến độ tám nhóm yêu cầu, thiết kế schema duy nhất, quyết định cần duyệt và kết
-quả thực chạy nằm tại [mục yêu cầu giảng viên trong README](../README.md#stage3-implementation).
+quả thực chạy nằm tại [mục yêu cầu giảng viên trong README](../README.md#stage3-approved).
 Không tạo `PROJECT_PROGRESS.md` hoặc hồ sơ tiến độ riêng. Các đề xuất học vụ cũ
 vẫn chỉ là DRAFT; việc bắt đầu yêu cầu mới không phải phê duyệt chạy SQL hay
 phê duyệt schema hoặc ghi dữ liệu thật. Quyết định học vụ cũ đã được thay bằng [GPA và danh sách học phần](course-enrollment-policy.md).
@@ -56,11 +56,14 @@ phê duyệt schema hoặc ghi dữ liệu thật. Quyết định học vụ c�
   Xem [quy định và 13 bảng đề xuất](course-enrollment-policy.md). Hai bảng
   AcademicVerifications/AcademicVerificationEvents và SQL xác minh cũ đã bị
   thay thế. Quy định ngày 27/11 và quy định trước đó ngày 28/11 hết hiệu lực.
-- Giữ Boldo/Gentelella, navy/mint và Database First với 30 bảng hiện hành.
-- Database chính `DO_AN_TOT_NGHIEP` chỉ được SELECT cần thiết trong nhiệm vụ này.
-  Không ghi thử dù có rollback, không seed/reset/scaffold/migration/ALTER schema.
+- Giữ Boldo/Gentelella, navy/mint và Database First. Model 30 bảng khi Stage3
+  tắt; model 35 bảng chỉ khi schema đã được kiểm chứng và bật rõ ràng.
+- Theo phê duyệt Giai đoạn 3, database chính `DO_AN_TOT_NGHIEP` không được truy
+  cập trong lượt triển khai/kiểm tra này. Chỉ tạo và ghi dữ liệu tổng hợp vào
+  DO_AN_STAGE1_TEST_STAGE3_20261128. Artifact main chỉ chuẩn bị, chưa được chạy.
 - Không tự thay GPA, tín chỉ, mật khẩu, quyền, trạng thái nghiệp vụ, thông báo hoặc
-  điểm thật. SQL trong `database/proposals` chỉ là bản nháp chờ duyệt.
+  điểm thật. SQL Giai đoạn 3 đã được duyệt để kiểm trên DB thử; script cũ/archive
+  không được tự chạy. Không có quyền tự triển khai main.
 - Không đưa dữ liệu sinh viên thật, Excel bàn giao, mật khẩu/hash, cấu hình bí mật
   hoặc backup vào Git. Thư mục file riêng tư và khóa DataProtection lưu riêng.
 - Giữ thay đổi chưa commit của chủ dự án. Cập nhật README theo kết quả thực chạy;

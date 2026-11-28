@@ -33,6 +33,7 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
     private readonly SqliteConnection? anchor;
     private readonly string? sqlConnection;
     public bool IsSqlServer => sqlConnection is not null;
+    public bool UseStage3Sql {get;set;}
     public ChecksClock Clock { get; } = new();
     public CheckCommandCounter Commands { get; } = new();
     public Dictionary<string, string?> AdditionalConfiguration { get; } = new();
@@ -94,14 +95,16 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services => {
             services.RemoveAll<ICourseEnrollmentSource>();
-            services.AddSingleton<ICourseEnrollmentSource>(new FixtureEnrollmentSource(this));
+            if(UseStage3Sql&&IsSqlServer)services.AddScoped<ICourseEnrollmentSource>(sp=>sp.GetRequiredService<SqlCourseEnrollmentSource>());
+            else services.AddSingleton<ICourseEnrollmentSource>(new FixtureEnrollmentSource(this));
+            services.RemoveAll<Stage3SchemaState>();services.AddSingleton(new Stage3SchemaState(UseStage3Sql&&IsSqlServer));
             services.RemoveAll<DoAnDbContext>();
             services.RemoveAll<DbContextOptions<DoAnDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<DoAnDbContext>>();
             services.AddScoped<DoAnDbContext>(_ => sqlConnection is null
                 ? new MemoryDbContext(new DbContextOptionsBuilder<DoAnDbContext>().UseSqlite(OpenConnection(), contextOwnsConnection: true)
                     .AddInterceptors(new LockAdapter(), Commands).Options)
-                : new DoAnDbContext(new DbContextOptionsBuilder<DoAnDbContext>().UseSqlServer(sqlConnection).Options));
+                : new DoAnDbContext(new DbContextOptionsBuilder<DoAnDbContext>().UseSqlServer(sqlConnection).AddInterceptors(Commands).Options,new(UseStage3Sql)));
             services.AddSingleton<TimeProvider>(Clock);
             services.RemoveAll<IMemoryCache>();
 #pragma warning disable CS0618
@@ -233,6 +236,7 @@ internal sealed class ChecksClock : TimeProvider, Microsoft.Extensions.Internal.
 // Counts commands only in the RAM fixture; never records SQL text or parameter values.
 internal sealed class CheckCommandCounter : DbCommandInterceptor
 {
+    public bool FailAudit {get;set;}
     private int reads, writes;
     public int Reads => Volatile.Read(ref reads);
     public int Writes => Volatile.Read(ref writes);
@@ -244,7 +248,9 @@ internal sealed class CheckCommandCounter : DbCommandInterceptor
     }
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData data,
         InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
-    { Count(command); return ValueTask.FromResult(result); }
+    { Count(command); if(FailAudit&&command.CommandText.Contains("INSERT INTO [AuditLogs]",StringComparison.Ordinal))command.CommandText="THROW 51297, 'Synthetic SQL audit failure', 1;"; return ValueTask.FromResult(result); }
+    public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData data, InterceptionResult<DbDataReader> result)
+    {Count(command);return result;}
     public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData data,
         InterceptionResult<int> result, CancellationToken cancellationToken = default)
     { Count(command); return ValueTask.FromResult(result); }

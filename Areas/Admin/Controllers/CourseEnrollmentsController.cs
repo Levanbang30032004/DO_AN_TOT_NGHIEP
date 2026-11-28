@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace DoAnTotNghiep.Areas.Admin.Controllers;
 
 [Area("Admin"), Authorize(Roles = AppRoles.Admin), Route("Admin/CourseEnrollments")]
-public sealed class CourseEnrollmentsController(CourseEnrollmentPreparationService preparation) : InternshipControllerBase
+public sealed class CourseEnrollmentsController(CourseEnrollmentPreparationService preparation,CourseEnrollmentService official) : InternshipControllerBase
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(string module = "Internship", int roundId = 0) => await Form(new() { Module = module, RoundId = roundId });
@@ -39,4 +39,18 @@ public sealed class CourseEnrollmentsController(CourseEnrollmentPreparationServi
     [HttpGet("Export/{token:guid}")]
     public async Task<IActionResult> Export(Guid token) => File(await preparation.ExportAsync(token, User.UserId()),
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "danh-sach-xem-truoc.xlsx");
+    [HttpPost("Confirm/{token:guid}")]
+    public Task<IActionResult> Confirm(Guid token)
+    {
+        CourseEnrollmentReceipt? receipt=null;
+        return Commit(async()=> {receipt=await official.ConfirmAsync(token,User.UserId());return receipt.BatchId;},
+            async()=>View("Preview",await preparation.PageAsync(token,User.UserId(),null,null,1)),
+            _=>"/Admin/CourseEnrollments/List?module="+receipt!.Module+"&roundId="+receipt.RoundId);
+    }
+    [HttpGet("List")]
+    public async Task<IActionResult> List(string module="Internship",int roundId=0,string? search=null,string? status=null,int page=1)=>
+        View("List",await official.ListAsync(module,roundId,search,status,page,User.UserId()));
+    [HttpGet("OfficialExport")]
+    public async Task<IActionResult> OfficialExport(string module,int roundId,string? search=null,string? status=null)=>
+        File(await official.ExportAsync(module,roundId,search,status,User.UserId()),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","danh-sach-hoc-phan-chinh-thuc.xlsx");
 }

@@ -8,6 +8,236 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+<!-- stage3-approved-20261129:start -->
+<a id="stage3-approved"></a>
+## Giai đoạn 3 được phê duyệt — triển khai và kiểm chứng SQL thử, 28–29/11/2026
+
+Tiếp tục đúng **81fd48fc25584fda9ceb53943b9b691d4e1fa5b2**, main, cây làm việc
+sạch trước lượt này. Chủ dự án đã phê duyệt thiết kế và cấp phép tạo database
+thử trên SQL Server hiện tại. Những mục bên dưới giữ nguyên lịch sử; mô tả cũ
+WAITING_APPROVAL/chưa có entity/confirm không còn là trạng thái của bản mới.
+**Không tự nghiệm thu thay chủ dự án; chưa áp dụng database chính.**
+
+### Đã triển khai
+
+- Tạo mới **DO_AN_STAGE1_TEST_STAGE3_20261128** sau kiểm tên chưa tồn tại;
+  baseline 30 bảng rỗng → bổ sung thành **35 bảng, 10 trigger**. Chỉ dữ liệu tổng
+  hợp: tài khoản/khóa/program/tín chỉ/mapping/đợt/danh sách phục vụ test, không
+  sao chép K63 hoặc dữ liệu cá nhân thật. Giữ DB thử để đối soát, không reset/xóa.
+  Các lệnh SQL thành công chỉ dùng master để kiểm/tạo tên thử và DB thử; không
+  SELECT dữ liệu, DDL hoặc DML trên DO_AN_TOT_NGHIEP.
+  Kiểm cuối: DB ONLINE, SQL Server16.00.1000;218 Users/188 Students,9 khóa,
+  11 program,15 scope,19 batch,110 enrollment,182 audit. Tất cả là fixture
+  tổng hợp của các lần chạy, không phải số liệu sinh viên/trường thật.
+- [Thiết kế đã duyệt](docs/stage3-design.md) giữ 5 bảng và FK nullable trong
+  Students. Bổ sung kỹ thuật **CreationTransactionId** do SQL tự sinh trong
+  batch; trigger ngăn giả mạo, sửa/xóa và thêm enrollment sau transaction tạo
+  batch. Không đổi nghiệp vụ đã phê duyệt hoặc tạo thêm thực thể/bảng.
+- SQL preflight kiểm đầy đủ metadata 30 bảng trước DDL, không chỉ OBJECT_ID:
+  columns/type/length/precision/null/default/computed/identity/collation,
+  PK/FK/composite/delete-update/trust, CHECK, unique/index/filter/include và
+  trigger. Fingerprint chuẩn hóa CRLF/LF; không dùng số bảng thay bằng chứng.
+- Thêm 5 entity; Student thêm FK/navigation; mapping thủ công Database First
+  và computed/rowversion. **Không scaffold toàn project, không migration**.
+  Hai composite scope FK có principal nullable được SQL kiểm; navigation EF
+  dùng PK ScopeId để không biến hai FK XOR thành alternate key bắt buộc khác null.
+- `Stage3:Enabled=false` mặc định; model 30 bảng bỏ qua bảng/cột mới, source
+  Unavailable và không mở ghi chính thức khi main chưa tương thích. Mode 35
+  bảng chỉ bật sau startup verifier. Cache key tách model, OUTPUT tắt cho 10
+  bảng khi bật; 5 bảng cũ giữ tương thích OUTPUT cả khi tắt mode. Policy/source
+  dùng DbContext đều **Scoped**, store singleton chỉ giữ DTO.
+- `/Admin/Training`: khóa đào tạo; chương trình theo khóa/ngành/phiên bản;
+  hai tín chỉ/tổng computed; sửa Draft, duyệt, ngừng dùng mới; scope theo từng
+  loại đợt; ánh xạ Student có nguồn, stale check và audit. Nội dung đã duyệt
+  bất biến, không sửa lịch sử hoặc tự gán chương trình/tín chỉ K63.
+- `/Admin/CourseEnrollments`: chọn scope server → Excel/thủ công qua reader/
+  validator hiện có → preview riêng 15 phút → xác nhận → batch/enrollment/
+  AuditLogs **cùng transaction Serializable** và khóa nghiệp vụ. Recheck GPA,
+  active/role, mapping, scope/program/đợt và trùng trước lưu. TTL404, stale409,
+  replay409; một lô thành công hoặc rollback toàn bộ, không silently bỏ dòng.
+- `/Admin/CourseEnrollments/List`: danh sách chính thức, tìm/lọc/trạng thái/GPA,
+  phân trang server20, xuất toàn bộ bộ lọc. Dòng GPA thấp vẫn được giữ. Student
+  chỉ xem chương trình/tín chỉ và điều kiện của mình ở AcademicEligibility;
+  mapping/account/GPA đạt không thay thế enrollment thật. GPA hợp lệ2.0–4.0,
+  không nợ môn, không ngưỡng tín chỉ tích lũy. Không tạo/reset/kích hoạt tài
+  khoản hay sửa GPA/credits/điểm trong luồng tiếp nhận.
+- Adapter SQL đọc snapshot theo module/đợt, cache trong một request. Đã đo
+  native **1 SELECT cho vòng đánh giá 26 sinh viên**, không query từng người;
+  không coi đây là benchmark tải production hoặc execution-plan nghiệm thu.
+- [Artifact triển khai chính](database/deployment/20261128_Stage3_APPROVED.sql)
+  đã chuẩn bị, **chưa chạy main**. Hai opt-in mặc định tắt, DDL trùng phần đã
+  kiểm native; [hướng dẫn](docs/stage3-deployment.md) có backup/rehearsal,
+  compatibility, bảo trì, thứ tự bật app và phục hồi/sửa tiến, không DROP để rollback.
+
+### Tiến độ GV-01…GV-08
+
+| Mã | Đã làm/kế thừa | Trạng thái và phần còn chờ |
+| --- | --- | --- |
+| GV-01 | Quản lý khóa/program/version/credits/computed/duyệt/scope/mapping, audit, rowversion và SQL thật | **Đã triển khai và kiểm kỹ thuật trên SQL thử**; chờ chủ dự án nghiệm thu, nguồn/mapping/tín chỉ thật và phê duyệt triển khai main |
+| GV-02 | Excel/thủ công, preview, confirm transaction/audit/replay/stale, persistence, list/filter/page/export, adapter và Student | **Đã triển khai và kiểm kỹ thuật trên SQL thử**; chờ chủ dự án nghiệm thu và vận hành nguồn/danh sách thật sau triển khai được duyệt |
+| GV-03 | Giữ ghép/phân công/quota cũ, policy dùng nguồn SQL khi bật | PARTIAL; phân công chủ động/định mức mới ngoài phạm vi |
+| GV-04 | Giữ tuyển dụng/ứng tuyển/tiếp nhận, dùng điều kiện hiện hành | PARTIAL; phân bổ doanh nghiệp hàng loạt/capacity mới ngoài phạm vi |
+| GV-05 | Giữ nhật ký/mốc/báo cáo/phản hồi, một đại diện nộp chung | PARTIAL; quy trình hoàn thành/minh chứng mới ngoài phạm vi |
+| GV-06 | Giữ thực tập60/40, rubric và biên nhận cũ | PARTIAL; công thức/phiếu mới chờ quyết định riêng |
+| GV-07 | Giữ hướng dẫn/phản biện khác người, điểm50/50 | WAITING_APPROVAL cho hội đồng/lịch/quyền/công thức mới |
+| GV-08 | Giữ kết quả riêng, publication/revoke/export/history | WAITING_APPROVAL cho tổng hợp theo cặp enrollment/credits/chính sách |
+
+Không triển khai định mức, phân bổ, hội đồng hoặc công thức mới. Không tự ghi
+nghiệm thu toàn đồ án hoặc đánh dấu 8/8.
+
+### Kiểm tra thực tế của lượt phê duyệt
+
+| Phần | Kết quả thực chạy |
+| --- | --- |
+| Debug/Release toàn solution, gồm runner SQL chỉ build | **PASS, mỗi cấu hình0 warning/0 error** |
+| Native schema/10 trigger | **53 Passed,0 Failed,0 Skipped**: đa dòng, PK/FK/composite/CHECK/XOR/unique, decimal/GPA, history, TID batch, cấm thêm vào batch đã commit và rollback |
+| Native EF/HTTP/concurrency | **55 Passed,0 Failed,0 Skipped**: identity/computed/rowversion, model30/35, ghi legacy, cohort→program→approve→mapping→scope→Excel→preview→confirm→SQL→Student; role/CSRF/IDOR/overposting, thấp GPA, thiếu enrollment, stale GPA, TTL/replay, source1 query/26 SV, hai Admin, lỗi SQL audit51297 rollback toàn lô, rowversion stale và deadlock thật có kiểm soát |
+| Native Chrome giao diện mới | **49 Passed,0 Failed,0 Skipped**: tạo/duyệt/mapping/scope, Excel/confirm SQL, export và Student GPA thấp;320/390/768/1440px, không lỗi JS/assets; host/cổng đã đóng |
+|17 console suite Debug | **3.672 Passed,0 Failed,0 Skipped** theo kết quả cuối từng suite, không cộng chạy lặp |
+| Các console | Completion504; Usability746; FinalResults141; Stage1 241; Stage2 109; ThesisRounds97; ThesisTopics129; ThesisGroups88; ThesisWorkflow169; Grading146; Reporting205; Notifications183; Stage4 85; HomePortal573; Profile155; EmployerAccess55; StudentProvisioning46 PASS quan sát được |
+|12 Chrome hồi quy chuẩn | **1.770 Passed,0 Failed,0 Skipped**: Completion102; Usability1082; FinalResults34; Stage1 16; Stage2 30; ThesisTopics43; ThesisWorkflow33; Grading52; Reporting67; Notifications64; HomePortal151; Profile96. Các host/cổng đều đã đóng |
+| MVC | **212 action,128 compiled Razor view**; thêm đúng13 action, đối chiếu199 action cũ nguyên vẹn, không regenerate để bỏ khác biệt |
+| Static handoff | Đối chiếu source/docs/assets, SQL guard/FK/candidate keys, query metadata runtime/standalone đồng nhất và deployment DDL trùng SQL thử; **1.515 kiểm tra tĩnh đạt**, chỉ kiểm text SQL; không dùng static thay kết quả native |
+
+Kết quả SQL thật khác với RAM: native chạy đúng DB thử bằng Windows identity
+được cấp phép, không chạy StudentAccounts.Checks lên main. Native fixtures đã
+commit được giữ trong DB thử, gồm cả các lần chạy lại; số test tổng dùng kết
+quả cuối, không cộng những lần thất bại/chạy lặp. Thư mục log tổng hợp fixture
+ở `$checkArtifacts/results`, `native-schema.log`, `native-workflow.log`,
+`native-chrome.log`, `all-chrome.log`; không có dữ liệu thật.
+
+### Lỗi phát hiện và đã sửa
+
+- SQL Server không bind cột vừa ALTER trong cùng batch: tách ALTER/FK/index
+  thành các EXEC có giới hạn bên trong transaction. Chạy lại thành công sau
+  full baseline preflight; không có schema áp dụng dở.
+- Batch bất biến vẫn có thể bị thêm enrollment về sau: thêm dấu transaction
+  do SQL sinh và guard, kiểm native cả giả dấu/lô cũ/đa dòng.
+- Truy vấn lọc trên record constructor không dịch SQL: lọc/count/page entity
+  trước projection, không chuyển sang AsEnumerable hoặc tải hết để lọc.
+- Tránh nhập nhầm dấu thập phân theo locale: dùng number input và binder số
+  invariant đã có; kiểm Chrome credits3.25+6.75 và tổng SQL10 (chỉ fixture).
+- Fingerprint trigger khác do CRLF/LF: chuẩn hóa definition trước XML/hash;
+  baseline và schema cuối được kiểm lại, query runtime/script được đối chiếu.
+- SQL sandbox không xác thực Windows: native dùng identity đã được cấp phép.
+  Probe PowerShell ban đầu lỗi thuộc tính builder; chuyển sang dựng mới target
+  master/test với keyword chuẩn, allowlist và ErrorAction Stop trước khi mở.
+- Fixture mới resolve PasswordHasher sai root và fixture cũ resolve policy
+  khi còn giả định Singleton: sửa dùng scope, không đổi điều kiện nghiệp vụ.
+  ThesisWorkflow chạy lại169 PASS; native fault audit phải đúng SQL51297.
+- Chrome native kiểm sinh viên trên trang đầu khi danh sách đã phân trang:
+  sửa bước test tìm đúng mã qua search rồi kiểm; giao diện thật vẫn phân trang.
+
+### Cách dùng và việc tiếp theo
+
+1. Trong môi trường đã được bật/kiểm schema: Admin → Khóa và chương trình →
+   tạo khóa, bản Draft với tín chỉ/nguồn, duyệt. Khi thay nội dung đã dùng, tạo
+   version mới; không sửa trực tiếp cấu hình cũ.
+2. Đối chiếu chương trình từng sinh viên hiện có từ văn bản chính thức; lập
+   scope chương trình của đúng module/đợt, cùng khoa. Không suy K63 từ tên lớp.
+3. Tiếp nhận → chọn module/đợt/scope → Excel mẫu kỹ thuật hoặc MSSV mỗi dòng →
+   xem mọi lỗi/cảnh báo/GPA → xác nhận rõ ràng. Source school không phải mẫu cấp
+   tài khoản. TTL15 phút,10 MB/10.000 dòng, MSSV Text, không công thức/GPA/password.
+4. Mở danh sách chính thức tìm/lọc/page/export. Student → Hồ sơ → Điều kiện
+   đăng ký học phần; thấy thông tin của mình, mapping không tự cấp quyền tham gia.
+5. Chủ dự án nghiệm thu bản thử; main chỉ được triển khai sau quyết định riêng
+   và backup/metadata/compatibility/restore rehearsal. Hiện flag main vẫn tắt.
+   Rút/khôi phục có ảnh hưởng phân công/điểm và các phase sau cần quy trình riêng.
+
+Lệnh build/kiểm từ Git root:
+
+```powershell
+$checkArtifacts = Join-Path $env:TEMP 'DoAnStage3Approved-20261128'
+dotnet restore DoAnTotNghiep.slnx --artifacts-path $checkArtifacts --packages "$env:USERPROFILE/.nuget/packages" --source "$env:USERPROFILE/.nuget/packages" -p:NuGetAudit=false
+dotnet build DoAnTotNghiep.slnx -c Debug --no-restore --artifacts-path $checkArtifacts
+dotnet build DoAnTotNghiep.slnx -c Release --no-restore --artifacts-path $checkArtifacts
+$env:CHECK_ARTIFACTS = $checkArtifacts
+node scripts/run-checks.cjs
+node scripts/run-browsers.cjs
+node scripts/verify-handoff.cjs
+```
+
+Native launcher chỉ DB thử, có opt-in riêng; lệnh và ý nghĩa dữ liệu tại
+[stage3-deployment](docs/stage3-deployment.md). Restore dùng cache có sẵn, không
+đổi dependency ứng dụng, không chứng minh restore Internet sạch. Test SQL thêm
+project dùng lại package kiểm tra đã có. Chưa kiểm production rights/load/SMTP/
+Internet/backup/restore thật hoặc dữ liệu K63; không có script main được chạy.
+
+**Git:** giữ HEAD81fd48f, không stage/commit/push. **Website:** website chính
+không khởi động, host SQL/RAM kiểm thử đã dừng và cổng đã được kiểm đóng.
+Không tạo PROJECT_PROGRESS.md, không xóa file hoặc sửa lịch sử README.
+
+<details><summary>File thêm/sửa trong Git root; ngoài ra cập nhật README workspace</summary>
+
+- `Areas/Admin/Controllers/CourseEnrollmentsController.cs`
+- `Areas/Admin/Controllers/TrainingCatalogsController.cs`
+- `Areas/Admin/Services/CourseEnrollmentPreparationService.Official.cs`
+- `Areas/Admin/Services/CourseEnrollmentPreparationService.cs`
+- `Areas/Admin/Services/CourseEnrollmentPreparationStore.cs`
+- `Areas/Admin/Services/CourseEnrollmentService.cs`
+- `Areas/Admin/Services/TrainingCatalogService.cs`
+- `Areas/Admin/ViewModels/CourseEnrollmentModels.cs`
+- `Areas/Admin/ViewModels/CourseEnrollmentPreparationModels.cs`
+- `Areas/Admin/ViewModels/TrainingCatalogModels.cs`
+- `Areas/Admin/Views/CourseEnrollments/Index.cshtml`
+- `Areas/Admin/Views/CourseEnrollments/List.cshtml`
+- `Areas/Admin/Views/CourseEnrollments/Preview.cshtml`
+- `Areas/Admin/Views/TrainingCatalogs/Cohort.cshtml`
+- `Areas/Admin/Views/TrainingCatalogs/Index.cshtml`
+- `Areas/Admin/Views/TrainingCatalogs/Mapping.cshtml`
+- `Areas/Admin/Views/TrainingCatalogs/Program.cshtml`
+- `Areas/Admin/Views/TrainingCatalogs/Scope.cshtml`
+- `Data/DoAnDbContext.Management.cs`
+- `Data/DoAnDbContext.Stage3.cs`
+- `Data/DoAnDbContext.cs`
+- `Data/Stage3SchemaVerifier.cs`
+- `DoAnTotNghiep.slnx`
+- `Features/Shared/Services/SqlCourseEnrollmentSource.cs`
+- `Features/Student/Services/AcademicEligibilityService.cs`
+- `Features/Student/ViewModels/AcademicEligibilityViewModel.cs`
+- `Features/Student/Views/AcademicEligibility/Index.cshtml`
+- `Models/Entities/CourseEnrollment.cs`
+- `Models/Entities/CourseEnrollmentBatch.cs`
+- `Models/Entities/RoundTrainingScope.cs`
+- `Models/Entities/Student.cs`
+- `Models/Entities/TrainingCohort.cs`
+- `Models/Entities/TrainingProgramVersion.cs`
+- `PROJECT_MAP.md`
+- `Program.cs`
+- `README.md`
+- `Views/Shared/_DashboardSidebar.cshtml`
+- `appsettings.json`
+- `database/README.md`
+- `database/deployment/20261128_Stage3_APPROVED.sql`
+- `database/proposals/20261128_Stage3_CourseEnrollments_DRAFT.sql`
+- `docs/MAINTENANCE_GUIDE.md`
+- `docs/business-rules.md`
+- `docs/course-enrollment-policy.md`
+- `docs/deployment.md`
+- `docs/feature-matrix.md`
+- `docs/stage3-deployment.md`
+- `docs/stage3-design.md`
+- `docs/testing.md`
+- `scripts/run-stage3-native.ps1`
+- `scripts/stage3-schema-fingerprint.sql`
+- `scripts/stage3-sql.ps1`
+- `scripts/verify-handoff.cjs`
+- `tests/Completion.Checks/mvc-contract.json`
+- `tests/Stage1.Checks/TestApp.cs`
+- `tests/Stage3.SqlChecks/Concurrency.cs`
+- `tests/Stage3.SqlChecks/Program.cs`
+- `tests/Stage3.SqlChecks/Stage3.SqlChecks.csproj`
+- `tests/Stage3.SqlChecks/Workflow.cs`
+- `tests/Stage3.SqlChecks/browser-checks.cjs`
+- `tests/Stage3.SqlChecks/fixture.sql`
+- `tests/Stage3.SqlChecks/native-schema.ps1`
+- `tests/ThesisWorkflow.Checks/AutomaticMatching.cs`
+- `wwwroot/js/training-catalogs.js`
+
+</details>
+
+<!-- stage3-approved-20261129:end -->
+
 <!-- stage3-20261128:start -->
 <a id="stage3-implementation"></a>
 ## Giai đoạn 3 — thiết kế cuối cùng và luồng chuẩn bị, 28/11/2026

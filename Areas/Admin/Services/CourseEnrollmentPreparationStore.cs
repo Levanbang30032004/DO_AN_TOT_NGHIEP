@@ -12,4 +12,5 @@ public sealed class CourseEnrollmentPreparationStore(IMemoryCache cache, TimePro
         var snapshot = cache.Get<CoursePreparationSnapshot>("CoursePreparation:" + actorId);
         return snapshot?.Token == token ? snapshot : null;
     }
+    public void Remove(int actorId,Guid token) { if(Read(actorId,token)!=null)cache.Remove("CoursePreparation:"+actorId); }
 }

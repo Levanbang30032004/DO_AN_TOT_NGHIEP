@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace DoAnTotNghiep.Models.Entities;
@@ -10,6 +10,10 @@ public partial class Student
     public string StudentCode { get; set; } = null!;
 
     public int ClassId { get; set; }
+
+    public int? TrainingProgramVersionId { get; set; }
+
+    public virtual TrainingProgramVersion? TrainingProgramVersion { get; set; }
 
     public decimal? Gpa { get; set; }
 

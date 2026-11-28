@@ -1,0 +1,10 @@
+@using DoAnTotNghiep.Areas.Admin.ViewModels
+@model TrainingScopeForm
+@{ViewData["Title"]="Phạm vi đào tạo của đợt";}
+<h1>Phạm vi đào tạo của đợt</h1><div class="x_panel"><div class="x_content">
+<form method="get"><label for="scopeModule">Học phần</label><select id="scopeModule" class="form-control" name="module"><option value="Internship" selected="@(Model.Module=="Internship")">Thực tập</option><option value="Thesis" selected="@(Model.Module=="Thesis")">Khóa luận</option></select><button class="btn btn-default">Tải các đợt</button></form>
+<form method="post" asp-action="SaveScope"><input type="hidden" asp-for="Module"/><div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<div class="form-group"><label asp-for="RoundId"></label><select class="form-control" asp-for="RoundId" required><option value="">Chọn đợt</option>@foreach(var x in Model.Rounds){<option value="@x.Id">@x.Name · @x.Department</option>}</select></div>
+<div class="form-group"><label asp-for="ProgramVersionId"></label><select class="form-control" asp-for="ProgramVersionId" required><option value="">Chọn chương trình cùng khoa</option>@foreach(var x in Model.Programs){<option value="@x.Id">@x.Name</option>}</select></div><div class="form-group"><label asp-for="SourceReference"></label><textarea class="form-control" asp-for="SourceReference" required maxlength="300"></textarea></div>
+<label><input type="checkbox" required/> Tôi xác nhận chương trình và phạm vi đợt theo văn bản nhà trường; phạm vi đã duyệt được giữ nguyên.</label><button class="btn btn-success">Phê duyệt phạm vi đợt</button><a class="btn btn-default" href="/Admin/Training?category=Scopes">Quay lại</a></form>
+</div></div>

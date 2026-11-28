@@ -9,15 +9,18 @@ nên GPA đạt không tự cấp quyền đăng ký. Mở đợt độc lập �
 Admin có tìm/lọc/phân trang và các cột mã/tên/lớp/khóa/GPA/danh sách/kết quả/lý do
 cho cả hai học phần. Student xem kết quả của mình từ Hồ sơ tại
 `/Student/AcademicEligibility`; form giả ID không đổi người được xem.
-Admin đã có `/Admin/CourseEnrollments`: chọn module/đợt thật, nhập Excel hoặc
-MSSV thủ công, đối chiếu tài khoản/GPA, xem trước riêng, tìm/lọc/phân trang và
-xuất toàn bộ kết quả. Đây là bước chuẩn bị: không confirm, ghi batch/enrollment
-hoặc cấp quyền đăng ký. Thiếu mapping chương trình vẫn bị chặn.
-Student thấy chương trình/tín chỉ/tổng từ snapshot đã xác nhận hoặc nhãn chưa
-có nguồn; không dùng số minh họa. [Thiết kế cuối cùng](stage3-design.md) là 5 bảng
-mới và một FK nullable ở Students; SQL mới soạn, chưa native/applied.
-GV-01/GV-02 chưa hoàn thành; các phase sau giữ nguyên. Tiến độ và kết quả tại
-[README](../README.md#stage3-implementation).
+Giai đoạn 3 đã phê duyệt từ `81fd48f`: `/Admin/Training` quản lý khóa,
+chương trình/phiên bản/tín chỉ, duyệt/ngừng dùng mới, scope và mapping. Intake
+`/Admin/CourseEnrollments` nối Excel/thủ công → preview → confirm → batch/enrollment/
+audit SQL cùng transaction; danh sách chính thức tìm/lọc/page/export. Student
+xem chương trình hiện tại và điều kiện bản thân. Native kiểm trên
+DO_AN_STAGE1_TEST_STAGE3_20261128 có 35 bảng/10 trigger, toàn dữ liệu giả.
+
+Main chưa áp dụng; Stage3 tắt mặc định, model 30 bảng + Unavailable. Bật mode
+chỉ sau metadata verifier, chính sách/source scoped và cache một query/đợt cho
+vòng kiểm điều kiện. GV-01/GV-02 đã có thực thi và kiểm SQL thử, chờ nghiệm thu
+chủ dự án/triển khai main; không tự nghiệm thu. [Thiết kế](stage3-design.md),
+[triển khai](stage3-deployment.md), [kết quả](../README.md#stage3-approved).
 Thực tập60/40, khóa luận50/50 và biên nhận công bố cũ được giữ nguyên.
 
 Các mô tả về xác minh nợ môn/ngưỡng tín chỉ trong snapshot bên dưới chỉ là lịch

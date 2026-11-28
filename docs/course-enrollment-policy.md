@@ -45,19 +45,20 @@ cho cả hai học phần. Không còn cột/bộ lọc nợ môn. Student xem k
 ở `/Student/AcademicEligibility`, từ Hồ sơ; tham số giả StudentId không chọn được
 hồ sơ người khác. Hai màn hình chỉ đọc, không xác nhận nhập danh sách.
 
-## Thiết kế Giai đoạn 3 để phê duyệt — WAITING_APPROVAL
+## Thiết kế Giai đoạn 3 đã phê duyệt — kiểm trên SQL thử
 
 Thiết kế cuối cùng được khuyến nghị sau rà soát từ `b9d2f01` nằm tại
 [thiết kế Giai đoạn 3](stage3-design.md), thay phần đề xuất logic trước đó.
-Giữ **30 bảng hiện hành**; sau khi được phê duyệt, kiểm native và áp dụng mới
-là **35 bảng**. Không có DDL/entity/mapping mới được áp dụng trong lượt này.
+Giữ **30 bảng hiện hành**; trên database chính sau phê duyệt triển khai riêng mới
+là **35 bảng**. Đã áp dụng trên DO_AN_STAGE1_TEST_STAGE3_20261128 và tích hợp
+entity/mapping có hai chế độ; database chính chưa được truy cập hoặc áp dụng.
 
 | Bảng đề xuất | Nội dung và ràng buộc chính |
 | --- | --- |
 | TrainingCohorts | Mã khóa unique, tên, trạng thái, người/ngày tạo, rowversion; không suy khóa từ MSSV/lớp. |
 | TrainingProgramVersions | Khóa + ngành + mã chương trình + phiên bản unique; hai tín chỉ decimal(5,2), tổng computed decimal(6,2); Draft/Approved/Retired; nội dung đã duyệt bất biến. |
 | RoundTrainingScopes | ProgramVersionId và đúng một FK đợt Internship/Thesis (XOR); unique đợt+program; cùng khoa; nguồn/người/ngày phê duyệt; bất biến. Không lặp khóa/ngành/khoa. |
-| CourseEnrollmentBatches | Một scope, nguồn/hash/fingerprint, Excel/Manual, người/ngày nhận/xác nhận, ConfirmationKey unique. Biên nhận chỉ persist khi confirm; không lặp đợt, row count hoặc trạng thái preview. |
+| CourseEnrollmentBatches | CreationTransactionId do SQL sinh, chỉ thêm enrollment trong transaction tạo batch; một scope, nguồn/hash/fingerprint, Excel/Manual, người/ngày nhận/xác nhận, ConfirmationKey unique. Biên nhận chỉ persist khi confirm; không lặp đợt, row count hoặc trạng thái preview. |
 | CourseEnrollments | Student, scope, batch và đúng một FK đợt. Unique Student+đợt kể cả đã rút; composite FK Batch+Scope, Scope+đợt; Enrolled/Withdrawn và rowversion. Không lặp GPA/tên/tín chỉ/người/ngày xác nhận. |
 
 Chỉ đề xuất thêm **Students.TrainingProgramVersionId int NULL FK**; không thêm
@@ -68,8 +69,8 @@ scope/đợt cùng khoa và bảo vệ khi bảng cha thay đổi; transaction/u
 kiểm native riêng. Không thêm phân công GV hoặc đổi cách lưu điểm trong phase này.
 
 [SQL DRAFT bổ sung](../database/proposals/20261128_Stage3_CourseEnrollments_DRAFT.sql)
-mặc định RETURN, từ chối database chính, không tạo database/seed/reset. Mới
-soạn và kiểm tĩnh; chưa chạy native hoặc áp dụng. Kế hoạch backup, rehearsal,
+mặc định RETURN, từ chối database chính, không seed/reset. Đã chạy native và
+áp dụng trên SQL thử; artifact chính riêng chưa chạy.  Kế hoạch backup, rehearsal,
 chuyển đổi và phục hồi nằm trong tài liệu thiết kế; không dùng script lịch sử.
 
 Nhận danh sách không sửa GPA, tín chỉ tích lũy hoặc tài khoản. GPA từ Students
@@ -103,18 +104,26 @@ không wwwroot, Git, log hoặc dịch vụ ngoài. Không ghi toàn bộ Excel 
 và [CourseEnrollmentExcelReader](../Areas/Admin/Services/CourseEnrollmentExcelReader.cs)
 đã đăng ký DI và được nối với
 [CourseEnrollmentPreparationService](../Areas/Admin/Services/CourseEnrollmentPreparationService.cs)
-ở `/Admin/CourseEnrollments`. Admin chọn module/đợt có thật, nhập Excel hoặc
+ở `/Admin/CourseEnrollments`. Khi bật mode đã kiểm metadata, Admin chọn module/đợt/scope có thật, nhập Excel hoặc
 MSSV thủ công, đối chiếu tài khoản/GPA, tìm/lọc/phân trang và xuất toàn bộ kết quả.
 Mẫu tải xuống là mẫu kỹ thuật rỗng, ghi rõ không phải biểu mẫu nhà trường.
 Preview riêng từng Admin, TTL 15 phút, mỗi người một snapshot; tạo mới thay
 snapshot cũ. Mỗi lần đọc/xuất kiểm lại quyền Admin hiện hành. Cache chỉ chứa DTO,
 không giữ DbContext hoặc tệp Excel; không ghi database hay gửi thông báo.
 
-Chưa có authoritative program/cohort/scope nên luôn báo chưa đủ căn cứ; không
-có endpoint xác nhận và không tạo batch/enrollment. Nguồn official production
-vẫn là Unavailable. Validator không nhận scope/reference tin cậy từ form;
-IsValidData và GpaPassed không chứng nhận đã đăng ký học phần. Reader chặn công
-thức, macro/liên kết ngoài và giới hạn file/dòng/cột/giải nén. Mã giữ dạng chuỗi.
+Khi Stage3 đã bật sau kiểm metadata, có CRUD đào tạo tại `/Admin/Training`,
+confirm tại `POST /Admin/CourseEnrollments/Confirm/{token}` và danh sách chính thức
+ở `/Admin/CourseEnrollments/List`; tìm/lọc/page/export đọc SQL thực tế. Revalidate
+GPA/tài khoản/mapping/scope/đợt/enrollment sau preview; stale409, TTL404, replay409,
+transaction Serializable cùng khóa nghiệp vụ, batch/enrollment/audit commit cùng
+nhau. Dòng GPA thấp vẫn có enrollment, chưa được tham gia. Không dùng form làm
+nguồn quyền/eligibility hoặc tạo lại tài khoản.
+
+`Stage3:Enabled=false` mặc định: giữ model 30 bảng, không truy vấn FK/bảng mới,
+không mở quản lý/confirm chính thức và trả Unavailable. Bật mode phải qua verifier
+metadata 35 bảng/10 trigger; policy và adapter scoped, cache theo đợt trong một
+request tránh N+1. Main chưa áp dụng nên chưa được bật trong lượt này.
+Xem [quy trình triển khai](stage3-deployment.md) và [README](../README.md#stage3-approved).
 
 ## Rà soát 13 bảng còn lại của phương án tổng thể
 
@@ -143,17 +152,16 @@ khóa ngoại, quyền hoặc lịch sử nguồn. Chỉ triển khai từng pha
 bắt Giai đoạn 3 tạo cả 13 bảng. Chín bảng mở rộng của thiết kế trước vẫn là danh
 mục đề xuất cho các phase sau, không phải quyền chạy ALTER TABLE.
 
-## Các phê duyệt còn cần
+## Phần còn chờ trước database chính
 
-- Thiết kế 5 bảng Giai đoạn 3 và mapping khóa/chương trình; mẫu nguồn, phạm vi
-  từng đợt, tín chỉ chính thức, thời điểm/cửa sổ tiếp nhận, bổ sung/rút/khôi phục.
-- DDL chi tiết theo thiết kế được duyệt và database SQL Server thử riêng được
-  cấp phép. Chưa tạo bảng/database, chạy SQL nháp, migration hoặc scaffold.
+- Thiết kế đã được phê duyệt và SQL thử được cấp phép. Phần còn chờ là chủ dự
+  án nghiệm thu kết quả thử, phê duyệt triển khai main, metadata/backup/restore/
+  quyền production và nguồn khóa/chương trình/tín chỉ/mapping thật.
 - Các phase phân công mới, phân bổ doanh nghiệp, hội đồng, công thức và kết quả
   theo tín chỉ vẫn cần quyết định riêng. Giữ thực tập 60/40 và khóa luận 50/50.
 
 Kiểm chứng SQL sau duyệt phải bao gồm XOR/composite FK/unique, hai Admin xác nhận
 cùng lúc, reimport/replay, stale preview, GPA/mapping đổi, rollback audit/file/
 thông báo và bảo toàn kết quả cũ. SQLite RAM không thay thế kiểm chứng native.
-Tiến độ GV-01…GV-08 và kết quả thực chạy ghi tại [README](../README.md#stage3-implementation),
+Tiến độ GV-01…GV-08 và kết quả thực chạy ghi tại [README](../README.md#stage3-approved),
 không tạo PROJECT_PROGRESS.md.

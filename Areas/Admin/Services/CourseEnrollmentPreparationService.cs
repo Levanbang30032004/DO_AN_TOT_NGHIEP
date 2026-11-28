@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DoAnTotNghiep.Areas.Admin.Services;
 
-public sealed class CourseEnrollmentPreparationService(DoAnDbContext db, CourseEnrollmentExcelReader reader,
+public sealed partial class CourseEnrollmentPreparationService(DoAnDbContext db, CourseEnrollmentExcelReader reader,
     CourseEnrollmentPreviewValidator validator, CourseEnrollmentPreparationStore store, TimeProvider clock)
 {
     private static readonly CourseEnrollmentColumns TechnicalColumns = new("DanhSach", "MaSinhVien", "HocPhan", "MaDot", "KhoaDaoTao");
@@ -16,6 +16,10 @@ public sealed class CourseEnrollmentPreparationService(DoAnDbContext db, CourseE
     public async Task PopulateAsync(CourseEnrollmentPreparationForm form, int actorId)
     {
         await Authorize(actorId); Module(form.Module);
+        form.OfficialMode=db.Stage3Enabled;
+        if(db.Stage3Enabled)form.Scopes=await db.RoundTrainingScopes.AsNoTracking()
+            .Where(s=>(form.Module=="Internship"?s.InternshipRoundId!=null:s.ThesisRoundId!=null)&&s.ProgramVersion.Status=="Approved"&&s.ProgramVersion.Cohort.IsActive)
+            .OrderBy(s=>s.ScopeId).Select(s=>new TrainingChoice(s.ScopeId,(s.InternshipRoundId!=null?s.InternshipRound!.RoundName:s.ThesisRound!.RoundName)+" · "+s.ProgramVersion.Cohort.CohortCode+" · "+s.ProgramVersion.Major.MajorName+" · "+s.ProgramVersion.ProgramCode+" v"+s.ProgramVersion.VersionNumber)).ToArrayAsync();
         form.Rounds = form.Module == "Internship"
             ? await db.InternshipRounds.AsNoTracking().OrderByDescending(r => r.InternshipRoundId)
                 .Select(r => new CoursePreparationRound(r.InternshipRoundId, r.RoundName, r.Department.DepartmentName, r.Status)).ToArrayAsync()
@@ -51,27 +55,11 @@ public sealed class CourseEnrollmentPreparationService(DoAnDbContext db, CourseE
                 .Where(r => !string.IsNullOrWhiteSpace(r.StudentCode)).ToArray();
         }
         InternshipSupport.Require(input.Count is > 0 and <= StudentExcelService.MaxRows, "Danh sách cần có từ 1 đến 10.000 dòng.");
-        var references = new List<PreparationReference>();
-        var codes = input.Select(r => r.StudentCode?.Trim().ToUpperInvariant()).Where(c => !string.IsNullOrEmpty(c) && c.Length <= 20).Distinct().ToArray();
-        // Bounded parameter batches, not a query per student. CI matching preserves the existing validator contract.
-        foreach (var batch in codes.Chunk(500))
-            references.AddRange(await db.Students.AsNoTracking().Where(s => batch.Contains(s.StudentCode.ToUpper()))
-                .Select(s => new PreparationReference(new CourseEnrollmentStudentReference(s.StudentId, s.StudentCode, s.Class.Major.DepartmentId,
-                    null, s.StudentNavigation.IsActive, s.StudentNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student), s.Gpa, s.Class.MajorId, null),
-                    s.StudentNavigation.FullName, s.Class.ClassName)).ToArrayAsync());
-        // No authoritative program mapping/scopes/enrollments exist in the current schema.
-        // Source-supplied cohort/program values must never become trusted references.
-        var scope = new CourseEnrollmentScope(form.Module, form.RoundId, round.DepartmentId, [], IsApproved: false);
-        var result = validator.Validate(scope, input, references.Select(r => r.Student).ToArray(), []);
-        var byId = references.ToDictionary(r => r.Student.StudentId);
-        var rows = result.Rows.Select(r => {
-            var reference = r.StudentId.HasValue ? byId.GetValueOrDefault(r.StudentId.Value) : null;
-            return new CoursePreparationRow(r, reference?.Name, reference?.ClassName);
-        }).ToArray();
-        var token = Guid.NewGuid();
-        store.Save(actorId, new(token, form.Module, form.RoundId, round.Name, round.Department, form.SourceReference.Trim(), form.InputKind,
-            clock.GetUtcNow(), rows, result.Errors.Append(new CourseEnrollmentIssue("StorageUnavailable",
-                "Chưa tích hợp nguồn danh sách học phần chính thức và phạm vi chương trình đã duyệt. Kết quả này chỉ chuẩn bị dữ liệu; chưa xác nhận tiếp nhận và chưa cấp quyền đăng ký.")).ToArray()));
+        var evaluated=await EvaluateAsync(form.Module,form.RoundId,form.ScopeId,input,round);
+        var token=Guid.NewGuid();
+        var hash=System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new {form.Module,form.RoundId,form.ScopeId,Input=input,Source=form.SourceReference.Trim()})));
+        store.Save(actorId,new CoursePreparationSnapshot(token,form.Module,form.RoundId,round.Name,round.Department,form.SourceReference.Trim(),form.InputKind,
+            clock.GetUtcNow(),evaluated.Rows,evaluated.Errors) {ScopeId=db.Stage3Enabled?form.ScopeId:0,ReferenceFingerprint=evaluated.Fingerprint,SourceHash=hash,InputRows=input.ToArray()});
         return token;
     }
     private sealed record PreparationReference(CourseEnrollmentStudentReference Student, string Name, string ClassName);
@@ -107,7 +95,7 @@ public sealed class CourseEnrollmentPreparationService(DoAnDbContext db, CourseE
             "Mỗi dòng một sinh viên; MaSinhVien là Text, không nhập công thức hoặc số làm mất số 0 đầu.",
             "Học phần đang chọn: " + module, "Mã đợt đang chọn: " + roundId, "Tên đợt: " + round.Name,
             "KhoaDaoTao là thông tin nguồn để đối chiếu, không tự xác nhận mapping chương trình.",
-            "Không nhập GPA, tín chỉ, mật khẩu hoặc thông tin tài khoản. Chưa có chức năng xác nhận nhập chính thức." };
+            db.Stage3Enabled?"Không nhập GPA, tín chỉ, mật khẩu hoặc thông tin tài khoản. Xem trước và xác nhận tiếp nhận theo phạm vi chương trình đã duyệt.":"Không nhập GPA, tín chỉ, mật khẩu hoặc thông tin tài khoản. Chưa có chức năng xác nhận nhập chính thức." };
         for (var i = 0; i < notes.Length; i++) Text(help.Cell(i + 1, 1), notes[i]);
         help.Column(1).Width = 95; help.Column(1).Style.Alignment.WrapText = true;
         using var bytes = new MemoryStream(); book.SaveAs(bytes); return bytes.ToArray();

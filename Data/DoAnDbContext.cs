@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using DoAnTotNghiep.Models.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -7,9 +7,10 @@ namespace DoAnTotNghiep.Data;
 
 public partial class DoAnDbContext : DbContext
 {
-    public DoAnDbContext(DbContextOptions<DoAnDbContext> options)
+    public DoAnDbContext(DbContextOptions<DoAnDbContext> options, Stage3SchemaState? stage3 = null)
         : base(options)
     {
+        Stage3Enabled = stage3?.Enabled == true;
     }
 
     public virtual DbSet<AcademicTerm> AcademicTerms { get; set; }

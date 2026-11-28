@@ -3,6 +3,7 @@
 <h1>Điều kiện đăng ký học phần của bạn</h1>
 <section class="x_panel"><div class="x_content">
 <p>@Model.StudentName · @Model.StudentCode · Lớp @Model.ClassName</p>
+@if(Model.CurrentProgram is not null){<h2>Chương trình hiện tại theo hồ sơ</h2><dl><dt>Khóa / chương trình / phiên bản</dt><dd>@Model.CurrentProgram.Label</dd><dt>Tín chỉ thực tập</dt><dd>@Model.CurrentProgram.InternshipCredits</dd><dt>Tín chỉ đồ án</dt><dd>@Model.CurrentProgram.ThesisCredits</dd><dt>Tổng tín chỉ hai học phần</dt><dd>@(Model.CurrentProgram.InternshipCredits+Model.CurrentProgram.ThesisCredits)</dd></dl><p>Ánh xạ chương trình không thay thế đăng ký học phần chính thức.</p>}
 <p>Danh sách tài khoản và danh sách đăng ký học phần là hai danh sách riêng. Bạn cần đạt GPA và có tên trong danh sách học phần chính thức đã tiếp nhận đúng phạm vi đợt.</p>
 <form method="get">
 <div class="form-group"><label for="module">Học phần</label><select class="form-control" id="module" name="module"><option value="Internship" selected="@(Model.Module == "Internship")">Thực tập</option><option value="Thesis" selected="@(Model.Module == "Thesis")">Khóa luận</option></select></div>

@@ -1,9 +1,10 @@
 # Bản đồ source code
 
-Giai đoạn 3 từ `b9d2f01`: [thiết kế khuyến nghị](docs/stage3-design.md),
-[tiến độ và kiểm thử](README.md#stage3-implementation). Màn hình chuẩn bị
-`/Admin/CourseEnrollments` đã nối service/reader/validator và query hiện có;
-không xác nhận nhập, không cấp tài khoản, không có bảng học phần được áp dụng.
+Giai đoạn 3 từ `81fd48f`: [thiết kế đã duyệt](docs/stage3-design.md),
+[triển khai](docs/stage3-deployment.md), [kết quả](README.md#stage3-approved).
+SQL thử có 35 bảng; main chưa áp dụng. Khi Stage3 tắt, model 30 bảng và nguồn
+Unavailable bảo toàn luồng cũ. Khi bật qua metadata gate có quản lý đào tạo,
+nhập/preview/confirm/list/export và nguồn SQL chính thức.
 
 Cập nhật 28/11/2026. Đường dẫn trong tài liệu tính từ Git/project root
 `source/DoAnTotNghiep` khi làm trong workspace đầy đủ.
@@ -25,7 +26,7 @@ kết quả qua [AcademicEligibilityController](Features/Student/Controllers/Aca
 và [service](Features/Student/Services/AcademicEligibilityService.cs); từ Hồ sơ.
 [Thiết kế Giai đoạn 3](docs/stage3-design.md) có 5 bảng và một FK nullable trong Students, tổng thể còn
 13 bảng đề xuất. [Excel reader](Areas/Admin/Services/CourseEnrollmentExcelReader.cs)
-chỉ chuẩn bị xem trước, chưa có endpoint xác nhận nhập hoặc adapter ghi.
+được tái dùng cho preview; confirm/list/export và adapter SQL nằm trong các service mới khi mode được bật.
 
 ## Cấu trúc trước và sau
 
@@ -58,7 +59,7 @@ Views/Shared/                # Layout, sidebar, dashboard và partial dùng chun
 _ViewImports.cshtml          # Import/tag helper cho cả Features, Views và Areas
 _ViewStart.cshtml            # Layout mặc định; Admin/module có override riêng
 Data/                       # DbContext Database First giữ nguyên
-Models/Entities/             # 30 entity giữ nguyên
+Models/Entities/             # 30 entity cũ + 5 mới; Student thêm FK nullable, mapping theo mode
 Security/                   # Claims, cookie, CSRF, bootstrap giữ cơ chế cũ
 wwwroot/{css,js,template,admin-template,lib}/  # URL tài nguyên giữ nguyên
 tests/                      # Bộ console/Chrome chuẩn tại Git root
@@ -80,6 +81,8 @@ số route, không phải ID dữ liệu thật. Các action POST giữ kiểm t
 | Quên/đặt lại/thiết lập mật khẩu được cấp | `/Account/ForgotPassword; /Account/ResetPassword; /Account/SetInitialPassword` | [AccountController.cs](Features/Account/Controllers/AccountController.cs) | [ForgotPassword.cshtml](Features/Account/Views/Account/ForgotPassword.cshtml)<br>[ResetPassword.cshtml](Features/Account/Views/Account/ResetPassword.cshtml)<br>[SetInitialPassword.cshtml](Features/Account/Views/Account/SetInitialPassword.cshtml) | [PasswordRecoveryService.cs](Features/Account/Services/PasswordRecoveryService.cs)<br>[InitialPasswordService.cs](Features/Account/Services/InitialPasswordService.cs)<br>[EmailSender.cs](Features/Notifications/Services/EmailSender.cs) | [AccountViewModels.cs](Features/Account/ViewModels/AccountViewModels.cs) | Users, AuditLogs; token bảo vệ, không có bảng token mới |
 | Hồ sơ và avatar bốn vai trò | `/Account/Profile; /Account/EditProfile; /Account/UploadAvatar` | [AccountController.cs](Features/Account/Controllers/AccountController.cs) | [Profile.cshtml](Features/Account/Views/Account/Profile.cshtml)<br>[_StudentProfile.cshtml](Features/Account/Views/Account/_StudentProfile.cshtml)<br>[_RoleProfile.cshtml](Features/Account/Views/Account/_RoleProfile.cshtml) | [AccountProfileService.cs](Features/Account/Services/AccountProfileService.cs)<br>[PrivateAvatarFiles.cs](Features/Account/Services/PrivateAvatarFiles.cs) | [AccountViewModels.cs](Features/Account/ViewModels/AccountViewModels.cs) | Users, Students, Lecturers, Companies, Classes, Majors, Departments |
 | Doanh nghiệp tự đăng ký | `/Account/RegisterEmployer; /Account/RegistrationSubmitted` | [AccountController.cs](Features/Account/Controllers/AccountController.cs) | [RegisterEmployer.cshtml](Features/Account/Views/Account/RegisterEmployer.cshtml) | [RegistrationService.cs](Features/Account/Services/RegistrationService.cs) | [RegistrationViewModels.cs](Features/Account/ViewModels/RegistrationViewModels.cs) | Users, Companies, UserRoles, Roles, AuditLogs |
+| Admin: khóa/program/credits/scope/mapping | `/Admin/Training; /Cohort; /Program; /Scope; /Mapping` (các đường dẫn con dưới /Admin/Training) | [TrainingCatalogsController](Areas/Admin/Controllers/TrainingCatalogsController.cs) | [TrainingCatalogs](Areas/Admin/Views/TrainingCatalogs/Index.cshtml) | [TrainingCatalogService](Areas/Admin/Services/TrainingCatalogService.cs) | [TrainingCatalogModels](Areas/Admin/ViewModels/TrainingCatalogModels.cs) | TrainingCohorts, TrainingProgramVersions, RoundTrainingScopes, Students, danh mục cũ, AuditLogs; chỉ khi gate bật |
+| Admin: tiếp nhận/danh sách chính thức | `POST /Admin/CourseEnrollments/Confirm/{token}; /Admin/CourseEnrollments/List; /Admin/CourseEnrollments/OfficialExport` | [CourseEnrollmentsController](Areas/Admin/Controllers/CourseEnrollmentsController.cs) | [List](Areas/Admin/Views/CourseEnrollments/List.cshtml), Preview | [CourseEnrollmentService](Areas/Admin/Services/CourseEnrollmentService.cs) | [CourseEnrollmentModels](Areas/Admin/ViewModels/CourseEnrollmentModels.cs) | CourseEnrollmentBatches, CourseEnrollments, scope/program/student, AuditLogs |
 | Admin: chuẩn bị danh sách học phần | `/Admin/CourseEnrollments; POST /Admin/CourseEnrollments/Preview; /Admin/CourseEnrollments/Preview/{token}; /Template; /Export/{token}` | [CourseEnrollmentsController.cs](Areas/Admin/Controllers/CourseEnrollmentsController.cs) | [Index](Areas/Admin/Views/CourseEnrollments/Index.cshtml), [Preview](Areas/Admin/Views/CourseEnrollments/Preview.cshtml) | [PreparationService](Areas/Admin/Services/CourseEnrollmentPreparationService.cs), [store DTO](Areas/Admin/Services/CourseEnrollmentPreparationStore.cs), reader/validator hiện có | [PreparationModels](Areas/Admin/ViewModels/CourseEnrollmentPreparationModels.cs) | Chỉ đọc Users/UserRoles/Roles/Students/Classes/Majors/Departments và đợt. Không có bảng mới được ghi. |
 | Admin: tổng quan | `/Admin; /Admin/Dashboard` | [DashboardController.cs](Areas/Admin/Controllers/DashboardController.cs) | [Index.cshtml](Areas/Admin/Views/Dashboard/Index.cshtml)<br>[Table.cshtml](Areas/Admin/Views/Dashboard/Table.cshtml) | [DashboardService.cs](Features/Shared/Services/DashboardService.cs) | [DashboardViewModels.cs](Features/Shared/ViewModels/DashboardViewModels.cs)<br>[AdminTableViewModels.cs](Areas/Admin/ViewModels/AdminTableViewModels.cs) | Các bảng tài khoản, thực tập và khóa luận qua truy vấn tổng hợp |
 | Admin: cấp/sửa/khóa tài khoản Lecturer và hồ sơ | `/Admin/Accounts; /Admin/Accounts/CreateLecturer; /Admin/Accounts/Edit/{id}; /Admin/Accounts/SetStatus/{id}` | [AccountsController.cs](Areas/Admin/Controllers/AccountsController.cs) | [Index.cshtml](Areas/Admin/Views/Accounts/Index.cshtml)<br>[CreateLecturer.cshtml](Areas/Admin/Views/Accounts/CreateLecturer.cshtml)<br>[Edit.cshtml](Areas/Admin/Views/Accounts/Edit.cshtml) | [AdminAccountService.cs](Areas/Admin/Services/AdminAccountService.cs) | [ManagementViewModels.cs](Areas/Admin/ViewModels/ManagementViewModels.cs) | Users, UserRoles, Roles, Students, Lecturers, Companies, Classes, Departments, AuditLogs |

@@ -2,26 +2,30 @@
 
 # Build và kiểm tra từ repository riêng
 
-Giai đoạn 3 từ `b9d2f01`: Completion bổ sung `Stage3PreparationChecks.cs`,
-kiểm HTTP/service cho preview Excel/thủ công, quyền bốn vai trò, CSRF/overposting,
-Admin khác không đọc được snapshot, cache hết hạn/thay thế, GPA thấp giữ lại,
-phân trang/lọc/xuất, công thức Excel và recheck tài khoản Admin. Fixture mới chỉ
-ở SQLite RAM. Bộ đếm command không ghi SQL/parameters: so sánh 1 với 24 MSSV,
-3 SELECT cho mỗi lần, 0 write; không suy thành benchmark SQL Server/index plan.
+Giai đoạn 3 được phê duyệt từ `81fd48f`. Bộ kiểm tra mặc định vẫn 17 console
+RAM/TestServer và 12 Chrome; không tự chạy SQL. Stage3.SqlChecks là runner thứ
+hai có SQL (cùng StudentAccounts.Checks), chỉ build mặc định, phải opt-in riêng
+và từ chối main. Solution có web + 19 console project.
 
-Policy kiểm thêm thiếu/sai program version/ngành/cấu hình tín chỉ; chỉ hiển thị
-credits đã được nguồn chấp nhận. MVC snapshot thêm đúng 5 action mới; 194 action
-cũ giữ hợp đồng, tổng 199 action và 122 Razor view. Chrome Completion kiểm form
-thật, nhập thủ công, kết quả/phân trang/GPA thấp, tải mẫu/xuất, Excel hỏng, focus
-lỗi và responsive 320/390/768/1440px.
+`tests/Stage3.SqlChecks/native-schema.ps1` chạy trên connection được guard: PK,
+FK/composite, CHECK/XOR/unique, precision, TID batch, đa dòng, 10 trigger, history
+và rollback. Metadata fingerprint kiểm đủ cấu trúc 30/35 bảng, chuẩn hóa CRLF/LF.
+`Stage3.SqlChecks` kiểm thật EF identity/computed/rowversion, model bật/tắt,
+HTTP Excel/thủ công, role/CSRF/IDOR/overposting, stale GPA/cache/replay, confirm
+transaction/audit, hai Admin, lỗi SQL audit rollback, phân trang/export, Student,
+N+1 và deadlock có kiểm soát. Lỗi SQL audit phải đúng số 51297 của fault injector,
+không tính một lỗi DbUpdate khác là thành công. Fixture hoàn toàn tổng hợp.
 
-`verify-handoff.cjs` kiểm tĩnh 30+5 bảng, một cột cũ được thêm, target cột và
-candidate key của các FK nháp, guard/no DML/transaction cùng đường dẫn/assets.
-Đây là kiểm cấu trúc text, không phải parser T-SQL hoặc native SQL Server.
-Thiết kế/SQL vẫn WAITING_APPROVAL. Native phải kiểm trigger + EF OUTPUT,
-unique/rowversion, hai Admin cùng confirm, stale/GPA/mapping thay đổi và rollback
-batch/enrollment/audit trước tích hợp thật; xem [thiết kế](stage3-design.md).
-Kết quả từng lượt ở [README](../README.md#stage3-implementation).
+Chrome native tạo khóa/program, nhập hai tín chỉ/tổng, duyệt, mapping, scope,
+upload Excel, preview/confirm SQL, export và Student GPA thấp. Host native và
+host RAM tự dừng và kiểm cổng. Không kiểm SQL bằng dotnet test hoặc EnsureCreated.
+Lệnh/guard và ý nghĩa dữ liệu được giữ tại [stage3-deployment](stage3-deployment.md).
+Kết quả thực chạy và giới hạn ở [README](../README.md#stage3-approved).
+
+Hợp đồng MVC thêm đúng 13 action, tổng 212; giữ 199 action đã có, không regenerate
+snapshot để chấp nhận khác biệt cũ. 128 compiled Razor view được kiểm discoverable.
+Policy chuyển Scoped cùng adapter; fixture nào tạo service thủ công phải resolve
+policy từ scope, không lấy từ root provider. Không nới điều kiện để test đạt.
 
 Chạy tại Git root, nơi có `DoAnTotNghiep.csproj`, `DoAnTotNghiep.slnx`, `package.json`.
 Cần .NET SDK 10, Node.js >=20 và Google Chrome đã cài. Dependency Node chỉ phục vụ

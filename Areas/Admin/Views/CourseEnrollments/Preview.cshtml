@@ -6,6 +6,7 @@
 <section class="x_panel"><div class="x_content">
 <h2>@snapshot.RoundName</h2><p>@snapshot.Department · @(snapshot.Module == "Internship" ? "Thực tập" : "Khóa luận")</p>
 <p><strong>Nguồn cần đối chiếu:</strong> @snapshot.SourceReference</p><p>Dữ liệu tại thời điểm @snapshot.PreparedAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm") (giờ Việt Nam). Kết quả riêng cho Admin đã tạo, hết hạn sau 15 phút hoặc khi tạo lần xem trước mới.</p>
+<div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
 <div class="alert alert-warning"><strong>Chỉ xem trước — chưa tiếp nhận danh sách chính thức.</strong><ul>@foreach (var issue in snapshot.Errors) { <li>@issue.Message</li> }</ul><p>GPA thấp vẫn được giữ trong kết quả nguồn để đối chiếu, không tự xóa. Chưa có ánh xạ chương trình hoặc danh sách chính thức thì chưa cấp quyền đăng ký.</p></div>
 <p><strong>@snapshot.Rows.Count dòng nguồn</strong> · @snapshot.Rows.Count(r => r.Validation.StudentId.HasValue) mã tìm thấy · @snapshot.Rows.Count(r => r.Validation.GpaPassed) dòng đạt điều kiện GPA. Đây không phải số sinh viên đã được xác nhận học phần.</p>
 <form method="get" asp-action="Preview" asp-route-token="@snapshot.Token" class="course-preparation-filters">
@@ -13,7 +14,7 @@
 <div><label for="filter">Lọc kết quả đối chiếu</label><select id="filter" name="filter" class="form-control"><option value="">Tất cả dòng</option>@foreach (var choice in new[] { ("Known", "Mã đã có tài khoản"), ("Unknown", "Mã không tìm thấy"), ("GpaPassed", "Đạt điều kiện GPA"), ("GpaFailed", "GPA chưa đạt hoặc chưa hợp lệ"), ("Duplicate", "Mã trùng trong nguồn") }) { <option value="@choice.Item1" selected="@(Model.Filter == choice.Item1)">@choice.Item2</option> }</select></div>
 <button class="btn btn-default" type="submit">Tìm và lọc</button>
 </form>
-<div class="table-responsive"><table class="table table-striped"><caption>Đối chiếu từ dữ liệu hiện có; chưa xác nhận khóa/chương trình chính thức</caption><thead><tr><th scope="col">Dòng nguồn</th><th scope="col">Mã sinh viên</th><th scope="col">Họ tên / lớp</th><th scope="col">GPA / 4</th><th scope="col">Kết quả GPA</th><th scope="col">Lỗi đối chiếu</th><th scope="col">Cảnh báo</th></tr></thead><tbody>
+<div class="table-responsive"><table class="table table-striped"><caption>@(snapshot.ScopeId>0?"Đối chiếu theo phạm vi chương trình đã duyệt; chưa xác nhận tiếp nhận danh sách":"Đối chiếu từ dữ liệu hiện có; chưa xác nhận khóa/chương trình chính thức")</caption><thead><tr><th scope="col">Dòng nguồn</th><th scope="col">Mã sinh viên</th><th scope="col">Họ tên / lớp</th><th scope="col">GPA / 4</th><th scope="col">Kết quả GPA</th><th scope="col">Lỗi đối chiếu</th><th scope="col">Cảnh báo</th></tr></thead><tbody>
 @if (Model.Rows.Count == 0) { <tr><td colspan="7">Chưa có dòng phù hợp bộ lọc.</td></tr> }
 @foreach (var row in Model.Rows) { <tr><td>@row.Validation.RowNumber</td><td>@row.Validation.StudentCode</td><td>@(row.Name ?? "Không tìm thấy")<br />@row.ClassName</td><td>@(row.Validation.Gpa?.ToString("0.00") ?? "Chưa có")</td><td>@(row.Validation.GpaPassed ? "Đạt GPA; chưa xác nhận học phần" : "Chưa đạt GPA")</td><td><ul>@foreach (var error in row.Validation.Errors) { <li>@error.Message</li> }</ul></td><td><ul>@foreach (var warning in row.Validation.Warnings) { <li>@warning</li> }</ul></td></tr> }
 </tbody></table></div>
@@ -22,5 +23,7 @@
 @if (Model.Page < Model.Pages) { <a class="btn btn-default" asp-action="Preview" asp-route-token="@snapshot.Token" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Page + 1)">Trang sau</a> }</nav>
 <a class="btn btn-default" asp-action="Export" asp-route-token="@snapshot.Token">Xuất toàn bộ kết quả xem trước</a>
 <a class="btn btn-default" asp-action="Index" asp-route-module="@snapshot.Module" asp-route-roundId="@snapshot.RoundId">Chuẩn bị danh sách khác</a>
-<p class="help-block">Không có thao tác xác nhận nhập trong chế độ chuẩn bị. Các trang đăng ký vẫn dùng nguồn chính thức chưa tích hợp để bảo vệ hệ thống.</p>
+@if(snapshot.CanConfirm&&ViewData.ModelState.IsValid){<form method="post" asp-action="Confirm" asp-route-token="@snapshot.Token"><p>Tiếp nhận toàn bộ danh sách theo nguồn đã đối chiếu; giữ cả sinh viên GPA chưa đạt. Xác nhận không sửa tài khoản, GPA hoặc kết quả lịch sử.</p><label><input type="checkbox" required/> Tôi xác nhận nguồn và toàn bộ dòng đã được đối chiếu đúng phạm vi</label><button class="btn btn-success" type="submit">Xác nhận tiếp nhận</button></form>}
+else {<p class="help-block">Chưa thể xác nhận. Cần xử lý các lỗi hoặc xem trước lại dữ liệu hiện hành.</p>}
+
 </div></section></div>

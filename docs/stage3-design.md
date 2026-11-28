@@ -1,9 +1,34 @@
-# Thiết kế Giai đoạn 3 từ b9d2f01 — trình phê duyệt
+# Thiết kế Giai đoạn 3 — đã phê duyệt, triển khai trên SQL thử
 
-Phạm vi: GV-01, GV-02 và kiểm tra GPA + danh sách học phần chính thức. Đây là
-**một phương án được khuyến nghị**, không phải nhiều lựa chọn. SQL mới chỉ được
-soạn tại [Stage3 DRAFT](../database/proposals/20261128_Stage3_CourseEnrollments_DRAFT.sql),
-chưa chạy, chưa kiểm chứng native, chưa được áp dụng hay đưa vào EF mapping.
+Chủ dự án phê duyệt thiết kế từ commit `81fd48fc25584fda9ceb53943b9b691d4e1fa5b2`
+ngày 28/11/2026. Giữ 5 bảng và một FK nullable trong Students như bên dưới.
+Đã tạo mới `DO_AN_STAGE1_TEST_STAGE3_20261128`, áp dụng baseline + phần bổ sung,
+kiểm native với dữ liệu tổng hợp. **Không truy cập hoặc áp dụng database chính.**
+
+[SQL thử có guard](../database/proposals/20261128_Stage3_CourseEnrollments_DRAFT.sql)
+và [artifact triển khai riêng](../database/deployment/20261128_Stage3_APPROVED.sql)
+đều mặc định không thực thi. Artifact chính cần phê duyệt triển khai riêng;
+không coi việc phê duyệt thiết kế là quyền áp dụng main.
+Kết quả từng lượt và tiến độ ở [README](../README.md#stage3-approved).
+
+## Trạng thái tích hợp hiện tại
+
+- Quản lý khóa, chương trình/phiên bản/tín chỉ, phê duyệt, ngừng sử dụng mới;
+  phạm vi từng loại đợt và ánh xạ Student có nguồn + kiểm stale + audit.
+- Excel/thủ công dùng reader/validator cũ, scope và tham chiếu từ server;
+  preview riêng theo Admin 15 phút, recheck toàn bộ khi confirm; GPA thấp giữ
+  trong danh sách. Batch/enrollment/audit ghi cùng transaction Serializable,
+  khóa nghiệp vụ hiện có và ConfirmationKey unique. Lỗi rollback cả lô.
+- Danh sách chính thức tìm/lọc/phân trang/export; Student chỉ thấy kết quả và
+  chương trình/tín chỉ của mình. Adapter scoped đọc một snapshot mỗi đợt cho
+  vòng kiểm điều kiện, đã đo native 26 sinh viên không N+1.
+- `Stage3:Enabled=false` mặc định. Model 30 bảng bỏ qua FK mới để chạy được khi
+  main chưa đổi schema; model 35 bảng chỉ bật sau fingerprint metadata đúng.
+  Cả hai model tắt OUTPUT trên 5 bảng cũ liên quan; không cache chung hai model.
+- 5 entity mới được mapping thủ công Database First. Hai composite scope FK
+  có principal nullable vẫn được SQL kiểm đầy đủ; navigation EF dùng ScopeId
+  PK để không ép hai FK đợt XOR thành alternate key bắt buộc không-null. Không
+  sinh migration/EnsureCreated trên SQL; metadata verifier bảo vệ ràng buộc thật.
 
 ## Kết luận rà soát 30 bảng hiện có
 
@@ -33,7 +58,7 @@ các bảng của giai đoạn sau không thuộc script này.
 | TrainingCohorts | Danh mục khóa ổn định, dùng chung nhiều ngành/chương trình. CohortYear ở Classes là text không có PK/FK và có thể trống. Thêm nhãn vào Students không quản lý được danh mục chung. | CohortCode unique varchar(20), Name nvarchar(100), IsActive, creator/UTC, rowversion. Khóa đã có chương trình không đổi mã; không suy hoặc tự backfill K63. |
 | TrainingProgramVersions | Hai số tín chỉ thuộc chương trình+khóa+ngành+phiên bản, không thuộc mỗi sinh viên/lớp/đợt. Thêm vào Majors hoặc Students sẽ lặp dữ liệu và sửa lịch sử. | CohortId/MajorId FK; ProgramCode, VersionNumber unique trong khóa/ngành; credits decimal(5,2) nullable khi Draft, dương khi Approved; tổng computed decimal(6,2). Draft → Approved → Retired; nội dung đã duyệt bất biến, tạo version mới khi sửa. Không hardcode 4/8. |
 | RoundTrainingScopes | Quan hệ một đợt với một hoặc nhiều chương trình đã duyệt; hai đợt có cùng số ID vẫn khác loại. Chỉ thêm một ProgramId vào đợt sẽ làm mất quan hệ nhiều phạm vi. | FK ProgramVersion và đúng một FK InternshipRound/ThesisRound (XOR), unique đợt+program. Scope được phê duyệt khi tạo và bất biến. Không chép CohortId/MajorId/DepartmentId/ProgramCode vào scope; suy từ quan hệ. |
-| CourseEnrollmentBatches | Biên nhận nguồn, người/thời điểm tiếp nhận và xác nhận cho Excel hoặc bổ sung thủ công. Không lặp nguồn/hashes trên hàng nghìn dòng và không dùng AuditLogs làm FK cha. | Một batch thuộc một scope; SourceReference, SHA256, InputKind, ReceivedBy/At, ConfirmedBy/At, ConfirmationKey unique, fingerprint. Chỉ persist khi xác nhận; không bảng preview, không status thừa, số dòng tính từ enrollment. Batch đã xác nhận bất biến. |
+| CourseEnrollmentBatches | Biên nhận nguồn, người/thời điểm tiếp nhận và xác nhận cho Excel hoặc bổ sung thủ công. Không lặp nguồn/hashes trên hàng nghìn dòng và không dùng AuditLogs làm FK cha. | Một batch thuộc một scope; CreationTransactionId bigint DEFAULT CURRENT_TRANSACTION_ID() là dấu kỹ thuật, không do form khai; SourceReference, SHA256, InputKind, ReceivedBy/At, ConfirmedBy/At, ConfirmationKey unique, fingerprint. Chỉ persist khi xác nhận; không bảng preview, không status thừa, số dòng tính từ enrollment. Batch đã xác nhận bất biến. Enrollment chỉ được thêm trong chính transaction tạo batch; không thể thêm vào batch đã commit. |
 | CourseEnrollments | Quan hệ sinh viên-đợt độc lập với cấp tài khoản/ứng tuyển/nhóm. Không bảng nào đang có đúng nghĩa và ràng buộc này. | StudentId, ScopeId, BatchId, một trong hai FK đợt; unique Student+InternshipRound và Student+ThesisRound kể cả đã rút. Composite FK buộc batch/scope/đợt khớp. Không chép tên/lớp/GPA/tín chỉ hay người/ngày xác nhận từ batch. Enrolled/Withdrawn, rowversion; không xóa/ghi đè nguồn hoặc tự khôi phục. |
 
 **Một cột thêm:** Students.TrainingProgramVersionId int NULL FK tới chương trình
@@ -74,7 +99,7 @@ với scope; không lấy một enrollment cũ của chương trình khác để
 
 ### Tương thích EF Core và chi phí bảo trì
 
-SQL DRAFT có 10 guard trigger: 5 trên bảng mới, 5 trên Students, Classes,
+SQL hiện có 10 guard trigger: 5 trên bảng mới, 5 trên Students, Classes,
 Majors, InternshipRounds và ThesisRounds. Đây là thay đổi hành vi ghi trên
 bảng cũ, cần kiểm hồi quy riêng; không chỉ có cột FK mới. Chọn guard theo tập
 để giữ một nguồn khóa/ngành/khoa và khóa nội dung lịch sử. Đổi lại, DBA phải
@@ -83,13 +108,12 @@ kiểm đồng thời, deadlock và cập nhật bảng cha; không coi trigger 
 EF Core SQL Server dùng OUTPUT khi SaveChanges; bảng có trigger cần cấu hình
 `ToTable(table => table.UseSqlOutputClause(false))` cho đúng 10 bảng này sau
 khi schema thử được kiểm chứng. Cần kiểm lấy ID, refresh rowversion và lỗi
-concurrency bằng provider SQL Server thật. Không tự thêm mapping vào ứng dụng
-hiện tại khi schema chưa được duyệt. Tham chiếu:
+concurrency bằng provider SQL Server thật. Mapping đã tích hợp sau kiểm native, có chế độ 30/35 bảng để bảo toàn môi trường chưa áp dụng. Tham chiếu:
 [Microsoft — SaveChanges, triggers and OUTPUT](https://learn.microsoft.com/en-us/ef/core/providers/sql-server/misc#savechanges-triggers-and-the-output-clause).
 
-Không mở writer với bản app cũ sau khi bật trigger; chuẩn bị release tương
-thích và bảo trì có cửa sổ. Rollback ứng dụng vẫn cần giữ cấu hình OUTPUT
-tương thích trigger, hoặc duy trì chế độ chỉ đọc chờ sửa tiến được duyệt.
+Không mở writer bằng binary cũ chưa tương thích trigger. Bản mới hỗ trợ tắt tính
+năng bằng cấu hình trong khi giữ OUTPUT tương thích cho các luồng cũ; rollback
+binary vẫn phải dùng bản tương thích hoặc duy trì bảo trì chờ sửa tiến.
 
 ```mermaid
 flowchart LR
@@ -111,28 +135,26 @@ Admin có bốn màn hình cùng shell Gentelella: Khóa (search/page), Chương
 Approved cùng khoa), Danh sách học phần (bộ lọc module/đợt/program/trạng thái/GPA,
 preview nguồn rồi xác nhận bằng thao tác rõ ràng). Trường đã dùng chỉ đọc; chỉnh
 bằng version mới, không nút sửa tín chỉ lịch sử. Student chỉ có màn hình của mình.
-Các form CRUD/xác nhận này **chưa mở khi chưa có schema**; không làm UI giả lưu.
+Các form đã được tích hợp và kiểm trên SQL thử; khi mode tắt không mở quản lý/xác nhận chính thức.
 
-Service sau duyệt: TrainingCatalogService (khóa/program/version),
-RoundTrainingScopeService (scope/mapping có thẩm quyền), CourseEnrollmentService
-(preview/confirm/list/export), adapter enrollment đọc đúng scope/program. Đây
-là trách nhiệm thiết kế, chưa tạo các lớp rỗng hoặc repository giả. DbContext,
-service nguồn và policy có lifetime Scoped khi adapter cần DbContext; cache
-singleton chỉ giữ DTO, không giữ context/service. Đọc query async, projection
-gọn, server paging; không gọi một query cho mỗi sinh viên.
+Service hiện hành: `TrainingCatalogService`, `CourseEnrollmentPreparationService`
+(tách phần đối chiếu official), `CourseEnrollmentService`, `SqlCourseEnrollmentSource`.
+Controller ở Areas/Admin; Student dùng AcademicEligibility hiện có. Store
+singleton chỉ giữ DTO; policy/source/service dùng DbContext đều scoped.
 
-## Phần an toàn trước phê duyệt
+`CreationTransactionId` là bổ sung kỹ thuật trong bảng mới, không đổi nghiệp vụ
+đã duyệt: SQL tự sinh, trigger batch từ chối giả mạo và sửa/xóa; trigger enrollment
+đòi cùng transaction tạo batch. Đây không phải ID nghiệp vụ hoặc token do client
+đưa vào. Không dùng SESSION_CONTEXT do caller tự gán làm bằng chứng tiếp nhận.
+Tham chiếu [CURRENT_TRANSACTION_ID — Microsoft](https://learn.microsoft.com/en-us/sql/t-sql/functions/current-transaction-id-transact-sql?view=sql-server-ver15).
 
-Bước chuẩn bị danh sách nối reader/validator hiện có với **query 30 bảng đang
-có** để đối chiếu MSSV, lớp/ngành/khoa, trạng thái tài khoản và GPA. Mẫu kỹ thuật
-ghi rõ không phải biểu mẫu nhà trường. Chưa có mapping chương trình thì ghi rõ
-chưa đối chiếu, không tin khóa/program do form hoặc Excel tự khai. Preview/export
-xem trước không tạo batch/enrollment, không sửa hồ sơ, không gửi thông báo và
-không có endpoint xác nhận giả. Nguồn official hiện hành vẫn chưa tích hợp.
+Cửa sổ tiếp nhận theo đợt/scope đã chọn; tiếp nhận không tự mở đợt hoặc vượt lịch
+tham gia. Rút/khôi phục có tác động phân công/điểm vẫn cần quy trình được chốt
+riêng; không mở nút xóa, ghi đè nguồn hoặc tự kích hoạt lại.
 
 ## Backup, chuyển đổi, phục hồi và nghiệm thu sau duyệt
 
-1. Chủ dự án duyệt thiết kế; DBA so metadata baseline với SQL đích, quyền thư
+1. Thiết kế đã được duyệt; trước triển khai main, DBA so metadata baseline với SQL đích, quyền thư
    mục/file/DB, dung lượng và cửa sổ triển khai. Duyệt riêng môi trường SQL thử.
 2. Trên SQL thử được phép: backup thử có CHECKSUM, kiểm VERIFYONLY và rehearsal
    restore database cùng storage/DataProtection riêng. Không dùng dữ liệu thật.
@@ -155,4 +177,4 @@ không có endpoint xác nhận giả. Nguồn official hiện hành vẫn chưa
    chưa được bật; không cho app cũ ghi workflow mới khi đã bắt đầu vận hành.
 
 Tiến độ GV-01…GV-08, file và kết quả kiểm thử từng lượt nằm tại
-[README](../README.md#stage3-implementation), không tạo PROJECT_PROGRESS.md.
+[README](../README.md#stage3-approved), không tạo PROJECT_PROGRESS.md.

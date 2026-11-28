@@ -10,6 +10,7 @@
   <Project Path="tests/Reporting.Checks/Reporting.Checks.csproj" />
   <Project Path="tests/Stage1.Checks/Stage1.Checks.csproj" />
   <Project Path="tests/Stage2.Checks/Stage2.Checks.csproj" />
+  <Project Path="tests/Stage3.SqlChecks/Stage3.SqlChecks.csproj" />
   <Project Path="tests/Stage4.Checks/Stage4.Checks.csproj" />
   <Project Path="tests/StudentAccounts.Checks/StudentAccounts.Checks.csproj" />
   <Project Path="tests/StudentProvisioning.UnitChecks/StudentProvisioning.UnitChecks.csproj" />

@@ -30,6 +30,9 @@ public sealed class AcademicEligibilityService(DoAnDbContext db, InternshipPolic
             : await db.ThesisRounds.AnyAsync(r => r.ThesisRoundId == selected.Id && r.Status == "Open" && r.RegistrationStart <= now && r.RegistrationEnd >= now));
         var assessment = selected is null ? null : module == "Internship"
             ? internship.ForRound(selected.Id).Assess(student, departmentId) : thesis.ForRound(selected.Id).Assess(student, departmentId);
-        return new(module, roundId, selected?.Name, student.StudentCode, student.StudentNavigation.FullName, student.Class.ClassName, assessment, open, rounds);
+        var currentProgram=db.Stage3Enabled?await db.Students.AsNoTracking().Where(s=>s.StudentId==userId&&s.TrainingProgramVersionId!=null)
+            .Select(s=>new StudentTrainingProgram(s.TrainingProgramVersion!.Cohort.CohortCode+" · "+s.TrainingProgramVersion.ProgramCode+" · phiên bản "+s.TrainingProgramVersion.VersionNumber,
+                s.TrainingProgramVersion.InternshipCredits,s.TrainingProgramVersion.ThesisCredits)).SingleOrDefaultAsync():null;
+        return new(module, roundId, selected?.Name, student.StudentCode, student.StudentNavigation.FullName, student.Class.ClassName, assessment, open, rounds){CurrentProgram=currentProgram};
     }
 }

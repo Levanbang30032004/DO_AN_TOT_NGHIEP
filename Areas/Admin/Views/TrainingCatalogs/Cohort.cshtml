@@ -1,0 +1,8 @@
+@using DoAnTotNghiep.Areas.Admin.ViewModels
+@model CohortForm
+@{ViewData["Title"]="Thông tin khóa đào tạo";}
+<h1>Thông tin khóa đào tạo</h1><div class="x_panel"><div class="x_content">
+<form method="post" asp-action="SaveCohort"><input type="hidden" asp-for="Id"/><input type="hidden" asp-for="Version"/><div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<div class="form-group"><label asp-for="Code"></label><input class="form-control" asp-for="Code" required maxlength="20"/></div><div class="form-group"><label asp-for="Name"></label><input class="form-control" asp-for="Name" required maxlength="100"/></div><div class="checkbox"><label><input asp-for="IsActive"/> Cho phép dùng cho chương trình mới</label></div>
+<p>Khóa đã có chương trình không đổi mã. Nhãn lớp hoặc mã sinh viên không tự xác định khóa.</p><button class="btn btn-success">Lưu khóa đào tạo</button><a class="btn btn-default" href="/Admin/Training">Quay lại</a></form>
+</div></div>

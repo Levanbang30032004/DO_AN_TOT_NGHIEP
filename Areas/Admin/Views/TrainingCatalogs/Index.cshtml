@@ -1,0 +1,24 @@
+@using DoAnTotNghiep.Areas.Admin.ViewModels
+@model TrainingCatalogPage
+@{ViewData["Title"]="Khóa và chương trình đào tạo";}
+<h1>Khóa và chương trình đào tạo</h1>
+<div class="x_panel"><div class="x_content">
+<p>Mã khóa, chương trình và số tín chỉ lấy từ văn bản được nhà trường xác nhận. Chương trình đã duyệt và phạm vi đợt được giữ nguyên lịch sử.</p>
+<nav aria-label="Danh mục đào tạo"><a class="btn btn-default" href="?category=Cohorts">Khóa đào tạo</a><a class="btn btn-default" href="?category=Programs">Chương trình / tín chỉ</a><a class="btn btn-default" href="?category=Scopes">Phạm vi đợt</a><a class="btn btn-default" href="?category=Mappings">Ánh xạ sinh viên</a><a class="btn btn-default" href="/Admin/CourseEnrollments">Danh sách học phần</a></nav>
+@if(Model.Category=="Cohorts"){<a class="btn btn-success" href="/Admin/Training/Cohort">Thêm khóa đào tạo</a>}
+@if(Model.Category=="Programs"){<a class="btn btn-success" href="/Admin/Training/Program">Thêm phiên bản chương trình</a>}
+@if(Model.Category=="Scopes"){<a class="btn btn-success" href="/Admin/Training/Scope">Phê duyệt phạm vi đợt</a>}
+@if(Model.Category=="Mappings"){<a class="btn btn-success" href="/Admin/Training/Mapping">Đối chiếu chương trình sinh viên</a>}
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<form method="get"><input type="hidden" name="category" value="@Model.Category"/><div class="form-group"><label for="search">Tìm mã hoặc tên</label><input class="form-control" id="search" name="search" value="@Model.Search" maxlength="150"/></div><button class="btn btn-default">Tìm kiếm</button></form>
+<div class="table-responsive"><table class="table table-striped"><caption>@Model.Total mục · Trang @Model.Page / @Model.Pages</caption><thead><tr><th scope="col">Khóa / chương trình / sinh viên</th><th scope="col">Thông tin đối chiếu</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead><tbody>
+@if(Model.Rows.Count==0){<tr><td colspan="4">Chưa có dữ liệu phù hợp. Tạo hoặc đối chiếu từ danh sách chính thức.</td></tr>}
+@foreach(var row in Model.Rows){<tr><td>@row.Name</td><td>@row.Detail</td><td>@(row.Status switch{"Draft"=>"Bản nháp","Approved"=>"Đã duyệt","Retired"=>"Ngừng sử dụng mới","Active"=>"Hoạt động","Inactive"=>"Ngừng sử dụng mới","Mapped"=>"Đã đối chiếu",_=>"Chưa đối chiếu"})</td><td>
+@if(Model.Category=="Cohorts"){<a href="/Admin/Training/Cohort/@row.Id">Chỉnh sửa khóa</a>}
+@if(Model.Category=="Programs"&&row.Status=="Draft"){<a href="/Admin/Training/Program/@row.Id">Chỉnh sửa bản nháp</a><form method="post" asp-action="ProgramStatus" asp-route-id="@row.Id"><input type="hidden" name="version" value="@row.Version"/><input type="hidden" name="decision" value="Approved"/><label><input type="checkbox" required/> Tôi xác nhận tín chỉ và nguồn chương trình</label><button class="btn btn-success">Phê duyệt chương trình</button></form>}
+@if(Model.Category=="Programs"&&row.Status=="Approved"){<form method="post" asp-action="ProgramStatus" asp-route-id="@row.Id"><input type="hidden" name="version" value="@row.Version"/><input type="hidden" name="decision" value="Retired"/><label><input type="checkbox" required/> Ngừng dùng cho đăng ký mới, giữ lịch sử</label><button class="btn btn-default">Ngừng sử dụng mới</button></form>}
+@if(Model.Category=="Mappings"){<a href="/Admin/Training/Mapping?code=@Uri.EscapeDataString(row.StudentCode??"")">Đối chiếu chương trình</a>}
+@if(Model.Category=="Scopes"){<span>Phạm vi đã duyệt chỉ đọc</span>}
+</td></tr>}
+</tbody></table></div><nav aria-label="Phân trang danh mục">@if(Model.Page>1){<a class="btn btn-default" asp-action="Index" asp-route-category="@Model.Category" asp-route-search="@Model.Search" asp-route-page="@(Model.Page-1)">Trang trước</a>}@if(Model.Page<Model.Pages){<a class="btn btn-default" asp-action="Index" asp-route-category="@Model.Category" asp-route-search="@Model.Search" asp-route-page="@(Model.Page+1)">Trang sau</a>}</nav>
+</div></div>

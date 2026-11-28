@@ -36,3 +36,17 @@ trigger (5 bảng mới và 5 bảng cũ). Mặc định không chạy, từ ch�
 Mới soạn/kiểm tĩnh, chưa chạy SQL Server. Chưa sửa entity/DbContext. Sau duyệt
 phải kiểm native và cấu hình EF OUTPUT cho bảng có trigger trước mở writer;
 không bật DDL với bản app chưa tương thích. Backup/rollout/phục hồi trong thiết kế.
+
+## Giai đoạn 3 đã phê duyệt từ 81fd48f
+
+Trạng thái mới thay các câu WAITING_APPROVAL ở lịch sử phía trên: SQL đã áp dụng
+trên DO_AN_STAGE1_TEST_STAGE3_20261128, 35 bảng/10 trigger, dữ liệu hoàn toàn tổng
+hợp. Không truy cập main. Có full metadata preflight, dấu CreationTransactionId
+trên batch và guard ngăn thêm enrollment sau commit. Entity/mapping hai mode đã
+được tích hợp và kiểm native; không sinh migration/scaffold.
+
+[Artifact triển khai](deployment/20261128_Stage3_APPROVED.sql) chưa chạy trên main;
+mặc định hai opt-in đều tắt. [Hướng dẫn](../docs/stage3-deployment.md) gồm backup,
+compatibility, thứ tự triển khai và phục hồi. Chỉ lệnh opt-in SQL riêng mới kết
+nối DB thử; runner RAM/Chrome mặc định không chạy SQL. Kết quả thực tại
+[README](../README.md#stage3-approved).

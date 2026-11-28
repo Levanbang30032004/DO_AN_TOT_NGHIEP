@@ -1,12 +1,11 @@
 # Hướng dẫn tìm và bảo trì code
 
-Giai đoạn 3 có [thiết kế cuối cùng trình duyệt](stage3-design.md): 5 bảng
-mới và một FK nullable trong Students, chưa áp dụng. Luồng chuẩn bị ở
-`/Admin/CourseEnrollments` đã dùng reader/validator qua DI, đối chiếu dữ liệu có
-thật, preview riêng từng Admin và xuất Excel; không có confirm hoặc CRUD giả.
-`IsValidData` không chứng nhận enrollment. Nguồn official vẫn Unavailable.
-Không tự cập nhật entity/DbContext hoặc chạy SQL trước duyệt và kiểm native.
-Tiến độ và kết quả thực chạy nằm trong [README](../README.md#stage3-implementation).
+Giai đoạn 3 được phê duyệt từ `81fd48f`: [thiết kế](stage3-design.md),
+[triển khai/khôi phục](stage3-deployment.md), [kết quả](../README.md#stage3-approved).
+SQL thử DO_AN_STAGE1_TEST_STAGE3_20261128 có 35 bảng/10 trigger; main chưa truy cập.
+`Stage3:Enabled=false` giữ model 30 bảng. Bật mode chỉ sau verifier metadata;
+Data/DoAnDbContext.Stage3.cs và Stage3ModelCacheKeyFactory tách hai model, cùng
+OUTPUT compatibility cho 5 bảng cũ. Không scaffold/migrate hoặc bật main tự động.
 
 Cập nhật 28/11/2026. Mở `source/DoAnTotNghiep` làm thư mục project trong VS Code.
 Đọc [PROJECT_MAP](../PROJECT_MAP.md) để tra Chức năng → URL → Controller → View →
@@ -19,7 +18,9 @@ Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv)
 | --- | --- | --- |
 | Đăng nhập, đăng xuất, đổi mật khẩu | [AccountController](../Features/Account/Controllers/AccountController.cs) | [AccountService](../Features/Account/Services/AccountService.cs), [AccountViewModels](../Features/Account/ViewModels/AccountViewModels.cs), [Login](../Features/Account/Views/Account/Login.cshtml), [cookie](../Security/AccountCookieEvents.cs) |
 | Hồ sơ sinh viên/giảng viên/doanh nghiệp | [Profile](../Features/Account/Views/Account/Profile.cshtml) | [_StudentProfile](../Features/Account/Views/Account/_StudentProfile.cshtml), [_RoleProfile](../Features/Account/Views/Account/_RoleProfile.cshtml), [AccountProfileService](../Features/Account/Services/AccountProfileService.cs), `student-profile.css/js` |
-| Chuẩn bị danh sách học phần | [CourseEnrollmentsController](../Areas/Admin/Controllers/CourseEnrollmentsController.cs) | [PreparationService](../Areas/Admin/Services/CourseEnrollmentPreparationService.cs), [store](../Areas/Admin/Services/CourseEnrollmentPreparationStore.cs), [form](../Areas/Admin/ViewModels/CourseEnrollmentPreparationModels.cs), [Index](../Areas/Admin/Views/CourseEnrollments/Index.cshtml), [Preview](../Areas/Admin/Views/CourseEnrollments/Preview.cshtml); cache DTO 15 phút theo Admin; không persist, không tự suy khóa/program. |
+| Khóa/chương trình/phiên bản/tín chỉ/scope/mapping | [TrainingCatalogsController](../Areas/Admin/Controllers/TrainingCatalogsController.cs) | [TrainingCatalogService](../Areas/Admin/Services/TrainingCatalogService.cs), [models](../Areas/Admin/ViewModels/TrainingCatalogModels.cs), [views](../Areas/Admin/Views/TrainingCatalogs/Index.cshtml); role + mode gate, stale/rowversion, audit và transaction. |
+| Xác nhận/danh sách học phần chính thức | [CourseEnrollmentService](../Areas/Admin/Services/CourseEnrollmentService.cs) | [đối chiếu official](../Areas/Admin/Services/CourseEnrollmentPreparationService.Official.cs), [List](../Areas/Admin/Views/CourseEnrollments/List.cshtml), [SQL source](../Features/Shared/Services/SqlCourseEnrollmentSource.cs); cache request theo đợt, không singleton chứa DbContext. |
+| Chuẩn bị danh sách học phần | [CourseEnrollmentsController](../Areas/Admin/Controllers/CourseEnrollmentsController.cs) | [PreparationService](../Areas/Admin/Services/CourseEnrollmentPreparationService.cs), [store](../Areas/Admin/Services/CourseEnrollmentPreparationStore.cs), [form](../Areas/Admin/ViewModels/CourseEnrollmentPreparationModels.cs), [Index](../Areas/Admin/Views/CourseEnrollments/Index.cshtml), [Preview](../Areas/Admin/Views/CourseEnrollments/Preview.cshtml); cache DTO 15 phút theo Admin; mode off chỉ chuẩn bị, mode on cho xác nhận sau revalidate; không tự suy khóa/program. |
 | Admin cấp tài khoản Student, Excel, bàn giao | [StudentsController](../Areas/Admin/Controllers/StudentsController.cs) | [StudentAccountService](../Areas/Admin/Services/StudentAccountService.cs), [StudentExcelService](../Areas/Admin/Services/StudentExcelService.cs), [StudentAccountViewModels](../Areas/Admin/ViewModels/StudentAccountViewModels.cs), [Import](../Areas/Admin/Views/Students/Import.cshtml) |
 | Admin cấp Lecturer, sửa hồ sơ/quota | [AccountsController](../Areas/Admin/Controllers/AccountsController.cs) | [AdminAccountService](../Areas/Admin/Services/AdminAccountService.cs), [CreateLecturer](../Areas/Admin/Views/Accounts/CreateLecturer.cshtml), [ManagementViewModels](../Areas/Admin/ViewModels/ManagementViewModels.cs) |
 | Dashboard doanh nghiệp | [EmployerController](../Features/Employer/Controllers/EmployerController.cs) | [DashboardService.GetAsync](../Features/Shared/Services/DashboardService.cs), [RoleDashboard](../Views/Shared/RoleDashboard.cshtml), [_DashboardOverview](../Views/Shared/_DashboardOverview.cshtml), [DashboardViewModels](../Features/Shared/ViewModels/DashboardViewModels.cs) |
@@ -51,7 +52,7 @@ Mở đợt độc lập với điều kiện từng sinh viên. Student xem k�
 phân trang cả hai học phần, không còn cột/bộ lọc xác minh nợ môn.
 [Thiết kế Giai đoạn 3](stage3-design.md) là thiết kế hiện
 hành: 5 bảng giai đoạn đầu, 13 bảng tổng thể, bỏ hai bảng xác minh. Các bản nháp
-cũ giữ lịch sử và dừng vô điều kiện. Không có thay đổi database thực tế.
+cũ giữ lịch sử và dừng vô điều kiện. Đã thay đổi SQL thử; không áp dụng database chính.
 Một đại diện hợp lệ nộp báo cáo nhóm theo mốc; các thành viên đọc chung.
 
 ## CSS và JavaScript nằm ở đâu

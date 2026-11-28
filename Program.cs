@@ -46,8 +46,11 @@ builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<AdminAccountService>();
 builder.Services.AddScoped<AdminCatalogService>();
 builder.Services.AddScoped<StudentAccountService>();
-builder.Services.AddSingleton<InternshipPolicy>();
-builder.Services.AddSingleton<ICourseEnrollmentSource, UnavailableCourseEnrollmentSource>();
+builder.Services.AddScoped<InternshipPolicy>();
+builder.Services.AddSingleton<Stage3SchemaState>();
+builder.Services.AddScoped<SqlCourseEnrollmentSource>();
+builder.Services.AddScoped<ICourseEnrollmentSource>(sp => sp.GetRequiredService<DoAnDbContext>().Stage3Enabled
+    ? sp.GetRequiredService<SqlCourseEnrollmentSource>() : new UnavailableCourseEnrollmentSource());
 builder.Services.AddScoped<PrivateInternshipFiles>();
 builder.Services.AddScoped<StudentCvService>();
 builder.Services.AddScoped<AcademicEligibilityService>();
@@ -58,8 +61,10 @@ builder.Services.AddScoped<CourseEnrollmentExcelReader>();
 builder.Services.AddSingleton<CourseEnrollmentPreviewValidator>();
 builder.Services.AddSingleton<CourseEnrollmentPreparationStore>();
 builder.Services.AddScoped<CourseEnrollmentPreparationService>();
+builder.Services.AddScoped<TrainingCatalogService>();
+builder.Services.AddScoped<CourseEnrollmentService>();
 builder.Services.AddScoped<ThesisTopicService>();
-builder.Services.AddSingleton<ThesisEligibilityPolicy>();
+builder.Services.AddScoped<ThesisEligibilityPolicy>();
 builder.Services.AddScoped<ThesisGroupService>();
 builder.Services.AddScoped<ThesisRegistrationService>();
 builder.Services.AddScoped<ThesisAssignmentService>();
@@ -137,6 +142,11 @@ builder.Services.AddDbContext<DoAnDbContext>(options =>
 );
 
 var app = builder.Build();
+if (builder.Configuration.GetValue<bool>("Stage3:Enabled"))
+{
+    await Stage3SchemaVerifier.VerifyAsync(builder.Configuration.GetConnectionString("DefaultConnection") ?? "");
+    app.Services.GetRequiredService<Stage3SchemaState>().Enabled = true;
+}
 
 // Lệnh nội bộ, không mở một URL tạo Admin cho khách truy cập.
 if (args.Contains("--create-admin"))

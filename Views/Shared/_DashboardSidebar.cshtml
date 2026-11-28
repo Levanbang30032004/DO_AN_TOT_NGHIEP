@@ -1,3 +1,4 @@
+@inject DoAnTotNghiep.Data.Stage3SchemaState Stage3Mode
 @{
     var role = ViewData["DashboardRole"] as string ?? AppRoles.DefaultRole(User)!;
     var action = ViewContext.RouteData.Values["action"]?.ToString();
@@ -18,6 +19,7 @@
                 <li class="@(controller == "Catalogs" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Catalogs" asp-action="Index"><i class="fa fa-sitemap" aria-hidden="true"></i> Danh mục đào tạo</a></li>
                 <li class="@(controller == "Registrations" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Registrations" asp-action="Index"><i class="fa fa-user-plus" aria-hidden="true"></i> Duyệt doanh nghiệp</a></li>
                 <li class="@(controller == "Students" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Students" asp-action="Index"><i class="fa fa-users" aria-hidden="true"></i> Sinh viên</a></li>
+                @if(Stage3Mode.Enabled){<li class="@(controller=="TrainingCatalogs"?"current-page":"")"><a href="/Admin/Training"><i class="fa fa-graduation-cap" aria-hidden="true"></i> Khóa và chương trình</a></li>}
                 <li class="@(controller == "CourseEnrollments" ? "current-page" : "")"><a href="/Admin/CourseEnrollments" aria-current="@(controller == "CourseEnrollments" ? "page" : null)"><i class="fa fa-list-alt" aria-hidden="true"></i> Chuẩn bị danh sách học phần</a></li>
                 <li class="@(controller == "InternshipRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="InternshipRounds" asp-action="Index"><i class="fa fa-briefcase" aria-hidden="true"></i> Quản lý thực tập</a></li>
                 <li class="@(controller == "ThesisRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="ThesisRounds" asp-action="Index" aria-current="@(controller == "ThesisRounds" ? "page" : null)"><i class="fa fa-calendar" aria-hidden="true"></i> Đợt khóa luận</a></li>

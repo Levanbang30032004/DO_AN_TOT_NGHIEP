@@ -1,0 +1,9 @@
+@using DoAnTotNghiep.Areas.Admin.ViewModels
+@model TrainingMappingForm
+@{ViewData["Title"]="Đối chiếu chương trình sinh viên";}
+<h1>Đối chiếu chương trình sinh viên</h1><div class="x_panel"><div class="x_content">
+<form method="get"><div class="form-group"><label for="code">Mã sinh viên hiện có</label><input class="form-control" id="code" name="code" value="@Model.StudentCode" required maxlength="20"/></div><button class="btn btn-default">Tra cứu sinh viên</button></form>
+@if(Model.StudentId>0){<p>@Model.StudentCode · @Model.StudentName</p><p>Chương trình hiện tại: @Model.CurrentProgram</p><form method="post" asp-action="SaveMapping"><input type="hidden" asp-for="StudentId"/><input type="hidden" asp-for="StudentCode"/><input type="hidden" asp-for="Version"/><div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<div class="form-group"><label asp-for="ProgramVersionId"></label><select class="form-control" asp-for="ProgramVersionId" required><option value="">Chọn chương trình đúng ngành</option>@foreach(var x in Model.Programs){<option value="@x.Id">@x.Name</option>}</select></div><div class="form-group"><label asp-for="SourceReference"></label><textarea class="form-control" asp-for="SourceReference" required maxlength="300"></textarea></div>
+<p>Chỉ thay ánh xạ chương trình hiện tại theo văn bản có thẩm quyền. Tài khoản, GPA, tín chỉ tích lũy và đăng ký/kết quả lịch sử được giữ nguyên.</p><label><input type="checkbox" required/> Tôi xác nhận đã đối chiếu sinh viên và chương trình</label><button class="btn btn-success">Xác nhận ánh xạ</button></form>}
+<a class="btn btn-default" href="/Admin/Training?category=Mappings">Quay lại</a></div></div>
