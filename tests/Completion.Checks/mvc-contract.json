@@ -1,6 +1,44 @@
 [
   {
     "Area": "",
+    "Controller": "AcademicEligibility",
+    "Action": "Index",
+    "Route": "Student/AcademicEligibility",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Student",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "module",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "roundId",
+        "Type": "Nullable\u00601",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
     "Controller": "Account",
     "Action": "AccessDenied",
     "Route": null,

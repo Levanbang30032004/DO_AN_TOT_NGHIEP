@@ -29,7 +29,7 @@ public sealed class ThesisRegistrationService(DoAnDbContext db, TimeProvider clo
         var groups = await query.Include(g => g.ThesisRound).Include(g => g.ThesisRegistrations).ThenInclude(r => r.ThesisTopic)
             .Include(g => g.SupervisorLecturer).ThenInclude(l => l!.LecturerNavigation).Include(g => g.ReviewerLecturer).ThenInclude(l => l!.LecturerNavigation)
             .OrderByDescending(g => g.GroupId).Skip((page - 1) * 20).Take(20).ToListAsync();
-        ThesisAcademicAssessment? academic = null;
+        DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment? academic = null;
         if (actor.Role == AppRoles.Student)
         {
             var student = await db.Students.AsNoTracking().Include(s => s.Class).ThenInclude(c => c.Major)
@@ -46,7 +46,7 @@ public sealed class ThesisRegistrationService(DoAnDbContext db, TimeProvider clo
         string? reason = null;
         if (!condition.Configured) reason = condition.Label;
         else if (!g.ThesisGroupMembers.Where(m => m.MemberStatus == "Active").All(m => condition.Allows(m.Student, g.ThesisRound.DepartmentId)))
-            reason = "Có thành viên chưa đạt GPA từ 2.0/4 hoặc chưa có xác minh không nợ môn hợp lệ. Mọi thành viên cần đủ điều kiện học vụ và tài khoản Student cùng khoa.";
+            reason = "Có thành viên chưa đạt GPA từ 2.0/4 hoặc chưa có tên trong danh sách học phần chính thức đúng khoa, khóa đào tạo và đợt. Mọi thành viên cần tài khoản Student hoạt động.";
         else if (!ThesisGroupRules.RegistrationOpen(g.ThesisRound, clock.GetUtcNow().UtcDateTime)) reason = "Đợt chưa mở hoặc đã hết thời gian đăng ký nguyện vọng.";
         else if (g.Status is not ("Forming" or "Registered") || g.ThesisRegistrations.Any(r => r.Status == "Approved")) reason = "Nhóm đã được chốt đề tài hoặc đã bắt đầu thực hiện.";
         var topics = await db.ThesisTopics.AsNoTracking().Where(t => t.ThesisRoundId == g.ThesisRoundId && t.ApprovalStatus == "Approved")
@@ -63,7 +63,7 @@ public sealed class ThesisRegistrationService(DoAnDbContext db, TimeProvider clo
             g.SupervisorLecturerId is null && g.ReviewerLecturerId is null, "Nhóm đã được chốt hoặc phân công; không được thay nguyện vọng.", 409);
         var condition = policy.ForRound(g.ThesisRoundId); Require(condition.Configured, condition.Label);
         Require(g.ThesisGroupMembers.Where(m => m.MemberStatus == "Active").All(m => condition.Allows(m.Student, g.ThesisRound.DepartmentId)),
-            "Mọi thành viên phải đạt GPA từ 2.0/4, có xác minh không nợ môn hợp lệ và tài khoản Student hoạt động cùng khoa.");
+            "Mọi thành viên phải đạt GPA từ 2.0/4, có tên trong danh sách học phần chính thức đúng khoa, khóa đào tạo và đợt, với tài khoản Student hoạt động.");
         Require(form.ThirdTopicId is null || form.SecondTopicId is not null, "Phải chọn nguyện vọng thứ hai trước nguyện vọng thứ ba.");
         var selected = new int?[] { form.FirstTopicId, form.SecondTopicId, form.ThirdTopicId }.Where(x => x.HasValue).Select(x => x!.Value).ToArray();
         Require(selected.Distinct().Count() == selected.Length, "Các nguyện vọng phải là các đề tài khác nhau.");

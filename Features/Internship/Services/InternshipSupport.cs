@@ -16,66 +16,24 @@ public sealed class InternshipRuleException(string message, int status = 422) : 
     public int Status { get; } = status;
 }
 public record InternshipActor(int UserId, string Role);
-// Read-only evidence contract; no EF entity, table or verification write endpoint.
-// Separate from Thesis evidence even when student/round numeric IDs happen to match.
-public sealed record InternshipAcademicVerification(int StudentId, int RoundId, bool HasOutstandingCourses,
-    string EvidenceReference, int VerifiedByUserId, DateTimeOffset VerifiedAt, DateTimeOffset ValidUntil,
-    long HistoryId, string Version, string Module = "Internship")
+public sealed class InternshipEligibility(int roundId, ICourseEnrollmentSource source, TimeProvider clock)
 {
-    public bool ValidFor(int studentId, int roundId, DateTimeOffset now) => studentId > 0 && roundId > 0 && Module == "Internship" &&
-        StudentId == studentId && RoundId == roundId && !string.IsNullOrWhiteSpace(EvidenceReference) &&
-        VerifiedByUserId > 0 && HistoryId > 0 && !string.IsNullOrWhiteSpace(Version) &&
-        VerifiedAt <= now && ValidUntil > now && ValidUntil > VerifiedAt;
-}
-public interface IInternshipAcademicVerificationSource
-{
-    InternshipAcademicVerification? Read(int studentId, int roundId);
-}
-public sealed class UnverifiedInternshipAcademicSource : IInternshipAcademicVerificationSource
-{
-    public InternshipAcademicVerification? Read(int studentId, int roundId) => null;
-}
-public sealed record InternshipAcademicAssessment(int StudentId, decimal? Gpa, bool GpaPassed,
-    string DebtStatus, string OfficialStatus, string Reason, bool CanRegister);
-
-public sealed class InternshipEligibility(int roundId, IInternshipAcademicVerificationSource source, TimeProvider clock)
-{
-    public const decimal RequiredGpa = 2m;
+    public const decimal RequiredGpa = CourseEnrollmentEligibility.RequiredGpa;
     public decimal MinimumGpa => RequiredGpa;
-    public bool Configured => true; // Approved policy; independent of the evidence available for each student.
-    public string Label => "GPA từ 2.0/4 và không nợ bất kỳ môn học nào, có xác minh học vụ hợp lệ riêng cho thực tập và đợt đăng ký. Không yêu cầu tín chỉ tối thiểu. GPA đạt nhưng chưa xác minh nợ môn thì chưa được xác nhận đủ điều kiện.";
-    public static bool PassesGpa(decimal? gpa) => gpa is >= RequiredGpa and <= 4m;
-    public InternshipAcademicAssessment Assess(Student student, int departmentId)
-    {
-        var passed = PassesGpa(student.Gpa);
-        var evidence = source.Read(student.StudentId, roundId);
-        var verified = evidence?.ValidFor(student.StudentId, roundId, clock.GetUtcNow()) == true;
-        var active = student.StudentNavigation?.IsActive == true &&
-            student.StudentNavigation.UserRoles.Any(r => r.Role?.RoleCode == AppRoles.Student);
-        var sameDepartment = student.Class?.Major?.DepartmentId == departmentId;
-        var reasons = new List<string>();
-        if (student.Gpa is null or < 0 or > 4) reasons.Add("Chưa có GPA hợp lệ trên thang 0–4.");
-        else if (!passed) reasons.Add("GPA dưới 2.0/4.");
-        if (!active) reasons.Add("Cần tài khoản Student đang hoạt động.");
-        if (!sameDepartment) reasons.Add("Sinh viên phải thuộc khoa của đợt thực tập.");
-        if (!verified) reasons.Add("Chưa có xác minh nợ môn hợp lệ cho đúng sinh viên và đợt thực tập; chưa được xác nhận đủ điều kiện.");
-        else if (evidence!.HasOutstandingCourses) reasons.Add("Kết quả xác minh cho biết còn nợ môn; không đủ điều kiện đăng ký thực tập.");
-        var allowed = passed && active && sameDepartment && verified && !evidence!.HasOutstandingCourses;
-        var debt = !verified ? "Chưa xác minh" : evidence!.HasOutstandingCourses ? "Có nợ môn" : "Đã xác minh không nợ môn";
-        var official = allowed ? "Đủ điều kiện" : !active || !sameDepartment || student.Gpa is >= 0 and < RequiredGpa || verified && evidence!.HasOutstandingCourses
-            ? "Không đủ điều kiện" : "Chưa xác minh";
-        return new(student.StudentId, student.Gpa, passed, debt, official,
-            allowed ? "Đủ điều kiện học vụ thực tập; vẫn phải đúng lịch đăng ký, tin tuyển được duyệt và còn chỉ tiêu." : string.Join(" ", reasons), allowed);
-    }
+    public bool Configured => true;
+    public string Label => CourseEnrollmentEligibility.Label;
+    public static bool PassesGpa(decimal? gpa) => CourseEnrollmentEligibility.PassesGpa(gpa);
+    public CourseEligibilityAssessment Assess(Student student, int departmentId) =>
+        CourseEnrollmentEligibility.Assess(student, "Internship", roundId, departmentId, source, clock);
     public bool Allows(Student student, int departmentId) => Assess(student, departmentId).CanRegister;
 }
 public sealed class InternshipPolicy
 {
-    private readonly IInternshipAcademicVerificationSource source;
+    private readonly ICourseEnrollmentSource source;
     private readonly TimeProvider clock;
     // Legacy GPA/credit settings cannot override the rule approved on 28/11/2026.
-    public InternshipPolicy(IConfiguration configuration, IInternshipAcademicVerificationSource? source = null, TimeProvider? clock = null)
-    { this.source = source ?? new UnverifiedInternshipAcademicSource(); this.clock = clock ?? TimeProvider.System; }
+    public InternshipPolicy(IConfiguration configuration, ICourseEnrollmentSource? source = null, TimeProvider? clock = null)
+    { this.source = source ?? new UnavailableCourseEnrollmentSource(); this.clock = clock ?? TimeProvider.System; }
     public InternshipEligibility ForRound(int roundId) => new(roundId, source, clock);
 }
 internal static class InternshipSupport

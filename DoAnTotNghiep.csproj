@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="tests/**/*.cs" />
+    <Compile Remove="tests/**/*.cs;artifacts/**/*.cs" />
     <Content Remove="tests/**;docs/**;database/**;scripts/**;.agents/**;.qa/**;App_Data/**;node_modules/**;artifacts/**;package.json;package-lock.json" />
     <Content Update="appsettings.Development.json;appsettings.Production.json" CopyToPublishDirectory="Never" />
     <None Remove="tests/**/bin/**;tests/**/obj/**" />

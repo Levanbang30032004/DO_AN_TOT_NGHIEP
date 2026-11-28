@@ -18,13 +18,15 @@ Biến môi trường ASP.NET Core dùng `__` thay dấu `:`; ví dụ tên bi�
 | Account__PublicBaseUrl | HTTPS origin chính thức, không chứa userinfo/query/fragment; dùng để tạo link reset, không lấy Host header |
 | Account__DataProtectionKeyDirectory | Đường dẫn bền vững ngoài wwwroot, ACL cho đúng service identity |
 | Internship__FileDirectory / Thesis__FileDirectory / Account__AvatarDirectory | Thư mục riêng ngoài wwwroot, bền vững qua publish/restart; kiểm lại tên khóa trong từng Private*Files |
-| Internship__Eligibility__Rounds__ID__MinimumGpa / MinimumCredits | Hai giá trị cùng nguồn quyết định chính thức cho đúng ID đợt |
-| Thesis:Eligibility:* (cấu hình cũ) | Không dùng cho Thesis nữa: quy định cố định GPA ≥2.0/4, không ngưỡng tín chỉ; nguồn xác minh không nợ môn còn chờ schema/quy trình được duyệt |
+| Internship:Eligibility:* / Thesis:Eligibility:* (cấu hình cũ) | Không còn dùng để quyết định GPA/tín chỉ cho cả hai học phần. Quyết định mới: GPA hợp lệ từ 2.0/4 và danh sách học phần chính thức đúng phạm vi. |
 | Notifications__Reminders__Enabled | Giữ false cho đến khi được duyệt bật trên môi trường đích |
 
-Không điền `ID` hoặc ngưỡng ví dụ vào Production. Override thực tập chỉ có một vế
-vẫn không hợp lệ. Thesis không dùng override GPA/tín chỉ cũ; thiếu xác minh nợ môn
-vẫn chặn đăng ký chính thức. Mở đợt là thao tác riêng theo lịch/đề tài/quota.
+Không thêm biến môi trường để bỏ kiểm tra danh sách học phần. Nguồn hiện hành
+`UnavailableCourseEnrollmentSource` chưa xác nhận enrollment khi schema chưa
+triển khai; đạt GPA hoặc có tài khoản không tự cấp quyền đăng ký. Website không
+xác minh nợ môn. Mở đợt độc lập điều kiện từng sinh viên, vẫn theo lịch/đề tài/quota.
+Sau khi duyệt [thiết kế Giai đoạn 3](course-enrollment-policy.md), mới bổ sung
+adapter đọc danh sách đã tiếp nhận cùng scope/khóa/chương trình trên server.
 
 ## HTTPS, cookie, reverse proxy và DataProtection
 

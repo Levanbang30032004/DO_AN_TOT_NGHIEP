@@ -46,33 +46,41 @@ const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new
     await admin.goto(host+'/Admin/InternshipRounds');const readiness=await admin.locator('a[href*="RoundReadiness"]').first().getAttribute('href');await admin.goto(host+readiness);
     check((await admin.locator('main').innerText()).includes('Xem trước chất lượng dữ liệu học vụ'),'Admin readiness page explains academic data and blockers');
     const internshipText=await admin.locator('main').innerText();
-    check(internshipText.includes('GPA từ 2.0/4')&&internshipText.includes('Chưa xác minh nợ môn')&&internshipText.includes('Không yêu cầu tín chỉ tối thiểu'),'Internship roster explains GPA, verified debt and opening separately');
+    check(internshipText.includes('GPA từ 2.0/4')&&internshipText.includes('Danh sách học phần chính thức')&&!internshipText.includes('nợ môn')&&internshipText.includes('Không yêu cầu tín chỉ tối thiểu'),'Internship roster explains GPA, official course-list membership and opening separately');
     await fits(admin,'Round readiness');
-    await admin.locator('[name="search"]').fill('BROWSERACADEMIC');await admin.locator('[name="academic"]').selectOption('Pending');
+    await admin.locator('[name="search"]').fill('BROWSERACADEMIC');await admin.locator('[name="academic"]').selectOption('NotEnrolled');
     await Promise.all([admin.waitForURL(u=>u.searchParams.get('search')==='BROWSERACADEMIC'),admin.getByRole('button',{name:'Tìm và lọc',exact:true}).click()]);
-    check(await admin.locator('tbody tr').count()===20,'Internship pending verification search has twenty rows on page one');
+    check(await admin.locator('tbody tr').count()===20,'Internship missing-enrollment search has twenty rows on page one');
     await fits(admin,'Filtered internship roster');await admin.getByRole('link',{name:'Trang sau',exact:true}).click();
-    check(await admin.locator('tbody tr').count()===1&&new URL(admin.url()).searchParams.get('academic')==='Pending'&&new URL(admin.url()).searchParams.get('search')==='BROWSERACADEMIC','Internship pagination preserves search and academic filter');
-    for(const [filter,code,reason] of [['Debt','BROWSERDEBT','còn nợ môn'],['Below','BROWSERBELOW','GPA dưới 2.0'],['Invalid','BROWSERINVALID','Chưa có GPA hợp lệ']]){
+    check(await admin.locator('tbody tr').count()===1&&new URL(admin.url()).searchParams.get('academic')==='NotEnrolled'&&new URL(admin.url()).searchParams.get('search')==='BROWSERACADEMIC','Internship pagination preserves search and academic filter');
+    for(const [filter,code,reason] of [['Withdrawn','BROWSERWITHDRAWN','đã rút'],['Below','BROWSERBELOW','GPA dưới 2.0'],['Invalid','BROWSERINVALID','Chưa có GPA hợp lệ']]){
         await admin.goto(host+readiness);await admin.locator('[name="search"]').fill(code);await admin.locator('[name="academic"]').selectOption(filter);
         await Promise.all([admin.waitForURL(u=>u.searchParams.get('academic')===filter),admin.getByRole('button',{name:'Tìm và lọc',exact:true}).click()]);
         check(await admin.locator('tbody tr').count()===1&&(await admin.locator('tbody').innerText()).includes(reason),'Internship roster shows the blocking reason for '+filter);
     }
     await peer.goto(host+'/Student/Internships?search=Completion%20position%202');await peer.getByRole('link',{name:'Completion position 2',exact:true}).click();
-    check((await peer.locator('main').innerText()).includes('Chưa xác minh')&&await peer.getByRole('link',{name:'Nộp hồ sơ ứng tuyển',exact:true}).count()===0,'Passing GPA without internship debt evidence does not show an application action');
+    check((await peer.locator('main').innerText()).includes('danh sách học phần')&&await peer.getByRole('link',{name:'Nộp hồ sơ ứng tuyển',exact:true}).count()===0,'Passing GPA without official internship enrollment does not show an application action');
     const pendingPosition=new URL(peer.url()).pathname.split('/').at(-1);await peer.goto(host+'/Student/Internships/Apply/'+pendingPosition);
-    check(await peer.getByRole('button',{name:'Nộp hồ sơ',exact:true}).count()===0&&(await peer.locator('main').innerText()).includes('chưa được xác nhận đủ điều kiện'),'Direct application form explains pending verification and has no submit action');
+    check(await peer.getByRole('button',{name:'Nộp hồ sơ',exact:true}).count()===0&&(await peer.locator('main').innerText()).includes('danh sách đăng ký học phần chính thức'),'Direct application form explains missing course enrollment and has no submit action');
     await fits(peer,'Pending internship academic form');
     await admin.goto(host+'/Admin/ThesisRounds');await admin.locator('a[href*="RoundReadiness"]').first().click();await fits(admin,'Thesis readiness');
     const academicText=await admin.locator('main').innerText();
-    check(academicText.includes('GPA dưới 2.0')&&academicText.includes('Chờ xác minh nợ môn')&&academicText.includes('Đủ điều kiện chính thức'),'Admin separates GPA categories from official academic verification');
+    check(academicText.includes('GPA dưới 2.0')&&academicText.includes('danh sách học phần')&&academicText.includes('Đủ điều kiện học vụ')&&!academicText.includes('nợ môn'),'Admin separates GPA categories from official course enrollment');
     await admin.locator('[name="academic"]').selectOption('Eligible');
-    await Promise.all([admin.waitForURL(u=>u.searchParams.get('academic')==='Eligible'),admin.getByRole('button',{name:'Lọc',exact:true}).click()]);
-    check((await admin.locator('main').innerText()).includes('Chưa có sinh viên phù hợp'),'Unverified records never appear as officially eligible in Admin filter');
+    await Promise.all([admin.waitForURL(u=>u.searchParams.get('academic')==='Eligible'),admin.getByRole('button',{name:'Tìm và lọc',exact:true}).click()]);
+    check((await admin.locator('main').innerText()).includes('Chưa có sinh viên phù hợp'),'Missing course enrollments never appear as eligible in Admin filter');
     await student.goto(host+'/Student/Thesis');
-    check((await student.locator('main').innerText()).includes('Đạt điều kiện GPA')&&(await student.locator('main').innerText()).includes('Chưa xác minh'),'Student sees passing GPA and pending debt verification separately');
+    check((await student.locator('main').innerText()).includes('Đạt điều kiện GPA')&&(await student.locator('main').innerText()).toLowerCase().includes('danh sách học phần'),'Student sees passing GPA and course-list status separately');
     await fits(student,'Student academic status');
     check([302,401,403].includes((await student.request.get(host+readiness,{maxRedirects:0})).status()),'Student cannot enter Admin readiness preview');
+    await student.goto(host+'/Student/AcademicEligibility?module=Internship&roundId='+new URL(host+readiness).searchParams.get('id')+'&studentId=999');
+    const own=await student.locator('main').innerText();
+    check(own.includes('Điều kiện đăng ký học phần của bạn')&&!own.includes('BROWSERACADEMIC00')&&!own.includes('nợ môn'),'Student self-service exposes only the signed-in account course status');
+    await fits(student,'Personal course eligibility');
+    await student.keyboard.press('Tab');
+    check(await student.evaluate(()=>document.activeElement!==document.body),'Self-service supports keyboard focus');
+    check([302,401,403].includes((await admin.request.get(host+'/Student/AcademicEligibility',{maxRedirects:0})).status()),'Admin cannot impersonate Student self-service');
+
     for(const [route,status] of [['/missing-completion-browser',404],['/Account/AccessDenied',403],['/Home/Error',500]]){
         const response=await student.goto(host+route);check(response.status()===status && await student.getByRole('link',{name:'Về trang chủ',exact:true}).count()>0,'Friendly error page preserves '+status);await fits(student,'Error '+status);}
     await student.goto(host+'/Home/Guide#thuc-tap');check((await student.locator('#internship-panel').innerText()).includes('CV mặc định'),'Guide matches the implemented CV choices');

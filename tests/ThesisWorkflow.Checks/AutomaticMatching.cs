@@ -15,7 +15,7 @@ internal static partial class Entry
 {
     private static async Task AutomaticMatching(Checks parent)
     {
-        using var app = new TestApp(); app.UseVerifiedThesisFixtures = true;
+        using var app = new TestApp(); app.UseAcceptedThesisEnrollments = true;
         app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumGpa"] = "2.5";
         app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumCredits"] = "90";
         await app.SeedAsync();

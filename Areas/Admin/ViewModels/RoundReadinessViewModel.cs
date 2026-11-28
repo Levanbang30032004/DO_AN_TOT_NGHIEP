@@ -7,18 +7,18 @@ public sealed record RoundReadinessViewModel(string Module, int Id, string Name,
 {
     public int BelowGpa { get; init; }
     public int GpaPassed { get; init; }
-    public int PendingVerification { get; init; }
+    public int EnrollmentUnavailable { get; init; }
+    public int EnrolledStudents { get; init; }
+    public int MissingEnrollment { get; init; }
     public int OfficiallyEligible { get; init; }
     public int Ineligible { get; init; }
-    public int OutstandingDebt { get; init; }
     public string? AcademicSearch { get; init; }
-    public IReadOnlyList<InternshipAcademicStudentRow> InternshipAcademicRows { get; init; } = [];
+    public IReadOnlyList<AcademicStudentRow> InternshipAcademicRows { get; init; } = [];
     public string? AcademicFilter { get; init; }
     public int AcademicPage { get; init; } = 1;
     public int AcademicTotal { get; init; }
-    public IReadOnlyList<ThesisAcademicStudentRow> AcademicRows { get; init; } = [];
+    public IReadOnlyList<AcademicStudentRow> AcademicRows { get; init; } = [];
     public bool CanOpen => Blockers.Count == 0;
     public string BackUrl => Module == "Internship" ? "/Admin/InternshipRounds" : "/Admin/ThesisRounds";
 }
-public sealed record ThesisAcademicStudentRow(string StudentCode, string Name, DoAnTotNghiep.Features.Thesis.Services.ThesisAcademicAssessment Assessment);
-public sealed record InternshipAcademicStudentRow(string StudentCode, string Name, DoAnTotNghiep.Features.Internship.Services.InternshipAcademicAssessment Assessment);
+public sealed record AcademicStudentRow(string StudentCode, string Name, string ClassName, DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment Assessment);

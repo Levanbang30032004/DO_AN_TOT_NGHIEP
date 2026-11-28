@@ -8,8 +8,218 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
-<!-- teacher-requirements-20261128:start -->
+<!-- course-enrollment-20261128:start -->
+<a id="course-enrollment-decision"></a>
 <a id="teacher-requirements"></a>
+## Thay quy định học vụ: GPA và danh sách học phần chính thức — 28/11/2026
+
+Tiếp nhận từ **0210f62**, main, working tree sạch. Đây là quyết định mới thay
+quy định bắt buộc xác minh nợ môn ngày27/11 và quy định thực tập trước đó ngày28/11.
+Nhà trường xét duyệt học vụ/nợ môn trước khi cấp danh sách học phần; **website
+không quản lý hoặc xác minh nợ môn nữa**. Giữ nguyên lịch sử README bên dưới,
+không dùng các quy định/schema 15 bảng cũ làm thiết kế đang có hiệu lực.
+
+Cả thực tập và khóa luận cần GPA hợp lệ **2.0–4.0**, có tên trong danh sách học
+phần chính thức được trường xét duyệt và Admin tiếp nhận, Student hoạt động,
+đúng khoa/khóa đào tạo/phạm vi đợt, thời gian và ràng buộc nghiệp vụ tương ứng.
+**Không có tín chỉ tích lũy tối thiểu.** Danh sách tài khoản và danh sách học
+phần là hai danh sách khác nhau; không mặc định318 K63 đã đăng ký học phần.
+Mở đợt/lập nhóm độc lập với việc từng sinh viên đủ điều kiện.
+
+### Đã điều chỉnh và phần có thể sử dụng
+
+- **DONE trong RAM/HTTP/Chrome:** bỏ UnverifiedThesisAcademicSource,
+  UnverifiedInternshipAcademicSource, hai interface/record xác minh, DebtStatus
+  và các cột/bộ lọc/guard nợ môn. Hai policy dùng
+  [CourseEnrollmentEligibility](Features/Shared/Services/CourseEnrollmentEligibility.cs).
+  Cấu hình GPA/tín chỉ cũ không thay quy định mới.
+- **DONE trong phạm vi chỉ đọc:** Admin tìm mã/tên/lớp, lọc và phân trang20 dòng
+  cho cả hai học phần ở `/Admin/RoundReadiness`. Hiển thị mã, tên, lớp, khóa,
+  GPA, trạng thái có tên trong danh sách học phần, kết quả và lý do. Khóa chưa
+  được đối chiếu ghi rõ, không suy từ MSSV/CohortYear.
+- **DONE trong phạm vi chỉ đọc:** Student mở Hồ sơ → **Điều kiện đăng ký học phần**
+  tại `/Student/AcademicEligibility`; chỉ đọc tài khoản trong cookie, không cho
+  form/query giả chọn StudentId khác. Kiểm tra riêng học phần và đợt cùng khoa.
+- **DONE về guard đã kiểm thử:** thiếu/sai/rút/trùng enrollment, sai khoa/khóa/
+  học phần/đợt, GPA thiếu/ngoài thang/dưới2.0 hoặc Student không hoạt động đều
+  không được tạo đăng ký mới. Ứng tuyển/tiếp nhận và chốt khóa luận kiểm lại nguồn;
+  preview ghép có version enrollment. Giữ quyền, CSRF, lịch, sĩ số, quota và
+  thuật toán ghép. Không tự áp dụng lại điều kiện để sửa phân công/điểm đã chốt.
+- **PARTIAL Giai đoạn3:** thêm [reader Excel](Areas/Admin/Services/CourseEnrollmentExcelReader.cs),
+  bổ sung GPA từ snapshot tham chiếu vào [validator preview](Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs).
+  Đọc theo ánh xạ cột/worksheet tường minh; chặn công thức/macro/link ngoài,
+  giới hạn dung lượng/giải nén/dòng/cột, giữ MSSV dạng Text và dòng trùng để đối
+  chiếu. Bộ chuẩn bị chưa có DI, form nhập, endpoint xác nhận hoặc thao tác ghi.
+  Không tái dùng chức năng cấp tài khoản để nhập học phần.
+
+**Chưa sẵn sàng vận hành danh sách thật:** nguồn hiện tại
+`UnavailableCourseEnrollmentSource` báo chưa tích hợp schema; không trả về có tên
+trong danh sách và không cho toàn bộ sinh viên đạt GPA đăng ký. Không có provider
+trả giả “không nợ môn”. Nguồn danh sách đã tích hợp nhưng không có dòng được phân
+biệt với nguồn chưa tích hợp. Fixture danh sách chỉ có trong tests/RAM, bị chặn
+trên SQL. Chưa xác nhận nhập Excel hoặc ghi enrollment thật.
+
+### Thiết kế trình duyệt và tiến độ GV-01…GV-08
+
+[Quy định và thiết kế hiện hành](docs/course-enrollment-policy.md) bỏ
+**AcademicVerifications** và **AcademicVerificationEvents** khỏi phương án15
+bảng, còn **13 bảng đề xuất** (tổng43 nếu tất cả được duyệt). Không thêm bảng/cột
+nợ môn thay thế. CourseEnrollmentBatches và AuditLogs giữ nguồn, người, thời
+điểm và lịch sử; dùng CourseEnrollments để xác định danh sách học phần.
+
+Giai đoạn3 đề nghị duyệt trước **5 bảng**: TrainingCohorts,
+TrainingProgramVersions, RoundTrainingScopes, CourseEnrollmentBatches,
+CourseEnrollments. Tài liệu đã trình bày kiểu cột, PK/FK/composite FK, XOR,
+unique/index, mapping nullable Classes/Students, bất biến chương trình/scope,
+preview/xác nhận/replay/rút và kiểm thử SQL riêng. Chưa sinh/áp dụng DDL Giai đoạn3,
+scaffold hoặc đổi30 entity/DbContext. Hai SQL DRAFT học vụ cũ còn nguyên lịch sử,
+đã được đánh dấu SUPERSEDED và có PRINT/RETURN vô điều kiện trước DDL; không chạy.
+
+**Nghiệm thu vẫn0/8, do chủ dự án quyết định.** Những phần mới dưới đây chưa
+được coi là đầy đủ chỉ vì code nền hoặc kiểm tra RAM đã đạt.
+
+| Mã | Đã có trong lượt này/kế thừa | Chưa làm hoặc cần duyệt | Trạng thái |
+| --- | --- | --- | --- |
+| GV-01 | Thiết kế khóa/chương trình, tín chỉ có phiên bản và phạm vi đợt; giữ danh mục lớp/ngành/khoa hiện có | Schema5 bảng Giai đoạn3, nguồn khóa/tín chỉ/mapping chính thức, UI quản lý và lưu trữ | WAITING_APPROVAL |
+| GV-02 | Reader Excel chuẩn bị, preview MSSV/khoa/khóa/đợt/trùng và GPA; quy tắc danh sách chính thức; Admin/Student xem điều kiện | Mẫu/nguồn thật, adapter DB, nhập thủ công/Excel qua HTTP, xác nhận transaction/audit/idempotency và đối soát | PARTIAL |
+| GV-03 | Đăng ký/chốt mới kiểm lại GPA+danh sách; giữ ghép/phân công, quota và lịch sử đang có | Phân công trường chủ động, quota theo SV/đợt mới và chuyên môn có cấu trúc | PARTIAL |
+| GV-04 | Kênh tuyển dụng/tiếp nhận hiện có kiểm đúng enrollment; không tạo placement khi không đủ điều kiện | Phân bổ doanh nghiệp từ danh sách học phần, capacity/suitability, preview và xác nhận theo quy trình mới | PARTIAL |
+| GV-05 | Giữ nhật ký, báo cáo/phiên bản, mốc, phản hồi, tệp riêng tư; một đại diện nộp báo cáo nhóm | Nối enrollment mới, giấy tờ/minh chứng và quy trình hoàn thành được duyệt | PARTIAL |
+| GV-06 | Giữ rubric/điểm thực tập60% Employer +40% Lecturer và biên nhận công bố | Chính sách phiên bản/công thức50/50/mẫu phiếu chính thức nếu được duyệt | PARTIAL |
+| GV-07 | Giữ hướng dẫn/phản biện khác người và hai thành phần khóa luận50/50 | Hội đồng, thành viên, lịch/phòng, quyền chấm/quorum/cách tổng hợp và schema liên quan | WAITING_APPROVAL |
+| GV-08 | Giữ kết quả cá nhân từng học phần, preview/công bố/thu hồi/xuất và snapshot cũ | Đúng cặp enrollment/chương trình/tín chỉ/chính sách, kết quả kết hợp và quy tắc làm tròn | WAITING_APPROVAL |
+
+### Kiểm tra thực chạy trong lượt này
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Build Debug/Release toàn DoAnTotNghiep.slnx | PASS, 0 warning, 0 error cho từng cấu hình |
+|17 console suite Debug chuẩn | **3.569 Passed, 0 Failed, 0 Skipped** sau chạy lại Completion và HomePortal theo thay đổi đã chốt; không chạy StudentAccounts.Checks vì phụ thuộc SQL |
+| Các suite | Completion405; Usability742; FinalResults141; Stage1 241; Stage2 109; ThesisRounds97; ThesisTopics129; ThesisGroups88; ThesisWorkflow169; Grading146; Reporting205; Notifications183; Stage4 85; HomePortal573; Profile155; EmployerAccess55; StudentProvisioning46 dòng PASS quan sát được |
+| Nội dung mới được kiểm | GPA null/âm/1.99/2.0/2.01/4.0/>4; source chưa tích hợp, thiếu/trùng/rút/sai phạm vi enrollment; tài khoản inactive/thiếu role; đăng ký ngoài lịch; nhóm có thành viên thiếu danh sách; tiếp nhận/chốt kiểm lại; CSRF/quyền/query giả; Excel/text0 đầu/công thức/metadata/giới hạn; định dạng ô không được làm tròn mã đợt thập phân; preview không sửa dữ liệu |
+| Hợp đồng MVC |194 action và120 Razor view; chỉ thêm GET Student/AcademicEligibility với quyền Student.193 action cũ giữ nguyên hợp đồng; không ghi lại snapshot hàng loạt |
+| Chrome phần thay đổi | Completion:78 Passed, 0 Failed, 0 Skipped; 320/390/768/1440px, bàn phím, quyền, tìm/lọc/phân trang và kết quả riêng |
+| Chrome hồi quy bổ sung | Usability1.076, HomePortal151, Profile96, ThesisWorkflow33 đều đạt; cùng Completion78 là **1.434 Passed, 0 Failed, 0 Skipped** trên5 suite; mọi host/cổng kiểm thử đã đóng |
+| Đường dẫn/schema nháp | verify-handoff: **1.373 kiểm tra đạt** sau cập nhật tài liệu; chỉ đọc SQL như text. Hai mục README khớp sau chuẩn hóa link; giữ lịch sử và đủ8 dòng GV |
+| Database/SMTP/website thật | Không truy cập database chính hoặc gửi email thật; fixture SQLite RAM/TestServer, DevMail/tệp tạm và SMTP giả. Chưa nghiệm thu native SQL/schema/nguồn thật |
+
+Có lượt build đầu thiếu assets, sau đó hết dung lượng ổF khi chép native assets;
+đã restore từ cache có sẵn và dùng đầu ra riêng dưới thư mục tạm ổC. Khi đổi
+artifacts ra ngoài cây nguồn, phát hiện Compile glob bắt lại mã sinh trong
+artifacts cũ; đã loại `artifacts/**/*.cs` khỏi project web. Không xóa dữ liệu,
+backup hoặc output cũ của chủ dự án. Không đổi dependency/connection string.
+HomePortal có assertion yêu cầu quy định nợ môn cũ; đã đổi sang hợp đồng danh
+sách học phần và chạy lại573 kiểm tra đạt, giữ nguyên kiểm tra bảo mật.
+
+Lệnh từ Git root cho môi trường kiểm tra này (không chạy app chính):
+
+```powershell
+$checkArtifacts = Join-Path $env:TEMP 'DoAnCourseList-20261128'
+dotnet restore DoAnTotNghiep.slnx --artifacts-path $checkArtifacts --packages "$env:USERPROFILE/.nuget/packages" --source "$env:USERPROFILE/.nuget/packages" -p:NuGetAudit=false
+dotnet build DoAnTotNghiep.slnx -c Debug --no-restore --artifacts-path $checkArtifacts
+dotnet build DoAnTotNghiep.slnx -c Release --no-restore --artifacts-path $checkArtifacts
+$env:CHECK_ARTIFACTS = $checkArtifacts
+node scripts/run-checks.cjs
+node scripts/run-browsers.cjs Completion.Checks Usability.Checks HomePortal.Checks Profile.Checks ThesisWorkflow.Checks
+node scripts/verify-handoff.cjs
+```
+
+Lệnh restore dùng cache offline đã có trên máy này; không chứng minh restore từ
+Internet sạch. Log ở `$checkArtifacts/results`. Chrome dùng host loopback RAM
+riêng và xác nhận giải phóng cổng sau mỗi suite. Không mở website chính.
+
+### File thay đổi và việc tiếp theo
+
+Các file ứng dụng/tài liệu/test trong Git root được liệt kê dưới đây. Ngoài Git
+còn cập nhật README và AGENTS.md workspace; giữ nội dung riêng của cả hai README.
+Không xóa file lịch sử, không tạo PROJECT_PROGRESS.md, không stage/commit/push.
+
+<details><summary>Danh sách file thay đổi/thêm trong Git root</summary>
+
+- `Areas/Admin/Services/CourseEnrollmentExcelReader.cs`
+- `Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs`
+- `Areas/Admin/Services/RoundReadinessService.cs`
+- `Areas/Admin/ViewModels/CourseEnrollmentPreviewModels.cs`
+- `Areas/Admin/ViewModels/RoundReadinessViewModel.cs`
+- `Areas/Admin/Views/RoundReadiness/Index.cshtml`
+- `DoAnTotNghiep.csproj`
+- `Features/Account/Views/Account/_StudentProfile.cshtml`
+- `Features/Internship/Services/InternshipRecruitmentService.cs`
+- `Features/Internship/Services/InternshipSupport.cs`
+- `Features/Internship/ViewModels/InternshipViewModels.cs`
+- `Features/Internship/Views/Internships/Applications.cshtml`
+- `Features/Internship/Views/Internships/Rounds.cshtml`
+- `Features/Internship/Views/Internships/_Academic.cshtml`
+- `Features/Notifications/Services/NotificationEvents.cs`
+- `Features/Notifications/Services/NotificationRecipientResolver.cs`
+- `Features/Shared/Services/CourseEnrollmentEligibility.cs`
+- `Features/Shared/Views/Home/Guide.cshtml`
+- `Features/Student/Controllers/AcademicEligibilityController.cs`
+- `Features/Student/Services/AcademicEligibilityService.cs`
+- `Features/Student/ViewModels/AcademicEligibilityViewModel.cs`
+- `Features/Student/Views/AcademicEligibility/Index.cshtml`
+- `Features/Thesis/Services/ThesisAssignmentService.cs`
+- `Features/Thesis/Services/ThesisEligibilityPolicy.cs`
+- `Features/Thesis/Services/ThesisMatchingService.cs`
+- `Features/Thesis/Services/ThesisRegistrationService.cs`
+- `Features/Thesis/ViewModels/ThesisWorkflowViewModels.cs`
+- `Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml`
+- `PROJECT_MAP.md`
+- `Program.cs`
+- `README.md`
+- `database/README.md`
+- `database/proposals/20261127_AcademicEligibilityRules_DRAFT.sql`
+- `database/proposals/20261127_ThesisAcademicVerifications_DRAFT.sql`
+- `docs/MAINTENANCE_GUIDE.md`
+- `docs/business-rules.md`
+- `docs/completion-20261127.md`
+- `docs/course-enrollment-policy.md`
+- `docs/deployment.md`
+- `docs/feature-matrix.md`
+- `docs/internship-academic-verification.md`
+- `docs/proposals-20261127.md`
+- `docs/testing.md`
+- `docs/thesis-academic-verification.md`
+- `tests/Completion.Checks/CourseEnrollmentPreviewChecks.cs`
+- `tests/Completion.Checks/InternshipAcademicChecks.cs`
+- `tests/Completion.Checks/Program.cs`
+- `tests/Completion.Checks/ReadinessChecks.cs`
+- `tests/Completion.Checks/SourceOrganizationChecks.cs`
+- `tests/Completion.Checks/ThesisAcademicChecks.cs`
+- `tests/Completion.Checks/browser-checks.cjs`
+- `tests/Completion.Checks/mvc-contract.json`
+- `tests/HomePortal.Checks/Program.cs`
+- `tests/Notifications.Checks/Program.cs`
+- `tests/Notifications.Checks/ReminderFailures.cs`
+- `tests/Notifications.Checks/Reminders.cs`
+- `tests/Reporting.Checks/Events.cs`
+- `tests/Stage1.Checks/TestApp.cs`
+- `tests/Stage2.Checks/Program.cs`
+- `tests/ThesisGroups.Checks/Program.cs`
+- `tests/ThesisWorkflow.Checks/AutomaticMatching.cs`
+- `tests/ThesisWorkflow.Checks/Program.cs`
+- `tests/Usability.Checks/Conditions.cs`
+- `tests/Usability.Checks/Journeys.cs`
+- `tests/Usability.Checks/Program.cs`
+
+</details>
+
+**WAITING_APPROVAL:** thiết kế Giai đoạn3 gồm5 bảng/mapping; nguồn/mẫu danh sách,
+khóa/chương trình/tín chỉ và phạm vi chính thức; quy trình bổ sung/rút/khôi phục;
+SQL Server thử riêng và DDL chi tiết sau duyệt. Chưa triển khai UI quản lý khóa,
+chương trình, scope hoặc xác nhận nhập, chưa sửa dữ liệu318 K63 hoặc điểm công bố.
+Các phase quota/phân bổ/hội đồng/công thức mới vẫn chờ quyết định riêng.
+
+Bước tiếp theo sau duyệt là chuẩn bị DDL Giai đoạn3 và kiểm chứng trên SQL thử
+riêng được cho phép, rồi mapping Database First có giới hạn, UI/Controller/Service
+nhập/xác nhận và adapter danh sách server. Không triển khai những phần này bằng
+fixture hoặc cấu hình bỏ qua danh sách. Chủ dự án tự kiểm tra/nghiệm thu/commit/push.
+
+<!-- course-enrollment-20261128:end -->
+
+<!-- teacher-requirements-20261128:start -->
+> **Snapshot Giai đoạn1–2 đã được thay thế về học vụ/schema bởi quyết định GPA + danh sách học phần ở mục hiện hành phía trên.** Các quy định nợ môn,15 bảng và kết quả kiểm thử bên dưới chỉ giữ lịch sử, không phải hướng dẫn triển khai mới.
+
 ## Yêu cầu giảng viên — Giai đoạn 1–2, ngày 28/11/2026
 
 **Nền tảng: d04e8c7, nhánh main, working tree sạch lúc tiếp nhận. Tiến độ nghiệm

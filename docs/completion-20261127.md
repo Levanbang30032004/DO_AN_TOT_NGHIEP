@@ -1,3 +1,5 @@
+> **Snapshot lịch sử:** các điều kiện và thiết kế xác minh học vụ trong báo cáo ngày 27/11 đã được thay bởi [quyết định 28/11 về danh sách học phần](course-enrollment-policy.md). Giữ nguyên bằng chứng kiểm tra cũ; không dùng làm kết quả kiểm thử mới hoặc hướng dẫn triển khai xác minh.
+
 # Hoàn thiện tiếp sau rà soát — 27/11/2026
 
 Đã tiếp nhận lại mã tại HEAD `c72f111` do chủ dự án đẩy, kế thừa rà soát trên nền

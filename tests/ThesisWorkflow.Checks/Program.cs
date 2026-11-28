@@ -27,7 +27,7 @@ internal static partial class Entry
         try
         {
             if (args.Length != 0 && !args.SequenceEqual(new[] { "--browser-host" }) && !args.SequenceEqual(new[] { "--automatic-only" })) throw new InvalidOperationException("Only SQLite RAM/TestServer is supported; SQL arguments are forbidden.");
-            using var app = new TestApp(); app.UseVerifiedThesisFixtures = true;
+            using var app = new TestApp(); app.UseAcceptedThesisEnrollments = true;
             app.AdditionalConfiguration["Thesis:FileDirectory"] = Path.Combine(app.TempRoot, "thesis");
             // Illustrative thresholds only, never school policy or main application configuration.
             app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumGpa"] = "2.5";
@@ -129,10 +129,10 @@ internal static partial class Entry
         c.That((await student.PostAsync(StudentRoot + "/Preferences/" + f.Group, Checks.Form())).StatusCode == HttpStatusCode.BadRequest, "Preference submission requires CSRF");
         await Reject(c, () => Use(app, s => s.Reg.SaveAsync(f.Group, initial, new(f.Member, AppRoles.Student))), 403, "Ordinary member cannot submit group wishes");
         await Reject(c, () => Use(app, s => s.Reg.DetailsAsync(f.GroupB, f.Student)), 404, "Student cannot read another group's wishes");
-        app.UseVerifiedThesisFixtures = false;
-        await Reject(c, () => Use(app, s => s.Reg.SaveAsync(f.Group, initial, f.Student)), 422, "Actual wish endpoint rejects unverified outstanding courses");
-        c.That(Checks.Decode(await student.GetStringAsync(StudentRoot + "/Preferences/" + f.Group)).Contains("chờ xác minh"), "Unverified academic evidence is explained to the representative");
-        app.UseVerifiedThesisFixtures = true;
+        app.UseAcceptedThesisEnrollments = false;
+        await Reject(c, () => Use(app, s => s.Reg.SaveAsync(f.Group, initial, f.Student)), 422, "Actual wish endpoint rejects missing official course enrollment");
+        c.That(Checks.Decode(await student.GetStringAsync(StudentRoot + "/Preferences/" + f.Group)).Contains("danh sách học phần"), "Missing official course enrollment is explained to the representative");
+        app.UseAcceptedThesisEnrollments = true;
         foreach (var (gpa, credits, label) in new (decimal?, int, string)[] { (null, 100, "missing member GPA"), (1.99m, 100, "low member GPA"), (4.01m, 0, "out-of-scale member GPA") })
         {
             await app.ReadAsync(async db => { var x = await db.Students.FindAsync(f.Member); x!.Gpa = gpa; x.AccumulatedCredits = credits; await db.SaveChangesAsync(); return 0; });

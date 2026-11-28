@@ -1,3 +1,5 @@
+> **ĐÃ ĐƯỢC THAY THẾ — 28/11/2026.** Toàn bộ quy định, provider và schema xác minh trong tài liệu dưới đây chỉ còn là lịch sử. Quyết định mới bỏ xác minh nợ môn cho cả hai học phần, dùng GPA từ 2.0/4 và danh sách học phần chính thức. Xem [quy định và thiết kế hiện hành](course-enrollment-policy.md). Không triển khai các lựa chọn hoặc SQL DRAFT cũ. Không có dữ liệu/hồ sơ thật nào bị xóa hoặc chuyển.
+
 # Điều kiện và nguồn xác minh học vụ thực tập — 28/11/2026
 
 **Thiết kế tổng thể mới từ d04e8c7:** [README](../README.md#teacher-requirements)

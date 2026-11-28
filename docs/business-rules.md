@@ -9,7 +9,7 @@ này cùng `AGENTS.md` tại Git root. Không dùng tài liệu lịch sử đ�
 Chủ dự án đã cho phép bắt đầu yêu cầu mới từ commit `d04e8c7`. Trục nghiệp vụ:
 **Đăng ký học phần → Phân công → Thực hiện → Đánh giá → Tổng hợp kết quả**.
 Danh sách đăng ký do nhà trường cung cấp; Admin tiếp nhận bằng mã sinh viên hiện
-có, tách khỏi cấp tài khoản, xác minh nợ môn, nguyện vọng và placement. Tuyển dụng
+có, tách khỏi cấp tài khoản, nguyện vọng và placement. Nhà trường xét học vụ trước khi cung cấp danh sách; website không xác minh nợ môn. Tuyển dụng
 vẫn giữ như kênh hỗ trợ. Một giảng viên hướng dẫn nhiều sinh viên không đồng nghĩa
 những sinh viên đó cùng làm một nhóm đề tài.
 
@@ -28,7 +28,7 @@ Tiến độ tám nhóm yêu cầu, thiết kế schema duy nhất, quyết đ�
 quả thực chạy nằm tại [mục yêu cầu giảng viên trong README](../README.md#teacher-requirements).
 Không tạo `PROJECT_PROGRESS.md` hoặc hồ sơ tiến độ riêng. Các đề xuất học vụ cũ
 vẫn chỉ là DRAFT; việc bắt đầu yêu cầu mới không phải phê duyệt chạy SQL hay
-phê duyệt nguồn nợ môn thật.
+phê duyệt schema hoặc ghi dữ liệu thật. Quyết định học vụ cũ đã được thay bằng [GPA và danh sách học phần](course-enrollment-policy.md).
 
 ## Quy tắc đang vận hành và phải bảo toàn
 
@@ -44,19 +44,17 @@ phê duyệt nguồn nợ môn thật.
 - Điểm thực tập: doanh nghiệp 60%, giảng viên 40%. Điểm khóa luận: hướng dẫn 50%,
   phản biện 50%. Ưu tiên phiếu cá nhân hợp lệ trước phiếu nhóm cùng người chấm;
   thang 10, làm tròn hai chữ số, thiếu thành phần thì không công bố.
-- Quy định chủ dự án chốt ngày 27/11/2026 cho khóa luận/đồ án: GPA ≥ 2.0/4 và
-  không nợ bất kỳ môn học nào; chỉ đủ điều kiện chính thức khi cả hai được đáp ứng.
-  Không yêu cầu tín chỉ tối thiểu thay cho không nợ môn. Thiếu GPA hợp lệ hoặc thiếu
-  bằng chứng xác minh nợ môn thì chưa xác nhận đăng ký. Lập nhóm/mở đợt là thao tác
-  riêng, không xác nhận học vụ. Không bỏ ràng buộc đề tài, thời gian, sĩ số, quota.
-- Quy định thực tập được chủ dự án chốt ngày 28/11/2026: GPA hợp lệ từ 2.0/4,
-  không nợ bất kỳ môn học nào có xác minh riêng theo sinh viên/học phần/đợt;
-  Student đang hoạt động, đúng khoa và thời gian đăng ký. Không yêu cầu tín chỉ
-  tích lũy tối thiểu; cấu hình ngưỡng cũ không thay thế quy định này. GPA đạt nhưng
-  thiếu chứng cứ nợ môn vẫn chưa đủ điều kiện. Mở đợt chỉ công bố lịch/phạm vi.
-  Nguồn xác minh thật/schema đang chờ duyệt; adapter mặc định trả chưa xác minh.
-  Xem [thiết kế xác minh thực tập](internship-academic-verification.md).
-  Không dùng fixture làm chính sách, không sửa học lực để vượt guard.
+- Quyết định thay thế ngày 28/11/2026: cả thực tập và khóa luận cần GPA hợp lệ
+  từ 2.0/4, có tên trong danh sách đăng ký học phần chính thức đã được nhà trường
+  xét duyệt và Admin tiếp nhận, Student hoạt động, đúng khoa, khóa đào tạo, đợt
+  và thời gian/ràng buộc nghiệp vụ. Không kiểm tra nợ môn hoặc tín chỉ tích lũy
+  tối thiểu. Danh sách tài khoản và danh sách học phần là hai danh sách riêng;
+  không mặc định toàn bộ 318 K63 đã được xét duyệt đăng ký học phần.
+  Mở đợt/lập nhóm độc lập học vụ. Schema nguồn chưa triển khai thì chưa xác nhận
+  tên trong danh sách; không bật fixture hoặc bỏ guard cho sinh viên đạt GPA.
+  Xem [quy định và 13 bảng đề xuất](course-enrollment-policy.md). Hai bảng
+  AcademicVerifications/AcademicVerificationEvents và SQL xác minh cũ đã bị
+  thay thế. Quy định ngày 27/11 và quy định trước đó ngày 28/11 hết hiệu lực.
 - Giữ Boldo/Gentelella, navy/mint và Database First với 30 bảng hiện hành.
 - Database chính `DO_AN_TOT_NGHIEP` chỉ được SELECT cần thiết trong nhiệm vụ này.
   Không ghi thử dù có rollback, không seed/reset/scaffold/migration/ALTER schema.

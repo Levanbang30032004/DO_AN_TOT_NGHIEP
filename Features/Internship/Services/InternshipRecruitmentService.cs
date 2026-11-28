@@ -59,7 +59,7 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
             var separator = decision?.IndexOf(": ", StringComparison.Ordinal) ?? -1;
             if (separator >= 0) reviewNote = ManagementSupport.Clean(decision![(separator + 2)..]);
         }
-        InternshipAcademicAssessment? academic = null;
+        DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment? academic = null;
         if (actor.Role == AppRoles.Student)
         {
             var student = await db.Students.AsNoTracking().Include(s => s.Class).ThenInclude(c => c.Major)

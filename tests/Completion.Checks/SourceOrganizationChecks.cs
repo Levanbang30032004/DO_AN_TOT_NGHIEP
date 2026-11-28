@@ -41,6 +41,15 @@ internal static partial class Entry
             .ThenBy(action => action.Action).ThenBy(action => string.Join(",", action.Methods)).ToArray();
         var actual = JsonSerializer.Serialize(actions, new JsonSerializerOptions { WriteIndented = true });
         var contract = Path.Combine(Directory.GetCurrentDirectory(), "tests", "Completion.Checks", "mvc-contract.json");
+        if (actual.ReplaceLineEndings("\n") != File.ReadAllText(contract).ReplaceLineEndings("\n"))
+        {
+            var expected = JsonSerializer.Deserialize<JsonElement[]>(File.ReadAllText(contract))!;
+            var observed = JsonSerializer.Deserialize<JsonElement[]>(actual)!;
+            for (var i = 0; i < Math.Min(expected.Length, observed.Length); i++)
+                if (!JsonElement.DeepEquals(expected[i], observed[i]))
+                { Console.Error.WriteLine($"MVC contract difference at {i}: expected {expected[i]}, actual {observed[i]}"); break; }
+            Console.Error.WriteLine($"MVC action count: expected {expected.Length}, actual {observed.Length}");
+        }
         // Git may convert the snapshot's line endings when checking out on Windows.
         checks.That(actual.ReplaceLineEndings("\n") == File.ReadAllText(contract).ReplaceLineEndings("\n"),
             "All MVC actions preserve routes, HTTP verbs, authorization, filters and binding contracts");

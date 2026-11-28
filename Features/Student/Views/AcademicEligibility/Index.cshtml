@@ -1,0 +1,22 @@
+@model AcademicEligibilityViewModel
+@{ Layout = "_DashboardLayout"; ViewData["Title"] = "Điều kiện đăng ký học phần"; }
+<h1>Điều kiện đăng ký học phần của bạn</h1>
+<section class="x_panel"><div class="x_content">
+<p>@Model.StudentName · @Model.StudentCode · Lớp @Model.ClassName</p>
+<p>Danh sách tài khoản và danh sách đăng ký học phần là hai danh sách riêng. Bạn cần đạt GPA và có tên trong danh sách học phần chính thức đã tiếp nhận đúng phạm vi đợt.</p>
+<form method="get">
+<div class="form-group"><label for="module">Học phần</label><select class="form-control" id="module" name="module"><option value="Internship" selected="@(Model.Module == "Internship")">Thực tập</option><option value="Thesis" selected="@(Model.Module == "Thesis")">Khóa luận</option></select></div>
+<button class="btn btn-default" type="submit">Xem các đợt của học phần</button>
+</form>
+<form method="get"><input type="hidden" name="module" value="@Model.Module" />
+<div class="form-group"><label for="roundId">Đợt thuộc khoa của bạn</label><select class="form-control" id="roundId" name="roundId" required><option value="">Chọn đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id" selected="@(Model.RoundId == round.Id)">@round.Name</option> }</select></div>
+<button class="btn btn-success" type="submit">Kiểm tra điều kiện</button>
+</form>
+@if (Model.Assessment is not null) {
+<h2>@Model.RoundName</h2>
+<dl><dt>Khóa đào tạo</dt><dd>@Model.Assessment.Cohort</dd><dt>GPA / 4</dt><dd>@(Model.Assessment.Gpa?.ToString("0.00") ?? "Chưa có")</dd><dt>Danh sách học phần chính thức</dt><dd>@Model.Assessment.EnrollmentStatus</dd><dt>Kết quả học vụ</dt><dd>@Model.Assessment.OfficialStatus</dd></dl>
+<p role="status">@Model.Assessment.Reason</p>
+<p>@(Model.RegistrationOpen ? "Đợt đang trong thời gian đăng ký. Các ràng buộc đề tài, sĩ số, chỉ tiêu và hồ sơ được kiểm tra lại khi thao tác." : "Đợt chưa mở đăng ký hoặc đã ngoài thời gian đăng ký; hiện chưa thể nộp đăng ký mới.")</p>
+} else { <p>Chọn một đợt để kiểm tra. Các đợt bản nháp chưa hiển thị cho sinh viên.</p> }
+<a class="btn btn-default" href="/Account/Profile">Quay lại hồ sơ</a>
+</div></section>

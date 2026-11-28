@@ -64,15 +64,12 @@ public sealed class NotificationRecipientResolver(DoAnDbContext db, InternshipPo
         var candidates = await InternshipCandidates(round, positionId).OrderBy(s => s.StudentId).ToListAsync();
         return candidates.Where(s => eligibility.Allows(s, round.DepartmentId)).Select(s => s.StudentId).ToArray();
     }
-    // A schedule announcement can reach GPA-qualified students awaiting evidence.
-    // It never certifies eligibility; position/deadline reminders above require verified eligibility.
+    // Schedule announcements describe the round, not individual eligibility.
+    // Position/deadline reminders above require an accepted course enrollment.
     internal async Task<int[]> InternshipAnnouncementStudentsAsync(InternshipRound round, InternshipEligibility eligibility, DateTime now)
     {
         if (round.Status != "Open" || now > round.RegistrationEnd) return [];
         var candidates = await InternshipCandidates(round, null).OrderBy(s => s.StudentId).ToListAsync();
-        return candidates.Where(s => {
-            var assessment = eligibility.Assess(s, round.DepartmentId);
-            return assessment.CanRegister || assessment.DebtStatus == "Chưa xác minh";
-        }).Select(s => s.StudentId).ToArray();
+        return candidates.Select(s => s.StudentId).ToArray();
     }
 }

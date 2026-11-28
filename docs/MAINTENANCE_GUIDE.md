@@ -2,8 +2,8 @@
 
 Từ yêu cầu giảng viên ngày28/11, trục mới là đăng ký học phần → phân công → thực
 hiện → đánh giá → tổng hợp. Lượt đầu chỉ có bộ chuẩn bị
-[CourseEnrollmentPreviewValidator](../Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs)
-và [model](../Areas/Admin/ViewModels/CourseEnrollmentPreviewModels.cs), chưa đăng
+[CourseEnrollmentPreviewValidator](../Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs),
+[bộ đọc Excel chuẩn bị](../Areas/Admin/Services/CourseEnrollmentExcelReader.cs) và [model](../Areas/Admin/ViewModels/CourseEnrollmentPreviewModels.cs), chưa đăng
 ký vào DI hoặc mở action nhập. `IsValidData` chỉ nói về dữ liệu đối chiếu, không
 phải đủ điều kiện học vụ hoặc quyền xác nhận nhập. Không bind scope/danh sách
 tham chiếu tin cậy từ form; adapter server chỉ được bổ sung sau duyệt schema.
@@ -30,8 +30,8 @@ Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv)
 | Giao diện sinh viên | Controller trong [Features/Student](../Features/Student/Controllers/StudentController.cs) | CV: [StudentCv/Index](../Features/Student/Views/StudentCv/Index.cshtml); thực tập: `Features/Internship/Views/Internships`; khóa luận: `Features/Thesis/Views`; kết quả: `Features/Evaluation/Views/Evaluations`; hồ sơ: Account |
 | Đăng ký/ứng tuyển thực tập | [StudentInternshipsController](../Features/Student/Controllers/StudentInternshipsController.cs) | [InternshipRecruitmentService](../Features/Internship/Services/InternshipRecruitmentService.cs), [ApplicationForm](../Features/Internship/Views/Internships/ApplicationForm.cshtml), [InternshipViewModels](../Features/Internship/ViewModels/InternshipViewModels.cs) |
 | CV mặc định và chọn CV cho đơn | [StudentCvController](../Features/Student/Controllers/StudentCvController.cs) | [StudentCvService](../Features/Student/Services/StudentCvService.cs), [PrivateInternshipFiles](../Features/Internship/Services/PrivateInternshipFiles.cs), InternshipRecruitmentService; đơn đã gửi giữ phiên bản CV riêng |
-| Điều kiện GPA và nợ môn khóa luận | [ThesisEligibilityPolicy](../Features/Thesis/Services/ThesisEligibilityPolicy.cs) | [ThesisRegistrationService](../Features/Thesis/Services/ThesisRegistrationService.cs), [ThesisAssignmentService](../Features/Thesis/Services/ThesisAssignmentService.cs), [ThesisMatchingService](../Features/Thesis/Services/ThesisMatchingService.cs), [_Academic](../Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml), [thiết kế học vụ](thesis-academic-verification.md) |
-| Điều kiện GPA và nợ môn thực tập | `InternshipPolicy` trong [InternshipSupport](../Features/Internship/Services/InternshipSupport.cs) | GPA ≥2.0/4, không có tín chỉ tối thiểu; nguồn xác minh riêng mặc định chưa xác minh. [Readiness](../Areas/Admin/Services/RoundReadinessService.cs) tìm/lọc/phân trang học vụ; [thiết kế và phần chờ duyệt](internship-academic-verification.md) |
+| GPA và danh sách học phần khóa luận | [ThesisEligibilityPolicy](../Features/Thesis/Services/ThesisEligibilityPolicy.cs) | [ThesisRegistrationService](../Features/Thesis/Services/ThesisRegistrationService.cs), [ThesisAssignmentService](../Features/Thesis/Services/ThesisAssignmentService.cs), [ThesisMatchingService](../Features/Thesis/Services/ThesisMatchingService.cs), [_Academic](../Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml), [quy định hiện hành](course-enrollment-policy.md) |
+| GPA và danh sách học phần thực tập | `InternshipPolicy` trong [InternshipSupport](../Features/Internship/Services/InternshipSupport.cs) | GPA ≥2.0/4 và có tên trong danh sách học phần đúng phạm vi; không có tín chỉ tối thiểu. [Readiness](../Areas/Admin/Services/RoundReadinessService.cs) tìm/lọc/phân trang học vụ; [thiết kế và phần chờ duyệt](course-enrollment-policy.md) |
 | Phân công Lecturer thực tập | [InternshipRoundsController](../Areas/Admin/Controllers/InternshipRoundsController.cs) | [InternshipPlacementService](../Features/Internship/Services/InternshipPlacementService.cs), [Placement](../Features/Internship/Views/Internships/Placement.cshtml) |
 | Phân công hướng dẫn/phản biện khóa luận | [ThesisWorkflowController Admin](../Areas/Admin/Controllers/ThesisWorkflowController.cs) | [ThesisAssignmentService](../Features/Thesis/Services/ThesisAssignmentService.cs), [Assignment](../Features/Thesis/Views/ThesisWorkflow/Assignment.cshtml); ghép tự động ở [ThesisMatchingService](../Features/Thesis/Services/ThesisMatchingService.cs) |
 | Đề xuất/duyệt đề tài | [LecturerThesisTopicsController](../Features/Lecturer/Controllers/LecturerThesisTopicsController.cs), [ThesisTopicsController Admin](../Areas/Admin/Controllers/ThesisTopicsController.cs) | [ThesisTopicService](../Features/Thesis/Services/ThesisTopicService.cs), `Features/Thesis/Views/ThesisTopics` |
@@ -41,13 +41,19 @@ Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv)
 | Tổng hợp/công bố/thu hồi và Student xem kết quả | [FinalResultService](../Features/Evaluation/Services/FinalResultService.cs) | [FinalResultPolicy](../Features/Evaluation/Services/FinalResultPolicy.cs), [FinalResultsController Admin](../Areas/Admin/Controllers/FinalResultsController.cs), [StudentResultsController](../Features/Student/Controllers/StudentResultsController.cs), [Published](../Features/Evaluation/Views/Evaluations/Published.cshtml) |
 | Thông báo, email, realtime và nhắc hạn | `Features/Notifications` | [NotificationEvents](../Features/Notifications/Services/NotificationEvents.cs), [NotificationService](../Features/Notifications/Services/NotificationService.cs), [EmailSender](../Features/Notifications/Services/EmailSender.cs), [NotificationHub](../Features/Notifications/Hubs/NotificationHub.cs), [DeadlineReminderService](../Features/Notifications/Services/DeadlineReminderService.cs), `wwwroot/js/notifications.js` |
 
-GPA khóa luận hiện là ≥2.0/4 và phải có xác minh không nợ môn. Nguồn production
-`UnverifiedThesisAcademicSource` hiện trả chưa xác minh; chỉ đạt GPA chưa đủ để
-chốt đăng ký. Không thay bằng tín chỉ tối thiểu hoặc giá trị fixture. Thực tập từ
-28/11 cũng GPA ≥2.0/4 và xác minh không nợ môn, nhưng có provider riêng theo đợt
-thực tập; không lấy chứng cứ khóa luận dùng chéo. `UnverifiedInternshipAcademicSource`
-chặn đăng ký/tiếp nhận mới khi chưa tích hợp nguồn thật. Mở đợt độc lập xác minh.
-Bản nháp database chưa được áp dụng.
+Quyết định thay thế ngày 28/11: cả hai học phần cần GPA hợp lệ từ 2.0/4 và
+đăng ký học phần chính thức đã tiếp nhận đúng khoa, khóa đào tạo và đợt.
+Không quản lý/xác minh nợ môn, không yêu cầu tín chỉ tích lũy tối thiểu.
+[CourseEnrollmentEligibility](../Features/Shared/Services/CourseEnrollmentEligibility.cs)
+thay hai model/interface/provider xác minh cũ. Nguồn production
+`UnavailableCourseEnrollmentSource` chưa xác nhận danh sách khi schema chưa
+được duyệt/tích hợp; không cho GPA hoặc tài khoản thay thế enrollment.
+Mở đợt độc lập với điều kiện từng sinh viên. Student xem kết quả riêng ở
+`/Student/AcademicEligibility`, từ Hồ sơ; Admin dùng RoundReadiness để tìm/lọc/
+phân trang cả hai học phần, không còn cột/bộ lọc xác minh nợ môn.
+[Quy định và schema Giai đoạn 3](course-enrollment-policy.md) là thiết kế hiện
+hành: 5 bảng giai đoạn đầu, 13 bảng tổng thể, bỏ hai bảng xác minh. Các bản nháp
+cũ giữ lịch sử và dừng vô điều kiện. Không có thay đổi database thực tế.
 Một đại diện hợp lệ nộp báo cáo nhóm theo mốc; các thành viên đọc chung.
 
 ## CSS và JavaScript nằm ở đâu
@@ -138,8 +144,7 @@ loopback riêng rồi dừng và kiểm tra cổng. `StudentAccounts.Checks` ch�
 không chạy vì phụ thuộc SQL. Native SQL, SMTP thật, học vụ production và những
 nghiệp vụ chờ quyết định vẫn được theo dõi trong [báo cáo hiện hành](completion-20261127.md).
 
-Lượt 27/11 chỉ tổ chức source; lượt 28/11 bổ sung điều kiện và danh sách học vụ
-thực tập theo [quy định riêng](internship-academic-verification.md). Giữ cách tính
+Lượt 27/11 chỉ tổ chức source; lượt 28/11 thay điều kiện học vụ theo [quyết định mới](course-enrollment-policy.md). Giữ cách tính
 điểm và 30 entity/DbContext. Không chạy SQL nháp, migration, seed hoặc bootstrap
 Admin trên database chính, không sửa dữ liệu/tài khoản thật.
 Kết quả kiểm thử mới được ghi riêng ở đầu README; các kết quả lịch sử bên dưới

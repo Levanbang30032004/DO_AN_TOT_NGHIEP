@@ -20,3 +20,10 @@ checks đã tự tạo fixtures, không cần chạy SQL này.
 DDL nháp và mapping được kiểm tra tĩnh; chưa xác nhận schema đang chạy hoàn toàn
 trùng snapshot hoặc tính hợp lệ native trên máy mới. Kịch bản và điều kiện ghi
 tại [native-sql-validation.md](../docs/native-sql-validation.md).
+
+Quyết định thay thế 28/11: bỏ AcademicVerifications/AcademicVerificationEvents,
+không tạo cột/bảng lưu nợ môn. Hai SQL DRAFT học vụ ngày27 còn nguyên phần DDL
+lịch sử nhưng đã thêm PRINT/RETURN vô điều kiện trước mọi DDL và guard cũ; không
+sử dụng để triển khai. [Thiết kế hiện hành](../docs/course-enrollment-policy.md)
+giữ 13 bảng đề xuất, Giai đoạn3 là 5 bảng danh mục/chương trình/scope/batch/enrollment.
+Chưa có DDL mới được phê duyệt, chạy native hoặc áp dụng. Không sửa 30 entity/mapping.

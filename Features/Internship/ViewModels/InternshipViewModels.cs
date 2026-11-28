@@ -30,7 +30,7 @@ public record InternshipPositionRow(int Id, int RoundId, string Title, string Co
 public record InternshipApplicationRow(int Id, string Student, string StudentCode, decimal? Gpa, int Credits,
     string Title, string Company, string Round, string Status, string? Note, DateTime AppliedAt, string Version, string? CoverLetter)
 {
-    public DoAnTotNghiep.Features.Internship.Services.InternshipAcademicAssessment? Academic { get; init; }
+    public DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment? Academic { get; init; }
 }
 public record InternshipPlacementRow(int Id, string Student, string StudentCode, string Company, string Round,
     string? Lecturer, string Status, string Version);
@@ -45,7 +45,7 @@ public record InternshipPlacementDetails(InternshipPlacementRow Placement, DateO
 public record InternshipPositionDetails(InternshipPositionRow Position, string Description, string Requirements,
     string? Benefits, string? ReviewNote, string Eligibility, bool EligibilityConfigured = true)
 {
-    public DoAnTotNghiep.Features.Internship.Services.InternshipAcademicAssessment? Academic { get; init; }
+    public DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment? Academic { get; init; }
     public bool CanApply => Academic?.CanRegister == true && Position.Taken < Position.Quota;
 }
 

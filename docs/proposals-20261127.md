@@ -1,3 +1,5 @@
+> **Cập nhật thay thế 28/11/2026:** phần đề xuất học vụ/xác minh dưới đây là lịch sử đã hết hiệu lực. Cả hai học phần dùng GPA từ 2.0/4 và danh sách học phần chính thức, không xác minh nợ môn hoặc đặt tín chỉ tối thiểu. Thiết kế hiện hành có [13 bảng, trong đó 5 bảng Giai đoạn 3](course-enrollment-policy.md). AcademicVerifications/AcademicVerificationEvents bị loại khỏi phương án; hai SQL DRAFT học vụ cũ dừng vô điều kiện. Các đề xuất nghiệp vụ khác vẫn chờ quyết định riêng; không có quyền chạy SQL từ tài liệu này.
+
 # Các quyết định và schema đang chờ duyệt — 27/11/2026
 
 **Cập nhật 28/11/2026:** điều kiện thực tập đã được chủ dự án chốt GPA ≥2.0/4 và

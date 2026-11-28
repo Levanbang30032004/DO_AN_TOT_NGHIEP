@@ -44,7 +44,7 @@ public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock
         Require(!g.ThesisRegistrations.Any(r => r.Status == "Approved"), "Nhóm đã có đề tài chính thức; không được ghi đè.", 409);
         try { ThesisGroupRules.Ready(g); } catch (ThesisGroupRuleException error) { throw new ThesisWorkflowException(error.Message, error.Status); }
         Require(g.ThesisGroupMembers.Where(m => m.MemberStatus == "Active").All(m => eligibility.ForRound(g.ThesisRoundId).Allows(m.Student, g.ThesisRound.DepartmentId)),
-            "Chưa thể chốt đề tài: mọi thành viên cần GPA từ 2.0/4 và xác minh không nợ môn hợp lệ.");
+            "Chưa thể chốt đề tài: mọi thành viên cần GPA từ 2.0/4 và có đăng ký học phần chính thức đúng khoa, khóa đào tạo và đợt.");
         var chosen = g.ThesisRegistrations.SingleOrDefault(r => r.RegistrationId == form.RegistrationId && r.Status == "Pending");
         Require(chosen is not null, "Chọn một nguyện vọng đang chờ của chính nhóm này.");
         var topic = chosen!.ThesisTopic;

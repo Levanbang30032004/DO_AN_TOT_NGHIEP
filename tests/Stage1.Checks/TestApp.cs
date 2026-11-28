@@ -1,5 +1,6 @@
 using DoAnTotNghiep.Features.Thesis.Services;
 using DoAnTotNghiep.Features.Internship.Services;
+using DoAnTotNghiep.Features.Shared.Services;
 using System.Data.Common;
 using System.Net;
 using DoAnTotNghiep.Data;
@@ -34,25 +35,22 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
     public bool IsSqlServer => sqlConnection is not null;
     public ChecksClock Clock { get; } = new();
     public Dictionary<string, string?> AdditionalConfiguration { get; } = new();
-    public bool UseVerifiedThesisFixtures { get; set; }
-    public bool UseVerifiedInternshipFixtures { get; set; }
-    public Dictionary<(int StudentId, int RoundId), InternshipAcademicVerification?> InternshipAcademicEvidence { get; } = new();
-    private sealed class FixtureInternshipAcademicSource(TestApp app) : IInternshipAcademicVerificationSource
+    public bool UseAcceptedThesisEnrollments { get; set; }
+    public bool UseAcceptedInternshipEnrollments { get; set; }
+    public Dictionary<(int StudentId, string Module, int RoundId), OfficialCourseEnrollment?> CourseEnrollments { get; } = new();
+    public OfficialCourseEnrollment Enrollment(int studentId, string module, int roundId, int departmentId = 1) =>
+        new(1, studentId, module, roundId, departmentId, "TEST_COHORT", ["TEST_COHORT"], true, 1,
+            "Synthetic school-approved course list", 1, Clock.GetUtcNow().AddDays(-1), "enrollment-fixture-v1");
+    private sealed class FixtureEnrollmentSource(TestApp app) : ICourseEnrollmentSource
     {
-        public InternshipAcademicVerification? Read(int studentId, int roundId)
+        public CourseEnrollmentLookup Read(int studentId, string module, int roundId)
         {
-            if (app.IsSqlServer) return null; // Synthetic evidence is never used for a SQL environment.
-            if (app.InternshipAcademicEvidence.TryGetValue((studentId, roundId), out var evidence)) return evidence;
-            return app.UseVerifiedInternshipFixtures ? new(studentId, roundId, false, "Synthetic internship evidence only", 1,
-                app.Clock.GetUtcNow().AddDays(-1), app.Clock.GetUtcNow().AddDays(90), 1, "internship-fixture-v1") : null;
+            if (app.IsSqlServer) return new(false, []); // Synthetic enrollments are never installed for SQL.
+            if (app.CourseEnrollments.TryGetValue((studentId, module, roundId), out var enrollment))
+                return new(true, enrollment is null ? [] : [enrollment]);
+            var accepted = module == "Internship" ? app.UseAcceptedInternshipEnrollments : module == "Thesis" && app.UseAcceptedThesisEnrollments;
+            return new(true, accepted ? [app.Enrollment(studentId, module, roundId)] : []);
         }
-    }
-    public Dictionary<int, ThesisAcademicVerification?> AcademicEvidence { get; } = new();
-    private sealed class FixtureAcademicSource(TestApp app) : IThesisAcademicVerificationSource
-    {
-        public ThesisAcademicVerification? Read(int studentId, int roundId) => app.AcademicEvidence.TryGetValue(studentId, out var value) ? value :
-            app.UseVerifiedThesisFixtures ? new(studentId, roundId, false, "Synthetic academic evidence only", 1,
-                app.Clock.GetUtcNow().AddDays(-1), app.Clock.GetUtcNow().AddDays(90), 1, "fixture-v1") : null;
     }
     public string TempRoot { get; } = Path.Combine(Path.GetTempPath(), "DoAnStage1-" + Guid.NewGuid().ToString("N"));
     public string MailDirectory => Path.Combine(TempRoot, "mail");
@@ -92,10 +90,8 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
             ["Account:PublicBaseUrl"] = "http://stage1.invalid" }).AddInMemoryCollection(AdditionalConfiguration));
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services => {
-            services.RemoveAll<IInternshipAcademicVerificationSource>();
-            services.AddSingleton<IInternshipAcademicVerificationSource>(new FixtureInternshipAcademicSource(this));
-            services.RemoveAll<IThesisAcademicVerificationSource>();
-            services.AddSingleton<IThesisAcademicVerificationSource>(new FixtureAcademicSource(this));
+            services.RemoveAll<ICourseEnrollmentSource>();
+            services.AddSingleton<ICourseEnrollmentSource>(new FixtureEnrollmentSource(this));
             services.RemoveAll<DoAnDbContext>();
             services.RemoveAll<DbContextOptions<DoAnDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<DoAnDbContext>>();

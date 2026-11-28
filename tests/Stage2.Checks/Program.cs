@@ -20,7 +20,7 @@ internal static class Entry
         try
         {
             if (args.Any(a => a.Contains("sql", StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("This runner only permits SQLite memory.");
-            using var app = new TestApp(); app.UseVerifiedInternshipFixtures = true;
+            using var app = new TestApp(); app.UseAcceptedInternshipEnrollments = true;
             app.AdditionalConfiguration["Internship:FileDirectory"] = Path.Combine(app.TempRoot, "internship-files");
             app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumGpa"] = "2.0";
             app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumCredits"] = "60";

@@ -12,7 +12,7 @@ internal static partial class Entry
 {
     private static async Task ReminderFailures(Checks c)
     {
-        using var app=new TestApp(); app.UseVerifiedInternshipFixtures = true;
+        using var app=new TestApp(); app.UseAcceptedInternshipEnrollments = true;
         app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumGpa"]="2.5";
         app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumCredits"]="90";
         await app.SeedAsync(); var f=await Fixtures(app); var now=app.Clock.GetUtcNow().UtcDateTime;

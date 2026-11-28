@@ -93,7 +93,7 @@ public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock, 
                 Members = g.ThesisGroupMembers.OrderBy(m => m.GroupMemberId).Select(m => new
                 {
                     m.GroupMemberId, m.ThesisRoundId, m.StudentId, m.MemberStatus, m.MemberRole, m.Student.Gpa,
-                    AcademicEvidence = eligibility.ForRound(roundId).VerificationVersion(m.StudentId),
+                    CourseEnrollment = eligibility.ForRound(roundId).EnrollmentVersion(m.StudentId),
                     Department = m.Student.Class.Major.DepartmentId, Active = ThesisGroupRules.ActiveAccount(m)
                 }).ToArray(),
                 Wishes = g.ThesisRegistrations.OrderBy(r => r.RegistrationId).Select(r => new
@@ -129,7 +129,7 @@ public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock, 
             catch (ThesisGroupRuleException error) { rows.Add(Row("Unmatched", error.Message)); continue; }
             if (!gpa.HasValue) { rows.Add(Row("Unmatched", "Thiếu GPA hợp lệ của thành viên đang hoạt động.")); continue; }
             if (!g.ThesisGroupMembers.Where(m => m.MemberStatus == "Active").All(m => eligibility.ForRound(roundId).Allows(m.Student, round.DepartmentId)))
-            { rows.Add(Row("Unmatched", "Mọi thành viên cần GPA từ 2.0/4 và xác minh không nợ môn hợp lệ trước khi chốt đề tài.")); continue; }
+            { rows.Add(Row("Unmatched", "Mọi thành viên cần GPA từ 2.0/4 và có đăng ký học phần chính thức đúng khoa, khóa đào tạo và đợt trước khi chốt đề tài.")); continue; }
             var wishes = g.ThesisRegistrations.Where(r => r.Status == "Pending").OrderBy(r => r.PriorityOrder).ToArray();
             if (wishes.Length is < 1 or > 3 || wishes.Select(r => r.TopicId).Distinct().Count() != wishes.Length ||
                 !wishes.Select(r => r.PriorityOrder).SequenceEqual(Enumerable.Range(1, wishes.Length)))

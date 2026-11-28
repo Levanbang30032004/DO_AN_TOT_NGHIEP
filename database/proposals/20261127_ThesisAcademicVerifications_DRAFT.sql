@@ -1,3 +1,8 @@
+-- SUPERSEDED 2026-11-28: owner replaced debt verification with GPA >= 2.0 and accepted course enrollment.
+-- Historical text below is retained for traceability only. Do not remove this unconditional stop.
+PRINT N'SUPERSEDED: use docs/course-enrollment-policy.md; this historical design must not be applied.';
+RETURN;
+
 -- WAITING_APPROVAL: design only. Not mapped or queried by the current application.
 -- Approved business rule: GPA >= 2.0/4 AND no outstanding course. No credit threshold.
 SET NOCOUNT ON;

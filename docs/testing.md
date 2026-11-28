@@ -1,3 +1,5 @@
+> **Quy định kiểm tra hiện hành từ 28/11/2026:** GPA từ 2.0/4 và danh sách học phần chính thức đúng sinh viên/học phần/đợt/khoa/khóa. Các mô tả xác minh nợ môn bên dưới là lịch sử đã được thay thế. Completion hiện kiểm ca biên GPA, có/thiếu/rút/trùng/sai phạm vi enrollment, mở đợt độc lập, quyền/CSRF, nhóm và tiếp nhận lại. Source fixture chỉ chạy RAM; production chưa tích hợp schema danh sách. Reader Excel chuẩn bị được kiểm bằng workbook tổng hợp, không nhập vào DB. Xem [quy định mới](course-enrollment-policy.md).
+
 # Build và kiểm tra từ repository riêng
 
 Chuẩn bị yêu cầu giảng viên từ d04e8c7: Completion thêm

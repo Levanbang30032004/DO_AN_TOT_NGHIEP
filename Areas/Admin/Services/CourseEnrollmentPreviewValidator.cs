@@ -39,6 +39,7 @@ public sealed class CourseEnrollmentPreviewValidator
             if (string.IsNullOrWhiteSpace(item.SourceModule) || !item.SourceRoundId.HasValue)
                 warnings.Add("Nguồn chưa có đủ metadata học phần/đợt; cần đối chiếu văn bản nguồn khi tích hợp xác nhận nhập.");
             int? studentId = null;
+            decimal? gpa = null;
             if (code.Length > 0)
             {
                 if (!references.TryGetValue(code, out var matches)) Error("UnknownStudent", "Không tìm thấy mã sinh viên hiện có; không tạo tài khoản trong luồng học phần.");
@@ -46,6 +47,9 @@ public sealed class CourseEnrollmentPreviewValidator
                 else
                 {
                     var student = matches[0]; studentId = student.StudentId;
+                    gpa = student.Gpa;
+                    if (!DoAnTotNghiep.Features.Shared.Services.CourseEnrollmentEligibility.PassesGpa(gpa))
+                        warnings.Add("GPA hiện tại thiếu, ngoài thang 0–4 hoặc dưới 2.0. Xem trước dữ liệu không xác nhận đủ điều kiện tham gia.");
                     if (!student.IsActive || !student.HasStudentRole) Error("InactiveStudent", "Cần đối chiếu tài khoản Student đang hoạt động.");
                     if (student.DepartmentId != scope.DepartmentId) Error("WrongDepartment", "Sinh viên không thuộc khoa của đợt.");
                     var cohort = Clean(student.ConfirmedCohortCode);
@@ -59,7 +63,7 @@ public sealed class CourseEnrollmentPreviewValidator
                     if (enrolled.Contains(student.StudentId)) Error("AlreadyEnrolled", "Sinh viên đã có bản ghi đăng ký học phần trong đợt; không ghi đè hoặc tự kích hoạt lại.");
                 }
             }
-            rows.Add(new(item.RowNumber, code, studentId, issues.ToArray(), warnings.ToArray()));
+            rows.Add(new(item.RowNumber, code, studentId, issues.ToArray(), warnings.ToArray()) { Gpa = gpa });
         }
         return new(rows.ToArray(), errors.ToArray());
     }

@@ -1,3 +1,8 @@
+-- SUPERSEDED 2026-11-28: owner replaced debt verification with GPA >= 2.0 and accepted course enrollment.
+-- Historical text below is retained for traceability only. Do not remove this unconditional stop.
+PRINT N'SUPERSEDED: use docs/course-enrollment-policy.md; this historical design must not be applied.';
+RETURN;
+
 -- WAITING_APPROVAL. Design only; not part of the current 30-table schema.
 -- SUPERSEDED FOR THESIS (owner decision 27/11/2026): GPA >= 2.0 AND verified no
 -- outstanding courses. Never use MinimumCredits for thesis. This historical draft

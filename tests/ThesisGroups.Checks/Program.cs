@@ -1,4 +1,5 @@
 using DoAnTotNghiep.Features.Thesis.Services;
+using DoAnTotNghiep.Features.Shared.Services;
 using DoAnTotNghiep.Features.Thesis.ViewModels;
 using System.Data.Common;
 using System.Net;
@@ -39,11 +40,11 @@ internal static class Entry
     }
     private static void Policy(Checks c)
     {
-        var source = new VerifiedFixtureSource();
+        var source = new AcceptedEnrollmentFixtureSource();
         var rule = new ThesisEligibilityPolicy(new ConfigurationBuilder().Build(), source).ForRound(1);
         c.That(rule.Configured && rule.MinimumGpa == 2m, "Approved thesis GPA rule needs no credits configuration");
         var role = new Role { RoleCode = AppRoles.Student, RoleName = "Student" };
-        var student = new Student { Gpa = 2.5m, AccumulatedCredits = 90, Class = new Class { Major = new Major { DepartmentId = 42 } },
+        var student = new Student { StudentId = 101, Gpa = 2.5m, AccumulatedCredits = 90, Class = new Class { Major = new Major { DepartmentId = 42 } },
             StudentNavigation = new User { IsActive = true, UserRoles = [new UserRole { Role = role }] } };
 
         c.That(rule.Allows(student, 42), "Academic minimums are inclusive");
@@ -56,10 +57,11 @@ internal static class Entry
         student.StudentNavigation.IsActive = true; student.StudentNavigation.UserRoles.Clear();
         c.That(!rule.Allows(student, 42), "Academic eligibility requires a current Student role");
     }
-    private sealed class VerifiedFixtureSource : IThesisAcademicVerificationSource
+    private sealed class AcceptedEnrollmentFixtureSource : ICourseEnrollmentSource
     {
-        public ThesisAcademicVerification? Read(int studentId, int roundId) => new(studentId, roundId, false,
-            "Synthetic evidence", 1, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), 1, "v1");
+        public CourseEnrollmentLookup Read(int studentId, string module, int roundId) => new(true,
+            [new(1, studentId, module, roundId, 42, "TEST_COHORT", ["TEST_COHORT"], true, 1,
+                "Synthetic accepted list", 1, DateTimeOffset.UtcNow.AddDays(-1), "v1")]);
     }
     private static async Task<T> Service<T>(TestApp app, Func<ThesisGroupService, Task<T>> operation)
     {
@@ -119,7 +121,7 @@ internal static class Entry
         }
         using var student = await c.Login("student"); using var a = await c.Login("group3");
         var list = await student.GetStringAsync(Root);
-        c.That(Checks.Decode(list).Contains("Việc tạo nhóm và xử lý thành viên không xét GPA/tín chỉ.") && Checks.Decode(list).Contains("không nợ bất kỳ môn học"), "Approved academic rule explains wishes restriction and still offers group creation");
+        c.That(Checks.Decode(list).Contains("Việc tạo nhóm và xử lý thành viên không xét GPA/tín chỉ.") && Checks.Decode(list).Contains("danh sách đăng ký học phần chính thức"), "Approved academic rule explains course-list restriction and still offers group creation");
         c.That(list.Contains("current-page") && list.Contains("thesis-groups.css") && list.Contains("custom.min.css"), "Group workspace uses the existing menu and Gentelella assets");
         c.That((await student.PostAsync(Root + "/Create", Checks.Form())).StatusCode == HttpStatusCode.BadRequest, "Create requires CSRF");
         foreach (var (name, type) in new[] { ("   ", "Group"), (new string('x', 151), "Group"), ("Bad type", "Admin") })

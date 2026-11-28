@@ -33,10 +33,10 @@ internal static partial class Entry
         var r=await missing.ReadAsync(async db=>{var round=new InternshipRound{Term=new(){TermName="No official policy",AcademicYear="2026-2027",Semester=1,StartDate=DateOnly.FromDateTime(now),EndDate=DateOnly.FromDateTime(now.AddDays(50))},DepartmentId=await db.Lecturers.Select(l=>l.DepartmentId).SingleAsync(),RoundName="Missing real thresholds",Status="Draft",RegistrationStart=now,RegistrationEnd=now.AddDays(4),InternshipStart=DateOnly.FromDateTime(now.AddDays(5)),InternshipEnd=DateOnly.FromDateTime(now.AddDays(30))};db.InternshipRounds.Add(round);await db.SaveChangesAsync();return round.InternshipRoundId;});
         var local=new Checks(missing,c);using var missingAdmin=await local.Login("admin");
         var html=Checks.Decode(await missingAdmin.GetStringAsync("/Admin/InternshipRounds"));
-        c.That(html.Contains("GPA từ 2.0/4") && html.Contains("không xác nhận học vụ"),"Approved policy is explained independently of individual verification");
+        c.That(html.Contains("GPA từ 2.0/4") && html.Contains("không xác nhận học vụ"),"Approved policy is explained independently of individual course enrollment");
         var localAdmin=await local.Id("admin");
         var model=await Use<RoundReadinessService,RoundReadinessViewModel>(missing,s=>s.PreviewAsync("Internship",r,new(localAdmin,AppRoles.Admin)));
-        c.That(model.Configured && model.CanOpen && model.PendingVerification>0 && model.OfficiallyEligible==0,"Unverified students do not prevent opening a valid Draft and are never certified eligible");
+        c.That(model.Configured && model.CanOpen && model.MissingEnrollment>0 && model.OfficiallyEligible==0,"Students missing course enrollment do not prevent opening a valid Draft and are never certified eligible");
         foreach (var expired in new[] { true, false }) {
             await missing.ReadAsync(async db => { var round = (await db.InternshipRounds.FindAsync(r))!;
                 round.RegistrationStart = now.AddDays(expired ? -10 : 2); round.RegistrationEnd = now.AddDays(expired ? -1 : 1);

@@ -20,7 +20,7 @@ namespace Stage4Checks
                 if(args.Length>0 && !(args.Length==1 && new[] {"--browser-host","--reproduce","--journeys","--errors"}.Contains(args[0])))
                     throw new InvalidOperationException("SQLite RAM/TestServer only; no SQL arguments accepted.");
                 CultureInfo.DefaultThreadCurrentCulture=CultureInfo.GetCultureInfo("vi-VN");
-                using var app=new TestApp(); app.UseVerifiedInternshipFixtures = true;
+                using var app=new TestApp(); app.UseAcceptedInternshipEnrollments = true;
                 app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumGpa"]="2.0";
                 app.AdditionalConfiguration["Internship:Eligibility:Default:MinimumCredits"]="60";
                 app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumGpa"]="2.5";

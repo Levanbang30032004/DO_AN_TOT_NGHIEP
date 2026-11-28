@@ -1,29 +1,21 @@
 # Ma trận chức năng hiện hành — 27/11/2026
 
-**Tiếp nhận yêu cầu giảng viên ngày28/11 từ d04e8c7:** cả GV-01…GV-08 vẫn
-**0/8 nghiệm thu**. Chức năng cũ bên dưới được kế thừa, không đồng nghĩa đã đáp
-ứng quy trình đăng ký học phần mới. Đối chiếu hiện trạng, khoảng trống, schema
-và bảng tiến độ đặt duy nhất trong [hai README](../README.md#teacher-requirements).
-Bộ validator preview mới chỉ kiểm dữ liệu tham chiếu truyền vào, chưa có Excel
-parser, endpoint/import hoặc bảng đăng ký học phần. 60/40 thực tập, 50/50 khóa
-luận và các biên nhận công bố cũ vẫn giữ; công thức mới cần duyệt riêng.
+**Quyết định thay thế ngày 28/11/2026:** cả hai học phần dùng GPA từ 2.0/4
+và danh sách học phần chính thức đã tiếp nhận đúng khoa, khóa đào tạo và đợt;
+không quản lý nợ môn, không yêu cầu tín chỉ tối thiểu. Xem
+[quy định và schema hiện hành](course-enrollment-policy.md). Chưa có schema nguồn
+nên GPA đạt không tự cấp quyền đăng ký. Mở đợt độc lập điều kiện từng sinh viên.
 
-**Cập nhật thực tập ngày 28/11/2026:** GPA hợp lệ từ 2.0/4, không nợ bất kỳ môn
-học nào có xác minh riêng theo sinh viên/đợt thực tập, tài khoản Student hoạt động,
-đúng khoa và lịch đăng ký. Không yêu cầu tín chỉ tối thiểu hoặc cấu hình ngưỡng
-cũ. GET hiển thị lý do, POST ứng tuyển/tiếp nhận kiểm lại; mở Draft hợp lệ độc lập
-xác minh từng sinh viên. Admin tìm/lọc/phân trang 20 dòng ở RoundReadiness.
-Provider production hiện trả chưa xác minh, nên chưa cho đăng ký/tiếp nhận mới
-trên dữ liệu thật. Thông báo lịch ghi rõ chưa xác nhận học vụ; thông báo vị trí/
-nhắc hạn đủ điều kiện cần bằng chứng hợp lệ. Nguồn thật/schema chờ duyệt trong
-[phương án xác minh thực tập](internship-academic-verification.md). Các mô tả
-ngưỡng tín chỉ/cấu hình thực tập trong snapshot ngày26/27 bên dưới là lịch sử.
+Admin có tìm/lọc/phân trang và các cột mã/tên/lớp/khóa/GPA/danh sách/kết quả/lý do
+cho cả hai học phần. Student xem kết quả của mình từ Hồ sơ tại
+`/Student/AcademicEligibility`; form giả ID không đổi người được xem.
+`CourseEnrollmentPreviewValidator` và reader Excel chỉ chuẩn bị, chưa xác nhận
+nhập, quản lý khóa/chương trình hoặc mở luồng ghi. Toàn bộ GV-01…GV-08 còn phần
+chờ schema/quy định; tiến độ ghi tại [README](../README.md#course-enrollment-decision).
+Thực tập60/40, khóa luận50/50 và biên nhận công bố cũ được giữ nguyên.
 
-**Quy định Thesis mới:** GPA ≥2.0/4 và xác minh không nợ môn, không dùng tín chỉ
-tối thiểu. GET/POST và chốt mới kiểm riêng từng thành viên; nguồn thực tế hiện
-chưa xác minh nên GPA đạt vẫn bị chặn. Admin có lọc học vụ, Student có trạng thái
-cá nhân; xem [thiết kế hiện hành](thesis-academic-verification.md). Các nhận định
-GPA/tín chỉ Thesis ở snapshot ngày26 bên dưới là lịch sử, không còn là quy định hiện hành.
+Các mô tả về xác minh nợ môn/ngưỡng tín chỉ trong snapshot bên dưới chỉ là lịch
+sử đã hết hiệu lực; không áp dụng như điều kiện hiện hành.
 
 Kế thừa ma trận rà soát 26/11 và đối chiếu phần bổ sung 27/11. Các mô tả dữ liệu
 "main"/"SQL chính" trong bảng là snapshot SELECT ngày26, **không phải SELECT mới
