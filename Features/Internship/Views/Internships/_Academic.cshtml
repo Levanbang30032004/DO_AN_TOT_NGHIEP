@@ -4,5 +4,6 @@
     <dl><dt>GPA / 4</dt><dd>@(Model.Gpa?.ToString("0.00") ?? "Chưa có") — @(Model.GpaPassed ? "Đạt điều kiện GPA" : "Chưa đạt điều kiện GPA")</dd>
     <dt>Danh sách học phần chính thức</dt><dd>@Model.EnrollmentStatus</dd><dt>Khóa đào tạo</dt><dd>@Model.Cohort</dd><dt>Kết luận</dt><dd>@Model.OfficialStatus</dd></dl>
     <p>@Model.Reason</p>
+    <p>Chương trình: @(Model.ProgramLabel ?? "Chưa được đối chiếu"); tín chỉ thực tập: @(Model.InternshipCredits?.ToString("0.##") ?? "Chưa có nguồn chính thức").</p>
     <p>Không yêu cầu tín chỉ tích lũy tối thiểu. Mở đợt và nhận thông báo không đồng nghĩa đã được xác nhận đủ điều kiện đăng ký.</p>
 </section>

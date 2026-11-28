@@ -45,10 +45,10 @@ internal static partial class Entry
             ["Internship:Eligibility:Default:MinimumGpa"]="0",["Internship:Eligibility:Default:MinimumCredits"]="9999",
             ["Thesis:Eligibility:Rounds:11:MinimumGpa"]="4",["Thesis:Eligibility:Rounds:11:MinimumCredits"]="9999"}).Build();
         var profile=new Student {StudentId=101,StudentCode="BOUNDARY",Gpa=2m,AccumulatedCredits=0,
-            Class=new(){CohortYear="Unconfirmed display value",Major=new(){DepartmentId=7}},
+            Class=new(){MajorId=7,CohortYear="Unconfirmed display value",Major=new(){MajorId=7,DepartmentId=7}},
             StudentNavigation=new(){IsActive=true,UserRoles=[new(){Role=new(){RoleCode=AppRoles.Student}}]}};
         foreach (var module in new[]{"Internship","Thesis"}) {
-            var valid=new OfficialCourseEnrollment(1,101,module,11,7,"OFFICIAL_COHORT",["OFFICIAL_COHORT"],true,1,"Synthetic official list",1,clock.GetUtcNow().AddDays(-1),"v1");
+            var valid=new OfficialCourseEnrollment(1,101,module,11,7,"OFFICIAL_COHORT",["OFFICIAL_COHORT"],true,1,"Synthetic official list",1,clock.GetUtcNow().AddDays(-1),"v1") { Program = new(101,101,7,"FIXTURE",1,3m,7m) };
             CourseEligibilityAssessment Assess(int department=7) => module=="Internship"
                 ? new InternshipPolicy(config,source,clock).ForRound(11).Assess(profile,department)
                 : new ThesisEligibilityPolicy(config,source,clock).ForRound(11).Assess(profile,department);
@@ -68,6 +68,17 @@ internal static partial class Entry
                 source.Value=new(true,[bad]);c.That(!Assess().CanRegister,module+" wrong-scope/unaccepted/withdrawn enrollment is rejected");
             }
             source.Value=new(true,[valid]); profile.StudentNavigation.IsActive=false;c.That(!Assess().CanRegister,module+" inactive account is rejected");
+            profile.StudentNavigation.IsActive=true;
+            foreach (var program in new CourseProgramSnapshot?[] { null, valid.Program! with { StudentProgramVersionId=0 },
+                valid.Program! with { StudentProgramVersionId=102 }, valid.Program! with { MajorId=8 }, valid.Program! with { ProgramCode="" },
+                valid.Program! with { VersionNumber=0 }, valid.Program! with { InternshipCredits=0 }, valid.Program! with { ThesisCredits=-1 },
+                valid.Program! with { InternshipCredits=1.001m }, valid.Program! with { ThesisCredits=1000m } }) {
+                source.Value=new(true,[valid with {Program=program}]);
+                c.That(!Assess().CanRegister&&Assess().ProgramLabel is null&&Assess().TotalCredits is null,module+" rejects missing, mismatched or invalid program configuration without inventing credits");
+            }
+            source.Value=new(true,[valid]);
+            c.That(Assess().ProgramLabel=="FIXTURE · phiên bản 1"&&Assess().InternshipCredits==3m&&Assess().ThesisCredits==7m&&Assess().TotalCredits==10m,
+                module+" displays credits and computed total only from the accepted program snapshot");
             profile.StudentNavigation.IsActive=true;c.That(!Assess(8).CanRegister,module+" another department is rejected");
             var roles=profile.StudentNavigation.UserRoles.ToArray();profile.StudentNavigation.UserRoles.Clear();c.That(!Assess().CanRegister,module+" missing Student role is rejected");
             foreach(var role in roles)profile.StudentNavigation.UserRoles.Add(role);

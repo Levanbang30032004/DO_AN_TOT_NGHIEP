@@ -34,13 +34,16 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
     private readonly string? sqlConnection;
     public bool IsSqlServer => sqlConnection is not null;
     public ChecksClock Clock { get; } = new();
+    public CheckCommandCounter Commands { get; } = new();
     public Dictionary<string, string?> AdditionalConfiguration { get; } = new();
     public bool UseAcceptedThesisEnrollments { get; set; }
     public bool UseAcceptedInternshipEnrollments { get; set; }
     public Dictionary<(int StudentId, string Module, int RoundId), OfficialCourseEnrollment?> CourseEnrollments { get; } = new();
     public OfficialCourseEnrollment Enrollment(int studentId, string module, int roundId, int departmentId = 1) =>
         new(1, studentId, module, roundId, departmentId, "TEST_COHORT", ["TEST_COHORT"], true, 1,
-            "Synthetic school-approved course list", 1, Clock.GetUtcNow().AddDays(-1), "enrollment-fixture-v1");
+            "Synthetic school-approved course list", 1, Clock.GetUtcNow().AddDays(-1), "enrollment-fixture-v1") {
+                Program = new(101, 101, 1, "FIXTURE_PROGRAM", 1, 3m, 7m)
+            };
     private sealed class FixtureEnrollmentSource(TestApp app) : ICourseEnrollmentSource
     {
         public CourseEnrollmentLookup Read(int studentId, string module, int roundId)
@@ -97,7 +100,7 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
             services.RemoveAll<IDbContextOptionsConfiguration<DoAnDbContext>>();
             services.AddScoped<DoAnDbContext>(_ => sqlConnection is null
                 ? new MemoryDbContext(new DbContextOptionsBuilder<DoAnDbContext>().UseSqlite(OpenConnection(), contextOwnsConnection: true)
-                    .AddInterceptors(new LockAdapter()).Options)
+                    .AddInterceptors(new LockAdapter(), Commands).Options)
                 : new DoAnDbContext(new DbContextOptionsBuilder<DoAnDbContext>().UseSqlServer(sqlConnection).Options));
             services.AddSingleton<TimeProvider>(Clock);
             services.RemoveAll<IMemoryCache>();
@@ -225,4 +228,24 @@ internal sealed class ChecksClock : TimeProvider, Microsoft.Extensions.Internal.
     public override DateTimeOffset GetUtcNow() => now;
     public DateTimeOffset UtcNow => now;
     public void Advance(TimeSpan duration) => now += duration;
+}
+
+// Counts commands only in the RAM fixture; never records SQL text or parameter values.
+internal sealed class CheckCommandCounter : DbCommandInterceptor
+{
+    private int reads, writes;
+    public int Reads => Volatile.Read(ref reads);
+    public int Writes => Volatile.Read(ref writes);
+    public void Reset() { Interlocked.Exchange(ref reads, 0); Interlocked.Exchange(ref writes, 0); }
+    private void Count(DbCommand command)
+    {
+        if (command.CommandText.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase)) Interlocked.Increment(ref reads);
+        else Interlocked.Increment(ref writes);
+    }
+    public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData data,
+        InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    { Count(command); return ValueTask.FromResult(result); }
+    public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData data,
+        InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    { Count(command); return ValueTask.FromResult(result); }
 }

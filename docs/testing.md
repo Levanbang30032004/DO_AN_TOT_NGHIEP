@@ -2,13 +2,26 @@
 
 # Build và kiểm tra từ repository riêng
 
-Chuẩn bị yêu cầu giảng viên từ d04e8c7: Completion thêm
-`CourseEnrollmentPreviewChecks.cs`, kiểm tra thuần mã/khoa/khóa/phạm vi/trùng và
-tính bất biến đầu vào. Không đọc Excel thật, không cấp tài khoản, không ghi đăng
-ký hoặc xác minh học vụ. `IsValidData` chưa phải chức năng nhập đã hoàn thành.
-Kết quả lượt rà soát này và phần chưa kiểm chứng ghi trong
-[README](../README.md#teacher-requirements); Giai đoạn9 hồi quy toàn bộ quy trình
-mới vẫn chờ các giai đoạn triển khai được phê duyệt.
+Giai đoạn 3 từ `b9d2f01`: Completion bổ sung `Stage3PreparationChecks.cs`,
+kiểm HTTP/service cho preview Excel/thủ công, quyền bốn vai trò, CSRF/overposting,
+Admin khác không đọc được snapshot, cache hết hạn/thay thế, GPA thấp giữ lại,
+phân trang/lọc/xuất, công thức Excel và recheck tài khoản Admin. Fixture mới chỉ
+ở SQLite RAM. Bộ đếm command không ghi SQL/parameters: so sánh 1 với 24 MSSV,
+3 SELECT cho mỗi lần, 0 write; không suy thành benchmark SQL Server/index plan.
+
+Policy kiểm thêm thiếu/sai program version/ngành/cấu hình tín chỉ; chỉ hiển thị
+credits đã được nguồn chấp nhận. MVC snapshot thêm đúng 5 action mới; 194 action
+cũ giữ hợp đồng, tổng 199 action và 122 Razor view. Chrome Completion kiểm form
+thật, nhập thủ công, kết quả/phân trang/GPA thấp, tải mẫu/xuất, Excel hỏng, focus
+lỗi và responsive 320/390/768/1440px.
+
+`verify-handoff.cjs` kiểm tĩnh 30+5 bảng, một cột cũ được thêm, target cột và
+candidate key của các FK nháp, guard/no DML/transaction cùng đường dẫn/assets.
+Đây là kiểm cấu trúc text, không phải parser T-SQL hoặc native SQL Server.
+Thiết kế/SQL vẫn WAITING_APPROVAL. Native phải kiểm trigger + EF OUTPUT,
+unique/rowversion, hai Admin cùng confirm, stale/GPA/mapping thay đổi và rollback
+batch/enrollment/audit trước tích hợp thật; xem [thiết kế](stage3-design.md).
+Kết quả từng lượt ở [README](../README.md#stage3-implementation).
 
 Chạy tại Git root, nơi có `DoAnTotNghiep.csproj`, `DoAnTotNghiep.slnx`, `package.json`.
 Cần .NET SDK 10, Node.js >=20 và Google Chrome đã cài. Dependency Node chỉ phục vụ

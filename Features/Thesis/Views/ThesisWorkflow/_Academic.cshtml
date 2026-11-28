@@ -8,5 +8,6 @@
 <dt>Khóa đào tạo</dt><dd>@Model.Cohort</dd>
 <dt>Xác nhận học vụ</dt><dd>@Model.OfficialStatus</dd></dl>
 <p class="workflow-notice">@Model.Reason</p>
+<p>Chương trình: @(Model.ProgramLabel ?? "Chưa được đối chiếu"); tín chỉ đồ án: @(Model.ThesisCredits?.ToString("0.##") ?? "Chưa có nguồn chính thức").</p>
 <p>Không yêu cầu số tín chỉ tích lũy tối thiểu. Danh sách tài khoản và danh sách đăng ký học phần là hai danh sách riêng.</p>
 </section>

@@ -1,7 +1,7 @@
 # Ma trận chức năng hiện hành — 27/11/2026
 
 **Quyết định thay thế ngày 28/11/2026:** cả hai học phần dùng GPA từ 2.0/4
-và danh sách học phần chính thức đã tiếp nhận đúng khoa, khóa đào tạo và đợt;
+và danh sách học phần chính thức đã tiếp nhận đúng khoa, khóa đào tạo, chương trình và đợt;
 không quản lý nợ môn, không yêu cầu tín chỉ tối thiểu. Xem
 [quy định và schema hiện hành](course-enrollment-policy.md). Chưa có schema nguồn
 nên GPA đạt không tự cấp quyền đăng ký. Mở đợt độc lập điều kiện từng sinh viên.
@@ -9,9 +9,15 @@ nên GPA đạt không tự cấp quyền đăng ký. Mở đợt độc lập �
 Admin có tìm/lọc/phân trang và các cột mã/tên/lớp/khóa/GPA/danh sách/kết quả/lý do
 cho cả hai học phần. Student xem kết quả của mình từ Hồ sơ tại
 `/Student/AcademicEligibility`; form giả ID không đổi người được xem.
-`CourseEnrollmentPreviewValidator` và reader Excel chỉ chuẩn bị, chưa xác nhận
-nhập, quản lý khóa/chương trình hoặc mở luồng ghi. Toàn bộ GV-01…GV-08 còn phần
-chờ schema/quy định; tiến độ ghi tại [README](../README.md#course-enrollment-decision).
+Admin đã có `/Admin/CourseEnrollments`: chọn module/đợt thật, nhập Excel hoặc
+MSSV thủ công, đối chiếu tài khoản/GPA, xem trước riêng, tìm/lọc/phân trang và
+xuất toàn bộ kết quả. Đây là bước chuẩn bị: không confirm, ghi batch/enrollment
+hoặc cấp quyền đăng ký. Thiếu mapping chương trình vẫn bị chặn.
+Student thấy chương trình/tín chỉ/tổng từ snapshot đã xác nhận hoặc nhãn chưa
+có nguồn; không dùng số minh họa. [Thiết kế cuối cùng](stage3-design.md) là 5 bảng
+mới và một FK nullable ở Students; SQL mới soạn, chưa native/applied.
+GV-01/GV-02 chưa hoàn thành; các phase sau giữ nguyên. Tiến độ và kết quả tại
+[README](../README.md#stage3-implementation).
 Thực tập60/40, khóa luận50/50 và biên nhận công bố cũ được giữ nguyên.
 
 Các mô tả về xác minh nợ môn/ngưỡng tín chỉ trong snapshot bên dưới chỉ là lịch

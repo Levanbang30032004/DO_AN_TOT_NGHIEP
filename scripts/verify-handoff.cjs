@@ -20,6 +20,25 @@ for (const file of walk(path.join(root,'database')).filter(p=>p.endsWith('.sql')
     check(text.includes("DB_NAME() = N'DO_AN_TOT_NGHIEP'") && text.includes('STAGE1[_]TEST'), 'SQL draft must refuse the main database');
     check(!/^\s*(GO\b|USE\b|INSERT\b|UPDATE\b|DELETE\b|DROP\b|CREATE DATABASE\b)/im.test(text), 'No database selection, data writes or batch bypass in SQL drafts');
 }
+// Structural cross-check only: this does not parse/execute T-SQL or prove native locking.
+const stage3 = fs.readFileSync(path.join(root,'database/proposals/20261128_Stage3_CourseEnrollments_DRAFT.sql'),'utf8');
+const definitions = new Map([...sql.matchAll(/^CREATE TABLE (?:dbo\.)?(\w+) \(([\s\S]*?)^\);/gm),
+    ...stage3.matchAll(/^CREATE TABLE (?:dbo\.)?(\w+) \(([\s\S]*?)^\);/gm)].map(m=>[m[1],m[2]]));
+check(definitions.size===35, 'Stage 3 must extend the 30-table baseline by exactly five distinct entities');
+const newTables=[...stage3.matchAll(/^CREATE TABLE dbo\.(\w+)/gm)].map(m=>m[1]);
+check(JSON.stringify(newTables)===JSON.stringify(['TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments']), 'Unexpected Stage 3 table');
+const addedColumns=[...stage3.matchAll(/^ALTER TABLE dbo\.(\w+) ADD (?!CONSTRAINT\b)(\w+) ([^;]+);/gm)];
+check(addedColumns.length===1&&addedColumns[0][1]==='Students'&&addedColumns[0][2]==='TrainingProgramVersionId'&&addedColumns[0][3]==='int NULL', 'Only the reviewed nullable Student mapping may extend an existing entity');
+for(const match of stage3.matchAll(/REFERENCES dbo\.(\w+)\(([^)]+)\)/g)){
+    const body=definitions.get(match[1]);check(!!body, 'Stage 3 FK target table is absent from baseline/proposal');
+    const columns=match[2].split(',').map(c=>c.trim());
+    for(const column of columns)check(new RegExp('^\\s*'+column+'\\s+','m').test(body), 'Stage 3 FK target column is absent');
+    const keys=[...body.matchAll(/(?:UNIQUE|PRIMARY KEY)\s*\(([^)]+)\)/g)].map(m=>m[1].replace(/\s/g,''));
+    const inline=columns.length===1&&new RegExp('^\\s*'+columns[0]+'\\s+[^\\r\\n]*PRIMARY KEY','m').test(body);
+    check(inline||keys.includes(columns.join(',')), 'Stage 3 FK target columns lack a declared matching candidate key');
+}
+check(!/\b(?:Gpa|AccumulatedCredits|PasswordHash)\b/i.test(stage3.replace(/--[^\r\n]*/g,'')), 'Stage 3 DDL must not change or filter academic/account values');
+check(stage3.includes('BEGIN TRANSACTION;')&&stage3.includes('ROLLBACK TRANSACTION;')&&stage3.includes('XACT_ABORT ON'), 'Stage 3 DDL requires atomic error handling');
 const projects = [path.join(root,'DoAnTotNghiep.csproj'), ...walk(path.join(root,'tests')).filter(p=>p.endsWith('.csproj'))];
 check(projects.length === 19, 'Expected web and 18 console projects');
 for (const file of projects) {

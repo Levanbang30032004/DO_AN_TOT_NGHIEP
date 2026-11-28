@@ -25,8 +25,15 @@ Không thêm biến môi trường để bỏ kiểm tra danh sách học phần
 `UnavailableCourseEnrollmentSource` chưa xác nhận enrollment khi schema chưa
 triển khai; đạt GPA hoặc có tài khoản không tự cấp quyền đăng ký. Website không
 xác minh nợ môn. Mở đợt độc lập điều kiện từng sinh viên, vẫn theo lịch/đề tài/quota.
-Sau khi duyệt [thiết kế Giai đoạn 3](course-enrollment-policy.md), mới bổ sung
+Sau khi duyệt [thiết kế Giai đoạn 3](stage3-design.md) và kiểm native, mới bổ sung
 adapter đọc danh sách đã tiếp nhận cùng scope/khóa/chương trình trên server.
+
+Luồng `/Admin/CourseEnrollments` hiện chỉ chuẩn bị danh sách, cache DTO riêng
+theo Admin trong 15 phút; restart hoặc tạo preview mới làm mất snapshot cũ.
+Không có confirm/adapter ghi. SQL bổ sung chưa chạy. Kế hoạch release phải gồm
+tương thích EF OUTPUT cho 10 bảng có guard trigger và kiểm ghi trên 5 bảng cũ
+liên quan; không mở writer với bản app chưa tương thích sau áp dụng DDL.
+Không dùng việc duyệt thiết kế làm quyền triển khai database chính.
 
 ## HTTPS, cookie, reverse proxy và DataProtection
 

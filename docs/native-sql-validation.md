@@ -46,3 +46,18 @@ SQL log chỉ giữ tên test, số đếm và kết luận, không ghi secrets/
 Thu hồi secret và quyền tạm theo quyết định chủ dự án, giữ báo cáo tổng hợp; không
 tự DROP database hoặc xóa backup. Khi chưa đủ bằng chứng native, mọi mục trên vẫn
 chờ kiểm chứng, không đánh dấu nghiệm thu hay triển khai.
+
+## Giai đoạn 3 — chưa được chạy
+
+Theo [thiết kế cuối cùng](stage3-design.md), kiểm SQL DRAFT bổ sung trên database
+thử đã được cấp phép riêng, không main. Xác nhận 5 bảng/1 cột nullable, mọi
+candidate key/FK/XOR/unique, bất biến program/scope/batch/enrollment và cập nhật
+Classes/Majors/Rounds không phá mapping. 10 bảng có trigger cần kiểm EF OUTPUT
+với cấu hình tương thích, ID/rowversion refresh và stale conflict. Thử đa dòng
+và hai connection khi tạo scope đồng thời đổi khoa/ngành; không dựa kiểm đơn dòng.
+
+Kiểm confirm transaction/audit chỉ sau tích hợp service thực: cả lô thành công
+hoặc rollback, replay/source trùng, hai Admin, GPA/mapping đổi sau preview, thấp
+GPA vẫn giữ trong danh sách nhưng không tham gia. Không có confirm endpoint hoặc
+adapter DB thật để tuyên bố các ca này đã đạt ở lượt hiện tại. Kết quả RAM/cache
+và kiểm text không thay thế những ca native này.

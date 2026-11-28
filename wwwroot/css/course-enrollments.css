@@ -1,0 +1,15 @@
+.course-preparation { min-width: 0; overflow-wrap: anywhere; }
+.course-preparation-form, .course-template-form { max-width: 860px; }
+.course-preparation-select { max-width: 860px; margin: 16px 0; }
+.course-preparation-select .btn { margin-top: 10px; }
+.course-preparation fieldset { margin: 20px 0; min-width: 0; }
+.course-preparation legend { font-size: 18px; }
+.course-preparation .form-control { max-width: 100%; }
+.course-preparation .table { min-width: 720px; }
+.course-preparation .table td, .course-preparation .table th { white-space: normal; vertical-align: top; }
+.course-preparation .table ul { padding-left: 18px; }
+.course-preparation-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+.course-preparation-filters > div { flex: 1 1 210px; min-width: 0; }
+.course-preparation .validation-summary-valid { display: none; }
+.course-preparation .course-template-form { margin-top: 28px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+@media (max-width: 600px) { .course-preparation-filters { display: block; } .course-preparation-filters > div { margin-bottom: 12px; } .course-preparation .btn { margin-bottom: 10px; white-space: normal; } }

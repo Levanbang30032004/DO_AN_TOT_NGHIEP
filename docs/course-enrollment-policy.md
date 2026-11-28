@@ -8,7 +8,7 @@ vụ trước khi cung cấp danh sách. Website không lưu, xác minh hoặc s
 
 - GPA hợp lệ trong khoảng **2.0–4.0**, lấy từ hồ sơ do nhà trường quản lý.
 - Có bản đăng ký còn hiệu lực trong danh sách học phần chính thức đã được Admin
-  tiếp nhận; đúng sinh viên, loại học phần, đợt, khoa và khóa đào tạo thuộc scope
+  tiếp nhận; đúng sinh viên, loại học phần, đợt, khoa, khóa đào tạo và phiên bản chương trình thuộc scope
   đã duyệt. Hai học phần có cùng số ID đợt vẫn là hai phạm vi riêng.
 - Tài khoản Student đang hoạt động, có role hiện hành; đúng thời gian và các
   ràng buộc đề tài, thành viên, đại diện, chỉ tiêu, phân công tương ứng.
@@ -34,7 +34,7 @@ CourseEnrollmentBatches, scope/chương trình và ánh xạ khóa có thẩm qu
 phạm vi server. Không dùng một cấu hình bool, số tín chỉ, lớp hoặc fixture làm
 bằng chứng. Source chưa tích hợp khác với source đã đọc được nhưng không có dòng.
 
-Record trùng, sai học phần/đợt/khoa/khóa, scope chưa duyệt, thiếu nguồn/batch/người/
+Record trùng, sai học phần/đợt/khoa/khóa/chương trình, thiếu mapping/tín chỉ chương trình, scope chưa duyệt, thiếu nguồn/batch/người/
 thời điểm tiếp nhận hoặc bản đăng ký đã rút đều không cho đăng ký. Ghép khóa luận
 đóng dấu version snapshot enrollment để preview cũ không xác nhận sau khi nguồn
 thay đổi. Thuật toán ưu tiên nguyện vọng/GPA/chỉ tiêu và biên nhận điểm giữ nguyên.
@@ -47,34 +47,30 @@ hồ sơ người khác. Hai màn hình chỉ đọc, không xác nhận nhập 
 
 ## Thiết kế Giai đoạn 3 để phê duyệt — WAITING_APPROVAL
 
-Giữ **30 bảng hiện hành**. Giai đoạn 3 đề nghị thêm **5 bảng**, mở rộng nullable
-Classes và Students; chưa có entity/mapping/DDL mới được áp dụng. Thiết kế dùng
-int cho PK/FK chính, UTC datetime2(7), rowversion cho sửa đồng thời. Không cascade
-xóa đăng ký hoặc lịch sử. Không có bảng/cột lưu nợ môn.
+Thiết kế cuối cùng được khuyến nghị sau rà soát từ `b9d2f01` nằm tại
+[thiết kế Giai đoạn 3](stage3-design.md), thay phần đề xuất logic trước đó.
+Giữ **30 bảng hiện hành**; sau khi được phê duyệt, kiểm native và áp dụng mới
+là **35 bảng**. Không có DDL/entity/mapping mới được áp dụng trong lượt này.
 
-| Bảng | Cột và ràng buộc đề xuất |
+| Bảng đề xuất | Nội dung và ràng buộc chính |
 | --- | --- |
-| TrainingCohorts | CohortId int PK; CohortCode varchar(20) UNIQUE NOT NULL; Name nvarchar(100); IsActive bit; CreatedBy FK Users, CreatedAt UTC; rowversion. Mã khóa do trường xác nhận, không parse MSSV hoặc tên lớp. |
-| TrainingProgramVersions | ProgramVersionId int PK; ProgramCode varchar(30); MajorId FK Majors; CohortId FK TrainingCohorts; VersionNo int >0; InternshipCredits/ThesisCredits decimal(5,2) NULL khi Draft, >0 khi Approved; TotalCredits tính bằng tổng; Status Draft/Approved/Retired; SourceReference nvarchar(300), ApprovedBy FK Users, ApprovedAt UTC; UNIQUE(MajorId,CohortId,ProgramCode,VersionNo). Khóa phiên bản khi đã được dùng. Không seed tín chỉ minh họa. |
-| RoundTrainingScopes | ScopeId int PK; InternshipRoundId/ThesisRoundId int nullable, CHECK XOR; DepartmentId FK Departments; MajorId, CohortId, ProgramVersionId; ApprovedBy/At, SourceReference, rowversion. Composite FK tới đúng phiên bản chương trình/khóa/ngành; composite FK đợt+khoa và ngành+khoa bảo đảm cùng khoa. Unique có filter cho mỗi loại đợt + chương trình/khóa/ngành. Scope đã dùng không sửa tại chỗ. |
-| CourseEnrollmentBatches | BatchId int PK; hai FK đợt XOR; InputKind Excel/Manual; SourceReference nvarchar(300) bắt buộc; SourceHash varbinary(32); PrivateStorageKey varchar(400) nullable; ReceivedBy/At, ConfirmedBy/At FK Users/UTC; RowCount int >0; OperationKey uniqueidentifier UNIQUE; scope/reference fingerprint. Chỉ lưu batch khi xác nhận thành công; preview để trong cache riêng có hạn, không thêm bảng preview. |
-| CourseEnrollments | EnrollmentId int PK; StudentId FK Students; ScopeId FK RoundTrainingScopes; BatchId FK CourseEnrollmentBatches; hai FK đợt XOR; RegistrationStatus varchar(12) CHECK Enrolled/Withdrawn; AcceptedBy FK Users, AcceptedAt UTC; rowversion. Unique có filter (StudentId,InternshipRoundId) và (StudentId,ThesisRoundId), kể cả dòng đã rút. Composite FK ScopeId+đợt và BatchId+đợt tới khóa unique cha ngăn dùng scope/batch của đợt khác. ThesisSupervisorLecturerId FK nullable chỉ dành cho Thesis khi Giai đoạn phân công được duyệt. |
+| TrainingCohorts | Mã khóa unique, tên, trạng thái, người/ngày tạo, rowversion; không suy khóa từ MSSV/lớp. |
+| TrainingProgramVersions | Khóa + ngành + mã chương trình + phiên bản unique; hai tín chỉ decimal(5,2), tổng computed decimal(6,2); Draft/Approved/Retired; nội dung đã duyệt bất biến. |
+| RoundTrainingScopes | ProgramVersionId và đúng một FK đợt Internship/Thesis (XOR); unique đợt+program; cùng khoa; nguồn/người/ngày phê duyệt; bất biến. Không lặp khóa/ngành/khoa. |
+| CourseEnrollmentBatches | Một scope, nguồn/hash/fingerprint, Excel/Manual, người/ngày nhận/xác nhận, ConfirmationKey unique. Biên nhận chỉ persist khi confirm; không lặp đợt, row count hoặc trạng thái preview. |
+| CourseEnrollments | Student, scope, batch và đúng một FK đợt. Unique Student+đợt kể cả đã rút; composite FK Batch+Scope, Scope+đợt; Enrolled/Withdrawn và rowversion. Không lặp GPA/tên/tín chỉ/người/ngày xác nhận. |
 
-Các composite FK cần unique index tương ứng trên bảng cha: đợt `(Id,DepartmentId)`,
-Majors `(MajorId,DepartmentId)`, program `(ProgramVersionId,CohortId,MajorId)`,
-scope/batch `(Id,InternshipRoundId)` và `(Id,ThesisRoundId)`. Không tạo FK Module+
-RoundId không có bảng đích; module được xác định từ FK đợt có giá trị. Index đọc
-enrollment theo scope/status/student, batch theo đợt/thời điểm; xác nhận chi phí
-và execution plan trên SQL thử trước triển khai. Index khóa chính đơn không thay
-thế ràng buộc cùng phạm vi của các quan hệ này.
+Chỉ đề xuất thêm **Students.TrainingProgramVersionId int NULL FK**; không thêm
+CohortId vào Classes/Students. Chương trình xác định khóa/ngành; lớp phải đúng
+ngành. Enrollment giữ lịch sử qua scope bất biến khi mapping hiện tại được
+điều chỉnh có thẩm quyền. Không tự backfill 318 K63. Các trigger theo tập kiểm
+scope/đợt cùng khoa và bảo vệ khi bảng cha thay đổi; transaction/unique/FK cần
+kiểm native riêng. Không thêm phân công GV hoặc đổi cách lưu điểm trong phase này.
 
-Classes thêm CohortId nullable FK để tham chiếu; Students thêm CohortId và
-TrainingProgramVersionId nullable FK theo ánh xạ chính thức. CohortYear hiện có
-được giữ nguyên, không backfill tự động. Khi xác nhận, server kiểm mapping sinh
-viên với program/scope. Enrollment đóng băng chương trình qua scope; không FK
-lịch sử enrollment vào bộ thuộc tính mapping hiện tại có thể đổi của Student.
-Chuyển khóa/ngành phải đối chiếu riêng: giữ enrollment cũ, không tự sửa FK đã chốt
-hoặc cho mapping mới đi qua phạm vi cũ. Chưa có quyền cập nhật mapping thật.
+[SQL DRAFT bổ sung](../database/proposals/20261128_Stage3_CourseEnrollments_DRAFT.sql)
+mặc định RETURN, từ chối database chính, không tạo database/seed/reset. Mới
+soạn và kiểm tĩnh; chưa chạy native hoặc áp dụng. Kế hoạch backup, rehearsal,
+chuyển đổi và phục hồi nằm trong tài liệu thiết kế; không dùng script lịch sử.
 
 Nhận danh sách không sửa GPA, tín chỉ tích lũy hoặc tài khoản. GPA từ Students
 được hiển thị riêng trong preview và kiểm lại khi đăng ký/phân công; không lấy
@@ -92,7 +88,7 @@ dòng rồi xác nhận như danh sách đầy đủ.
    bản scope/chương trình, hash nguồn và snapshot tham chiếu; hết hạn thì đọc lại.
 4. Khi schema và luồng ghi được duyệt, xác nhận trong transaction Serializable,
    khóa cùng phạm vi với đăng ký/phân công, kiểm lại quyền/GPA/mapping/scope/version
-   và ghi batch, enrollment, AuditLogs cùng transaction. OperationKey unique chặn
+   và ghi batch, enrollment, AuditLogs cùng transaction. ConfirmationKey unique chặn
    replay; lỗi rollback toàn bộ, không phát thông báo trước commit.
 5. Sửa nguồn, bổ sung, rút hoặc đề nghị khôi phục phải có lý do và audit trước/
    sau; không xóa batch/enrollment hoặc tự kích hoạt lại dòng đã rút. Cần phê
@@ -100,16 +96,25 @@ dòng rồi xác nhận như danh sách đầy đủ.
 
 AuditLogs lưu actor, thời điểm, operation, nguồn/hash, ID batch/enrollment và
 snapshot cần thiết; CourseEnrollmentBatches lưu nguồn tiếp nhận. Không tạo bảng
-sự kiện xác minh mới. File nguồn ở storage riêng tư có quyền Admin theo batch,
+sự kiện xác minh mới. Nếu được duyệt lưu tệp gốc, dùng storage riêng tư có quyền Admin theo batch,
 không wwwroot, Git, log hoặc dịch vụ ngoài. Không ghi toàn bộ Excel vào audit.
 
 [CourseEnrollmentPreviewValidator](../Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs)
 và [CourseEnrollmentExcelReader](../Areas/Admin/Services/CourseEnrollmentExcelReader.cs)
-chỉ chuẩn bị đọc/xem trước, chưa đăng ký DI hoặc mở action nhập/xác nhận. Reader
-nhận ánh xạ worksheet/cột tường minh, chặn macro/liên kết ngoài/công thức, giới
-hạn file/dòng/cột/giải nén, không suy MSSV từ số. Validator dùng snapshot server,
-không tin scope hoặc danh sách tham chiếu bind từ form. IsValidData không xác nhận
-tên trong danh sách, còn GpaPassed chỉ nói về GPA hiện tại.
+đã đăng ký DI và được nối với
+[CourseEnrollmentPreparationService](../Areas/Admin/Services/CourseEnrollmentPreparationService.cs)
+ở `/Admin/CourseEnrollments`. Admin chọn module/đợt có thật, nhập Excel hoặc
+MSSV thủ công, đối chiếu tài khoản/GPA, tìm/lọc/phân trang và xuất toàn bộ kết quả.
+Mẫu tải xuống là mẫu kỹ thuật rỗng, ghi rõ không phải biểu mẫu nhà trường.
+Preview riêng từng Admin, TTL 15 phút, mỗi người một snapshot; tạo mới thay
+snapshot cũ. Mỗi lần đọc/xuất kiểm lại quyền Admin hiện hành. Cache chỉ chứa DTO,
+không giữ DbContext hoặc tệp Excel; không ghi database hay gửi thông báo.
+
+Chưa có authoritative program/cohort/scope nên luôn báo chưa đủ căn cứ; không
+có endpoint xác nhận và không tạo batch/enrollment. Nguồn official production
+vẫn là Unavailable. Validator không nhận scope/reference tin cậy từ form;
+IsValidData và GpaPassed không chứng nhận đã đăng ký học phần. Reader chặn công
+thức, macro/liên kết ngoài và giới hạn file/dòng/cột/giải nén. Mã giữ dạng chuỗi.
 
 ## Rà soát 13 bảng còn lại của phương án tổng thể
 
@@ -150,5 +155,5 @@ mục đề xuất cho các phase sau, không phải quyền chạy ALTER TABLE.
 Kiểm chứng SQL sau duyệt phải bao gồm XOR/composite FK/unique, hai Admin xác nhận
 cùng lúc, reimport/replay, stale preview, GPA/mapping đổi, rollback audit/file/
 thông báo và bảo toàn kết quả cũ. SQLite RAM không thay thế kiểm chứng native.
-Tiến độ GV-01…GV-08 và kết quả thực chạy ghi tại [README](../README.md#course-enrollment-decision),
+Tiến độ GV-01…GV-08 và kết quả thực chạy ghi tại [README](../README.md#stage3-implementation),
 không tạo PROJECT_PROGRESS.md.

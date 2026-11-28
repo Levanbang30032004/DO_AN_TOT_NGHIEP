@@ -44,7 +44,7 @@ internal static class Entry
         var rule = new ThesisEligibilityPolicy(new ConfigurationBuilder().Build(), source).ForRound(1);
         c.That(rule.Configured && rule.MinimumGpa == 2m, "Approved thesis GPA rule needs no credits configuration");
         var role = new Role { RoleCode = AppRoles.Student, RoleName = "Student" };
-        var student = new Student { StudentId = 101, Gpa = 2.5m, AccumulatedCredits = 90, Class = new Class { Major = new Major { DepartmentId = 42 } },
+        var student = new Student { StudentId = 101, Gpa = 2.5m, AccumulatedCredits = 90, Class = new Class { MajorId = 42, Major = new Major { MajorId = 42, DepartmentId = 42 } },
             StudentNavigation = new User { IsActive = true, UserRoles = [new UserRole { Role = role }] } };
 
         c.That(rule.Allows(student, 42), "Academic minimums are inclusive");
@@ -61,7 +61,7 @@ internal static class Entry
     {
         public CourseEnrollmentLookup Read(int studentId, string module, int roundId) => new(true,
             [new(1, studentId, module, roundId, 42, "TEST_COHORT", ["TEST_COHORT"], true, 1,
-                "Synthetic accepted list", 1, DateTimeOffset.UtcNow.AddDays(-1), "v1")]);
+                "Synthetic accepted list", 1, DateTimeOffset.UtcNow.AddDays(-1), "v1") { Program = new(101, 101, 42, "FIXTURE", 1, 3m, 7m) }]);
     }
     private static async Task<T> Service<T>(TestApp app, Func<ThesisGroupService, Task<T>> operation)
     {

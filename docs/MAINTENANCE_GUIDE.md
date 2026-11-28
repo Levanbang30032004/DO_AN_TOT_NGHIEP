@@ -1,15 +1,12 @@
 # Hướng dẫn tìm và bảo trì code
 
-Từ yêu cầu giảng viên ngày28/11, trục mới là đăng ký học phần → phân công → thực
-hiện → đánh giá → tổng hợp. Lượt đầu chỉ có bộ chuẩn bị
-[CourseEnrollmentPreviewValidator](../Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs),
-[bộ đọc Excel chuẩn bị](../Areas/Admin/Services/CourseEnrollmentExcelReader.cs) và [model](../Areas/Admin/ViewModels/CourseEnrollmentPreviewModels.cs), chưa đăng
-ký vào DI hoặc mở action nhập. `IsValidData` chỉ nói về dữ liệu đối chiếu, không
-phải đủ điều kiện học vụ hoặc quyền xác nhận nhập. Không bind scope/danh sách
-tham chiếu tin cậy từ form; adapter server chỉ được bổ sung sau duyệt schema.
-Không sửa công thức cũ hoặc cách đếm nhóm của `MaxThesisQuota` chỉ để khớp thiết
-kế. Xem [README](../README.md#teacher-requirements) cho thiết kế và thứ tự duyệt;
-không có file tiến độ riêng.
+Giai đoạn 3 có [thiết kế cuối cùng trình duyệt](stage3-design.md): 5 bảng
+mới và một FK nullable trong Students, chưa áp dụng. Luồng chuẩn bị ở
+`/Admin/CourseEnrollments` đã dùng reader/validator qua DI, đối chiếu dữ liệu có
+thật, preview riêng từng Admin và xuất Excel; không có confirm hoặc CRUD giả.
+`IsValidData` không chứng nhận enrollment. Nguồn official vẫn Unavailable.
+Không tự cập nhật entity/DbContext hoặc chạy SQL trước duyệt và kiểm native.
+Tiến độ và kết quả thực chạy nằm trong [README](../README.md#stage3-implementation).
 
 Cập nhật 28/11/2026. Mở `source/DoAnTotNghiep` làm thư mục project trong VS Code.
 Đọc [PROJECT_MAP](../PROJECT_MAP.md) để tra Chức năng → URL → Controller → View →
@@ -22,6 +19,7 @@ Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv)
 | --- | --- | --- |
 | Đăng nhập, đăng xuất, đổi mật khẩu | [AccountController](../Features/Account/Controllers/AccountController.cs) | [AccountService](../Features/Account/Services/AccountService.cs), [AccountViewModels](../Features/Account/ViewModels/AccountViewModels.cs), [Login](../Features/Account/Views/Account/Login.cshtml), [cookie](../Security/AccountCookieEvents.cs) |
 | Hồ sơ sinh viên/giảng viên/doanh nghiệp | [Profile](../Features/Account/Views/Account/Profile.cshtml) | [_StudentProfile](../Features/Account/Views/Account/_StudentProfile.cshtml), [_RoleProfile](../Features/Account/Views/Account/_RoleProfile.cshtml), [AccountProfileService](../Features/Account/Services/AccountProfileService.cs), `student-profile.css/js` |
+| Chuẩn bị danh sách học phần | [CourseEnrollmentsController](../Areas/Admin/Controllers/CourseEnrollmentsController.cs) | [PreparationService](../Areas/Admin/Services/CourseEnrollmentPreparationService.cs), [store](../Areas/Admin/Services/CourseEnrollmentPreparationStore.cs), [form](../Areas/Admin/ViewModels/CourseEnrollmentPreparationModels.cs), [Index](../Areas/Admin/Views/CourseEnrollments/Index.cshtml), [Preview](../Areas/Admin/Views/CourseEnrollments/Preview.cshtml); cache DTO 15 phút theo Admin; không persist, không tự suy khóa/program. |
 | Admin cấp tài khoản Student, Excel, bàn giao | [StudentsController](../Areas/Admin/Controllers/StudentsController.cs) | [StudentAccountService](../Areas/Admin/Services/StudentAccountService.cs), [StudentExcelService](../Areas/Admin/Services/StudentExcelService.cs), [StudentAccountViewModels](../Areas/Admin/ViewModels/StudentAccountViewModels.cs), [Import](../Areas/Admin/Views/Students/Import.cshtml) |
 | Admin cấp Lecturer, sửa hồ sơ/quota | [AccountsController](../Areas/Admin/Controllers/AccountsController.cs) | [AdminAccountService](../Areas/Admin/Services/AdminAccountService.cs), [CreateLecturer](../Areas/Admin/Views/Accounts/CreateLecturer.cshtml), [ManagementViewModels](../Areas/Admin/ViewModels/ManagementViewModels.cs) |
 | Dashboard doanh nghiệp | [EmployerController](../Features/Employer/Controllers/EmployerController.cs) | [DashboardService.GetAsync](../Features/Shared/Services/DashboardService.cs), [RoleDashboard](../Views/Shared/RoleDashboard.cshtml), [_DashboardOverview](../Views/Shared/_DashboardOverview.cshtml), [DashboardViewModels](../Features/Shared/ViewModels/DashboardViewModels.cs) |
@@ -42,7 +40,7 @@ Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv)
 | Thông báo, email, realtime và nhắc hạn | `Features/Notifications` | [NotificationEvents](../Features/Notifications/Services/NotificationEvents.cs), [NotificationService](../Features/Notifications/Services/NotificationService.cs), [EmailSender](../Features/Notifications/Services/EmailSender.cs), [NotificationHub](../Features/Notifications/Hubs/NotificationHub.cs), [DeadlineReminderService](../Features/Notifications/Services/DeadlineReminderService.cs), `wwwroot/js/notifications.js` |
 
 Quyết định thay thế ngày 28/11: cả hai học phần cần GPA hợp lệ từ 2.0/4 và
-đăng ký học phần chính thức đã tiếp nhận đúng khoa, khóa đào tạo và đợt.
+đăng ký học phần chính thức đã tiếp nhận đúng khoa, khóa đào tạo, chương trình và đợt.
 Không quản lý/xác minh nợ môn, không yêu cầu tín chỉ tích lũy tối thiểu.
 [CourseEnrollmentEligibility](../Features/Shared/Services/CourseEnrollmentEligibility.cs)
 thay hai model/interface/provider xác minh cũ. Nguồn production
@@ -51,7 +49,7 @@ thay hai model/interface/provider xác minh cũ. Nguồn production
 Mở đợt độc lập với điều kiện từng sinh viên. Student xem kết quả riêng ở
 `/Student/AcademicEligibility`, từ Hồ sơ; Admin dùng RoundReadiness để tìm/lọc/
 phân trang cả hai học phần, không còn cột/bộ lọc xác minh nợ môn.
-[Quy định và schema Giai đoạn 3](course-enrollment-policy.md) là thiết kế hiện
+[Thiết kế Giai đoạn 3](stage3-design.md) là thiết kế hiện
 hành: 5 bảng giai đoạn đầu, 13 bảng tổng thể, bỏ hai bảng xác minh. Các bản nháp
 cũ giữ lịch sử và dừng vô điều kiện. Không có thay đổi database thực tế.
 Một đại diện hợp lệ nộp báo cáo nhóm theo mốc; các thành viên đọc chung.
@@ -67,6 +65,7 @@ tiếp tục hoạt động. Controller/View nằm trong Features không làm th
 | Tài khoản/form và một số tiện ích form dashboard | [account.css](../wwwroot/css/account.css) | [account.js](../wwwroot/js/account.js) |
 | Dashboard, sidebar, Admin Gentelella | [admin.css](../wwwroot/css/admin.css) | [admin.js](../wwwroot/js/admin.js) |
 | Hồ sơ Student/Lecturer/Employer | [student-profile.css](../wwwroot/css/student-profile.css) | [student-profile.js](../wwwroot/js/student-profile.js) |
+| Chuẩn bị danh sách học phần | [course-enrollments.css](../wwwroot/css/course-enrollments.css) | [course-enrollments.js](../wwwroot/js/course-enrollments.js) |
 | Thực tập và CV | [internships.css](../wwwroot/css/internships.css) | Đọc section Scripts trong view; không có internships.js riêng |
 | Đợt khóa luận | [thesis-rounds.css](../wwwroot/css/thesis-rounds.css) | [thesis-rounds.js](../wwwroot/js/thesis-rounds.js) |
 | Đề tài khóa luận | [thesis-topics.css](../wwwroot/css/thesis-topics.css) | [thesis-topics.js](../wwwroot/js/thesis-topics.js) |

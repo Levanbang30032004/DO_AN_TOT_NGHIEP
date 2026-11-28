@@ -13,7 +13,8 @@ có, tách khỏi cấp tài khoản, nguyện vọng và placement. Nhà trư�
 vẫn giữ như kênh hỗ trợ. Một giảng viên hướng dẫn nhiều sinh viên không đồng nghĩa
 những sinh viên đó cùng làm một nhóm đề tài.
 
-Trong lượt đầu chỉ rà soát, thiết kế và chuẩn bị kiểm tra dữ liệu xem trước.
+Giai đoạn 3 từ b9d2f01 đã nối màn hình chuẩn bị Excel/thủ công với dữ liệu hiện
+có và kiểm tra chương trình trong snapshot; xem [thiết kế trình duyệt](stage3-design.md).
 Chưa có xác nhận nhập học phần, cấu hình tín chỉ, phân bổ trường chủ động, hội
 đồng hoặc công thức điểm mới được đưa vào vận hành. Số tín chỉ 4/8/12/15 và định
 mức8 là ví dụ, không phải dữ liệu K63. Không suy khóa từ MSSV/tên lớp hoặc lấy
@@ -25,7 +26,7 @@ dưới. `MaxThesisQuota` đang tính theo nhóm; không đổi ý nghĩa sang s
 cho đợt cũ. Thiết kế mới phải ghi đơn vị định mức và phiên bản áp dụng theo đợt.
 
 Tiến độ tám nhóm yêu cầu, thiết kế schema duy nhất, quyết định cần duyệt và kết
-quả thực chạy nằm tại [mục yêu cầu giảng viên trong README](../README.md#teacher-requirements).
+quả thực chạy nằm tại [mục yêu cầu giảng viên trong README](../README.md#stage3-implementation).
 Không tạo `PROJECT_PROGRESS.md` hoặc hồ sơ tiến độ riêng. Các đề xuất học vụ cũ
 vẫn chỉ là DRAFT; việc bắt đầu yêu cầu mới không phải phê duyệt chạy SQL hay
 phê duyệt schema hoặc ghi dữ liệu thật. Quyết định học vụ cũ đã được thay bằng [GPA và danh sách học phần](course-enrollment-policy.md).
@@ -46,7 +47,7 @@ phê duyệt schema hoặc ghi dữ liệu thật. Quyết định học vụ c�
   thang 10, làm tròn hai chữ số, thiếu thành phần thì không công bố.
 - Quyết định thay thế ngày 28/11/2026: cả thực tập và khóa luận cần GPA hợp lệ
   từ 2.0/4, có tên trong danh sách đăng ký học phần chính thức đã được nhà trường
-  xét duyệt và Admin tiếp nhận, Student hoạt động, đúng khoa, khóa đào tạo, đợt
+  xét duyệt và Admin tiếp nhận, Student hoạt động, đúng khoa, khóa đào tạo, chương trình, đợt
   và thời gian/ràng buộc nghiệp vụ. Không kiểm tra nợ môn hoặc tín chỉ tích lũy
   tối thiểu. Danh sách tài khoản và danh sách học phần là hai danh sách riêng;
   không mặc định toàn bộ 318 K63 đã được xét duyệt đăng ký học phần.

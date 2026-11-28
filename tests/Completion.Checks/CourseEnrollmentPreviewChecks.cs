@@ -11,8 +11,8 @@ internal static partial class Entry
     private static void CourseEnrollmentPreviewChecks(Checks c)
     {
         var validator = new CourseEnrollmentPreviewValidator();
-        var scope = new CourseEnrollmentScope("Internship", 17, 3, ["DEMO_COHORT"], IsApproved: true);
-        var student = new CourseEnrollmentStudentReference(101, "000123", 3, "DEMO_COHORT", true, true);
+        var scope = new CourseEnrollmentScope("Internship", 17, 3, ["DEMO_COHORT"], IsApproved: true, MajorId: 7, ProgramVersionId: 101);
+        var student = new CourseEnrollmentStudentReference(101, "000123", 3, "DEMO_COHORT", true, true, MajorId: 7, ProgramVersionId: 101);
         var row = new CourseEnrollmentInput(2, "000123", "Internship", 17, "DEMO_COHORT");
         CourseEnrollmentPreview Preview(CourseEnrollmentInput[]? input = null, CourseEnrollmentStudentReference[]? refs = null,
             CourseEnrollmentKey[]? enrolled = null, CourseEnrollmentScope? selected = null) =>
@@ -42,7 +42,10 @@ internal static partial class Entry
         var metadataMissing = Preview([new(2, "000123")]);
         c.That(metadataMissing.Rows.Single().Warnings.Any(w => w.Contains("metadata")), "Missing source metadata is visible for Admin review rather than silently certified");
         c.That(Has(Preview(Enumerable.Repeat(row, StudentExcelService.MaxRows + 1).ToArray()), "TooManyRows"), "Oversized preview is rejected before processing all rows");
-        c.That(student == new CourseEnrollmentStudentReference(101, "000123", 3, "DEMO_COHORT", true, true) && row == new CourseEnrollmentInput(2, "000123", "Internship", 17, "DEMO_COHORT"), "Preview leaves all reference and source records unchanged");
+        c.That(student == new CourseEnrollmentStudentReference(101, "000123", 3, "DEMO_COHORT", true, true, MajorId: 7, ProgramVersionId: 101) && row == new CourseEnrollmentInput(2, "000123", "Internship", 17, "DEMO_COHORT"), "Preview leaves all reference and source records unchanged");
+        c.That(Has(Preview(refs: [student with { MajorId = 8 }]), "WrongMajor"), "A different major is rejected even within the same department/cohort");
+        c.That(Has(Preview(refs: [student with { ProgramVersionId = 102 }]), "WrongProgram"), "A different program version is rejected even within the same cohort");
+        c.That(Has(Preview(refs: [student with { ProgramVersionId = null }]), "UnconfirmedProgram"), "Missing authoritative program mapping is never invented from source metadata");
         foreach (var (gpa, passed) in new (decimal?, bool)[] { (null, false), (-1m, false), (1.99m, false), (2m, true), (2.01m, true), (4m, true), (4.01m, false) })
         {
             var result = Preview(refs: [student with { Gpa = gpa }]);

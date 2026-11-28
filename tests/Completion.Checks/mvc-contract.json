@@ -4278,6 +4278,197 @@
   },
   {
     "Area": "Admin",
+    "Controller": "CourseEnrollments",
+    "Action": "CreatePreview",
+    "Route": "Admin/CourseEnrollments/Preview",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "RequestSizeLimitAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "form",
+        "Type": "CourseEnrollmentPreparationForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CourseEnrollments",
+    "Action": "Export",
+    "Route": "Admin/CourseEnrollments/Export/{token:guid}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "token",
+        "Type": "Guid",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CourseEnrollments",
+    "Action": "Index",
+    "Route": "Admin/CourseEnrollments",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "module",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "roundId",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CourseEnrollments",
+    "Action": "Preview",
+    "Route": "Admin/CourseEnrollments/Preview/{token:guid}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "token",
+        "Type": "Guid",
+        "Source": null
+      },
+      {
+        "Name": "search",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "filter",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "page",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CourseEnrollments",
+    "Action": "Template",
+    "Route": "Admin/CourseEnrollments/Template",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "module",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "roundId",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
     "Controller": "Dashboard",
     "Action": "Index",
     "Route": null,

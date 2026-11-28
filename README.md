@@ -8,6 +8,186 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+<!-- stage3-20261128:start -->
+<a id="stage3-implementation"></a>
+## Giai đoạn 3 — thiết kế cuối cùng và luồng chuẩn bị, 28/11/2026
+
+Tiếp tục từ **b9d2f01**, nhánh main; working tree sạch trước tác vụ này. Phạm
+vi GV-01, GV-02 và GPA + danh sách học phần; không mở rộng sang phân công mới,
+hội đồng hoặc công thức điểm mới. Những mục README phía dưới giữ nguyên lịch
+sử. Các mô tả cũ về thêm CohortId vào Classes/Students hoặc chưa có DI/form
+preview được thay bằng nội dung lượt này, không phải trạng thái hiện tại.
+
+### Kết quả triển khai và quyết định thiết kế
+
+- Rà soát 30 bảng từ entity/DbContext, DDL baseline và service thực tế; không
+  SELECT database chính. [Một thiết kế khuyến nghị](docs/stage3-design.md):
+  **5 bảng mới, chỉ thêm Students.TrainingProgramVersionId nullable** vào bảng
+  cũ. Khi được duyệt và áp dụng mới là 35 bảng; hiện vẫn 30 entity/mapping.
+  Không thêm CohortId trùng ở Classes/Students; khóa/ngành xác định qua program.
+  Không gộp tài khoản, nguyện vọng, placement và đăng ký học phần.
+- [SQL DRAFT bổ sung](database/proposals/20261128_Stage3_CourseEnrollments_DRAFT.sql)
+  có PK/FK/composite FK/XOR/unique, tín chỉ decimal và tổng computed, chương
+  trình có phiên bản, lịch sử bất biến và rowversion. **Mới soạn/kiểm tĩnh,
+  chưa native, chưa áp dụng**. Mặc định RETURN, từ chối main, không seed/reset.
+  Có 10 guard trigger, gồm 5 trên bảng cũ Students/Classes/Majors/hai loại đợt;
+  cần release EF OUTPUT tương thích và kiểm hồi quy ghi trước vận hành. Kế
+  hoạch backup, chuyển đổi, phục hồi và ma trận native đã ghi trong thiết kế.
+- `/Admin/CourseEnrollments` đã nối **Controller → Service → EF query** với
+  reader/validator hiện có. Chọn module/đợt thật; nhập Excel hoặc MSSV thủ công;
+  đối chiếu mã/tên/lớp/khoa, hoạt động/role và GPA; preview lỗi, tìm/lọc/phân
+  trang 20 dòng, xuất **toàn bộ** nguồn. Dòng trùng, mã không tìm thấy và GPA
+  thấp được giữ để đối chiếu. Không tạo tài khoản hoặc sửa dữ liệu học vụ.
+- Mẫu Excel kỹ thuật rỗng ghi rõ không phải mẫu nhà trường, không có sinh viên
+  giả/GPA/tín chỉ. Kiểm upload dùng lại reader, không thêm dependency. Kết quả
+  riêng từng Admin, cache DTO 15 phút, mỗi người một preview; tạo mới thay cũ.
+  Đọc/xuất kiểm lại Admin hiện hành; Admin khác không truy cập được token.
+- Quy tắc điều kiện dùng chung kiểm thêm phiên bản chương trình, ngành và tín
+  chỉ cấu hình hợp lệ; GPA vẫn 2.0–4.0, không ngưỡng tín chỉ tích lũy. Student
+  chỉ thấy chương trình/tín chỉ/tổng của chính mình từ snapshot đã xác nhận,
+  hoặc nhãn chưa có nguồn; không hiện số minh họa. Giao diện giữ template cũ.
+- **Chưa có xác nhận tiếp nhận, CRUD khóa/program/scope hoặc adapter DB** vì
+  schema chưa được duyệt/kiểm native. Không tạo lớp rỗng/form giả lưu. Nguồn
+  production vẫn Unavailable, preview không chứng nhận đăng ký hoặc cấp quyền.
+  Không chạy SQL/main, không thay entity/DbContext, không đổi 318 tài khoản,
+  GPA, mật khẩu, tín chỉ tích lũy hoặc kết quả thật; không gửi thông báo/email thật.
+
+### Tiến độ GV-01…GV-08
+
+Chưa đánh dấu nghiệm thu thay chủ dự án. GV-01 và GV-02 **chưa hoàn thành**.
+
+| Mã | Đã có sau lượt này | Còn chờ | Trạng thái |
+| --- | --- | --- | --- |
+| GV-01 | Rà soát 30 bảng, thiết kế khóa/program/version/credits/scope và SQL DRAFT; contract điều kiện/tín chỉ | Duyệt thiết kế, SQL thử native, nguồn mapping/tín chỉ chính thức, entity/CRUD/phê duyệt và lưu cấu hình | WAITING_APPROVAL |
+| GV-02 | HTTP Excel/thủ công → đối chiếu tài khoản/GPA → preview riêng → tìm/lọc/page/export; quyền/CSRF/giả request/cache đã kiểm | Nguồn và mẫu chính thức, scope được duyệt, adapter DB, confirm transaction/audit/replay, danh sách persist và native | PARTIAL |
+| GV-03 | Giữ phân công/ghép/quota hiện có, kiểm GPA+danh sách+program cho thao tác mới | Phân công chủ động và định mức SV/đợt mới | PARTIAL, ngoài phạm vi lượt này |
+| GV-04 | Giữ ứng tuyển/tiếp nhận; kiểm điều kiện trước tạo placement | Phân bổ doanh nghiệp hàng loạt/capacity/suitability | PARTIAL, ngoài phạm vi lượt này |
+| GV-05 | Giữ nhật ký/mốc/báo cáo/phản hồi, một đại diện nộp chung | Nối enrollment đã persist, minh chứng/quy trình mới | PARTIAL, ngoài phạm vi lượt này |
+| GV-06 | Giữ thực tập 60% Employer +40% Lecturer và biên nhận cũ | Công thức/phiếu mới được phê duyệt | PARTIAL, ngoài phạm vi lượt này |
+| GV-07 | Giữ hướng dẫn/phản biện khác người và điểm 50/50 | Hội đồng/thành viên/lịch/quyền chấm/công thức mới | WAITING_APPROVAL |
+| GV-08 | Giữ kết quả riêng, công bố/thu hồi/xuất và lịch sử | Kết quả kết hợp theo đúng enrollment/program/credits/chính sách | WAITING_APPROVAL |
+
+### Kiểm tra thực tế của lượt Giai đoạn 3
+
+- Build toàn solution Debug và Release: **đều PASS, 0 warning, 0 error**.
+- Completion sau thay đổi: **498 Passed, 0 Failed, 0 Skipped**. Kiểm program
+  thiếu/sai/credits, GPA biên; preview HTTP/Excel/thủ công, quyền/CSRF/overposting,
+  IDOR Admin khác, active recheck, TTL/thay cache, trùng/sai khoa/nguồn, lọc/page,
+  export và công thức; mã học phần/đợt và thời điểm snapshot trong Excel. Đo SQLite 1 và 24 MSSV: **3 SELECT/lần, 0 write**; không
+  suy thành benchmark SQL Server. Mọi fixture học vụ chỉ trong RAM.
+- Chrome Completion: **102 Passed, 0 Failed, 0 Skipped**; form/preview thật,
+  phân trang/GPA thấp/tải mẫu/xuất, Excel hỏng, focus lỗi, 320/390/768/1440px.
+- Hợp đồng MVC: **199 action, 122 Razor view**; thêm đúng 5 action mới,
+  giữ hợp đồng 194 action cũ, không regenerate snapshot để bỏ qua lỗi.
+- 17 console suite Debug: **3.666 Passed, 0 Failed, 0 Skipped**; Completion
+  được chạy lại với 498 assertion trên bản cuối. Tổng lấy kết quả cuối mỗi suite,
+  không cộng lặp: Completion498, Usability746, FinalResults141, Stage1 241,
+  Stage2 109, ThesisRounds97, ThesisTopics129, ThesisGroups88, ThesisWorkflow169,
+  Grading146, Reporting205, Notifications183, Stage4 85, HomePortal573,
+  Profile155, EmployerAccess55, StudentProvisioning46 dòng PASS quan sát được.
+- 5 suite Chrome: **1.464 Passed, 0 Failed, 0 Skipped**: Completion102,
+  Usability1.082, HomePortal151, Profile96, ThesisWorkflow33. Có chạy lại
+  Completion sau điều chỉnh cuối; không cộng kết quả lặp vào tổng.
+- `verify-handoff.cjs`: **1.470 kiểm tra tĩnh đạt**; chỉ đọc SQL như text,
+  kiểm đường dẫn/asset và cấu trúc FK, không thực thi SQL. Hai mục README
+  khớp sau chuẩn hóa link; lịch sử README Git root và 194 MVC contract cũ
+  được đối chiếu nguyên vẹn với HEAD.
+- Chưa kiểm native SQL Server (FK/index/trigger/OUTPUT/rowversion/tranh chấp),
+  confirm rollback/audit/replay trên schema mới, nguồn Excel/mapping chính thức,
+  dữ liệu thật/Production hoặc backup/restore thực tế. Không chạy SQL runner.
+
+Lỗi và xử lý trong lượt này: đưa thông báo validation ra ngoài form điều kiện
+để lỗi đọc DB vẫn hiện khi danh sách đợt trống; focus lỗi từ JavaScript phù hợp
+vị trí mới. Tách tên action POST CreatePreview/GET Preview để route redirect rõ
+ràng. Giới hạn nhập thủ công đủ 10.000 mã 20 ký tự với xuống dòng Windows CRLF;
+query theo lô 500 mã, không truy vấn mỗi sinh viên. Đối chiếu riêng
+trigger với EF OUTPUT; chỉ ghi yêu cầu tương thích trong thiết kế, chưa đổi mapping.
+
+### Cách sử dụng và bước tiếp theo
+
+1. Admin → menu **Chuẩn bị danh sách học phần** → chọn học phần, tải các đợt.
+2. Chọn đợt, ghi văn bản/nguồn cần đối chiếu; tải mẫu kỹ thuật nếu chưa có mẫu
+   phù hợp. Worksheet DanhSach gồm MaSinhVien, HocPhan, MaDot, KhoaDaoTao.
+   MSSV dạng Text, không công thức; tối đa 10 MB/10.000 dòng. Hoặc chọn thủ công,
+   mỗi dòng một MSSV. Không nhập GPA/password/tín chỉ vào nguồn này.
+3. **Xem trước đối chiếu** → xem lỗi/cảnh báo, tìm/lọc/chuyển trang hoặc xuất
+   toàn bộ. Chỉ Admin tạo được xem; hết 15 phút/tạo mới/restart thì cung cấp lại.
+   Không có nút confirm; kết quả không cấp quyền đăng ký.
+4. Student → Hồ sơ → Điều kiện đăng ký học phần; chọn đúng học phần/đợt để xem
+   trạng thái và tín chỉ đã xác nhận hoặc nhãn chưa có nguồn.
+5. Chủ dự án duyệt [thiết kế cụ thể](docs/stage3-design.md), sau đó cấp phép SQL
+   thử riêng và cung cấp nguồn khóa/program/credits/mapping/phạm vi có thẩm quyền.
+   Kiểm native trước cập nhật entity/mapping và triển khai CRUD/confirm/adapter.
+   Duyệt thiết kế không tự cho phép áp dụng main. Bảo toàn một đại diện nộp báo cáo.
+
+Lệnh kiểm thử tại Git root, đầu ra tạm ổ C để không ghi artifacts lên ổ F:
+
+```powershell
+$checkArtifacts = Join-Path $env:TEMP 'DoAnStage3-20261128'
+dotnet restore DoAnTotNghiep.slnx --artifacts-path $checkArtifacts --packages "$env:USERPROFILE/.nuget/packages" --source "$env:USERPROFILE/.nuget/packages" -p:NuGetAudit=false
+dotnet build DoAnTotNghiep.slnx -c Debug --no-restore --artifacts-path $checkArtifacts
+dotnet build DoAnTotNghiep.slnx -c Release --no-restore --artifacts-path $checkArtifacts
+$env:CHECK_ARTIFACTS = $checkArtifacts
+node scripts/run-checks.cjs
+node scripts/run-browsers.cjs Completion.Checks Usability.Checks HomePortal.Checks Profile.Checks ThesisWorkflow.Checks
+node scripts/verify-handoff.cjs
+```
+
+Restore dùng cache có sẵn; không đổi dependency hoặc xác nhận restore Internet
+sạch. Log tổng hợp fixture tại `$checkArtifacts/results`; không chứa dữ liệu thật.
+**Git:** giữ HEAD b9d2f01, thay đổi chưa stage; không stage/commit/push.
+Website chính không khởi động; các host RAM do lượt này mở đã dừng,
+launcher Chrome xác nhận cổng đã giải phóng trước bàn giao.
+
+### File liên quan
+
+Không xóa file. Cập nhật hai README độc lập, giữ lịch sử riêng. Các file thêm/sửa
+trong Git root (ngoài ra có README workspace):
+
+<details><summary>Danh sách file</summary>
+
+- `Areas/Admin/Controllers/CourseEnrollmentsController.cs`
+- `Areas/Admin/Services/CourseEnrollmentPreparationService.cs`
+- `Areas/Admin/Services/CourseEnrollmentPreparationStore.cs`
+- `Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs`
+- `Areas/Admin/ViewModels/CourseEnrollmentPreparationModels.cs`
+- `Areas/Admin/ViewModels/CourseEnrollmentPreviewModels.cs`
+- `Areas/Admin/Views/CourseEnrollments/Index.cshtml`
+- `Areas/Admin/Views/CourseEnrollments/Preview.cshtml`
+- `Features/Internship/Views/Internships/_Academic.cshtml`
+- `Features/Shared/Services/CourseEnrollmentEligibility.cs`
+- `Features/Student/Views/AcademicEligibility/Index.cshtml`
+- `Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml`
+- `PROJECT_MAP.md`
+- `Program.cs`
+- `README.md`
+- `Views/Shared/_DashboardSidebar.cshtml`
+- `database/README.md`
+- `database/proposals/20261128_Stage3_CourseEnrollments_DRAFT.sql`
+- `docs/MAINTENANCE_GUIDE.md`
+- `docs/business-rules.md`
+- `docs/course-enrollment-policy.md`
+- `docs/deployment.md`
+- `docs/feature-matrix.md`
+- `docs/native-sql-validation.md`
+- `docs/stage3-design.md`
+- `docs/testing.md`
+- `scripts/verify-handoff.cjs`
+- `tests/Completion.Checks/CourseEnrollmentPreviewChecks.cs`
+- `tests/Completion.Checks/InternshipAcademicChecks.cs`
+- `tests/Completion.Checks/Program.cs`
+- `tests/Completion.Checks/Stage3PreparationChecks.cs`
+- `tests/Completion.Checks/browser-checks.cjs`
+- `tests/Completion.Checks/mvc-contract.json`
+- `tests/Stage1.Checks/TestApp.cs`
+- `tests/ThesisGroups.Checks/Program.cs`
+- `wwwroot/css/course-enrollments.css`
+- `wwwroot/js/course-enrollments.js`
+
+</details>
+
+<!-- stage3-20261128:end -->
+
 <!-- course-enrollment-20261128:start -->
 <a id="course-enrollment-decision"></a>
 <a id="teacher-requirements"></a>

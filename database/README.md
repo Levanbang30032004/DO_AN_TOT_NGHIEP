@@ -27,3 +27,12 @@ lịch sử nhưng đã thêm PRINT/RETURN vô điều kiện trước mọi DDL
 sử dụng để triển khai. [Thiết kế hiện hành](../docs/course-enrollment-policy.md)
 giữ 13 bảng đề xuất, Giai đoạn3 là 5 bảng danh mục/chương trình/scope/batch/enrollment.
 Chưa có DDL mới được phê duyệt, chạy native hoặc áp dụng. Không sửa 30 entity/mapping.
+
+Giai đoạn 3 từ `b9d2f01`: một phương án cuối cùng tại
+[stage3-design.md](../docs/stage3-design.md); script
+[20261128_Stage3_CourseEnrollments_DRAFT.sql](proposals/20261128_Stage3_CourseEnrollments_DRAFT.sql)
+thêm 5 bảng, một FK nullable trong Students, indexes/constraints và 10 guard
+trigger (5 bảng mới và 5 bảng cũ). Mặc định không chạy, từ chối main, không seed.
+Mới soạn/kiểm tĩnh, chưa chạy SQL Server. Chưa sửa entity/DbContext. Sau duyệt
+phải kiểm native và cấu hình EF OUTPUT cho bảng có trigger trước mở writer;
+không bật DDL với bản app chưa tương thích. Backup/rollout/phục hồi trong thiết kế.

@@ -10,7 +10,18 @@ using Student = global::DoAnTotNghiep.Models.Entities.Student;
 public sealed record OfficialCourseEnrollment(long EnrollmentId, int StudentId, string Module, int RoundId,
     int DepartmentId, string StudentCohortCode, IReadOnlyList<string> ScopeCohortCodes, bool ScopeApproved,
     long BatchId, string SourceReference, int AcceptedByUserId, DateTimeOffset AcceptedAt, string Version,
-    string RegistrationStatus = "Enrolled");
+    string RegistrationStatus = "Enrolled")
+{
+    public CourseProgramSnapshot? Program { get; init; }
+}
+public sealed record CourseProgramSnapshot(int StudentProgramVersionId, int ScopeProgramVersionId, int MajorId,
+    string ProgramCode, int VersionNumber, decimal InternshipCredits, decimal ThesisCredits)
+{
+    public bool Matches(int majorId) => StudentProgramVersionId > 0 && StudentProgramVersionId == ScopeProgramVersionId &&
+        MajorId == majorId && MajorId > 0 && VersionNumber > 0 && !string.IsNullOrWhiteSpace(ProgramCode) &&
+        Credit(InternshipCredits) && Credit(ThesisCredits);
+    private static bool Credit(decimal value) => value is > 0 and <= 999.99m && decimal.Round(value, 2) == value;
+}
 public sealed record CourseEnrollmentLookup(bool Available, IReadOnlyList<OfficialCourseEnrollment> Enrollments);
 public interface ICourseEnrollmentSource
 {
@@ -24,12 +35,18 @@ public sealed class UnavailableCourseEnrollmentSource : ICourseEnrollmentSource
 public enum CourseEnrollmentState { Unavailable, Missing, Enrolled, Withdrawn, Invalid }
 public sealed record CourseEligibilityAssessment(int StudentId, decimal? Gpa, bool GpaPassed,
     CourseEnrollmentState EnrollmentState, string EnrollmentStatus, string Cohort, string OfficialStatus,
-    string Reason, bool CanRegister);
+    string Reason, bool CanRegister)
+{
+    public string? ProgramLabel { get; init; }
+    public decimal? InternshipCredits { get; init; }
+    public decimal? ThesisCredits { get; init; }
+    public decimal? TotalCredits => InternshipCredits + ThesisCredits;
+}
 
 public static class CourseEnrollmentEligibility
 {
     public const decimal RequiredGpa = 2m;
-    public const string Label = "GPA từ 2.0/4 trên thang điểm hợp lệ; có tên trong danh sách đăng ký học phần chính thức được nhà trường xét duyệt và Admin tiếp nhận, đúng khoa, khóa đào tạo và phạm vi đợt; tài khoản Student hoạt động. Không yêu cầu tín chỉ tối thiểu. Mở đợt và lập nhóm không xác nhận điều kiện của từng sinh viên.";
+    public const string Label = "GPA từ 2.0/4 trên thang điểm hợp lệ; có tên trong danh sách đăng ký học phần chính thức được nhà trường xét duyệt và Admin tiếp nhận, đúng khoa, khóa đào tạo, chương trình và phạm vi đợt; tài khoản Student hoạt động. Không yêu cầu tín chỉ tối thiểu. Mở đợt và lập nhóm không xác nhận điều kiện của từng sinh viên.";
     public static bool PassesGpa(decimal? gpa) => gpa is >= RequiredGpa and <= 4m;
     public static CourseEligibilityAssessment Assess(Student student, string module, int roundId, int departmentId,
         ICourseEnrollmentSource source, TimeProvider clock)
@@ -47,6 +64,7 @@ public static class CourseEnrollmentEligibility
         var state = CourseEnrollmentState.Unavailable;
         var status = "Chưa tích hợp danh sách học phần";
         var cohort = string.IsNullOrWhiteSpace(student.Class?.CohortYear) ? "Chưa có khóa đào tạo đã đối chiếu" : student.Class.CohortYear + " (chưa đối chiếu)";
+        CourseProgramSnapshot? program = null;
         if (roundId <= 0 || module is not ("Internship" or "Thesis"))
         { state = CourseEnrollmentState.Invalid; status = "Chưa chọn đúng học phần và đợt"; reasons.Add("Cần chọn học phần và đợt cụ thể để kiểm tra danh sách chính thức."); }
         else if (!result.Available)
@@ -61,15 +79,17 @@ public static class CourseEnrollmentEligibility
             var identity = student.StudentId > 0 && enrollment.StudentId == student.StudentId && enrollment.Module == module && enrollment.RoundId == roundId;
             var scope = identity && enrollment.DepartmentId == departmentId && enrollment.ScopeApproved &&
                 !string.IsNullOrWhiteSpace(enrollment.StudentCohortCode) &&
-                enrollment.ScopeCohortCodes.Any(c => string.Equals(c, enrollment.StudentCohortCode, StringComparison.OrdinalIgnoreCase));
+                enrollment.ScopeCohortCodes.Any(c => string.Equals(c, enrollment.StudentCohortCode, StringComparison.OrdinalIgnoreCase)) &&
+                enrollment.Program?.Matches(student.Class?.MajorId ?? 0) == true;
             var accepted = enrollment.EnrollmentId > 0 && enrollment.BatchId > 0 && enrollment.AcceptedByUserId > 0 &&
                 !string.IsNullOrWhiteSpace(enrollment.SourceReference) && !string.IsNullOrWhiteSpace(enrollment.Version) &&
                 enrollment.AcceptedAt != default && enrollment.AcceptedAt <= clock.GetUtcNow();
             if (!scope || !accepted || enrollment.RegistrationStatus is not ("Enrolled" or "Withdrawn"))
-            { state = CourseEnrollmentState.Invalid; status = "Danh sách chưa hợp lệ trong phạm vi đợt"; reasons.Add("Cần bản ghi đã tiếp nhận đúng sinh viên, học phần, đợt, khoa và khóa đào tạo thuộc phạm vi đã duyệt, có nguồn và lịch sử tiếp nhận."); }
+            { state = CourseEnrollmentState.Invalid; status = "Danh sách chưa hợp lệ trong phạm vi đợt"; reasons.Add("Cần bản ghi đã tiếp nhận đúng sinh viên, học phần, đợt, khoa, khóa đào tạo và phiên bản chương trình có tín chỉ cấu hình hợp lệ thuộc phạm vi đã duyệt, có nguồn và lịch sử tiếp nhận."); }
             else
             {
                 cohort = enrollment.StudentCohortCode;
+                program = enrollment.Program;
                 if (enrollment.RegistrationStatus == "Withdrawn")
                 { state = CourseEnrollmentState.Withdrawn; status = "Đã rút khỏi danh sách học phần"; reasons.Add("Bản đăng ký học phần đã rút; không tự kích hoạt lại hoặc dùng bản ghi cũ."); }
                 else { state = CourseEnrollmentState.Enrolled; status = "Có tên trong danh sách học phần đã tiếp nhận"; }
@@ -78,6 +98,9 @@ public static class CourseEnrollmentEligibility
         var allowed = passed && active && department && state == CourseEnrollmentState.Enrolled;
         return new(student.StudentId, student.Gpa, passed, state, status, cohort,
             allowed ? "Đủ điều kiện học vụ" : state == CourseEnrollmentState.Unavailable && passed && active && department ? "Chưa đủ căn cứ danh sách học phần" : "Chưa đủ điều kiện",
-            allowed ? "Đạt GPA và có đăng ký học phần chính thức đúng phạm vi. Thao tác đăng ký, tiếp nhận hoặc phân công vẫn phải đúng lịch, đề tài, sĩ số và chỉ tiêu." : string.Join(" ", reasons), allowed);
+            allowed ? "Đạt GPA và có đăng ký học phần chính thức đúng phạm vi. Thao tác đăng ký, tiếp nhận hoặc phân công vẫn phải đúng lịch, đề tài, sĩ số và chỉ tiêu." : string.Join(" ", reasons), allowed) {
+                ProgramLabel = program is null ? null : $"{program.ProgramCode} · phiên bản {program.VersionNumber}",
+                InternshipCredits = program?.InternshipCredits, ThesisCredits = program?.ThesisCredits
+            };
     }
 }

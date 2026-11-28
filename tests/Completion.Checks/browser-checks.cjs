@@ -81,6 +81,39 @@ const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new
     check(await student.evaluate(()=>document.activeElement!==document.body),'Self-service supports keyboard focus');
     check([302,401,403].includes((await admin.request.get(host+'/Student/AcademicEligibility',{maxRedirects:0})).status()),'Admin cannot impersonate Student self-service');
 
+    check(own.includes('Chương trình')&&own.includes('Tổng tín chỉ hai học phần')&&own.includes('FIXTURE_PROGRAM'),'Personal eligibility displays the accepted program and course credits');
+    await admin.goto(host+'/Admin/CourseEnrollments');
+    check(await admin.locator('a[href="/Admin/CourseEnrollments"]').count()>0,'Admin sidebar links to the connected course preparation screen');
+    await fits(admin,'Course preparation');
+    const roundOption=await admin.locator('#RoundId option').filter({hasText:'Completion application round'}).getAttribute('value');
+    await admin.locator('#RoundId').selectOption(roundOption);await admin.locator('#SourceReference').fill('BROWSER_TECHNICAL_SOURCE');
+    await admin.locator('#InputKind').selectOption('Manual');
+    check(await admin.locator('#ManualCodes').isVisible()&&!await admin.locator('#File').isEnabled(),'Manual mode enables codes and disables the unused upload field');
+    const sourceCodes=Array.from({length:21},(_,i)=>'BROWSERACADEMIC'+String(i).padStart(2,'0')).concat(['BROWSERBELOW','NOT_FOUND_TECHNICAL']);
+    await admin.locator('#ManualCodes').fill(sourceCodes.join('\n'));
+    await Promise.all([admin.waitForURL('**/Admin/CourseEnrollments/Preview/*'),admin.getByRole('button',{name:'Xem trước đối chiếu',exact:true}).click()]);
+    const previewUrl=admin.url();
+    check(await admin.locator('tbody tr').count()===20&&(await admin.locator('main').innerText()).includes('Chỉ xem trước'),'Manual browser submission renders a real private preview with twenty rows');
+    check(await admin.getByRole('button',{name:'Xác nhận tiếp nhận',exact:true}).count()===0,'Preparation exposes no unimplemented confirmation button');
+    await fits(admin,'Course preview');await admin.getByRole('link',{name:'Trang sau',exact:true}).click();
+    check(await admin.locator('tbody tr').count()===3&&(await admin.locator('tbody').innerText()).includes('BROWSERBELOW'),'Preview pagination retains low-GPA and unknown source rows');
+    await admin.locator('#filter').selectOption('GpaFailed');
+    await Promise.all([admin.waitForURL(u=>u.searchParams.get('filter')==='GpaFailed'),admin.getByRole('button',{name:'Tìm và lọc',exact:true}).click()]);
+    check(await admin.locator('tbody tr').count()===2&&(await admin.locator('tbody').innerText()).includes('BROWSERBELOW'),'Browser GPA filter includes below-threshold and unknown accounts');
+    const [previewDownload]=await Promise.all([admin.waitForEvent('download'),admin.getByRole('link',{name:'Xuất toàn bộ kết quả xem trước',exact:true}).click()]);
+    check(previewDownload.suggestedFilename()==='danh-sach-xem-truoc.xlsx','Private preview export downloads through its working endpoint');
+    check([302,401,403].includes((await student.request.get(previewUrl,{maxRedirects:0})).status()),'Student cannot access a private Admin preview URL');
+    await admin.getByRole('link',{name:'Chuẩn bị danh sách khác',exact:true}).click();
+    await admin.locator('#templateRound').selectOption(roundOption);
+    const [technicalDownload]=await Promise.all([admin.waitForEvent('download'),admin.getByRole('button',{name:'Tải mẫu Excel kỹ thuật',exact:true}).click()]);
+    check(technicalDownload.suggestedFilename()==='mau-ky-thuat-hoc-phan.xlsx','Browser downloads the clearly labeled technical Excel template');
+    await admin.locator('#RoundId').selectOption(roundOption);await admin.locator('#SourceReference').fill('TECHNICAL_CORRUPT_FILE');
+    await admin.locator('#File').setInputFiles({name:'technical.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:Buffer.from('not a workbook')});
+    const [badExcel]=await Promise.all([admin.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/Admin/CourseEnrollments/Preview'),admin.getByRole('button',{name:'Xem trước đối chiếu',exact:true}).click()]);
+    check(badExcel.status()===422&&(await admin.locator('[data-preparation-errors]').innerText()).includes('chưa hợp lệ'),'Corrupt Excel renders a useful validation error without a server exception');
+    check(await admin.locator('[data-preparation-errors]').evaluate(e=>e===document.activeElement),'Server validation errors receive keyboard focus');
+    await fits(admin,'Course validation error');
+
     for(const [route,status] of [['/missing-completion-browser',404],['/Account/AccessDenied',403],['/Home/Error',500]]){
         const response=await student.goto(host+route);check(response.status()===status && await student.getByRole('link',{name:'Về trang chủ',exact:true}).count()>0,'Friendly error page preserves '+status);await fits(student,'Error '+status);}
     await student.goto(host+'/Home/Guide#thuc-tap');check((await student.locator('#internship-panel').innerText()).includes('CV mặc định'),'Guide matches the implemented CV choices');

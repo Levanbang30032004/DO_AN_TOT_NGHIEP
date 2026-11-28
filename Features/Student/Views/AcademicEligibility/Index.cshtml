@@ -16,6 +16,8 @@
 <h2>@Model.RoundName</h2>
 <dl><dt>Khóa đào tạo</dt><dd>@Model.Assessment.Cohort</dd><dt>GPA / 4</dt><dd>@(Model.Assessment.Gpa?.ToString("0.00") ?? "Chưa có")</dd><dt>Danh sách học phần chính thức</dt><dd>@Model.Assessment.EnrollmentStatus</dd><dt>Kết quả học vụ</dt><dd>@Model.Assessment.OfficialStatus</dd></dl>
 <p role="status">@Model.Assessment.Reason</p>
+<dl><dt>Chương trình</dt><dd>@(Model.Assessment.ProgramLabel ?? "Chưa có chương trình đã được đối chiếu")</dd><dt>Tín chỉ thực tập</dt><dd>@(Model.Assessment.InternshipCredits?.ToString("0.##") ?? "Chưa có nguồn chính thức")</dd><dt>Tín chỉ đồ án</dt><dd>@(Model.Assessment.ThesisCredits?.ToString("0.##") ?? "Chưa có nguồn chính thức")</dd><dt>Tổng tín chỉ hai học phần</dt><dd>@(Model.Assessment.TotalCredits?.ToString("0.##") ?? "Chưa xác định")</dd></dl>
+<p>Đây là tín chỉ của chương trình đã đối chiếu, không phải số tín chỉ tích lũy tối thiểu. Cấu hình chưa được xác nhận sẽ không hiển thị số minh họa.</p>
 <p>@(Model.RegistrationOpen ? "Đợt đang trong thời gian đăng ký. Các ràng buộc đề tài, sĩ số, chỉ tiêu và hồ sơ được kiểm tra lại khi thao tác." : "Đợt chưa mở đăng ký hoặc đã ngoài thời gian đăng ký; hiện chưa thể nộp đăng ký mới.")</p>
 } else { <p>Chọn một đợt để kiểm tra. Các đợt bản nháp chưa hiển thị cho sinh viên.</p> }
 <a class="btn btn-default" href="/Account/Profile">Quay lại hồ sơ</a>
