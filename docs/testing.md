@@ -1,5 +1,13 @@
 # Build và kiểm tra từ repository riêng
 
+Chuẩn bị yêu cầu giảng viên từ d04e8c7: Completion thêm
+`CourseEnrollmentPreviewChecks.cs`, kiểm tra thuần mã/khoa/khóa/phạm vi/trùng và
+tính bất biến đầu vào. Không đọc Excel thật, không cấp tài khoản, không ghi đăng
+ký hoặc xác minh học vụ. `IsValidData` chưa phải chức năng nhập đã hoàn thành.
+Kết quả lượt rà soát này và phần chưa kiểm chứng ghi trong
+[README](../README.md#teacher-requirements); Giai đoạn9 hồi quy toàn bộ quy trình
+mới vẫn chờ các giai đoạn triển khai được phê duyệt.
+
 Chạy tại Git root, nơi có `DoAnTotNghiep.csproj`, `DoAnTotNghiep.slnx`, `package.json`.
 Cần .NET SDK 10, Node.js >=20 và Google Chrome đã cài. Dependency Node chỉ phục vụ
 kiểm tra, không thay framework giao diện. Không cần SQL Server hoặc SMTP thật để

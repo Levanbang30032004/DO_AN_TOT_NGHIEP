@@ -4,6 +4,34 @@ Bản tóm tắt quy tắc đã được chủ dự án chốt, cập nhật 28/
 đầy đủ, đọc thêm `AGENTS.md` ở workspace; khi clone riêng repository, dùng tài liệu
 này cùng `AGENTS.md` tại Git root. Không dùng tài liệu lịch sử để tự đổi quy tắc.
 
+## Hướng triển khai chính thức từ yêu cầu giảng viên — 28/11/2026
+
+Chủ dự án đã cho phép bắt đầu yêu cầu mới từ commit `d04e8c7`. Trục nghiệp vụ:
+**Đăng ký học phần → Phân công → Thực hiện → Đánh giá → Tổng hợp kết quả**.
+Danh sách đăng ký do nhà trường cung cấp; Admin tiếp nhận bằng mã sinh viên hiện
+có, tách khỏi cấp tài khoản, xác minh nợ môn, nguyện vọng và placement. Tuyển dụng
+vẫn giữ như kênh hỗ trợ. Một giảng viên hướng dẫn nhiều sinh viên không đồng nghĩa
+những sinh viên đó cùng làm một nhóm đề tài.
+
+Trong lượt đầu chỉ rà soát, thiết kế và chuẩn bị kiểm tra dữ liệu xem trước.
+Chưa có xác nhận nhập học phần, cấu hình tín chỉ, phân bổ trường chủ động, hội
+đồng hoặc công thức điểm mới được đưa vào vận hành. Số tín chỉ 4/8/12/15 và định
+mức8 là ví dụ, không phải dữ liệu K63. Không suy khóa từ MSSV/tên lớp hoặc lấy
+`Classes.CohortYear` chưa đối chiếu làm ánh xạ chính thức.
+
+Điểm thực tập 50/50, ba thành phần đồ án và tổng hợp theo tín chỉ đang chờ quy
+định chính thức. Tiếp tục giữ điểm/phiếu/biên nhận đã công bố và công thức cũ bên
+dưới. `MaxThesisQuota` đang tính theo nhóm; không đổi ý nghĩa sang số sinh viên
+cho đợt cũ. Thiết kế mới phải ghi đơn vị định mức và phiên bản áp dụng theo đợt.
+
+Tiến độ tám nhóm yêu cầu, thiết kế schema duy nhất, quyết định cần duyệt và kết
+quả thực chạy nằm tại [mục yêu cầu giảng viên trong README](../README.md#teacher-requirements).
+Không tạo `PROJECT_PROGRESS.md` hoặc hồ sơ tiến độ riêng. Các đề xuất học vụ cũ
+vẫn chỉ là DRAFT; việc bắt đầu yêu cầu mới không phải phê duyệt chạy SQL hay
+phê duyệt nguồn nợ môn thật.
+
+## Quy tắc đang vận hành và phải bảo toàn
+
 - Đúng bốn vai trò: Admin, Student, Lecturer, Employer. Admin đại diện nhà trường.
 - Admin cấp tài khoản Student từ danh sách chính thức, bằng Excel hoặc thủ công.
   Student không tự đăng ký, không chờ duyệt và không buộc đổi mật khẩu lần đầu.

@@ -1,5 +1,12 @@
 # Bản đồ source code
 
+Yêu cầu mới của giảng viên từ `d04e8c7` được rà soát và thiết kế tại
+[README — tám nhóm yêu cầu](README.md#teacher-requirements). Chuẩn bị chỉ đọc:
+[CourseEnrollmentPreviewValidator](Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs)
+và [các model preview](Areas/Admin/ViewModels/CourseEnrollmentPreviewModels.cs).
+Chưa có controller, DI, Excel parser mới, endpoint xác nhận hoặc bảng học phần;
+không gọi luồng cấp tài khoản Student để nhập danh sách học phần.
+
 Cập nhật 28/11/2026. Đường dẫn trong tài liệu tính từ Git/project root
 `source/DoAnTotNghiep` khi làm trong workspace đầy đủ.
 

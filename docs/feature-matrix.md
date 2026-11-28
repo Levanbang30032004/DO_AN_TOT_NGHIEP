@@ -1,5 +1,13 @@
 # Ma trận chức năng hiện hành — 27/11/2026
 
+**Tiếp nhận yêu cầu giảng viên ngày28/11 từ d04e8c7:** cả GV-01…GV-08 vẫn
+**0/8 nghiệm thu**. Chức năng cũ bên dưới được kế thừa, không đồng nghĩa đã đáp
+ứng quy trình đăng ký học phần mới. Đối chiếu hiện trạng, khoảng trống, schema
+và bảng tiến độ đặt duy nhất trong [hai README](../README.md#teacher-requirements).
+Bộ validator preview mới chỉ kiểm dữ liệu tham chiếu truyền vào, chưa có Excel
+parser, endpoint/import hoặc bảng đăng ký học phần. 60/40 thực tập, 50/50 khóa
+luận và các biên nhận công bố cũ vẫn giữ; công thức mới cần duyệt riêng.
+
 **Cập nhật thực tập ngày 28/11/2026:** GPA hợp lệ từ 2.0/4, không nợ bất kỳ môn
 học nào có xác minh riêng theo sinh viên/đợt thực tập, tài khoản Student hoạt động,
 đúng khoa và lịch đăng ký. Không yêu cầu tín chỉ tối thiểu hoặc cấu hình ngưỡng

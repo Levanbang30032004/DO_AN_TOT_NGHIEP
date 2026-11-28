@@ -1,5 +1,16 @@
 # Hướng dẫn tìm và bảo trì code
 
+Từ yêu cầu giảng viên ngày28/11, trục mới là đăng ký học phần → phân công → thực
+hiện → đánh giá → tổng hợp. Lượt đầu chỉ có bộ chuẩn bị
+[CourseEnrollmentPreviewValidator](../Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs)
+và [model](../Areas/Admin/ViewModels/CourseEnrollmentPreviewModels.cs), chưa đăng
+ký vào DI hoặc mở action nhập. `IsValidData` chỉ nói về dữ liệu đối chiếu, không
+phải đủ điều kiện học vụ hoặc quyền xác nhận nhập. Không bind scope/danh sách
+tham chiếu tin cậy từ form; adapter server chỉ được bổ sung sau duyệt schema.
+Không sửa công thức cũ hoặc cách đếm nhóm của `MaxThesisQuota` chỉ để khớp thiết
+kế. Xem [README](../README.md#teacher-requirements) cho thiết kế và thứ tự duyệt;
+không có file tiến độ riêng.
+
 Cập nhật 28/11/2026. Mở `source/DoAnTotNghiep` làm thư mục project trong VS Code.
 Đọc [PROJECT_MAP](../PROJECT_MAP.md) để tra Chức năng → URL → Controller → View →
 Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv) có từng

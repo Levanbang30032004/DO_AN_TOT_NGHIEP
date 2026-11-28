@@ -1,5 +1,13 @@
 # Điều kiện học vụ khóa luận — quyết định 27/11/2026
 
+**Cập nhật hướng thiết kế từ d04e8c7:** [README](../README.md#teacher-requirements)
+là phương án tổng thể duy nhất đang trình duyệt, gồm sổ xác minh dùng chung và
+lịch sử với FK/XOR phân biệt InternshipRound và ThesisRound. Draft bảng riêng
+bên dưới chưa được áp dụng và không chạy cùng thiết kế mới. Không có bảng học vụ
+thực tế nào được gộp hoặc chuyển dữ liệu trong lượt này. Hai provider giữ tách
+phạm vi; kết quả thực tập không xác nhận khóa luận hoặc ngược lại. Câu mô tả phạm
+vi ngày27 bên dưới không phủ nhận quy định thực tập riêng ngày28.
+
 Quy định đã chốt: **GPA ≥ 2.0 trên thang 4 và không nợ bất kỳ môn học nào**.
 Không có ngưỡng tín chỉ tối thiểu. Quy định này chỉ áp dụng khóa luận/đồ án tốt
 nghiệp, không áp dụng thực tập. Cấu hình `Thesis:Eligibility:*` cũ không thể thay

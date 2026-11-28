@@ -1,5 +1,13 @@
 # Điều kiện và nguồn xác minh học vụ thực tập — 28/11/2026
 
+**Thiết kế tổng thể mới từ d04e8c7:** [README](../README.md#teacher-requirements)
+đề xuất một sổ xác minh học vụ và lịch sử có FK tách riêng hai loại đợt, tiếp nhận
+căn cứ chính thức qua Admin. Đây là phương án duy nhất trình duyệt trong lượt
+Giai đoạn1–2 mới; các lựa chọn A/B bên dưới giữ làm lịch sử, không triển khai
+song song. Chưa có bảng xác minh thực tế để gộp/chuyển dữ liệu. Hai interface
+provider hiện có vẫn tách học phần và vẫn trả chưa xác minh; chưa duyệt nguồn,
+schema hoặc thao tác ghi chỉ vì chủ dự án đã cho bắt đầu yêu cầu giảng viên.
+
 Quy định đăng ký đã được chủ dự án chốt trong yêu cầu ngày 28/11/2026. Phần tích
 hợp nguồn xác minh và schema bên dưới có trạng thái **WAITING_APPROVAL**. Tài liệu
 này không cấp quyền chạy SQL, migration hoặc cập nhật học vụ thật.

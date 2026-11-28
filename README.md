@@ -8,6 +8,367 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+<!-- teacher-requirements-20261128:start -->
+<a id="teacher-requirements"></a>
+## Yêu cầu giảng viên — Giai đoạn 1–2, ngày 28/11/2026
+
+**Nền tảng: d04e8c7, nhánh main, working tree sạch lúc tiếp nhận. Tiến độ nghiệm
+thu: 0/8.** Đây là kết quả rà soát, thiết kế trình duyệt và phần chuẩn bị đã kiểm
+tra; chưa phải nghiệm thu tám chức năng mới. Không tạo PROJECT_PROGRESS.md hoặc
+báo cáo tiến độ riêng. Giữ nguyên toàn bộ lịch sử README bên dưới.
+
+Trục triển khai chính thức: **Đăng ký học phần → Phân công → Thực hiện → Đánh
+giá → Tổng hợp kết quả**. Admin đại diện nhà trường tiếp nhận danh sách, không
+tạo lại tài khoản K63. Tuyển dụng/ứng tuyển tiếp tục là kênh hỗ trợ. Yêu cầu mới
+được phép bắt đầu; schema, nguồn học vụ và công thức chưa chốt vẫn cần duyệt.
+
+### Đối chiếu tám yêu cầu và trạng thái thực tế
+
+| Mã | Yêu cầu | Đã thực hiện | Chưa thực hiện | Trạng thái | File liên quan | Kiểm thử |
+| --- | --- | --- | --- | --- | --- | --- |
+| GV-01 | Cấu hình tín chỉ theo khóa | Đối chiếu Students → Classes → Majors → Departments, CohortYear và AcademicTerms; có CRUD lớp/ngành/khoa/học kỳ | Danh mục khóa, ánh xạ chính thức, chương trình/tín chỉ có phiên bản và UI quản lý; ví dụ4/8/12/15 không dùng cho K63 | Đã có danh mục nền; cần bổ sung schema, chờ duyệt; chưa nghiệm thu | Models/Entities/{Student,Class,Major,Department,AcademicTerm}.cs; Areas/Admin/Services/AdminCatalogService.cs | Build mới đạt; chưa có chức năng tín chỉ để kiểm nghiệp vụ |
+| GV-02 | Danh sách đăng ký học phần | Rà soát nhập tài khoản và luồng đăng ký cũ; thêm validator preview thuần, 26 assertion mới | Bảng học phần, Excel parser/template chính thức, preview HTTP, xác nhận/import thủ công, nguồn/audit, tìm/lọc/phân trang/xuất | Chưa có luồng nhập; chuẩn bị đã kiểm tra, chờ schema/mẫu nguồn; chưa nghiệm thu | Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs; ViewModels/CourseEnrollmentPreviewModels.cs; StudentExcelService.cs | Completion317 đạt, gồm26 assertion mới; chưa kiểm import thật |
+| GV-03 | Phân công giảng viên | Có quota, phân công thực tập thủ công, ghép đề tài và phân công hướng dẫn/phản biện; thông báo/version/transaction | Tính quota đồ án theo SV cho đợt mới, phạm vi chuyên môn chuẩn hóa, preview phân công hàng loạt, điều chỉnh/xác nhận, thống kê chưa phân công/thiếu tổng quota | Có, cần điều chỉnh nghiệp vụ và schema; chờ duyệt; chưa nghiệm thu | InternshipPlacementService.cs; ThesisAssignmentService.cs; ThesisMatchingService.cs; Lecturer.cs | Stage2, ThesisWorkflow, ThesisGroups đạt với nghiệp vụ cũ |
+| GV-04 | Phân bổ doanh nghiệp | Có Companies, vị trí/quota, xét tin, ứng tuyển/tiếp nhận tạo InternshipPlacements và thông báo | Chỉ tiêu đối tác theo đợt, phân bổ trường chủ động không cần đơn ứng tuyển, ghép/preview/batch và xác nhận doanh nghiệp | Có kênh hỗ trợ; luồng trường chủ động cần schema/duyệt; chưa nghiệm thu | InternshipRecruitmentService.cs; InternshipPlacementService.cs; Company/InternshipPosition/InternshipPlacement.cs | Stage2, Reporting, Notifications đạt với kênh hiện có |
+| GV-05 | Thực hiện và thẩm định | Có nhật ký tuần, Outline/Midterm/Final thực tập, phiên bản báo cáo, mốc và báo cáo nhóm, phản hồi, file riêng tư, tiến độ/thiếu báo cáo | Minh chứng bổ sung, giấy tiếp nhận/kế hoạch chưa có UI, trạng thái hoàn thành theo quy định, lịch bảo vệ chi tiết, nối nguồn enrollment mới | Phần lớn giữ nguyên; bổ sung phần thiếu sau schema/quy định; chưa nghiệm thu | InternshipPlacementService.cs; ThesisReportService.cs; ThesisMilestoneService.cs; AdminReportingService.cs; PrivateThesisFiles.cs | Stage2, ThesisWorkflow, Reporting đạt; không viết lại nhật ký/báo cáo |
+| GV-06 | Đánh giá thực tập | Hai loại rubric Enterprise/InternshipLecturer, tiêu chí, chấm/nhận xét đúng phạm vi, khóa phiếu đã lưu, thiếu thành phần không công bố; snapshot công bố | Nguồn mẫu phiếu chính thức, tệp minh chứng, chính sách50/50 có phiên bản và áp dụng theo đợt | Có, cần điều chỉnh; 60/40 vẫn vận hành; chờ duyệt; chưa nghiệm thu | EvaluationService.cs; RubricService.cs; FinalResultPolicy.cs; FinalResultService.cs | Grading, FinalResults đạt; chưa áp dụng50/50 mới |
+| GV-07 | Hội đồng và đánh giá đồ án | Có nhóm/cá nhân, hướng dẫn/phản biện khác người, hai loại phiếu, điểm từng SV và snapshot50/50 | Hội đồng/thành viên/lịch-phòng/phân bổ, phiếu hội đồng, tổng hợp điểm hội đồng và ba thành phần, quy tắc kiêm nhiệm | Chưa có hội đồng; cần schema và quy định; chưa nghiệm thu | ThesisGroup*.cs; ThesisAssignmentService.cs; EvaluationService.cs; GradingRules.cs | ThesisGroups/Workflow, Grading, FinalResults đạt với hai thành phần hiện hành |
+| GV-08 | Tổng hợp kết quả theo tín chỉ | Có preview/công bố/thu hồi, Student xem/tải Excel từng học phần, lịch sử; không tính hoàn chỉnh nếu thiếu phiếu | Ghép đúng hai enrollment/phiên bản chương trình, tính theo tín chỉ, batch preview/xuất/công bố kết quả kết hợp, chính sách và độ làm tròn được duyệt | Chưa có kết quả kết hợp; cần schema/quy định; chưa nghiệm thu | FinalResultService.cs; FinalResultPolicy.cs; AdminReportingService.cs; StudentResultsController.cs | FinalResults, Reporting đạt với kết quả từng học phần; không coi là GPA toàn khóa |
+
+Đường dẫn service ở bảng viết gọn: Internship thuộc Features/Internship/Services;
+Thesis thuộc Features/Thesis/Services; Evaluation thuộc Features/Evaluation/Services.
+Entity thuộc Models/Entities, Reporting thuộc Areas/Admin/Services.
+
+### Phát hiện từ source cần xử lý trong các giai đoạn sau
+
+1. Classes.CohortYear là chuỗi nullable20, đã có form sửa, không phải danh mục khóa
+   có FK. AcademicTerms.AcademicYear là năm học, không thay cho khóa đào tạo.
+   Chưa có chương trình/tín chỉ thực tập-đồ án có phiên bản. Không suy K63 từ MSSV.
+2. StudentExcelService/StudentAccountService phục vụ **cấp tài khoản**. Không gọi
+   lại Create/ConfirmImport/ReissuePassword hoặc tái sử dụng mẫu5 cột đó cho học
+   phần. InternshipApplications là nguyện vọng ứng tuyển; ThesisRegistrations là
+   nguyện vọng đề tài theo nhóm; cả hai không phải đăng ký học phần của từng SV.
+3. MaxInternshipQuota hiện tính số placement Active/PendingApproval theo đợt.
+   MaxThesisQuota đang tính **số nhóm**, kể cả ghép tự động. Đổi sang đếm SV là
+   thay đổi nghiệp vụ, phải phân biệt đợt cũ/mới và kiểm toàn bộ sĩ số nhóm.
+   Các giá trị mặc định15/8 trong ManagementViewModels/AdminAccountService là
+   mặc định cũ, không phải định mức chính thức cho quy trình mới.
+4. Specialization và Industry là văn bản tự do; chưa chứng minh tương thích
+   chuyên môn/ngành. Chưa có phạm vi chuyên môn đã được duyệt để ghép tự động.
+5. InternshipPlacements.ApplicationId/CompanyId/SupervisorLecturerId đã nullable;
+   unique(StudentId,InternshipRoundId) đã có. Có thể giữ placement cho phân công
+   trường chủ động, không tạo bảng phân công song song. Tuy nhiên baseline có
+   CHECK CHK_Placement_CompanySource bắt buộc Company hoặc tên doanh nghiệp ngoài;
+   nullable chưa cho phép hồ sơ chờ chưa chọn Company. Cần mở CHECK có điều kiện
+   riêng cho SchoolCourseV1 sau duyệt, không điền tên doanh nghiệp giả. Hiện chỉ
+   Employer Confirmed tạo placement; quota vị trí đang đếm qua Application nên
+   phải sửa đồng bộ khi thêm placement không có đơn.
+6. FinalResultPolicy hiện cấu hình hai trọng số, fallback thực tập60/40 và khóa
+   luận50/50; kết quả làm tròn2 chữ số theo chính sách cũ. Receipt format2 đã
+   đóng băng trọng số, hai phiếu, nguồn và điểm trong AuditLogs; Student đọc
+   receipt thay vì lấy trọng số cấu hình mới để tính lại điểm đã công bố.
+7. ThesisRounds.DefenseDate mới là ngày chung; chưa có hội đồng, giờ/phòng, phiếu
+   hội đồng. Evaluation/Rubric whitelist mới có bốn loại người chấm, không có
+   ThesisCouncil. Không thể thêm nhãn UI rồi coi là đã hỗ trợ ba thành phần.
+8. AcceptanceLetterUrl/InternshipPlanUrl có trong entity nhưng chưa có upload/
+   duyệt/download. Evaluations chưa có tệp phiếu. Nhận xét báo cáo không phải
+   điểm đánh giá cuối kỳ. Completed/Dropped có trong dữ liệu/guard nhưng chưa có
+   quy trình chuyển hoàn thành đầy đủ để tự áp dụng.
+9. Hai nguồn xác minh học vụ hiện trả chưa xác minh. Tên trong danh sách chính
+   thức, GPA đạt, tín chỉ học phần hoặc tín chỉ tích lũy đều không thay căn cứ
+   không nợ môn. Không tự bật provider fixture hoặc sửa học lực để chạy luồng mới.
+
+Các kết luận này từ30 entity, hai DbContext/mapping, baseline DRAFT, controller/
+service/view model/view và tests; **không SELECT database chính trong lượt này**.
+Dữ liệu và những lần seed/backup ở lịch sử README không cấp quyền chạy lại.
+
+### Một phương án thiết kế thống nhất — CHỜ PHÊ DUYỆT
+
+Giữ30 bảng hiện tại. Đề xuất **15 bảng bổ sung theo từng giai đoạn**, tổng dự kiến
+45 nếu toàn bộ thiết kế được duyệt, cùng mở rộng nullable trên9 bảng cũ. Không
+tạo bảng thay thế tài khoản, placement, nhóm đề tài, nhật ký, báo cáo, rubric,
+điểm chi tiết hoặc thông báo. Đây là thiết kế logic có kiểu/ràng buộc để duyệt,
+**chưa phải DDL đã được thử SQL Server**; chưa tạo SQL mới hay sửa Entity/DbContext.
+
+Đợt mới chọn WorkflowVersion=SchoolCourseV1 sau duyệt. Đợt cũ null tiếp tục toàn
+bộ logic Legacy, đơn vị quota và receipt format2. Không tự chuyển đợt/tài khoản/
+placement đang có sang chế độ mới. Chương trình, chính sách, scope đã được sử dụng
+phải bất biến; sửa bằng phiên bản mới, không thay FK enrollment/lịch sử công bố.
+
+```mermaid
+flowchart LR
+  A["Danh sách học phần chính thức"] --> B["Phân công sau kiểm học vụ"]
+  B --> C["Nhật ký, báo cáo, thẩm định"]
+  C --> D["Các phiếu đánh giá đủ thành phần"]
+  D --> E["Preview, công bố, xuất kết quả"]
+  V["Xác minh không nợ môn theo từng học phần và đợt"] --> B
+  R["Ứng tuyển: kênh hỗ trợ"] --> B
+```
+
+Bốn danh sách riêng: tài khoản (Users/Students); học phần (CourseEnrollments);
+học vụ đủ điều kiện (đánh giá hiện tại + AcademicVerifications); phân công
+(InternshipPlacements hoặc supervisor của enrollment đồ án/ThesisGroups).
+Trạng thái nhận danh sách không tự chuyển học vụ sang Verified. Tiến độ/thẩm
+định/đánh giá tính từ bản ghi đang có, không nhét tất cả vào một status enrollment.
+
+**Quy ước schema chung:** PK/FK dùng int, riêng event/publication dùng bigint;
+thời điểm datetime2(7) UTC; rowversion8 cho bản ghi nghiệp vụ mới cần cập nhật;
+nguồn SourceReference nvarchar(300), SHA256 varbinary(32), actor FK Users, lý do
+nvarchar(1000). Không cascade xóa học vụ/lịch sử/phiếu/kết quả. Các bảng dùng chung
+hai học phần có InternshipRoundId int NULL và ThesisRoundId int NULL, CHECK
+**đúng một FK có giá trị**, không dùng Module + RoundId không có FK. Status
+varchar(20) có CHECK, không nhận giá trị tùy ý. UNIQUE có filter IS NOT NULL
+tách hai loại đợt. Quyền actor/đúng khoa/phiên bản/hiệu lực phải kiểm ở server,
+không coi CHECK/FK là kiểm tra thẩm quyền.
+
+| Bảng mới | Cột chính, kiểu và ràng buộc đề xuất | Lý do không dùng bảng cũ |
+| --- | --- | --- |
+| TrainingCohorts | CohortId PK int; CohortCode varchar(20) UNIQUE NOT NULL; Name nvarchar(100); IsActive bit; actor/time/rowversion | CohortYear là text nullable; cần danh mục độc lập K63/K64… và ánh xạ chính thức, không dựa tên lớp |
+| TrainingProgramVersions | ProgramVersionId PK; ProgramCode varchar(30), Name nvarchar(200), MajorId FK, CohortId FK, VersionNo int>0; InternshipCredits/ThesisCredits decimal(5,2)>0 khi Approved; TotalCredits computed bằng tổng; Status Draft/Approved/Retired; nguồn/ApprovedBy/ApprovedAt; UNIQUE(MajorId,CohortId,ProgramCode,VersionNo) | Majors không có tín chỉ/khóa/phiên bản; không dùng AccumulatedCredits làm tín chỉ học phần. Chỉ tổng được tính, không seed4/8 |
+| RoundTrainingScopes | ScopeId PK; hai FK đợt XOR; ProgramVersionId FK; CohortId/MajorId/ProgramCode ràng buộc bằng composite FK tới đúng version; UNIQUE theo từng đợt + Cohort/Major/Program; metadata phê duyệt | Một đợt có thể bao nhiều khóa/chương trình; đợt cũ chỉ có khoa/học kỳ. Không đổi scope khi đã dùng |
+| CourseEnrollmentBatches | BatchId PK; hai FK đợt XOR; InputKind Excel/Manual; nguồn/hash/private StorageKey varchar(400) nullable; ReceivedAt UTC, ReceivedBy FK; OperationKey uniqueidentifier UNIQUE, trạng thái Preview/Confirmed; fingerprint/số dòng | AuditLogs giữ sự kiện nhưng không thay FK của nguồn danh sách/đơn vị nhập; không lưu Excel thật trong Git |
+| CourseEnrollments | EnrollmentId PK; StudentId FK, ScopeId FK, BatchId FK; hai FK đợt XOR; RegistrationStatus Enrolled/Withdrawn; AcceptedAt/By, rowversion; ThesisSupervisorLecturerId FK nullable, chỉ cho đồ án; UNIQUE(StudentId,InternshipRoundId) và tương tự Thesis, kể cả đã rút; composite FK ScopeId+đợt và BatchId+đợt tới khóa unique cha | Không thể lấy tài khoản, đơn tuyển dụng hoặc nguyện vọng nhóm làm học phần; không tạo tài khoản/reset khi nhập. Snapshot chương trình qua scope bất biến; phân công trước lập nhóm đồ án cần quan hệ SV-giảng viên riêng |
+| RoundLecturerQuotas | QuotaId PK; LecturerId FK; hai FK đợt XOR; QuotaUnit Students/Groups; MaximumCount int>=0; nguồn/ApprovedBy/At; UNIQUE giảng viên+đợt; rowversion | Đợt cũ đếm nhóm, đợt mới đếm SV; cần lưu đúng đơn vị và định mức từng đợt. MaxInternshipQuota/MaxThesisQuota chỉ prefill để Admin đối chiếu, không tự coi là quota mới đã duyệt |
+| AllocationSuitabilities | SuitabilityId PK; ScopeId FK; LecturerId hoặc PositionId nullable XOR; Status Draft/Approved/Revoked; nguồn/người/ngày; UNIQUE(ScopeId,LecturerId) hoặc (ScopeId,PositionId) | Specialization/Industry không có cấu trúc để kiểm đúng ngành/phạm vi; không ghép bằng contains/fuzzy text. Position phải thuộc đúng đợt thực tập, Lecturer đúng khoa |
+| AcademicVerifications | VerificationId PK; StudentId FK; hai FK đợt XOR; State Pending/Verified/Revoked; HasOutstandingCourses bit NULL không default false; EvidenceReference/Hash; VerifiedBy FK, VerifiedAt/ValidUntil; VersionNo; CurrentEventId bigint FK tới event; UNIQUE SV+đợt; CHECK Verified phải đủ căn cứ/người/thời hạn và debt NOT NULL |30 bảng chưa có nguồn nợ môn; không lấy enrollment hoặc credits thay thế. Một sổ dùng chung, nhưng hai provider hiện có chỉ đọc đúng loại FK/đợt/SV, không dùng chéo chứng cứ |
+| AcademicVerificationEvents | EventId PK bigint; VerificationId FK; VersionNo int; OperationKey uniqueidentifier UNIQUE; snapshot trước/sau nvarchar(max), actor/UTC/lý do/hash; UNIQUE(VerificationId,VersionNo); unique(EventId,VerificationId) để composite FK CurrentEvent cùng hồ sơ | Cần lịch sử chứng cứ bất biến, thu hồi/đính chính và version tin cậy. Ghi cùng transaction; quyền DB/trigger append-only phải được duyệt/thử, không chỉ quy ước UI |
+| EvaluationPolicyVersions | PolicyVersionId PK; Code varchar(40), VersionNo int; ModuleType Internship/Thesis/Combined; CalculationCode varchar(40); Enterprise/Supervisor/Reviewer/CouncilWeight decimal(7,4) NULL khi Draft; Quota/rounding không suy từ ví dụ; ScoreScale/RoundingDigits/RoundingMode/CouncilAggregationCode nullable chờ quyết định; State Draft/Approved/Retired; nguồn/actor/UTC; UNIQUE(Code,VersionNo) | Cấu hình hai số chưa đủ ba thành phần/phiên bản/ràng buộc chính thức. Approved mới yêu cầu đủ tham số, trọng số thành phần bắt buộc dương và tổng100; không chạy expression tùy ý/SQL từ cấu hình |
+| DefenseCouncils | CouncilId PK; ThesisRoundId FK; CouncilCode varchar(30), Name nvarchar(200); State Draft/Confirmed/Closed; CreatedBy/At; UNIQUE(ThesisRoundId,CouncilCode); rowversion | DefenseDate không mô tả được hội đồng; không tạo thêm role |
+| DefenseCouncilMembers | CouncilMemberId PK; CouncilId FK, LecturerId FK; Duty Chair/Secretary/Member; VoteWeight decimal(7,4) NULL đến khi chốt cách tổng hợp; State; UNIQUE(CouncilId,LecturerId); nguồn/actor/time | UserRoles chỉ xác định Lecturer, không xác định thành viên/quyền chấm một hội đồng cụ thể |
+| DefenseAssignments | DefenseAssignmentId PK; CouncilId FK, GroupId FK, ThesisRoundId; composite FK bảo đảm cùng đợt; StartAt/EndAt UTC CHECK End>Start, Location nvarchar(200); State Active/Cancelled; unique GroupId khi Active; rowversion; không cho giờ/phòng/giảng viên xung đột khi xác nhận | Một group có thể là cá nhân hoặc nhóm; cần lịch/phòng và nối hội đồng, không nhân bản nhóm. Phiếu điểm vẫn có thể theo từng thành viên |
+| PrivateEvidenceFiles | EvidenceFileId PK; đúng một FK parent: Evaluation, InternshipPlacement, InternshipReport, ThesisSubmission, RubricTemplate hoặc AcademicVerification; Purpose varchar(30), StorageKey UNIQUE varchar(400), ContentType varchar(100), ByteLength bigint>0, SHA256, UploadedBy/At; bản mới không ghi đè file cũ | Giữ ReportFileUrl/bundle hiện có; thêm nhiều minh chứng/phiếu vào cùng cơ chế private storage, không lạm dụng SubmissionFeedbacks hoặc URL công khai để lưu phiếu |
+| CombinedResultPublications | PublicationId PK bigint; StudentId FK; InternshipEnrollmentId/ThesisEnrollmentId FK với composite FK cùng SV; ProgramVersionId/PolicyVersionId FK; hai source publication LogId FK AuditLogs; snapshot credits, điểm thành phần, RawValue/FinalValue decimal(19,8), quy tắc làm tròn/nguồn/hash; Status Published/Withdrawn, actor/UTC/lý do/OperationKey UNIQUE; chỉ một bản Published cho cùng cặp enrollment | Hai cột điểm cuối hiện tại chỉ thuộc từng học phần. Cần ghép đúng hai học phần và đóng băng tín chỉ/nguồn; không thêm bảng điểm từng học phần trùng với cơ chế đã có |
+
+Đối với AcademicVerifications/Events, tạo hồ sơ Pending với CurrentEventId NULL,
+ghi event rồi trỏ CurrentEvent cùng transaction; trạng thái Verified chỉ hợp lệ
+khi composite FK event trỏ về chính hồ sơ. Rowversion và VersionNo là hai khái
+niệm riêng. Các bảng mới dùng chung nguồn chính thức, không import GPA/tín chỉ.
+Hai draft xác minh riêng cũ chưa áp dụng; thiết kế chung này thay phần đề xuất
+schema của chúng, không có dữ liệu học vụ thực tế nào bị gộp/chuyển trong lượt này.
+
+**Mở rộng9 bảng hiện có (chỉ đề xuất, chưa sửa entity/SQL):**
+
+| Bảng | Cột/ràng buộc thêm | Tác động cũ và kiểm soát |
+| --- | --- | --- |
+| Classes | CohortId int NULL FK TrainingCohorts | Giữ CohortYear nguyên văn; không parse/UPDATE hàng loạt |
+| Students | CohortId int NULL FK; TrainingProgramVersionId int NULL FK | Ánh xạ chính thức từng SV, không đoán theo lớp/MSSV; kiểm chương trình cùng cohort/ngành. Cohort lớp chỉ tham chiếu mặc định, không ghi đè SV chuyển lớp/khóa; enrollment giữ snapshot qua scope |
+| InternshipRounds | WorkflowVersion varchar(20) NULL; EvaluationPolicyVersionId int NULL FK; AllocationStart/End datetime2 NULL cặp, CHECK End>=Start khi có | NULL dùng Legacy. Tách cửa sổ ứng tuyển với cửa sổ phân bổ nhà trường; không tự đổi lịch cũ, thời điểm áp dụng cần chốt |
+| ThesisRounds | WorkflowVersion varchar(20) NULL; EvaluationPolicyVersionId int NULL FK | NULL giữ quota nhóm và hai thành phần cũ; không tự mở lại đợt |
+| InternshipPositions | PositionKind varchar(20) NULL: Recruitment/SchoolCapacity; UNIQUE(CompanyId,InternshipRoundId) filter SchoolCapacity | NULL là Recruitment cũ. Một SchoolCapacity/Company/round dùng Quota hiện có cho khả năng tiếp nhận tổng; không thêm bảng chỉ tiêu đối tác. Loại SchoolCapacity không phải tin Student phải ứng tuyển |
+| InternshipPlacements | EnrollmentId int NULL FK unique khi có; PositionId int NULL FK; Origin varchar(20) NULL; CompanyAcceptanceStatus varchar(20) NULL Pending/Accepted/Rejected; DecisionBy int NULL FK Users, DecisionAt UTC NULL, DecisionNote nvarchar(1000) NULL; mở CHECK CHK_Placement_CompanySource chỉ cho Origin=School, EnrollmentId NOT NULL, Status=PendingApproval, ApplicationId/CompanyId/ExternalCompanyName/CompanyAcceptanceStatus đều NULL khi chưa chọn Company | Các nhánh company/ngoài cũ giữ nguyên; không dùng tên giả để qua CHECK. Giữ unique SV/đợt; khi có cả vị trí/đơn phải khớp. Tái dùng PendingApproval, không coi Admin phân bổ là Employer chấp nhận |
+| ThesisGroupMembers | EnrollmentId int NULL FK | Member mới trong SchoolCourseV1 phải đúng SV/đợt/scope; giữ unique active SV/đợt hiện có. Mọi thành viên nhóm phải cùng supervisor đã phân công; thay đồng bộ bằng preview Admin, không tự gộp toàn bộ SV của giảng viên |
+| RubricTemplates | Mở rộng CHECK EvaluatorType thêm ThesisCouncil (varchar hiện có); không cần bảng rubric mới | GradingRules.Pair, chọn phiếu và quyền phải đổi cùng phase7 sau duyệt. Mẫu đang dùng khóa sửa; tạo bản mẫu mới khi thay tiêu chí |
+| Evaluations | PolicyVersionId int NULL FK; CouncilId/CouncilMemberId/DefenseAssignmentId int NULL FK; composite FK cùng hội đồng/group cho phiếu Council, CHECK chỉ loạiCouncil mới có bộ FK này | Dùng lại EvaluationScores. Phiếu cũ NULL, không sửa điểm/template. Chưa cho sửa phiếu đã xác nhận; đính chính vẫn cần quy trình duyệt riêng |
+
+21 bảng còn lại giữ nguyên cấu trúc: AcademicTerms, AuditLogs, Companies,
+Departments, EvaluationScores, InternshipApplications, InternshipDiaries,
+InternshipReports, Lecturers, Majors, Notifications, Roles, RubricCriteria,
+SubmissionFeedbacks, ThesisGroups, ThesisMilestones, ThesisRegistrations,
+ThesisSubmissions, ThesisTopics, Users, UserRoles. Bảng30 hiện tại vẫn nguyên;
+số9/21 trên chỉ phân loại thiết kế tương lai.
+
+### Luồng đề xuất và cơ chế bảo toàn
+
+**Nhận học phần:** Admin chọn học phần/đợt/scope chương trình đã duyệt → đọc
+Excel theo mẫu chính thức hoặc bổ sung MSSV → đối chiếu tài khoản hiện có, khoa,
+khóa/chương trình đã xác nhận, trùng nguồn/trùng enrollment → preview toàn bộ lỗi
+→ xác nhận bằng token gắn Admin, hash nguồn và version scope → transaction
+ghi batch/enrollment + AuditLogs. Không có bước cấp tài khoản/đổi mật khẩu.
+Xác nhận lặp cùng OperationKey trả kết quả cũ; danh sách sửa phải preview mới.
+Tệp chỉ có MSSV không tự chứng minh học phần/đợt gốc: Admin cần xác nhận văn bản/
+metadata nguồn. Không tự chọn template Excel minh họa thành mẫu nhà trường.
+Enrolled vẫn có thể PendingVerification, chưa được phân công khi thiếu căn cứ.
+
+**Học vụ:** một quy trình Admin nhận chứng cứ chính thức riêng, nguồn/người/ngày/
+hiệu lực được nhà trường chỉ định; event và snapshot ghi cùng transaction.
+GPA hiện tại2.0–4.0, không nợ môn có xác minh đúng học phần/đợt, Student hoạt động,
+đúng khoa/scope/thời gian mới qua bước phân công chính thức. Không xác minh nguồn
+chỉ bằng ID dương, text tài liệu hoặc file do Student tự khai. Trong lúc chưa
+duyệt/tích hợp, hai provider mặc định vẫn null; preview danh sách được chuẩn bị
+nhưng không bật xác nhận nhập/phân công/chấm mới để vượt guard.
+
+**Định mức và nhóm:** quota mới có đơn vị Students và giá trị được Admin xác nhận
+theo đợt; số0 hợp lệ, không fallback thành8/15. Đồ án đếm mọi Active member, không
+đếm1 nhóm thành1 SV; nhóm s SV phải còn đủ s chỗ và xử lý nguyên nhóm. Giữ quota
+Groups cho các đợt Legacy. Phản biện/hội đồng không tự dùng chung quota hướng dẫn
+khi chưa có quy định. Enrollment đồ án lưu supervisor trước khi lập nhóm; khi
+vào/chốt nhóm phải cùng supervisor, đồng bộ assignment nhóm/enrollment trong
+transaction và giữ đúng quyền đọc. Không tự tạo một nhóm cho tất cả SV cùng GV.
+
+**Một thuật toán đề xuất, chưa triển khai:** chỉ lấy enrollment còn hiệu lực,
+đủ học vụ, chưa phân công; Lecturer/Company hoạt động đúng role/khoa/suitability
+Approved, có quota còn lại. Xếp SV theo MSSV ổn định; gợi ý giảng viên có tỷ lệ
+tải/chỉ tiêu thấp nhất, hòa thì mãGV/ID. Đồ án xử lý nguyên nhóm và không thay
+thuật toán nguyện vọng/GPA/đề tài hiện có. Doanh nghiệp chỉ lấy vị trí phù hợp đã
+duyệt và còn sức chứa; một nguyện vọng ứng tuyển rõ ràng được ưu tiên, nhiều đơn
+không có thứ tự thì đánh dấu cần Admin điều chỉnh, không tự coi thời gian nộp là
+thứ tự ưu tiên. Không có nguyện vọng vẫn được đưa vào preview. Thiếu quota hoặc
+chưa có chuyên môn chuẩn hóa thì hiện lý do chưa ghép. Thuật toán/tie-break và
+đơn vị quota là phần nghiệp vụ trình duyệt, không phải đã chốt áp dụng.
+
+**Phân bổ doanh nghiệp:** SchoolCapacity dùng Quota của InternshipPositions làm
+trần tổng Company/round cho đợt mới. Đếm chung placement PendingApproval đang giữ
+chỗ hoặc Accepted/Active/Completed của cả kênh trường và tuyển dụng, không tính
+Rejected/Dropped; đồng thời giữ quota riêng của tin Recruitment. Không cấp hai
+kênh hai bộ chỉ tiêu độc lập rồi nhận quá khả năng doanh nghiệp. Deadline school
+phải thuộc cửa sổ phân bổ mới; không dùng deadline ứng tuyển đã hết để ngầm mở
+lại tuyển dụng. Chưa có nguồn khả năng tiếp nhận thì không tạo quota mẫu.
+
+Phân công GV thực tập có thể tạo/cập nhật placement PendingApproval chưa có
+Company/Application, dùng cùng bản ghi khi phân bổ công ty. Company xem đúng
+phạm vi, xác nhận hoặc từ chối có lý do; chỉ chuyển Active khi đã nhận và có GV
+hợp lệ, học vụ được kiểm lại tại chuyển trạng thái. Nếu tuyển dụng tiếp nhận
+trước, tạo placement gắn enrollment; nếu đã có placement chờ chưa chọn Company,
+sau kiểm version có thể nối chính placement đó, giữ GV. Không được ghi đè vị trí
+nhà trường đã chốt; xung đột trả409 để Admin đối chiếu. Giữ unique SV/đợt, không
+tạo placement thứ hai hoặc bắt Student làm đơn giả. Đợt Legacy giữ nguyên hành vi.
+
+Mọi batch preview đều chỉ đọc, có danh sách chưa phân công/thiếu tổng chỉ tiêu;
+Admin được chỉnh gợi ý. Confirm khóa theo đợt/quota, kiểm lại enrollment, học vụ,
+source version, scope, sĩ số và tổng tải cả hai kênh; thay đổi thì409, không lưu
+một nửa. Ghi assignment/AuditLogs/Notifications cùng transaction, phát realtime
+sau commit; không gửi khi preview hoặc rollback. Thu hồi phân công đang có
+báo cáo/điểm không tự giải phóng chỗ rồi ghi đè, cần quy trình riêng.
+
+**Thực hiện:** nối tiếp placement/group đã chốt vào đúng nhật ký, các loại báo
+cáo, mốc/phiên bản/feedback hiện có. Một đại diện nhóm nộp chung, thành viên đọc;
+file theo parent và người được phân công. Bổ sung minh chứng, không viết lại
+báo cáo/bundle. Trạng thái trễ căn cứ due date và phiên bản hiện hành; hoàn thành
+cần tiêu chuẩn chính thức, không suy từ một phiếu nhận xét hoặc điểm tạm.
+
+**Đánh giá:** tiếp tục Enterprise/InternshipLecturer và hai phiếu đồ án cũ.
+Chính sách mới phải có nguồn, version, ngày/người duyệt, đủ thành phần và tham
+số đã chốt trước Approved; thực tập50/50 vẫn chỉ là đề xuất chờ xác nhận. Hội
+đồng là quan hệ công tác của Lecturer, không phải role thứ năm. Admin tổ chức
+hội đồng/lịch; chỉ member được phân công mới chấm đúng nhóm/SV. Chưa chốt kiêm
+nhiệm, số phiếu/quorum, tổng hợp thành viên, ba trọng số thì không bật tính/công
+bố theo hội đồng. Không tự tạo rubric hoặc tên tiêu chí thành mẫu chính thức.
+
+**Kết quả lịch sử:** giữ điểm trong placement/group member và receipt format2
+của đợt Legacy. Sau duyệt, receipt version mới chứa PolicyVersionId, component
+IDs và weights/algorithm snapshot, không thay reader cũ bằng rule ba thành phần
+cho tất cả đợt. Đổi chương trình/tín chỉ/chính sách không tính lại hay tự công bố
+điểm; phiếu đã dùng không sửa. Thu hồi/công bố lại phải preview, kiểm version,
+lưu lý do và tạo snapshot mới.
+
+Kết quả kết hợp lấy **đúng cặp enrollment của cùng SV/chương trình**, chọn rõ
+nguồn khi có nhiều kỳ; không lấy “điểm mới nhất” theo StudentId. Cần hai kết quả
+học phần đã đủ thành phần và công bố hợp lệ, credits/chính sách cùng version,
+không nhập thiếu thành0. Công thức theo tín chỉ mới là đề xuất; chưa có quy
+tắc làm tròn/quy đổi/xếp loại thì chưa tính kết quả chính thức. RawValue dùng
+decimal(19,8) là độ chính xác lưu trữ kỹ thuật, không là quy định làm tròn. Khi
+một kết quả nguồn bị thu hồi, chặn hiển thị/xuất kết quả kết hợp hiện hành và
+yêu cầu đối chiếu/thu hồi, không tự tính lại; giữ bản lịch sử. Đây không phải
+GPA toàn khóa. Ví dụ8 và9 với4/8 ra8.67 chỉ là minh họa của yêu cầu.
+
+### Chuyển đổi, phục hồi và kiểm thử schema sau duyệt
+
+- Chưa chạy SQL, migration, scaffold hay đọc/ghi database chính. Chưa tạo database
+  SQL thử. Thiết kế bắt đầu từ mapping30 bảng, không từ một backup sinh viên.
+- DDL sau duyệt phải có guard không chạy mặc định, từ chối DO_AN_TOT_NGHIEP khi
+  kiểm thử, version/checksum và kế hoạch áp dụng được duyệt riêng. Mọi FK mới
+  trên bảng cũ nullable; không seed credits/quota/GPA, không sửa FK cũ hoặc điểm.
+- Triển khai từng lô: phase3 khóa/chương trình/scope/batch/enrollment và hai bảng
+  học vụ; phase4 quota/suitability và mở rộng placement; phase5 attachments;
+  phase6 policy; phase7 ba bảng hội đồng; phase8 kết quả kết hợp. Các FK phase sau
+  chỉ thêm khi bảng cha có thật; không chạy một script45 bảng để thay thế30 bảng.
+- Dùng SQL Server riêng được cấp phép, tên thuộc DO_AN_STAGE1_TEST_*; nạp fixture
+  tổng hợp, không sao318 tài khoản. Kiểm unique/filter/XOR/composite FK, precision,
+  UTC, rowversion, trường hợp null, lịch trùng và FK cùng học phần/cùng SV.
+- Riêng CHK_Placement_CompanySource: thử nhánh Legacy doanh nghiệp nội bộ/ngoài,
+  School chờ công ty đúng enrollment, dữ liệu thiếu Origin/enrollment, application
+  có nhưng company null và cố đổi PendingApproval sang Active khi chưa tiếp nhận.
+  Mapping EF/SQLite RAM không chứng minh CHECK native này đã cho phép luồng mới.
+- Chạy hai scope đồng thời: cùng SV/đợt, chỗ cuối cùng ở hai kênh, quota GV nhóm
+  nhiều SV, reimport/OperationKey, stale preview/scope/academic evidence, commit
+  lỗi phải rollback cả bản ghi/audit/thông báo; file lỗi phải không lộ hoặc mất
+  tài liệu đã tham chiếu. Provider giả không được bật trên SQL để bỏ học vụ.
+- Kiểm Legacy chưa có enrollment vẫn đọc đúng; receipt format2 trước/sau đổi
+  cấu hình vẫn giữ điểm. Kiểm thiếu thành phần/hội đồng/quorum/nguồn/credits đều
+  không công bố. Kiểm đổi membership hoặc thu hồi điểm nguồn chặn đúng phạm vi.
+- Trước áp dụng thật cần backup và rehearsal restore được duyệt, snapshot đối
+  chiếu metadata và hash/count theo phạm vi cần thiết, cửa sổ triển khai và
+  người thực hiện. Nếu chưa có dữ liệu mới có thể quay app về phiên bản tương
+  thích, giữ schema additive. Khi đã có dữ liệu mới, dừng writer của luồng mới
+  để sửa tiến/khôi phục có kiểm soát; không cho app cũ tiếp tục ghi quota/điểm
+  mới, không DROP bảng để rollback, không restore main khi chưa được phép.
+- Database First chỉ scaffold có kiểm soát sau duyệt, giới hạn đúng đối tượng
+  mới, rà diff theo từng lô; không scaffold lại toàn project hoặc ghi đè entity
+  đang có. Hồi quy toàn bộ phase9 và nghiệm thu của chủ dự án còn ở phía sau.
+
+### Phần chuẩn bị đã triển khai và kết quả kiểm tra thực tế
+
+Thêm [validator](Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs) và
+[model preview](Areas/Admin/ViewModels/CourseEnrollmentPreviewModels.cs).
+Chỉ nhận snapshot tham chiếu truyền vào, xử lý trong bộ nhớ; không DbContext,
+file I/O, DI, controller, route, Excel parser, import hay cập nhật học vụ. Scope
+chưa được phê duyệt, khóa chưa đối chiếu, trùng/mã sai, sai khoa/học phần/đợt
+đều có lỗi riêng; không suy mã số từ MSSV có0 đầu. Metadata nguồn thiếu có cảnh
+báo để đối chiếu, không tự chứng nhận nguồn. Snapshot tin cậy phải được adapter
+server xây sau duyệt, không được bind từ form. IsValidData không xác nhận nợ môn,
+không kiểm chương trình/version chưa có schema, không cấp quyền xác nhận nhập.
+
+| Kiểm tra mới trong lượt Giai đoạn1–2 | Kết quả thực chạy |
+| --- | --- |
+| Git đầu lượt | main tại d04e8c7, sạch; không checkout/reset/merge |
+| Build Debug toàn solution, dùng artifacts riêng và --no-restore | PASS, 0 warning, 0 error; dùng cache đã có, không phải restore sạch mới |
+|8 console suite được chọn | **1.358 Passed, 0 Failed, 0 Skipped**: Completion317; Stage2 109; ThesisWorkflow169; ThesisGroups88; Grading146; FinalResults141; Reporting205; Notifications183 |
+|26 kiểm tra mới của validator trong Completion | PASS: dữ liệu hợp lệ,0 đầu/trim, hai học phần trùng số ID, mã thiếu/sai/ambiguous/trùng, sai khoa/khóa/metadata, chưa xác nhận khóa/scope, đã đăng ký, tài khoản inactive/thiếu role, nguồn thiếu metadata, rỗng/quá giới hạn, bất biến đầu vào |
+| Hợp đồng runtime trong Completion |193 action và119 Razor view vẫn kiểm được; không đổi snapshot MVC hoặc thêm endpoint |
+| Chrome, Release, toàn17 suite và native SQL trong lượt này | Không chạy; không chép các số PASS của lượt trước sang lượt này |
+| Đường dẫn/hướng dẫn và hai README | PASS: verify-handoff có1.351 kiểm tra; hai mục mới khớp sau chuẩn hóa link theo vị trí, giữ nội dung Git README cũ, đủ8 dòng GV và0/8 nghiệm thu; không có PROJECT_PROGRESS.md |
+
+Console dùng whitelist SQLite RAM/TestServer, private files/DevMail tạm và SMTP
+giả theo hướng dẫn run-tests của project. Không khởi chạy website chính hoặc
+Chrome trong lượt này; các process console đã kết thúc exit0. Chưa kiểm chứng
+SQL Server, Excel nguồn chính thức, import/phân công/hội đồng/công thức mới hoặc
+giao diện cho luồng mới. Không tự coi các tests cũ là nghiệm thu GV-01…GV-08.
+
+**File thêm:** Areas/Admin/Services/CourseEnrollmentPreviewValidator.cs;
+Areas/Admin/ViewModels/CourseEnrollmentPreviewModels.cs;
+tests/Completion.Checks/CourseEnrollmentPreviewChecks.cs.
+**File sửa:** tests/Completion.Checks/Program.cs; hai README; PROJECT_MAP.md;
+docs/business-rules.md, feature-matrix.md, MAINTENANCE_GUIDE.md, testing.md,
+internship-academic-verification.md, thesis-academic-verification.md.
+**File xóa:** không có. Entity, DbContext, SQL, dependency, quyền, URL, template,
+service nghiệp vụ đang vận hành và chính sách điểm không đổi.
+
+**Lỗi/giới hạn phát hiện:** các khoảng trống và khác biệt đơn vị quota/điểm được
+liệt kê ở trên; chưa tự sửa nghiệp vụ chưa duyệt. Không có lỗi build/assertion
+trong lượt kiểm tra mới. Mẫu Excel tài khoản hiện tại không phù hợp học phần;
+không tái sử dụng để tránh tạo lại318 tài khoản. Các hướng thiết kế xác minh cũ
+được liên kết lại tới phương án thống nhất này, không tự coi là đã được duyệt.
+
+### Cần chủ dự án phê duyệt trước triển khai tiếp
+
+1. Phương án15 bảng/9 bảng mở rộng theo từng phase, cùng cơ chế opt-in chỉ đợt
+   mới. Trước mắt duyệt phần phase3: khóa/chương trình/scope/batch/enrollment và
+   học vụ; chưa áp dụng DDL vào main từ việc duyệt thiết kế.
+2. Danh sách khóa/chương trình/tín chỉ chính thức và ánh xạ SV/lớp, kể cả chuyển
+   lớp/khóa; mẫu Excel đăng ký học phần và căn cứ nhận danh sách, cửa sổ tiếp
+   nhận/bổ sung và phân công. Không suy từ các ví dụ4/8 hoặc dữ liệu MSSV.
+3. Nguồn xác minh không nợ môn, định nghĩa môn đang học/chờ điểm/học lại, người
+   Admin có thẩm quyền, ngày chốt, hiệu lực, thu hồi/đính chính và dữ liệu minh chứng.
+4. Đơn vị quota SV cho đợt mới, định mức từng GV, phạm vi chuyên môn, thuật toán
+   preview và quy tắc vào nhóm khi supervisor khác nhau; nguồn khả năng tiếp
+   nhận, cách giữ chỗ/Company xác nhận và xử lý chuyển phân công.
+5. Mẫu phiếu chính thức cho thực tập, hướng dẫn, phản biện, hội đồng; thẩm quyền
+   xác nhận hoàn thành, loại/hạn mức file và quy trình đính chính phiếu.
+6. Trọng số thực tập50/50 và ngày áp dụng; ba trọng số đồ án, quorum/cách tổng hợp
+   hội đồng, quy tắc kiêm nhiệm, giờ/phòng; công thức kết hợp tín chỉ, chọn kỳ,
+   làm tròn/quy đổi/xếp loại. Chưa có quyết định thì policy mới luôn Draft.
+7. SQL Server kiểm thử riêng, quyền tạo schema/fixture trên đó và kế hoạch kiểm
+   thử/chuyển đổi/backup/restore; chưa có quyền thử ghi database chính.
+
+**Công việc tiếp theo sau duyệt:** chốt từ điển dữ liệu/DDL phase3, thử native SQL
+riêng trước; sau đó xây CRUD khóa/chương trình và nhập học phần theo preview/
+confirm, nối provider học vụ đúng phạm vi rồi mới sang phân công. Giai đoạn3–9
+chưa triển khai. Trạng thái Git bàn giao: thay đổi còn ở working tree, không
+stage/commit/push, HEAD d04e8c7. Website chính không được khởi chạy; không tác
+động dữ liệu thật,318 tài khoản K63, mật khẩu, GPA, credits, học vụ hoặc điểm.
+
+<!-- teacher-requirements-20261128:end -->
+
 <!-- internship-academic-20261128:start -->
 ## Điều kiện đăng ký thực tập và quản lý đợt — 28/11/2026
 
