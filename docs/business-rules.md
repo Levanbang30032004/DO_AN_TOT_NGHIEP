@@ -1,10 +1,42 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+## Chính sách điểm đã thống nhất — 30/11/2026
+
+- Hai học phần có phiếu độc lập; không lấy điểm doanh nghiệp/GVHD của học phần
+  này để dùng cho học phần khác. Bảo toàn phiếu, chính sách và biên nhận lịch sử.
+  Mỗi học phần có riêng phiếu doanh nghiệp và riêng phiếu GVHD; không tự sao
+  chép, kế thừa hoặc chuyển điểm giữa thực tập chuyên ngành và đồ án tốt nghiệp.
+- GV-06: thực tập chuyên ngành = (điểm doanh nghiệp + điểm GVHD) / 2, tỷ lệ 50/50.
+  Chỉ áp dụng cho đợt mới được Admin xác nhận; không tính lại kết quả 60/40 đã
+  công bố. Đây là chính sách triển khai theo yêu cầu, chưa khẳng định là văn bản
+  chính thức của trường khi chưa có nguồn đối chiếu. Decimal, làm tròn hai chữ số.
+- GV-07 mới sẽ gồm đúng ba thành phần: GVHD, doanh nghiệp và hội đồng bảo vệ.
+  Không dùng phản biện như một thành phần điểm độc lập trong công thức mới.
+  Trọng số cấu hình phải tổng 100%, không tự đặt khi chưa được xác nhận.
+- GV-08 mới sẽ tổng hợp theo tín chỉ của đúng chương trình GV-01:
+  (điểm thực tập × tín chỉ thực tập + điểm đồ án × tín chỉ đồ án) / tổng tín chỉ.
+  Không hardcode tín chỉ hoặc tự điền dữ liệu còn thiếu.
+- Lượt hiện tại chỉ triển khai GV-06; chưa bật chính sách/công thức GV-07/GV-08.
+  Đợt mới cần Admin xác nhận 50/50 trước khi chấm; không tự dùng 60/40 mặc định.
+  Các công thức đồ án hai thành phần trong lịch sử vẫn được giữ để bảo toàn
+  dữ liệu cũ. Phần chính sách mới dùng danh sách thành phần hỗ trợ hai hoặc ba
+  điểm, nhưng không tự gán trọng số đồ án.
+
+
+GV-06 đã triển khai main ngày 30/11/2026: chỉ áp dụng 50/50 khi Admin xác nhận
+cho đợt mới; không tự sửa điểm/phiếu/chính sách lịch sử. Phiếu thiếu chưa có
+điểm tổng kết, điểm 0 hợp lệ. Công bố/thu hồi có biên nhận, phiếu điều chỉnh là
+phiên bản mới, không ghi đè. DDL không áp dụng chính sách hoặc nhập dữ liệu thật.
+Kết quả SQL/HTTP, Chrome và đối chiếu bảo toàn tại [README GV-06](../README.md#gv06-main).
+GV-07/GV-08 chưa bật; không tự đặt trọng số đồ án hoặc tín chỉ.
+
 GV-05 (30/11/2026): chỉ enrollment/GVHD chính thức và placement đã tiếp nhận
 hợp lệ mới cấp quyền thực hiện. Nhật ký theo số tuần thực tế, minh chứng riêng,
 sửa sau xác nhận cần yêu cầu hợp lệ; giữ nội dung cũ và chống stale bằng rowversion.
 Đại diện nhóm nộp báo cáo chung. Trong Stage3, GVHD duyệt và thẩm định nội dung;
-thẩm định ràng buộc snapshot, không phải điểm hay kết quả bảo vệ. Chưa thay GV-06–08.
+thẩm định ràng buộc snapshot nội dung, tách khỏi FinalScore/rowversion kỹ thuật;
+công bố/thu hồi điểm không tự làm mất thẩm định. Biên nhận thẩm định cũ giữ trong
+audit; nếu không khớp nội dung hiện hành thì GVHD đối chiếu và xác nhận lại.
 
 Bản tóm tắt quy tắc đã được chủ dự án chốt, cập nhật 28/11/2026. Trong workspace
 đầy đủ, đọc thêm `AGENTS.md` ở workspace; khi clone riêng repository, dùng tài liệu
@@ -74,8 +106,9 @@ triển khai phân bổ trường chủ động, hội đồng hoặc công th�
 mức8 là ví dụ, không phải dữ liệu K63. Không suy khóa từ MSSV/tên lớp hoặc lấy
 `Classes.CohortYear` chưa đối chiếu làm ánh xạ chính thức.
 
-Điểm thực tập 50/50, ba thành phần đồ án và tổng hợp theo tín chỉ đang chờ quy
-định chính thức. Tiếp tục giữ điểm/phiếu/biên nhận đã công bố và công thức cũ bên
+Ghi chú lịch sử ngày 28/11: khi đó các công thức mới còn chờ quy định. Quyết định
+30/11 ở đầu tài liệu đã xác nhận triển khai GV-06 50/50 cho đợt mới; GV-07/GV-08
+thực hiện giai đoạn sau. Giữ điểm/phiếu/biên nhận đã công bố và công thức cũ bên
 dưới. `MaxThesisQuota` đang tính theo nhóm; không đổi ý nghĩa sang số sinh viên
 cho đợt cũ. Thiết kế mới phải ghi đơn vị định mức và phiên bản áp dụng theo đợt.
 

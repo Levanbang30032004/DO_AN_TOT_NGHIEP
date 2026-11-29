@@ -23,6 +23,7 @@ public sealed class RubricsController(RubricService rubrics) : Controller
     [HttpGet("Details/{id:int}")] public Task<IActionResult> Details(int id) => Read("Details", () => rubrics.DetailsAsync(id, Actor));
     [HttpGet("Create")] public IActionResult Create() => Page("Form", new RubricTemplateForm { Criteria = [new() { OrderIndex = 1 }, new() { OrderIndex = 2 }, new() { OrderIndex = 3 }] });
     [HttpGet("Edit/{id:int}")] public Task<IActionResult> Edit(int id) => Read("Form", () => rubrics.EditAsync(id, Actor));
+    [HttpGet("Copy/{id:int}")] public Task<IActionResult> Copy(int id)=>Read("Form",()=>rubrics.CopyAsync(id,Actor));
     [HttpPost("Create")] public Task<IActionResult> Create(RubricTemplateForm form) => Save(0, form);
     [HttpPost("Edit/{id:int}")] public Task<IActionResult> Edit(int id, RubricTemplateForm form) => Save(id, form);
     private async Task<IActionResult> Save(int id, RubricTemplateForm form)

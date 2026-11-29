@@ -45,7 +45,17 @@ public sealed partial class ExecutionProgressService
             var reason=!assessment.CanRegister?assessment.Reason:!formal?"Chờ GVHD chính thức khớp GV-03.":!accepted?"Chờ phân bổ và doanh nghiệp tiếp nhận hợp lệ.":ready?"Đủ nhật ký được xác nhận và ba loại báo cáo hiện hành đã duyệt; GVHD đối chiếu trước thẩm định.":"Cần hoàn thành nhật ký và các báo cáo theo kế hoạch của đợt.";
             var state=p==null||!accepted||today<r.InternshipStart||d.Length+latest.Length==0?"NotStarted":"InProgress";
             var row=new ExecutionRow("Internship",p?.PlacementId??0,r.InternshipRoundId,r.RoundName,[e.StudentId],e.Student.StudentCode,e.Student.StudentNavigation.FullName,e.Student.Class.ClassName,e.SupervisorLecturer?.LecturerNavigation.FullName,p?.Company?.CompanyName??p?.ExternalCompanyName,p?.AllocationPosition?.Title??p?.Application?.Position.Title,r.InternshipStart,r.InternshipEnd,state,missing,waiting,revisions,overdue,ready,false,reason,"",p==null?null:$"/{role}/Internships/Placement/{p.PlacementId}",tasks);
-            rows.Add(await Finish(row,new{e.EnrollmentId,e.SupervisorLecturerId,Enrollment=Convert.ToHexString(e.RowVersion),assessment.CanRegister,Active=e.Student.StudentNavigation.IsActive,Placement=p==null?null:InternshipSupport.Version(p),r.InternshipStart,r.InternshipEnd,r.Status,Diaries=d.Select(x=>InternshipSupport.Version(x)),Reports=latest.OrderBy(x=>x.ReportType).Select(x=>new{x.ReportId,x.VersionNumber,x.Status,x.FileUrl,Feedback=x.SubmissionFeedbacks.OrderBy(f=>f.FeedbackId).Select(f=>f.FeedbackId)})}));
+            // Appraisal binds execution content. Publishing/withdrawing FinalScore
+            // changes SQL rowversion, but does not change that content. Keep the
+            // optimistic rowversion checks on placement edit forms separately.
+            var placementContent=p==null?null:ManagementSupport.Version(new{
+                p.PlacementId,p.InternshipRoundId,p.StudentId,p.CompanyId,p.ApplicationId,
+                p.Status,p.SupervisorLecturerId,p.PositionId,p.CourseEnrollmentId,
+                p.PlacementSource,p.AllocatedByUserId,p.AllocatedAt,p.AllocationReason,
+                p.EmployerDecision,p.EmployerDecisionByUserId,p.EmployerDecisionAt,p.EmployerDecisionReason,
+                p.ExternalCompanyName,p.ExternalCompanyAddress,p.EnterpriseSupervisorName,
+                p.EnterpriseSupervisorEmail,p.EnterpriseSupervisorPhone,p.AcceptanceLetterUrl,p.InternshipPlanUrl});
+            rows.Add(await Finish(row,new{e.EnrollmentId,e.SupervisorLecturerId,Enrollment=Convert.ToHexString(e.RowVersion),assessment.CanRegister,Active=e.Student.StudentNavigation.IsActive,Placement=placementContent,r.InternshipStart,r.InternshipEnd,r.Status,Diaries=d.Select(x=>InternshipSupport.Version(x)),Reports=latest.OrderBy(x=>x.ReportType).Select(x=>new{x.ReportId,x.VersionNumber,x.Status,x.FileUrl,Feedback=x.SubmissionFeedbacks.OrderBy(f=>f.FeedbackId).Select(f=>f.FeedbackId)})}));
         }
     }
     private async Task ThesisRows(CourseEnrollment[] es,int actor,string role,List<ExecutionRow> rows)

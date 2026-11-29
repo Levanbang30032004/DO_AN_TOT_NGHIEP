@@ -6,6 +6,8 @@ namespace DoAnTotNghiep.Models.Entities;
 public partial class Evaluation
 {
     public int EvaluationId { get; set; }
+    public string? EvidenceFileUrl {get;set;}
+    public int? SupersedesEvaluationId {get;set;}
 
     public int TemplateId { get; set; }
 

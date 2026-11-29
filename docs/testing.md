@@ -12,6 +12,24 @@ không ghi fixture hay thử thay đổi mật khẩu. Xem [kết quả GV-05](.
 
 # Build và kiểm tra từ repository riêng
 
+## Kiểm tra GV-06 — 30/11/2026
+
+`tests/Gv06.Checks` là console opt-in trên đúng database tổng hợp dùng chung
+`DO_AN_STAGE1_TEST_STAGE3_20261128`, qua `GV06_SQL_TEST_CONNECTION`; không in
+connection string. Build bằng `--artifacts-path artifacts`. `--native` tạo bổ sung
+fixture tổng hợp qua luồng GV-01–05 và kiểm chấm/công bố/thu hồi/điều chỉnh.
+Fixture được giữ ngay trước kiểm tra; `--resume` chỉ tiếp tục trên fixture đã
+chuẩn bị khi chưa lưu phiếu, không reset hoặc tạo database. Không chạy lại toàn
+suite trên fixture đã hoàn thành. Phép thử đợt chưa xác nhận dùng rollback.
+Chrome tại `tests/Gv06.Checks/browser-checks.cjs` dùng lại fixture native, qua
+`--browser`; kiểm biểu mẫu thật, responsive, Excel và dừng host/giải phóng cổng.
+Kết quả cuối ghi ở [README GV-06](../README.md#gv06-main).
+
+Hồi quy liên quan chạy RAM: Grading, FinalResults, ThesisWorkflow với
+`Stage3__Enabled=false` riêng tiến trình. Kiểm hợp đồng MVC/Razor và main chỉ
+đọc tái sử dụng Gv04.Checks đã bổ sung phạm vi GV-06. Main không dùng fixture,
+không listener/worker/sinh key, SQL interceptor chặn mọi lệnh ngoài SELECT.
+
 ## Kiểm tra GV-04 — 29/11/2026
 
 Runner opt-in [Gv04.Checks](../tests/Gv04.Checks/Gv04.Checks.csproj) được thêm vào

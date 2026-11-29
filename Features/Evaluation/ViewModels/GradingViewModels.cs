@@ -21,6 +21,10 @@ public sealed class RubricCriterionForm
 }
 public sealed class RubricTemplateForm
 {
+    [StringLength(300)] public string? SourceReference {get;set;}
+    [StringLength(2000)] public string? Guidance {get;set;}
+    public bool IsReference {get;set;}
+    public int? PreviousTemplateId {get;set;}
     [BindNever] public int Id { get; set; }
     public string? Version { get; set; }
     [Required(ErrorMessage = "Nhập tên mẫu đánh giá."), StringLength(200, ErrorMessage = "Tên mẫu tối đa 200 ký tự.")]
@@ -44,6 +48,10 @@ public sealed record RubricDetails(int Id, string Name, string Module, string Ev
     string Version, IReadOnlyList<RubricCriterionRow> Criteria)
 {
     public decimal TotalWeight => Criteria.Sum(c => c.Weight);
+    public string? SourceReference {get;init;}
+    public string? Guidance {get;init;}
+    public bool IsReference {get;init;}
+    public int Revision {get;init;}=1;
 }
 public sealed record RubricPage(IReadOnlyList<RubricRow> Rows, int Total, int Page, string? Search)
 {
@@ -60,6 +68,10 @@ public sealed class EvaluationScoreForm
 }
 public sealed class EvaluationForm
 {
+    public IFormFile? Evidence {get;set;}
+    public int? SupersedesEvaluationId {get;set;}
+    [StringLength(500)] public string? RevisionReason {get;set;}
+    [BindNever,ValidateNever] public string? ProgressSummary {get;set;}
     [Range(1, int.MaxValue, ErrorMessage = "Chọn mẫu đánh giá hợp lệ.")] public int TemplateId { get; set; }
     [Required(ErrorMessage = "Chọn đối tượng đánh giá."), RegularExpression("InternshipStudent|ThesisGroup|ThesisIndividual", ErrorMessage = "Đối tượng đánh giá không hợp lệ.")]
     public string Target { get; set; } = "";

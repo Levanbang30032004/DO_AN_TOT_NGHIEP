@@ -1,5 +1,99 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- gv06-main-20261130:start -->
+<a id="gv06-main"></a>
+## GV-06 và đính chính chính sách điểm — 30/11/2026
+
+Tiếp tục từ commit `73c94ed`. **Đã triển khai GV-06 lên `DO_AN_TOT_NGHIEP`**,
+kiểm tra sau triển khai đạt. **Chờ chủ dự án nghiệm thu**.
+Các trạng thái GV-06 “chưa triển khai” trong mục GV-05 trở về trước là lịch sử.
+
+### Quy định thống nhất cho GV-06–08
+
+- **GV-06:** điểm thực tập chuyên ngành = (điểm doanh nghiệp + điểm GVHD) / 2,
+  đúng 50% + 50%; decimal, làm tròn hai chữ số, midpoint away from zero.
+  Admin xác nhận chính sách cho đợt mới trước chấm; không tự dùng mặc định 60/40.
+  Điểm/phiếu/biên nhận lịch sử 60/40 giữ nguyên, không tính lại khi đọc.
+- **GV-07, giai đoạn sau:** đúng ba thành phần GVHD, doanh nghiệp và hội đồng
+  bảo vệ; không dùng phản biện như thành phần điểm độc lập trong công thức mới.
+  Trọng số cấu hình có tổng 100%; chưa xác nhận thì không tự đặt hay kích hoạt.
+- **GV-08, giai đoạn sau:** (điểm thực tập × tín chỉ thực tập + điểm đồ án × tín
+  chỉ đồ án) / tổng tín chỉ; lấy từ đúng chương trình đào tạo GV-01, không
+  hardcode hoặc điền nguồn thiếu. Chưa bật công thức tổng hợp tín chỉ.
+- Mỗi học phần có phiếu doanh nghiệp và phiếu GVHD độc lập. Không sao chép,
+  kế thừa hay dùng điểm học phần này cho học phần khác. Chính sách dùng danh
+  sách hai/ba thành phần; công thức đồ án hai thành phần cũ chỉ giữ cho lịch sử.
+  Đây là chính sách triển khai theo yêu cầu, chưa khẳng định là văn bản trường.
+
+### Chức năng và file liên quan
+
+Admin mở `/Admin/InternshipGrading`, chọn đợt và xác nhận chính sách 50/50 khi
+đợt chưa có phiếu/điểm/lịch sử công bố. Theo dõi hai thành phần, lọc/tìm kiếm,
+xuất Excel, xem trước và xác nhận công bố từng sinh viên hoặc tối đa 100 hồ sơ.
+Thiếu phiếu giữ “chưa đủ”, điểm 0 là điểm hợp lệ. Đợt đã dùng khóa chính sách.
+GVHD/doanh nghiệp chấm phiếu đúng phạm vi sau thẩm định GV-05 hiện hành;
+minh chứng PDF riêng có kiểm quyền tải. Sau thu hồi công bố có lý do, người
+chấm lập phiên bản điều chỉnh; giữ nguyên phiếu/PDF cũ và lịch sử công bố.
+Mẫu đã dùng không sửa; có sao chép thành phiên bản mới mặc định chưa kích hoạt.
+
+File chính: `Areas/Admin/{Controllers/InternshipGradingController.cs,Views/InternshipGrading}`;
+`Features/Evaluation/Services/{RoundGradingPolicyService,InternshipGradingService,
+EvaluationService.Gv06,FinalResultService.Batch,RubricService.Gv06}.cs`, controller
+EvaluationFiles, view/model chấm điểm; `Data/DoAnDbContext.Gv06.cs`, Evaluation
+entity, SQL/runner GV-06, `tests/Gv06.Checks`. Cập nhật hai AGENTS, hai README,
+`docs/business-rules.md`, PROJECT_MAP và hướng dẫn kiểm tra/triển khai.
+
+Thẩm định GV-05 nay gắn nội dung thực hiện, tách khỏi FinalScore và rowversion
+kỹ thuật để công bố/thu hồi không tự làm mất thẩm định. Dấu thẩm định cũ vẫn
+giữ trong audit; nếu không khớp snapshot nội dung mới, GVHD phải đối chiếu và
+thẩm định lại, không tự xác nhận thay. Main chưa có enrollment chính thức.
+
+### Kết quả thực tế và phần còn chờ
+
+- Build web/runner liên quan: 0 lỗi, 0 cảnh báo.
+- SQL/HTTP GV-06: 39 đạt, 0 lỗi trên DB tổng hợp dùng chung; kiểm công bố,
+  thu hồi, phiên bản phiếu, PDF/quyền, policy freeze/stale, Excel, batch/replay,
+  thẩm định và đọc biên nhận cũ 60/40. Phép thử đợt chưa xác nhận dùng rollback.
+- Hồi quy RAM Grading/FinalResults/ThesisWorkflow: 146 + 141 + 169 = 456 đạt.
+- Hợp đồng MVC: giữ 251 action cũ, thêm 11 = 262; 148 Razor view discoverable.
+- Kiểm tra tĩnh bàn giao: 1.600 đạt; `git diff --check` đạt.
+- Chrome GV-06: 32 đạt, 0 lỗi; biểu mẫu chấm/thu hồi/điều chỉnh/công bố thực,
+  quyền tải, Excel, thẩm định và responsive 320/390/768/1440 px; không lỗi JS/asset.
+- Main TestServer chỉ đọc: 34 đạt, 0 lỗi, bốn vai trò; startup verifier đạt,
+  SQL interceptor chỉ nhận SELECT, không mở listener/worker hoặc sinh key.
+- Runner `scripts/deploy-gv06.ps1` tái sử dụng backup COPY_ONLY/CHECKSUM đã
+  VERIFYONLY và bản phục hồi RESTRICTED_USER có sẵn; rehearsal gắn đúng hash
+  SQL/backup rồi mới áp dụng main trong transaction, không tạo database mới.
+  Sau DDL/TestServer, toàn bộ dữ liệu ở 37 bảng cũ theo cột gốc, tệp/keys và
+  CHECKDB đều đạt. Giữ 339 Student, 23 Lecturer, 367 Users; không nhập fixture.
+
+SQL `database/deployment/20261130_GV06.sql` thêm EvidenceFileUrl và
+SupersedesEvaluationId cho Evaluations, FK/CHECK và index phiên bản phiếu;
+main vẫn 36 bảng nghiệp vụ + sysdiagrams, 17 trigger cũ và một sequence.
+Chính sách theo đợt lưu phiên bản append-only trong AuditLogs, không tạo bảng.
+Startup verifier kiểm toàn bộ metadata bằng đúng hai fingerprint đã kiểm:
+sạch `310AB09CB89F8885F40948DB9372209233DE8F406A11589B09C7E83C055B9C62`,
+main `C8209B9D27E4E7DA05C4A173663B856C84DFD45357B6DB9B7E31875D4D3D0E23`.
+SQL SHA-256 `6DD3CC9A6444B76071FED5E696D737477BCD4C547F2587E81C9E34CB32442F11`.
+Manifest/backup giữ trong kho bảo vệ ngoài Git, không chép bí mật vào tài liệu.
+
+Đã sửa lỗi công bố làm đổi rowversion và mất thẩm định; kiểm lại luồng đạt.
+Một lượt SQL bị timeout; đã tiếp tục fixture hiện có, không reset. Assertion
+Chrome được sửa để chấp nhận dấu phẩy thập phân trên giao diện Việt Nam.
+Các log giữ riêng ở Git root `.qa/test-results/gv06-*`.
+C/F đầu lượt tiếp tục 91,47/47,79 GiB; cuối 91,47/47,97 GiB, các bước đều giữ
+dự trữ 20 GiB cộng dự trù. Đã dọn đúng 2.318 binary kiểm thử có thể tái tạo,
+2.237,48 MiB; giữ web Debug, metadata/config/source/fixtures/log/keys/backup.
+Danh sách xác minh tại `.qa/test-results/gv06-clean-output.json`.
+Host thử đã dừng, cổng Chrome đã giải phóng; không giữ website chạy.
+Stage3 Development giữ bật; appsettings.json bàn giao vẫn tắt mặc định.
+
+Không tự gán chương trình/tín chỉ/enrollment/điểm thật hoặc chính sách cho đợt
+main. Chưa triển khai GV-07/GV-08. Chưa kiểm luồng dương tính bằng dữ liệu học
+phần chính thức trên main; chờ nguồn thật và chủ dự án nghiệm thu.
+Không stage, commit hoặc push.
+<!-- gv06-main-20261130:end -->
+
 <!-- gv05-main-20261130:start -->
 <a id="gv05-main"></a>
 ## GV-05 đã triển khai trên main — 30/11/2026

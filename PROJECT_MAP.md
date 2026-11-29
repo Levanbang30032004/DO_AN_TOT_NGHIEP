@@ -1,5 +1,15 @@
 # Bản đồ source code
 
+**GV-06 — 30/11/2026:** `/Admin/InternshipGrading`, `Policy/{roundId}`, Excel
+và xem trước/công bố hàng loạt; controller/views trong `Areas/Admin`.
+`Features/Evaluation/Services/{RoundGradingPolicyService,InternshipGradingService,
+EvaluationService.Gv06,FinalResultService.Batch,RubricService.Gv06}.cs`;
+`EvaluationFilesController` phục vụ PDF riêng, `Evaluations/Revise/{id}` theo vai trò.
+`Data/DoAnDbContext.Gv06.cs`, SQL `20261130_GV06.sql`, runner `deploy-gv06.ps1`,
+`tests/Gv06.Checks`. Chính sách theo đợt nằm trong AuditLogs; chỉ bật thực tập
+50/50 sau Admin xác nhận. GV-07/GV-08 chưa bật; biên nhận cũ giữ tỷ lệ lịch sử.
+Thẩm định GV-05 gắn nội dung placement, tách khỏi FinalScore/rowversion kỹ thuật.
+
 **GV-05 — 30/11/2026:** `/{Admin|Student|Lecturer|Employer}/Progress`;
 `Features/Shared/{Controllers/ExecutionProgressController.cs,Services/ExecutionProgressService*.cs,ViewModels/ExecutionProgressModels.cs,Views/Progress}`.
 Nhật ký bổ sung/lịch sử/minh chứng dùng `InternshipPlacementService.Diaries.cs`,

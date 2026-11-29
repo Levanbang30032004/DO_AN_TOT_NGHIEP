@@ -1,5 +1,30 @@
 # Giai đoạn 3 — đã triển khai database chính, 29/11/2026
 
+## GV-06 đã triển khai main — 30/11/2026
+
+`scripts/deploy-gv06.ps1 -Mode MainApply -Authorized` đã đạt sau native GV-06
+và Chrome. Tái sử dụng backup GV-06 COPY_ONLY/CHECKSUM/VERIFYONLY và bản phục hồi
+RESTRICTED_USER đã có; không tạo DB mới. Rehearsal gắn SQL SHA-256
+`6DD3CC9A6444B76071FED5E696D737477BCD4C547F2587E81C9E34CB32442F11`, backup hash,
+schema trước `BC9C3911C1E14DA93F1DA766EEA3D28EBA46354BBA20107CD5712FEC3BFB1D64`
+và schema sau main `C8209B9D27E4E7DA05C4A173663B856C84DFD45357B6DB9B7E31875D4D3D0E23`.
+Schema sạch tương ứng `310AB09CB89F8885F40948DB9372209233DE8F406A11589B09C7E83C055B9C62`.
+Runtime verifier vẫn kiểm toàn bộ metadata bằng đúng hai fingerprint hiện hành;
+không chấp nhận schema trước GV-06 hoặc biến thể khác.
+
+SQL chỉ bổ sung minh chứng/liên kết phiên bản vào Evaluations và FK/CHECK/index,
+không thêm bảng/trigger. Main giữ 36 bảng nghiệp vụ + sysdiagrams, 17 trigger và
+một sequence. Chính sách theo đợt dùng AuditLogs; DDL không tự áp dụng 50/50,
+không thay điểm/phiếu/chính sách cũ, không tạo enrollment hoặc dữ liệu thật.
+Admin xác nhận cho đợt mới qua `/Admin/InternshipGrading`; GV-07/GV-08 chưa bật.
+
+Sau DDL, TestServer main chỉ đọc đạt 34 kiểm tra. `-Mode Verify -Authorized`
+đối chiếu đủ 37 bảng theo cột gốc, storage/keys, metadata và CHECKDB đều đạt.
+Manifest/backup riêng được bảo vệ và giữ lịch sử ngoài Git. Chi tiết chức năng,
+kiểm thử, dung lượng và phần chờ ở [README GV-06](../README.md#gv06-main).
+
+Các trạng thái GV-05 trở về trước dưới đây là lịch sử.
+
 GV-05 đã áp dụng main ngày 30/11/2026: không thêm bảng/trigger, chỉ bốn cột
 nhật ký (minh chứng, hai cờ yêu cầu sửa, rowversion). Runner
 `scripts/deploy-gv05.ps1` có SharedApply/Backup/Rehearse/MainApply/Verify,

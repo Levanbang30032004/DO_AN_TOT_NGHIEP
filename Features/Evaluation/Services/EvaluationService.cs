@@ -6,6 +6,7 @@ using DoAnTotNghiep.Data;
 using DoAnTotNghiep.Models.Entities;
 using DoAnTotNghiep.Security;
 using Microsoft.EntityFrameworkCore;
+using DoAnTotNghiep.Features.Internship.Services;
 
 namespace DoAnTotNghiep.Features.Evaluation.Services;
 
@@ -13,7 +14,7 @@ using Student = global::DoAnTotNghiep.Models.Entities.Student;
 using Lecturer = global::DoAnTotNghiep.Models.Entities.Lecturer;
 using Evaluation = global::DoAnTotNghiep.Models.Entities.Evaluation;
 
-public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
+public sealed partial class EvaluationService(DoAnDbContext db, TimeProvider clock,ExecutionProgressService? progress=null,PrivateInternshipFiles? files=null)
 {
     private Task Authorize(GradingActor actor) => GradingRules.AuthorizeAsync(db, actor, AppRoles.Admin, AppRoles.Lecturer, AppRoles.Employer);
     private IQueryable<Evaluation> Visible(GradingActor actor)
@@ -87,6 +88,7 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
             GradingRules.Require(p is not null, "Không tìm thấy thực tập sinh thuộc phân công/đơn vị của bạn.", 404);
             GradingRules.Require(p!.StudentId != actor.UserId, "Không được tự chấm điểm cho chính mình.", 403);
             GradingRules.Require(p.Status is "Active" or "Completed", "Chỉ đánh giá phân công thực tập đang hoạt động hoặc đã hoàn thành.");
+            await CheckProgress(id,p.StudentId);
             return new(target, id, null, p.Name, p.Code, p.Round, "Internship", actor.Role == AppRoles.Employer ? "Enterprise" : "InternshipLecturer", [],
                 ManagementSupport.Version(new { Placement = p, Revision = await GradingRules.RevisionAsync(db, "InternshipPlacement", id) }));
         }
@@ -109,9 +111,13 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
             g.SupervisorLecturerId == actor.UserId ? "ThesisSupervisor" : "ThesisReviewer", members.Select(m => new EvaluationMember(m.StudentId, m.Name, m.Code)).ToArray(),
             ManagementSupport.Version(new { Group = g, Members = members, Revision = await GradingRules.RevisionAsync(db, "ThesisGroup", id) }));
     }
-    private IQueryable<Evaluation> Slot(EvaluationSubject subject, int evaluator) => db.Evaluations.Where(e => e.EvaluatorUserId == evaluator && e.EvaluationTarget == subject.Target &&
+    private IQueryable<Evaluation> Slot(EvaluationSubject subject, int evaluator)
+    {
+        var q=db.Evaluations.Where(e => e.EvaluatorUserId == evaluator && e.EvaluationTarget == subject.Target &&
         e.Template.EvaluatorType == subject.EvaluatorType && (subject.Target == "InternshipStudent" ? e.InternshipPlacementId == subject.Id :
             e.ThesisGroupId == subject.Id && e.StudentId == subject.StudentId));
+        return db.Stage3Enabled?q.Where(e=>!db.Evaluations.Any(n=>n.SupersedesEvaluationId==e.EvaluationId)):q;
+    }
 
     public async Task<EvaluationSelection> SelectAsync(string target, int id, int? studentId, GradingActor actor)
     {
@@ -130,17 +136,20 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
             "Mẫu đánh giá không phù hợp đối tượng hoặc vai trò được phân công.");
         var criteria = GradingRules.Rows(template); GradingRules.ValidateCriteria(criteria);
         var rubricVersion = await GradingRules.VersionAsync(db, template);
-        var rubric = new RubricDetails(templateId, template.TemplateName, template.ModuleType, template.EvaluatorType, template.IsActive, false, rubricVersion, criteria);
-        return new(subject, rubric, ManagementSupport.Version(new { Actor = actor, Template = rubricVersion, Subject = subject.Version, target, id, studentId }));
+        var rubric = await new RubricService(db,clock).DetailsAsyncForEvaluation(template);
+        var latest=await Slot(subject,actor.UserId).MaxAsync(e=>(int?)e.EvaluationId);
+        string? appraisalStamp=null;
+        if(db.Stage3Enabled&&subject.Module=="Internship"&&progress!=null){var student=await db.InternshipPlacements.Where(p=>p.PlacementId==id).Select(p=>p.StudentId).SingleAsync();appraisalStamp=(await progress.DetailsAsync("Internship",id,student,"Student")).Version;}
+        return new(subject, rubric, ManagementSupport.Version(new { Actor = actor, Template = rubricVersion, Subject = subject.Version, target, id, studentId,Latest=latest,Appraisal=appraisalStamp }));
     }
     public async Task<EvaluationForm> FormAsync(int templateId, string target, int id, int? studentId, GradingActor actor)
     {
         var context = await ContextAsync(templateId, target, id, studentId, actor);
         GradingRules.Require(!await Slot(context.Subject, actor.UserId).AnyAsync(), "Bạn đã có phiếu đánh giá cho vai trò này. Không chấm trùng bằng mẫu khác.", 409);
-        return new() { TemplateId = templateId, Target = target, TargetId = id, StudentId = studentId, Version = context.Version, Context = context,
+        return new() { TemplateId = templateId, Target = target, TargetId = id, StudentId = studentId, Version = context.Version, Context = context,ProgressSummary=await Summary(context.Subject),
             Scores = context.Rubric.Criteria.Select(c => new EvaluationScoreForm { CriteriaId = c.Id }).ToList() };
     }
-    public async Task<int> SaveAsync(EvaluationForm form, GradingActor actor)
+    private async Task<int> SaveCore(EvaluationForm form, GradingActor actor,string? evidence)
     {
         await GradingRules.AuthorizeAsync(db, actor, AppRoles.Lecturer, AppRoles.Employer);
         GradingRules.Validate(form); foreach (var row in form.Scores) GradingRules.Validate(row);
@@ -153,7 +162,14 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
         }
         var context = await ContextAsync(form.TemplateId, form.Target, form.TargetId, form.StudentId, actor);
         GradingRules.Current(form.Version, context.Version);
-        GradingRules.Require(!await Slot(context.Subject, actor.UserId).AnyAsync(), "Bạn đã có phiếu đánh giá cho vai trò này; không được chấm trùng.", 409);
+        var existing=await Slot(context.Subject,actor.UserId).AsNoTracking().ToArrayAsync();
+        Evaluation? previous=null;
+        if(form.SupersedesEvaluationId.HasValue){
+            GradingRules.Require(db.Stage3Enabled&&form.Target=="InternshipStudent"&&!string.IsNullOrWhiteSpace(form.RevisionReason),"Phiên bản điều chỉnh cần đúng học phần và lý do.");
+            previous=existing.SingleOrDefault(e=>e.EvaluationId==form.SupersedesEvaluationId&&e.EvaluatorUserId==actor.UserId);
+            GradingRules.Require(previous!=null,"Phiếu gốc không thuộc bạn hoặc đã được thay thế.",409);
+            await RequireWithdrawn(form.TargetId);
+        }else GradingRules.Require(existing.Length==0,"Bạn đã có phiếu đánh giá cho vai trò này; không được chấm trùng.",409);
         var criteria = context.Rubric.Criteria;
         GradingRules.Require(form.Scores.Count == criteria.Count && form.Scores.Select(s => s.CriteriaId).Distinct().Count() == criteria.Count &&
             form.Scores.All(s => criteria.Any(c => c.Id == s.CriteriaId)), "Phải chấm đủ đúng các tiêu chí của mẫu, không thêm hoặc lặp tiêu chí.");
@@ -166,7 +182,8 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
         var evaluation = new Evaluation { TemplateId = form.TemplateId, EvaluatorUserId = actor.UserId, EvaluationTarget = form.Target,
             InternshipPlacementId = form.Target == "InternshipStudent" ? form.TargetId : null,
             ThesisGroupId = form.Target != "InternshipStudent" ? form.TargetId : null, StudentId = form.StudentId,
-            TotalScore = GradingRules.Total(criteria, form.Scores), GeneralComment = ManagementSupport.Clean(form.GeneralComment), EvaluatedAt = clock.GetUtcNow().UtcDateTime };
+            TotalScore = GradingRules.Total(criteria, form.Scores), GeneralComment = ManagementSupport.Clean(form.GeneralComment), EvaluatedAt = clock.GetUtcNow().UtcDateTime,
+            EvidenceFileUrl=evidence??previous?.EvidenceFileUrl,SupersedesEvaluationId=previous?.EvaluationId };
         foreach (var row in form.Scores) evaluation.EvaluationScores.Add(new EvaluationScore { TemplateId = form.TemplateId,
             CriteriaId = row.CriteriaId, Score = row.Score!.Value, Note = ManagementSupport.Clean(row.Note) });
         db.Evaluations.Add(evaluation); await db.SaveChangesAsync();
@@ -174,6 +191,8 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
             "Một phiếu đánh giá thành phần đã được lưu. Nhà trường có thể theo dõi tình trạng hoàn thành trong danh sách đánh giá.", "/Admin/Evaluations");
         GradingRules.Log(db, clock, actor, "Evaluation.Submitted", "Evaluation", evaluation.EvaluationId,
             "Đã lưu phiếu " + form.Target + "; rubric=" + form.TemplateId + "; không tổng hợp/công bố điểm cuối.");
+        if(previous!=null)GradingRules.Log(db,clock,actor,"GV06.EvaluationRevised","Evaluation",evaluation.EvaluationId,
+            System.Text.Json.JsonSerializer.Serialize(new{Previous=previous.EvaluationId,Reason=form.RevisionReason!.Trim()}));
         await db.SaveChangesAsync(); await transaction.CommitAsync(); return evaluation.EvaluationId;
     }
     public async Task<EvaluationDetails> DetailsAsync(int id, GradingActor actor)

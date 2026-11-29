@@ -49,7 +49,9 @@ internal static partial class Entry
             var urls=role==AppRoles.Admin?new[]{"/Admin/Partners","/Admin/Partners/Create","/Admin/InternshipAllocation"}
                 .Concat(companies.Select(id=>"/Admin/Partners/"+id)).Concat(rounds.Select(id=>"/Admin/InternshipAllocation?roundId="+id)).ToArray()
                 :new[]{"/"+role+"/Allocations","/"+role};
-            foreach(var url in urls.Concat(new[]{"/"+role+"/Progress"})){using var response=await client.GetAsync(url);Check(response.StatusCode==HttpStatusCode.OK,role+" authorized Razor page renders including GV05 progress");}
+            var gradingUrls=role==AppRoles.Admin?new[]{"/Admin/InternshipGrading","/Admin/FinalResults","/Admin/Evaluations","/Admin/Rubrics"}
+                .Concat(rounds.Select(id=>"/Admin/InternshipGrading/Policy/"+id)).ToArray():role==AppRoles.Student?new[]{"/Student/Results"}:new[]{"/"+role+"/Evaluations"};
+            foreach(var url in urls.Concat(new[]{"/"+role+"/Progress"}).Concat(gradingUrls)){using var response=await client.GetAsync(url);Check(response.StatusCode==HttpStatusCode.OK,role+" authorized Razor page renders including GV05/GV06");}
             if(role!=AppRoles.Admin){using var denied=await client.GetAsync("/Admin/InternshipAllocation");Check(denied.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Forbidden,role+" cannot access Admin allocation");}
         }
         Check(app.Guard.Blocked==0,"all exercised pages issued SELECT commands only");

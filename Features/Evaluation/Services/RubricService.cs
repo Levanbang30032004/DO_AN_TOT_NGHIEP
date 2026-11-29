@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DoAnTotNghiep.Features.Evaluation.Services;
 
-public sealed class RubricService(DoAnDbContext db, TimeProvider clock)
+public sealed partial class RubricService(DoAnDbContext db, TimeProvider clock)
 {
     private Task Authorize(GradingActor actor) => GradingRules.AuthorizeAsync(db, actor, AppRoles.Admin);
     public async Task<RubricPage> ListAsync(GradingActor actor, string? search, int page)
@@ -25,15 +25,15 @@ public sealed class RubricService(DoAnDbContext db, TimeProvider clock)
     public async Task<RubricDetails> DetailsAsync(int id, GradingActor actor)
     {
         await Authorize(actor); var template = await GradingRules.TemplateAsync(db, id);
-        return new(id, template.TemplateName, template.ModuleType, template.EvaluatorType, template.IsActive,
-            await db.Evaluations.AnyAsync(e => e.TemplateId == id), await GradingRules.VersionAsync(db, template), GradingRules.Rows(template));
+        return await DetailsAsyncForEvaluation(template);
     }
     public async Task<RubricTemplateForm> EditAsync(int id, GradingActor actor)
     {
         var detail = await DetailsAsync(id, actor);
         GradingRules.Require(!detail.Used, "Mẫu đã có phiếu đánh giá, chỉ được xem hoặc bật/tắt; không sửa nội dung/tiêu chí.", 409);
         return new() { Id = id, Version = detail.Version, TemplateName = detail.Name, ModuleType = detail.Module, EvaluatorType = detail.EvaluatorType,
-            IsActive = detail.Active, Criteria = detail.Criteria.Select(c => new RubricCriterionForm { CriteriaId = c.Id, CriteriaName = c.Name, MaxScore = c.MaxScore, WeightPercent = c.Weight, OrderIndex = c.Order }).ToList() };
+            IsActive = detail.Active, SourceReference=detail.SourceReference,Guidance=detail.Guidance,IsReference=detail.IsReference,
+            Criteria = detail.Criteria.Select(c => new RubricCriterionForm { CriteriaId = c.Id, CriteriaName = c.Name, MaxScore = c.MaxScore, WeightPercent = c.Weight, OrderIndex = c.Order }).ToList() };
     }
     public async Task<int> SaveAsync(int id, RubricTemplateForm form, GradingActor actor)
     {
@@ -54,6 +54,7 @@ public sealed class RubricService(DoAnDbContext db, TimeProvider clock)
             GradingRules.Require(!await db.Evaluations.AnyAsync(e => e.TemplateId == id), "Mẫu đã được sử dụng, không được sửa tiêu chí hoặc trọng số.", 409);
         }
         var existingIds = template.RubricCriteria.Select(c => c.CriteriaId).ToHashSet();
+        if(form.PreviousTemplateId.HasValue)GradingRules.Require(id==0&&await db.RubricTemplates.AnyAsync(t=>t.TemplateId==form.PreviousTemplateId&&t.ModuleType==form.ModuleType&&t.EvaluatorType==form.EvaluatorType),"Mẫu phiên bản trước không khớp học phần/người đánh giá.");
         GradingRules.Require(form.Criteria.All(c => c.CriteriaId == 0 || existingIds.Contains(c.CriteriaId)), "Tiêu chí không thuộc mẫu đánh giá này.");
         var name = form.TemplateName.Trim();
         GradingRules.Require(!await db.RubricTemplates.AnyAsync(t => t.TemplateId != id && t.TemplateName == name && t.ModuleType == form.ModuleType && t.EvaluatorType == form.EvaluatorType), "Đã có mẫu cùng tên và loại đánh giá.", 409);
@@ -69,6 +70,10 @@ public sealed class RubricService(DoAnDbContext db, TimeProvider clock)
         await db.SaveChangesAsync();
         if(template.IsActive && (id==0 || !wasActive)) await NotificationEvents.RubricAvailableAsync(db,template,clock.GetUtcNow().UtcDateTime);
         GradingRules.Log(db, clock, actor, id == 0 ? "Rubric.Created" : "Rubric.Updated", "RubricTemplate", template.TemplateId, "Lưu mẫu/tiêu chí; tổng trọng số 100%.");
+        var prior=form.PreviousTemplateId.HasValue?await DetailsAsync(form.PreviousTemplateId.Value,actor):null;
+        var current=id==0?null:await DetailsAsync(template.TemplateId,actor);
+        GradingRules.Log(db,clock,actor,"GV06.RubricMetadata","RubricTemplate",template.TemplateId,System.Text.Json.JsonSerializer.Serialize(
+            new RubricMetadata(form.SourceReference?.Trim(),form.Guidance?.Trim(),form.IsReference,form.PreviousTemplateId,(prior?.Revision??current?.Revision??0)+1)));
         await db.SaveChangesAsync(); await transaction.CommitAsync(); return template.TemplateId;
     }
     public async Task SetActiveAsync(int id, RubricActivationForm form, GradingActor actor)

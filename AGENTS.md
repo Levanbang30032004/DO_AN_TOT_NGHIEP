@@ -1,5 +1,28 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## Chính sách điểm đã thống nhất — 30/11/2026
+
+- Hai học phần có phiếu độc lập; không lấy điểm doanh nghiệp/GVHD của học phần
+  này để dùng cho học phần khác. Bảo toàn phiếu, chính sách và biên nhận lịch sử.
+  Mỗi học phần có riêng phiếu doanh nghiệp và riêng phiếu GVHD; không tự sao
+  chép, kế thừa hoặc chuyển điểm giữa thực tập chuyên ngành và đồ án tốt nghiệp.
+- GV-06: thực tập chuyên ngành = (điểm doanh nghiệp + điểm GVHD) / 2, tỷ lệ 50/50.
+  Chỉ áp dụng cho đợt mới được Admin xác nhận; không tính lại kết quả 60/40 đã
+  công bố. Đây là chính sách triển khai theo yêu cầu, chưa khẳng định là văn bản
+  chính thức của trường khi chưa có nguồn đối chiếu. Decimal, làm tròn hai chữ số.
+- GV-07 mới sẽ gồm đúng ba thành phần: GVHD, doanh nghiệp và hội đồng bảo vệ.
+  Không dùng phản biện như một thành phần điểm độc lập trong công thức mới.
+  Trọng số cấu hình phải tổng 100%, không tự đặt khi chưa được xác nhận.
+- GV-08 mới sẽ tổng hợp theo tín chỉ của đúng chương trình GV-01:
+  (điểm thực tập × tín chỉ thực tập + điểm đồ án × tín chỉ đồ án) / tổng tín chỉ.
+  Không hardcode tín chỉ hoặc tự điền dữ liệu còn thiếu.
+- Lượt hiện tại chỉ triển khai GV-06; chưa bật chính sách/công thức GV-07/GV-08.
+  Đợt mới cần Admin xác nhận 50/50 trước khi chấm; không tự dùng 60/40 mặc định.
+  Các công thức đồ án hai thành phần trong lịch sử vẫn được giữ để bảo toàn
+  dữ liệu cũ. Phần chính sách mới dùng danh sách thành phần hỗ trợ hai hoặc ba
+  điểm, nhưng không tự gán trọng số đồ án.
+
+
 Phạm vi: ứng dụng trong thư mục này và cấu hình Skills của ứng dụng.
 Git root nằm tại đây, bên trong workspace đồ án. Khi bắt đầu công việc,
 **đọc và tuân thủ [quy tắc nghiệp vụ bàn giao](docs/business-rules.md)** nếu chưa đọc

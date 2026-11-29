@@ -10,6 +10,8 @@ public sealed class FinalResultFilter
     public string? Search { get; set; }
     public int? DepartmentId { get; set; }
     public int Page { get; set; } = 1;
+    public int? RoundId {get;set;}
+    public string? Status {get;set;}
 }
 public sealed record FinalResultSlot
 {
@@ -27,6 +29,7 @@ public sealed record FinalResultSlot
     public string Subject { get; init; } = "";
     public int? FirstEvaluator { get; init; }
     public int? SecondEvaluator { get; init; }
+    public string? SecondEvaluatorName {get;init;}
     public bool Eligible { get; init; }
     public decimal? StoredScore { get; init; }
     public string Context { get; init; } = "";
@@ -37,11 +40,18 @@ public sealed record ResultWeights(decimal First, decimal Second)
 }
 public sealed record ResultCriterion(int Id, string Name, decimal Max, decimal Weight, int Order, [property: JsonRequired] decimal Score, string? Note);
 public sealed record ResultComponent(int EvaluationId, string Type, string Target, int EvaluatorId, string Evaluator, string Template,
-    [property: JsonRequired] decimal Total, string? Comment, DateTime At, IReadOnlyList<ResultCriterion> Criteria, int? PlacementId, int? GroupId, int? StudentId, int CriteriaCount);
+    [property: JsonRequired] decimal Total, string? Comment, DateTime At, IReadOnlyList<ResultCriterion> Criteria, int? PlacementId, int? GroupId, int? StudentId, int CriteriaCount)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? EvidenceFileUrl {get;init;}
+}
 public sealed record FinalResultCalculation(FinalResultSlot Slot, ResultWeights Weights, IReadOnlyList<ResultComponent> Components,
     decimal? Final, string? Reason, string Version, long Revision, bool Published, bool RequiresWithdrawal = false)
 {
     public bool Ready => Final.HasValue && Reason is null;
+    public Services.AppliedGradePolicy? Policy {get;init;}
+    public string? AppraisalVersion {get;init;}
+    public bool EligibleForGrading {get;init;}
+    public string PolicyLabel=>Policy==null?$"Chính sách lịch sử/cấu hình · {Weights.First:0.##}% + {Weights.Second:0.##}%":$"GV-06 v{Policy.Definition.Version} · DN 50% + GVHD 50% · chính sách triển khai, chưa đối chiếu văn bản trường";
 }
 public sealed record FinalResultPage(FinalResultFilter Filter, IReadOnlyList<FinalResultCalculation> Rows, IReadOnlyList<ReportChoice> Departments, int Total)
 {

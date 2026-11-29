@@ -36,7 +36,10 @@ internal static partial class Entry
         }else if(before.Length==242){
             if(added.Length!=9||added.Any(a=>a.GetProperty("Controller").GetString() is not ("ExecutionProgress" or "StudentInternships" or "InternshipFiles")))throw new InvalidOperationException("Unexpected GV05 MVC additions.");
             File.WriteAllText(file,json);
-        }else if(before.Length!=251||added.Length!=0)throw new InvalidOperationException("Unexpected reviewed MVC baseline.");
+        }else if(before.Length==251){
+            if(added.Length!=11||added.Any(a=>a.GetProperty("Controller").GetString() is not ("InternshipGrading" or "EvaluationFiles" or "LecturerEvaluations" or "EmployerEvaluations" or "Rubrics")))throw new InvalidOperationException("Unexpected GV06 MVC additions.");
+            File.WriteAllText(file,json);
+        }else if(before.Length!=262||added.Length!=0)throw new InvalidOperationException("Unexpected reviewed MVC baseline.");
         var views=new RazorCompiledItemLoader().LoadItems(typeof(global::Program).Assembly).Where(v=>v.Kind=="mvc.1.0.view"&&!v.Identifier.EndsWith("/_ViewImports.cshtml")&&!v.Identifier.EndsWith("/_ViewStart.cshtml")).ToArray();
         var engine=app.Services.GetRequiredService<IRazorViewEngine>();
         if(views.Any(v=>!engine.GetView(null,v.Identifier,true).Success))throw new InvalidOperationException("A compiled Razor view cannot be resolved.");

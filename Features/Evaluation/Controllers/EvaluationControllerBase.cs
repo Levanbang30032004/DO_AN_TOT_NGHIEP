@@ -70,6 +70,7 @@ public abstract class EvaluationControllerBase(EvaluationService evaluations) : 
 
 public abstract class StaffEvaluationController(EvaluationService evaluations) : EvaluationControllerBase(evaluations)
 {
+    [HttpGet("Revise/{id:int}")] public Task<IActionResult> Revise(int id)=>Read("Grade",()=>Evaluations.RevisionFormAsync(id,Actor));
     [HttpGet("")] public Task<IActionResult> Index(string? search, string? tab, int page = 1) => Read("Index", () => Evaluations.ListAsync(Actor, search, tab, page));
     [HttpGet("Details/{id:int}")] public Task<IActionResult> Details(int id) => Read("Details", () => Evaluations.DetailsAsync(id, Actor));
     [HttpGet("Select")] public Task<IActionResult> Select(string target, int targetId, int? studentId) => Read("Select", () => Evaluations.SelectAsync(target, targetId, studentId, Actor));

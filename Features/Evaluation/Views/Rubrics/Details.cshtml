@@ -1,5 +1,6 @@
 @model RubricDetails
 @{ Layout = "_DashboardLayout"; ViewData["Title"] = "Chi tiết mẫu đánh giá"; ViewData["DashboardRole"] = AppRoles.Admin; }
+<p><a href="/Admin/Rubrics/Copy/@Model.Id">Tạo phiên bản mới, giữ nguyên mẫu đã sử dụng</a> · Phiên bản @Model.Revision</p><p>Nguồn: @Model.SourceReference</p><p>@Model.Guidance</p>@if(Model.IsReference){<p>Mẫu tham khảo, không phải biểu mẫu chính thức.</p>}
 @section Styles { <link rel="stylesheet" href="~/css/grading.css" asp-append-version="true" /> }
 @section Scripts { <script src="~/js/grading.js" asp-append-version="true"></script> }
 <div class="grading-page"><header class="admin-page-heading"><div><p class="page-eyebrow">MẪU ĐÁNH GIÁ</p><h1>@Model.Name</h1><p>@GradingText.Module(Model.Module) · @GradingText.Evaluator(Model.EvaluatorType)</p></div><a class="btn btn-default" href="/Admin/Rubrics">Về danh sách</a></header>
