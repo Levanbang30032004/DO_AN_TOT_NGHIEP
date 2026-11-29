@@ -4,6 +4,22 @@ Bản tóm tắt quy tắc đã được chủ dự án chốt, cập nhật 28/
 đầy đủ, đọc thêm `AGENTS.md` ở workspace; khi clone riêng repository, dùng tài liệu
 này cùng `AGENTS.md` tại Git root. Không dùng tài liệu lịch sử để tự đổi quy tắc.
 
+## Cập nhật tiếp: GV-03 và phạm vi trình diễn — 29/11/2026
+
+GV-03 đã được chủ dự án yêu cầu triển khai và đã áp dụng main: 36 bảng nghiệp vụ
+cùng sysdiagrams, 15 trigger. Nguồn PDF dùng đúng học phần kết hợp (126.1)_TT_01;
+chủ dự án xác nhận cùng GVHD cho cả thực tập và đồ án trong phạm vi trình diễn,
+định mức trình diễn 20 sinh viên/GV/đợt có thể chỉnh bởi Admin. Đây không phải định
+mức chính thức nhà trường; quota trình diễn được lưu riêng, không đổi MaxThesisQuota
+đang tính theo nhóm. Phương án mã hóa và hiển thị rõ PDF/bổ sung trình diễn, không
+thay enrollment/GPA/chương trình/tín chỉ chính thức hoặc quyền thực hiện nghiệp vụ.
+
+Đã bổ sung 19 Student và 20 Lecturer từ nguồn qua chức năng Admin, giữ nguyên toàn
+bộ tài khoản cũ; còn 1 tên GVHD trùng User cần xác minh trước khi thêm hồ sơ/quyền.
+Giữ 2 đăng ký giữ chỗ và 5 khác biệt họ tên, không tự kích hoạt tài khoản đang tắt.
+GPA mới chưa biết để NULL. Chi tiết và kết quả kiểm tra ở [README](../README.md#gv03-main).
+Các con số 35 bảng/10 trigger/320 Student phía dưới là lịch sử trước GV-03.
+
 ## Cập nhật triển khai chính ngày 29/11/2026
 
 Giai đoạn 3 đã được cấp phép và áp dụng vào DO_AN_TOT_NGHIEP: 35 bảng nghiệp vụ,

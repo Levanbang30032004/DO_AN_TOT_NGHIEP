@@ -1,0 +1,3 @@
+@model IReadOnlyList<DoAnTotNghiep.Models.Entities.AuditLog>
+@{ViewData["Title"]="Lịch sử phân công";}
+<h1>Lịch sử điều chỉnh phân công</h1><div class="x_panel"><table class="table table-striped"><thead><tr><th>Thời điểm UTC</th><th>Admin</th><th>Chi tiết / lý do</th></tr></thead><tbody>@foreach(var r in Model){<tr><td>@r.CreatedAt.ToString("u")</td><td>@r.ActorUserId</td><td><pre>@r.DetailDescription</pre></td></tr>}@if(Model.Count==0){<tr><td colspan="3">Chưa có thay đổi phân công.</td></tr>}</tbody></table></div>

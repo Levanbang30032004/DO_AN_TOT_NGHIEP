@@ -1,0 +1,41 @@
+@model DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionPage
+@{ViewData["Title"]="Phân công giảng viên hướng dẫn";}
+@section Styles {<link rel="stylesheet" href="~/css/supervision.css" asp-append-version="true" />}
+<div class="supervision-page">
+<div class="page-title"><div class="title_left"><h1>Phân công giảng viên hướng dẫn</h1></div></div><div class="clearfix"></div>
+<p class="text-muted">Quản lý theo học phần và đợt. Định mức tính bằng số sinh viên; phân công dự kiến chưa xác nhận điều kiện tham gia.</p>
+@if(Model.DemoCourseReference!=null){<div class="alert alert-info"><strong>@Model.DemoCourseReference</strong><p>Phạm vi trình diễn: cùng giảng viên cho thực tập và đồ án. Định mức ban đầu 20 sinh viên/GV do chủ dự án thiết lập, Admin có thể điều chỉnh bên dưới. Phân công PDF và phân công bổ sung đều là dự kiến cho đến khi đủ dữ liệu học vụ chính thức.</p></div>}
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+@if(TempData["InternshipSuccess"] is string message){<div class="alert alert-success" role="status">@message</div>}
+<div class="supervision-stats"><div><strong>@Model.Assigned</strong><span>Phân công chính thức</span></div><div><strong>@Model.Eligible</strong><span>Đủ điều kiện học vụ</span></div><div><strong>@Model.Unassigned</strong><span>Chưa có phân công chính thức</span></div><div><strong>@Model.DraftCount</strong><span>Sinh viên trong nguồn PDF dự kiến</span></div></div>
+<div class="x_panel"><div class="x_title"><h2>Phạm vi và tìm kiếm</h2><div class="clearfix"></div></div><div class="x_content">
+<form method="get" class="supervision-filters">
+<label>Học phần<select name="module" class="form-control"><option value="Internship" selected="@(Model.Module=="Internship")">Thực tập</option><option value="Thesis" selected="@(Model.Module=="Thesis")">Đồ án</option></select></label>
+<label>Đợt<select name="roundId" class="form-control"><option value="0">Đợt PDF · phạm vi trình diễn</option>@foreach(var r in Model.Rounds){<option value="@r.Id" selected="@(r.Id==Model.RoundId)">@r.Name</option>}</select></label>
+<label>Tìm sinh viên<input name="search" value="@Model.Search" class="form-control" maxlength="100" /></label>
+<label>Trạng thái<select name="filter" class="form-control"><option value="">Tất cả</option><option value="Official" selected="@(Model.Filter=="Official")">Chính thức</option><option value="Draft" selected="@(Model.Filter=="Draft")">Dự kiến</option><option value="Eligible" selected="@(Model.Filter=="Eligible")">Đủ điều kiện học vụ</option><option value="Unassigned" selected="@(Model.Filter=="Unassigned")">Chưa phân công</option></select></label>
+<label>Giảng viên<select name="lecturerId" class="form-control"><option value="">Tất cả</option>@foreach(var l in Model.Lecturers){<option value="@l.Id" selected="@(Model.LecturerId==l.Id)">@l.Code · @l.Name</option>}</select></label>
+<button class="btn btn-success" type="submit">Áp dụng</button></form>
+<a class="btn btn-default" href="@Url.Action("Export",new{module=Model.Module,roundId=Model.RoundId,lecturerId=Model.LecturerId})"><i class="fa fa-download" aria-hidden="true"></i> Xuất danh sách đang chọn</a>
+</div></div>
+@if(Model.RoundId>0||Model.DemoCourseReference!=null){
+<details class="x_panel"><summary>Định mức @(Model.RoundId==0?"trình diễn":"học phần chính thức") · đơn vị sinh viên</summary><p>Định mức trình diễn do chủ dự án thiết lập được lưu riêng. Định mức chính thức chưa cấu hình không tự nhận giá trị trình diễn; hạn mức nhóm khóa luận cũ giữ nguyên.</p><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Giảng viên / khoa</th><th>Chuyên môn</th><th>Tải @(Model.RoundId==0?"dự kiến":"chính thức")</th><th>Còn lại</th><th>Định mức sinh viên</th></tr></thead><tbody>
+@foreach(var l in Model.Lecturers){<tr><td>@l.Code · @l.Name<br /><small>@l.Department</small></td><td>@(l.Specialization??"Chưa có dữ liệu")</td><td>@l.Load</td><td>@(l.Remaining?.ToString()??"Chưa cấu hình") @(l.Remaining<0?"· vượt định mức":"")</td><td><form method="post" asp-action="Quota" class="supervision-quota">@Html.AntiForgeryToken()<input type="hidden" name="Module" value="@Model.Module" /><input type="hidden" name="RoundId" value="@Model.RoundId" /><input type="hidden" name="LecturerId" value="@l.Id" /><input type="hidden" name="Version" value="@l.Version" /><label class="sr-only" for="quota-@l.Id">Định mức @l.Name</label><input id="quota-@l.Id" type="number" name="StudentLimit" value="@l.Limit" min="0" required class="form-control" /><button class="btn btn-default">Lưu</button></form></td></tr>}
+</tbody></table></div></details>
+}
+<div class="x_panel"><div class="x_title"><h2>Danh sách sinh viên <small>@Model.Total kết quả</small></h2><div class="clearfix"></div></div><div class="x_content">
+<form method="post" asp-action="Preview" enctype="multipart/form-data">@Html.AntiForgeryToken()<input type="hidden" name="Module" value="@Model.Module" /><input type="hidden" name="RoundId" value="@Model.RoundId" />
+<div class="table-responsive"><table class="table table-striped"><thead><tr><th><span class="sr-only">Chọn</span></th><th>Sinh viên / lớp</th><th>GPA</th><th>Giảng viên</th><th>Trạng thái / điều kiện</th></tr></thead><tbody>
+@foreach(var r in Model.Rows){<tr><td><input type="checkbox" name="StudentIds" value="@r.Id" aria-label="Chọn @r.Code" /></td><td><strong>@r.Code</strong><br />@r.Name<br /><small>@r.ClassName</small></td><td>@(r.Gpa?.ToString("0.00")??"Chưa có")</td><td>@(r.LecturerName??"Chưa phân công")<br /><small>@(r.Source=="School"?"Theo PDF nhà trường":r.Source=="DemoAuto"?"Bổ sung trình diễn":r.Source=="Existing"?"Giữ phân công cũ":r.Source)</small></td><td><span class="label @(r.Status=="Official"?"label-success":"label-default")">@(r.Status=="Official"?"Chính thức":r.Status=="Draft"?"Dự kiến":"Chưa phân công")</span><p>@r.Reason</p>@if(r.EnrollmentId>0){<a href="/Admin/Supervision/History/@r.EnrollmentId">Lịch sử điều chỉnh</a>}</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="5">Chưa có sinh viên trong phạm vi đang chọn.</td></tr>}
+</tbody></table></div>
+@if(Model.RoundId>0){<fieldset><legend>Chuẩn bị phương án phân công</legend><div class="supervision-filters">
+<label>Hình thức<select name="Mode" class="form-control"><option value="Manual">Thủ công · sinh viên đã chọn</option><option value="Auto">Tự động · đủ điều kiện, chưa phân công</option><option value="SchoolPlan">Theo nguồn PDF đã đối chiếu</option><option value="School">Nhập Excel nhà trường</option></select></label>
+<label>Giảng viên (thủ công)<select name="LecturerId" class="form-control"><option value="0">Chọn giảng viên</option>@foreach(var l in Model.Lecturers){<option value="@l.Id">@l.Code · @l.Name</option>}</select></label>
+<label>Excel<input type="file" name="File" accept=".xlsx" class="form-control" /></label>
+<label>Nguồn / quyết định<input name="Reference" required maxlength="220" class="form-control" /></label>
+<label>Lý do<input name="Reason" required minlength="3" maxlength="500" class="form-control" /></label></div>
+<label><input type="checkbox" name="ReplaceExisting" value="true" /> Điều chỉnh phân công đã có theo lý do trên (không áp dụng tự động)</label><p><a href="@Url.Action("Template",new{module=Model.Module,roundId=Model.RoundId})">Tải mẫu Excel</a></p><button class="btn btn-success">Xem trước và kiểm tra điều kiện</button></fieldset>}
+</form>
+<nav aria-label="Phân trang sinh viên"><ul class="pagination">@for(var p=Math.Max(1,Model.Page-2);p<=Math.Min(Model.Pages,Model.Page+2);p++){<li class="@(p==Model.Page?"active":"")"><a href="@Url.Action("Index",new{module=Model.Module,roundId=Model.RoundId,search=Model.Search,filter=Model.Filter,lecturerId=Model.LecturerId,page=p})" aria-current="@(p==Model.Page?"page":null)">@p</a></li>}</ul></nav>
+</div></div></div>

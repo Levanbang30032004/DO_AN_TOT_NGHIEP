@@ -78,6 +78,8 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
             x.SupervisorLecturerId == form.LecturerId && (x.Status == "Active" || x.Status == "PendingApproval"));
         InternshipSupport.Require(assigned < lecturer!.MaxInternshipQuota, "Giảng viên đã đủ hạn mức của đợt.", 409);
         var previous = p.SupervisorLecturerId;
+        if(db.Stage3Enabled){var official=await db.CourseEnrollments.Where(e=>e.StudentId==p.StudentId&&e.InternshipRoundId==p.InternshipRoundId).Select(e=>e.SupervisorLecturerId).SingleOrDefaultAsync();
+            InternshipSupport.Require(official==null||official==form.LecturerId,"Giảng viên phải khớp phân công học phần chính thức; điều chỉnh tại GV-03.",409);}
         p.SupervisorLecturerId = form.LecturerId;
         if(previous!=form.LecturerId) {
             NotificationWriter.Add(db,Now,[p.StudentId],"Phân công hướng dẫn thực tập thay đổi","Nhà trường đã cập nhật giảng viên hướng dẫn thực tập của bạn.","/Student/Internships/Placement/"+id);

@@ -1,4 +1,55 @@
 # Giai đoạn 3 — đã triển khai database chính, 29/11/2026
+## Cập nhật tiếp: GV-03 đã triển khai trên main
+
+Theo yêu cầu mới nhất ngày 29/11/2026, GV-03 đã được áp dụng sau kiểm tra trên DB
+tổng hợp và phục hồi/rehearsal thật. Main hiện có 36 bảng nghiệp vụ + sysdiagrams,
+15 trigger, 339 Student và 23 Lecturer. Những số liệu 35 bảng/10 trigger/320 SV
+trong phần Giai đoạn 3 bên dưới là lịch sử trước GV-03. Kết quả đầy đủ và phần
+chờ nằm ở [README GV-03](../README.md#gv03-main).
+
+- SQL mới: [20261129_GV03.sql](../database/deployment/20261129_GV03.sql), chạy qua
+  [deploy-gv03.ps1](../scripts/deploy-gv03.ps1) trong transaction có kiểm metadata,
+  đúng server/database, writer dừng, backup/hash/storage và đối chiếu dữ liệu.
+  Không chạy lại Apply trên main đã có GV-03; không chạy Initialize/reset/seed.
+- Backup trước GV-03 gồm SQL COPY_ONLY/CHECKSUM/VERIFYONLY và tệp/keys riêng.
+  Dùng lại bản phục hồi RESTRICTED_USER đã có; chỉ phục hồi backup thật vào đúng
+  bản này, không fixture/host/worker/mail trên bản phục hồi. Receipt rehearsal
+  ràng buộc hash SQL hiện tại, hash backup, schema trước/sau và dữ liệu; giữ các
+  manifest/receipt cũ. Không tạo database hoặc bộ artifacts mới theo chức năng.
+- Thêm 6 cột phân công nullable vào CourseEnrollments và một bảng
+  RoundLecturerQuotas. Quota chính thức tham chiếu InternshipRound/ThesisRound;
+  quota trình diễn dùng DemoCourseReference/DemoDepartmentId, không tự gán vào
+  các đợt khác có sẵn. Cùng một bản phương án cho hai học phần không nhân đôi tải.
+- Định mức trình diễn 20 SV/GV/đợt do chủ dự án chốt; 23 dòng quota trên main.
+  Không tự nhận giá trị này là định mức nhà trường, không đổi MaxThesisQuota.
+  Phân công PDF và tự động trình diễn nằm trong school-plan.dat được DataProtection
+  mã hóa; không tạo enrollment, placement, nhóm hoặc GPA để làm đầy dữ liệu.
+- Giữ nguyên 10 trigger cũ và bất biến danh sách/batch; thêm 5 trigger quota,
+  phân công và đồng bộ placement/nhóm/thành viên. Thay giảng viên phải có lý do,
+  không phá lịch sử đã đánh giá/hoàn tất, không để thành viên nhóm khác GVHD.
+- Startup verifier chỉ chấp nhận hai fingerprint đầy đủ GV-03:
+  sạch `6E69595DDD308690976E22CD889AF52755E765C2E64C255D0830FFBC5E6C28B2`,
+  main `86E638E1398FEA23361639EA6D1744D8C40E37EB8BFF8DE3E54DDA63634F9AE4`.
+  Model tắt/bật là 30/36 bảng; metadata query vẫn kiểm toàn bộ cấu trúc.
+- Giữ cấu hình Stage3 cục bộ bật và cấu hình bàn giao tắt. Đã kiểm startup và
+  đăng nhập mới qua TestServer chỉ đọc; host/cổng kiểm thử đã dừng, cổng 5107 đóng.
+  Muốn chạy web dùng binary mới trong artifacts/bin/DoAnTotNghiep/debug, content
+  root tại Git root; các binary Giai đoạn 3 cũ chưa có verifier GV-03 sẽ bị chặn.
+
+19 Student và 20 Lecturer mới đã được cấp qua dịch vụ Admin hiện có; 328 Users cũ
+giữ nguyên. Hai Excel mật khẩu được bảo vệ ngoài Git/wwwroot, bàn giao đường dẫn
+riêng. Không ghi đường dẫn nguồn thật, dữ liệu cá nhân hoặc mật khẩu vào tài liệu.
+Runner cấp tài khoản trong tests/Gv03.Checks là công cụ một lần, có guard main,
+receipt, nguồn và trạng thái trước ghi; không chạy lại trên dữ liệu đã bổ sung.
+Lần tiếp theo dùng chức năng Admin sau khi đối chiếu nguồn, không reset tài khoản.
+
+43 native SQL/HTTP và 24 Chrome đạt, 39 mật khẩu/role/profile và hai đăng nhập HTTP
+mới đạt trên main với interceptor chặn ghi; dữ liệu cũ trong 37 bảng được đối chiếu.
+31 tệp cũ/keys giữ hash; chỉ thêm đúng tệp phương án mã hóa. Còn 1 GVHD trùng User
+cần xác minh, 5 sai khác họ tên giữ nguyên và nguồn đào tạo/GPA để xác nhận chính thức.
+
+## Lịch sử triển khai Giai đoạn 3 trước GV-03
+
 ## Trạng thái hiện hành — main đã triển khai ngày 29/11/2026
 
 Theo phê duyệt mới nhất, đã sửa tương thích đúng sysdiagrams và column_id của

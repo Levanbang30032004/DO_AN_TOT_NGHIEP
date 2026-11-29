@@ -103,7 +103,13 @@ public sealed class ThesisGroupService(DoAnDbContext db, TimeProvider clock, The
     private async Task<bool> HasCommitmentAsync(int id) => await db.ThesisRegistrations.AnyAsync(r => r.GroupId == id) ||
         await db.ThesisSubmissions.AnyAsync(s => s.GroupId == id);
     private async Task<bool> RosterEditableAsync(ThesisGroup group) => RegistrationOpen(group.ThesisRound, Now) &&
-        group.Status == "Forming" && group.SupervisorLecturerId is null && group.ReviewerLecturerId is null && !await HasCommitmentAsync(group.GroupId);
+        group.Status == "Forming" && (group.SupervisorLecturerId is null || await IsInitialSupervisorAsync(group)) && group.ReviewerLecturerId is null && !await HasCommitmentAsync(group.GroupId);
+    private async Task<bool> IsInitialSupervisorAsync(ThesisGroup group)
+    {
+        if(!db.Stage3Enabled)return false;
+        var ids=group.ThesisGroupMembers.Where(m=>m.MemberStatus=="Active").Select(m=>m.StudentId).ToArray();
+        return ids.Length>0&&await db.CourseEnrollments.CountAsync(e=>e.ThesisRoundId==group.ThesisRoundId&&ids.Contains(e.StudentId)&&e.RegistrationStatus=="Enrolled"&&e.SupervisorLecturerId==group.SupervisorLecturerId)==ids.Length;
+    }
     private async Task EditableAsync(ThesisGroup group) => Require(await RosterEditableAsync(group),
         "Chỉ được thay đổi thành viên khi đợt đang nhận đăng ký và nhóm chưa đăng ký đề tài, được phân công hoặc bắt đầu làm.", 409);
     private static bool Transferable(ThesisGroup g) => g.ThesisRound.Status is "Open" or "InProgress" or "Defense" &&

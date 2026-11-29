@@ -13,7 +13,12 @@ const config = JSON.parse(fs.readFileSync(path.join(root,'appsettings.json'),'ut
 check(config.ConnectionStrings.DefaultConnection === '', 'Shared configuration must not contain a local connection');
 const sql = fs.readFileSync(path.join(root,'database/baseline/30-tables-clean-DRAFT.sql'),'utf8');
 check((sql.match(/^CREATE TABLE /gm)||[]).length === 30, 'Baseline must contain exactly 30 current tables');
+const approvedDeployments = new Set(['20261128_Stage3_APPROVED.sql','20261129_GV03.sql']);
 for (const file of walk(path.join(root,'database')).filter(p=>p.endsWith('.sql'))) {
+    if(path.dirname(file)===path.join(root,'database','deployment')) {
+        check(approvedDeployments.has(path.basename(file)), 'Unexpected executable deployment SQL');
+        continue;
+    }
     const text = fs.readFileSync(file,'utf8');
     check(/DECLARE @ApplyReviewedDraft bit = 0;/.test(text), 'SQL draft must default to no execution');
     check(text.indexOf('RETURN;') < text.indexOf('CREATE TABLE'), 'SQL no-execution guard must precede DDL');
@@ -44,8 +49,12 @@ check(fs.readFileSync(path.join(root,'Data/Stage3SchemaVerifier.cs'),'utf8').inc
 const deployment=fs.readFileSync(path.join(root,'database/deployment/20261128_Stage3_APPROVED.sql'),'utf8');
 check(deployment.includes('DECLARE @AllowMainDeployment bit = 0;'),'Main deployment requires its separate disabled opt-in');
 check(deployment.slice(deployment.indexOf('BEGIN TRY'),deployment.indexOf('    COMMIT TRANSACTION;'))===stage3.slice(stage3.indexOf('BEGIN TRY'),stage3.indexOf('    COMMIT TRANSACTION;')),'Deployment DDL must exactly match the native-tested proposal body');
+const gv03=fs.readFileSync(path.join(root,'database/deployment/20261129_GV03.sql'),'utf8');
+check(gv03.includes('SET XACT_ABORT ON;')&&gv03.includes('IF @@TRANCOUNT=0 THROW')&&gv03.includes("IF DB_NAME() NOT IN ('DO_AN_TOT_NGHIEP','DO_AN_STAGE1_TEST_STAGE3_20261128','DO_AN_STAGE1_TEST_RESTORE_STAGE3_20261129')"),'GV03 SQL requires the guarded transaction and exact authorized databases');
+check((gv03.match(/^CREATE TABLE /gm)||[]).length===1&&gv03.includes('CREATE TABLE dbo.RoundLecturerQuotas'),'GV03 adds exactly one reviewed table');
+check((gv03.match(/^CREATE TRIGGER dbo.TR_GV03_/gm)||[]).length===5&&!/ALTER TRIGGER|DISABLE TRIGGER|CREATE DATABASE|DROP DATABASE/i.test(gv03),'GV03 preserves original triggers and database resources');
 const projects = [path.join(root,'DoAnTotNghiep.csproj'), ...walk(path.join(root,'tests')).filter(p=>p.endsWith('.csproj'))];
-check(projects.length === 20, 'Expected web, 17 isolated console suites and two opt-in SQL runners');
+check(projects.length === 21, 'Expected web, 17 isolated console suites and three opt-in SQL runners including GV03');
 for (const file of projects) {
     const text = fs.readFileSync(file,'utf8');
     for (const m of text.matchAll(/<(ProjectReference|Compile) Include="([^"]+)"/g)) {

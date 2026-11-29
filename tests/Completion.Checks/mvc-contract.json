@@ -2012,6 +2012,33 @@
   },
   {
     "Area": "",
+    "Controller": "LecturerSupervision",
+    "Action": "Index",
+    "Route": "Lecturer/Supervision",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Lecturer",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": []
+  },
+  {
+    "Area": "",
     "Controller": "LecturerThesis",
     "Action": "Download",
     "Route": "Lecturer/Thesis/Files/{kind:regex(^(report|source)$)}/{id:int}",
@@ -3243,6 +3270,33 @@
     "Controller": "StudentResults",
     "Action": "Index",
     "Route": "Student/Results",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Student",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": []
+  },
+  {
+    "Area": "",
+    "Controller": "StudentSupervision",
+    "Action": "Index",
+    "Route": "Student/Supervision",
     "Methods": [
       "GET"
     ],
@@ -6336,6 +6390,316 @@
       "AutoValidateAntiforgeryTokenAttribute"
     ],
     "Parameters": []
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Supervision",
+    "Action": "Confirm",
+    "Route": "Admin/Supervision/Confirm/{token:guid}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "token",
+        "Type": "Guid",
+        "Source": null
+      },
+      {
+        "Name": "confirmSchoolMapping",
+        "Type": "Boolean",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Supervision",
+    "Action": "Export",
+    "Route": "Admin/Supervision/Export",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "module",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "roundId",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "lecturerId",
+        "Type": "Nullable\u00601",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Supervision",
+    "Action": "History",
+    "Route": "Admin/Supervision/History/{id:int}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Supervision",
+    "Action": "Index",
+    "Route": "Admin/Supervision",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "module",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "roundId",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "search",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "filter",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "lecturerId",
+        "Type": "Nullable\u00601",
+        "Source": null
+      },
+      {
+        "Name": "page",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Supervision",
+    "Action": "Preview",
+    "Route": "Admin/Supervision/Preview",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "RequestSizeLimitAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "form",
+        "Type": "SupervisionPreviewForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Supervision",
+    "Action": "Quota",
+    "Route": "Admin/Supervision/Quota",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "form",
+        "Type": "SupervisorQuotaForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Supervision",
+    "Action": "Review",
+    "Route": "Admin/Supervision/Review/{token:guid}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "token",
+        "Type": "Guid",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Supervision",
+    "Action": "Template",
+    "Route": "Admin/Supervision/Template",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "module",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "roundId",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
   },
   {
     "Area": "Admin",

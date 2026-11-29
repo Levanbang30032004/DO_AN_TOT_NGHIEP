@@ -29,6 +29,11 @@ public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock
         g.Status is "Registered" or "InProgress";
     private async Task LecturersAsync(ThesisGroup g, ThesisAssignmentForm form)
     {
+        if(db.Stage3Enabled){
+            var ids=g.ThesisGroupMembers.Where(m=>m.MemberStatus=="Active").Select(m=>m.StudentId).ToArray();
+            var official=await db.CourseEnrollments.Where(e=>e.ThesisRoundId==g.ThesisRoundId&&ids.Contains(e.StudentId)&&e.SupervisorLecturerId!=null).Select(e=>e.SupervisorLecturerId).Distinct().ToArrayAsync();
+            Require(official.Length==0||(official.Length==1&&official[0]==form.SupervisorId),"Giảng viên phải khớp phân công học phần chính thức; điều chỉnh tại GV-03.",409);
+        }
         Require(form.ReviewerId != form.SupervisorId, "Giảng viên hướng dẫn và phản biện phải khác nhau.");
         foreach (var id in new int?[] { form.SupervisorId, form.ReviewerId }.Where(id => id.HasValue).Select(id => id!.Value))
             Require(await db.Lecturers.AnyAsync(l => l.LecturerId == id && l.DepartmentId == g.ThesisRound.DepartmentId && l.LecturerNavigation.IsActive &&

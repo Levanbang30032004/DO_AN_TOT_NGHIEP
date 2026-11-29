@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="DoAnTotNghiep.csproj" />
+  <Project Path="tests/Gv03.Checks/Gv03.Checks.csproj" />
   <Project Path="tests/Completion.Checks/Completion.Checks.csproj" />
   <Project Path="tests/EmployerAccess.Checks/EmployerAccess.Checks.csproj" />
   <Project Path="tests/FinalResults.Checks/FinalResults.Checks.csproj" />

@@ -8,6 +8,115 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+<!-- gv03-main-20261129:start -->
+<a id="gv03-main"></a>
+## GV-03 trên main và dữ liệu trình diễn — cập nhật tiếp ngày 29/11/2026
+
+Đây là trạng thái mới nhất, thay cho mô tả hiện trạng trước GV-03 ở các mục
+Giai đoạn 3 bên dưới; giữ các mục đó làm lịch sử. Đã thực hiện theo yêu cầu
+GV-03 và bản bổ sung tài khoản, chưa tự đánh dấu nghiệm thu thay chủ dự án.
+
+**Main có 36 bảng nghiệp vụ + sysdiagrams = 37 bảng, 15 trigger; 339 Student,
+23 Lecturer và 367 Users.** Stage3 cục bộ vẫn bật; appsettings.json bàn giao
+vẫn tắt. Ứng dụng và host kiểm thử đã dừng, cổng 5107 không còn lắng nghe.
+
+### Dữ liệu, tài khoản và phân công thực tế
+
+| Nội dung | Kết quả đã kiểm chứng |
+| --- | --- |
+| Nguồn PDF | Đọc đủ 4 trang, đối chiếu trực tiếp 177 mã/họ tên cùng hàng bảng và 21 GVHD; 161 K63, 16 K62; 175 đã đăng ký, 2 giữ chỗ; không trùng mã |
+| Student | 320 → 339; bổ sung 19 hồ sơ/tài khoản, liên kết Users/UserRoles/Students bằng dịch vụ Admin hiện có |
+| Lecturer | 3 → 23; bổ sung 20 hồ sơ/tài khoản bằng dịch vụ Admin, mã và email đăng nhập nội bộ; không giả mạo email cá nhân/mã giảng viên trường |
+| Tài khoản | 328 Users cũ giữ nguyên → thêm 39 = 367; không đổi mật khẩu/hash, quyền, kích hoạt hoặc hồ sơ cũ; 39 mật khẩu mới ngẫu nhiên riêng, hash bằng PasswordHasher |
+| Danh mục từ nguồn | Bổ sung 7 lớp K62 và 2 khóa K62/K63; lớp dùng mã ngắn theo quy ước có sẵn vì ClassName là varchar, nhãn PDF đầy đủ giữ trong sheet đối chiếu |
+| Phạm vi trình diễn | Thực tập và Đồ án tốt nghiệp (126.1)_TT_01; chủ dự án xác nhận cùng GVHD cho cả thực tập và đồ án, tính tải theo sinh viên một lần |
+| Giữ phân công PDF | Giữ đủ 177 dòng và chính xác tên GVHD nguồn; 167 dòng đã liên kết Lecturer, 10 dòng chờ xác minh 1 tên GVHD trùng User chưa có hồ sơ Lecturer; không chọn hoặc tạo tài khoản trùng |
+| Bổ sung trình diễn | 160 phân công tự động ngẫu nhiên có cân bằng tải, cùng khoa và tài khoản hoạt động; giữ 1 phân công cũ; 1 Student ngoài PDF không hoạt động được giữ nguyên, chưa phân công |
+| Định mức | 23 cấu hình trình diễn, 20 SV/GV/đợt do chủ dự án thiết lập; lưu riêng với định mức chính thức, Admin chỉnh được; không thay MaxThesisQuota đang tính theo nhóm |
+| Phân bố tải | 19 GV có 15 SV, 3 GV có 14 SV, 1 GV có 1 SV; tải cao nhất 15/20, không tăng quota hoặc đổi GVHD PDF để cân bằng |
+| Trạng thái học vụ | 339 dòng phương án dự kiến, 328 đã có Lecturer và 11 chưa liên kết/phân công; 0 CourseEnrollments và 0 phân công chính thức mới; giữ nguyên 2 giữ chỗ |
+| Dữ liệu cần đối chiếu | 5 khác biệt họ tên của hồ sơ đã có được giữ nguyên; chi tiết chỉ nằm trong Excel/kho riêng; GPA mới để NULL, không tự gán chương trình hoặc tín chỉ học vụ |
+| Excel riêng | Hai file DANH_SACH_TAI_KHOAN_SINH_VIEN_BO_SUNG.xlsx và DANH_SACH_TAI_KHOAN_GIANG_VIEN_BO_SUNG.xlsx ngoài Git/wwwroot; ACL chỉ chủ máy, SYSTEM và Administrators; đường dẫn bàn giao trực tiếp cho chủ dự án |
+
+Excel sinh viên có 19 tài khoản mới, 320 tài khoản đã có ghi giữ mật khẩu hiện
+tại, 339 dòng phân công và 177 dòng đối chiếu nguyên nguồn (kể cả ngày sinh/lớp).
+Excel giảng viên có tài khoản mới/cũ, trường hợp chờ xác minh và tải/định mức.
+Không đưa PDF, thông tin cá nhân hoặc mật khẩu vào repository/README/log.
+AccumulatedCredits=0 ở hồ sơ mới là giá trị kỹ thuật bắt buộc của chức năng
+cấp tài khoản hiện có, không phải số tín chỉ đã xác minh; đã ghi rõ trong Excel.
+
+### Triển khai SQL, nghiệp vụ và kiểm tra
+
+- Bổ sung 6 cột nullable phân công vào CourseEnrollments và đúng một bảng
+  RoundLecturerQuotas, phân biệt quota theo đợt chính thức với tham chiếu học phần
+  trình diễn. Thêm 5 trigger GV-03; giữ nguyên toàn bộ định nghĩa 10 trigger cũ,
+  nguồn/batch/định danh bất biến và sysdiagrams/column_id đã được duyệt.
+- Startup verifier so sánh toàn bộ metadata bằng đúng hai fingerprint GV-03:
+  schema sạch `6E69595DDD308690976E22CD889AF52755E765C2E64C255D0830FFBC5E6C28B2`,
+  main `86E638E1398FEA23361639EA6D1744D8C40E37EB8BFF8DE3E54DDA63634F9AE4`.
+  Không bỏ bảng/cột/constraints hoặc tắt guard; model tắt/bật là 30/36 bảng nghiệp vụ.
+- Backup trước GV-03 đạt COPY_ONLY/CHECKSUM/VERIFYONLY, có bản sao tệp/keys.
+  Tái sử dụng bản phục hồi hạn chế truy cập hiện có để phục hồi thật và rehearsal,
+  ràng buộc hash SQL mới + backup + schema trước/sau + digest dữ liệu. Không tạo DB
+  thử mới hoặc nhập nguồn thật vào DB tổng hợp; giữ manifest/backup cũ.
+- DDL main bảo toàn toàn bộ dữ liệu trước đó. Sau cấp tài khoản, đối chiếu các
+  hàng đã có trong cả 37 bảng đạt; sau đăng nhập chỉ đọc, 37 bảng vẫn khớp.
+  31 tệp cũ gồm keys còn đúng hash; delta tệp riêng là school-plan.dat được mã hóa.
+- Admin có quota, danh sách/tìm/lọc/phân trang, nhập Excel, thủ công/tự động,
+  preview/confirm, điều chỉnh có lý do/audit và export; Lecturer/Student xem đúng
+  phạm vi. Phương án trình diễn mã hóa riêng, không tự sinh enrollment hoặc nhóm.
+  Placement/nhóm tạo sau phải khớp nguồn phân công chính thức; kết quả đã đánh
+  giá/hoàn tất được bảo vệ.
+- Build Debug phần liên quan: 0 lỗi, 0 cảnh báo. Native SQL/HTTP:
+  **Passed: 43, Failed: 0, Skipped: 0**. Chrome GV-03:
+  **Passed: 24, Failed: 0, Skipped: 0**, 320/390/768/1440px, host và cổng đã dọn.
+  Unit cân bằng tải/quota/GPA và kiểm tra tĩnh bàn giao đạt.
+- Kiểm đúng 39 mật khẩu mới và role/profile; đăng nhập HTTP thật một Student và
+  một Lecturer mới đạt trên main qua TestServer có interceptor chặn ghi,
+  worker nhắc hạn tắt, không gửi email. Hai workbook đủ dòng, 39 mật khẩu riêng,
+  2 giữ chỗ và 23 quota không vượt 20.
+- Hợp đồng MVC: giữ nguyên đủ 212 action cũ, thêm đúng 10 action GV-03 = 222;
+  132 Razor view biên dịch đều tìm được. Không chạy lại toàn bộ 17 console/12 Chrome.
+
+File chính (đường dẫn tính từ Git root source/DoAnTotNghiep):
+Areas/Admin/{Controllers,Services,ViewModels,Views}/Supervision*;
+Features/{Student,Lecturer}/Controllers/*SupervisionController.cs;
+Features/Shared/Services/SupervisionDraftStore.cs và Views/Supervision;
+Data/DoAnDbContext.Stage3.cs, Data/Stage3SchemaVerifier.cs, Models/Entities;
+database/deployment/20261129_GV03.sql, scripts/deploy-gv03.ps1;
+Program.cs, Views/Shared/_DashboardSidebar.cshtml, wwwroot/css/supervision.css;
+các service InternshipPlacement/ThesisAssignment/ThesisGroup chịu ảnh hưởng;
+tests/Gv03.Checks, tests/Completion.Checks/mvc-contract.json,
+scripts/verify-handoff.cjs, solution và tài liệu bảo trì/triển khai/kiểm tra.
+
+Dung lượng C/F trước khoảng 92.85/48.68 GiB, thấp nhất khi kiểm 92.52/48.22 GiB,
+sau dọn 92.53/48.68 GiB. Tái sử dụng artifacts chung; dọn đúng 398 binary tạm của
+runner GV-03, khoảng 464.76 MiB, theo danh sách tuyệt đối và không qua reparse point.
+Giữ web Debug, metadata nhỏ, mọi source/config/keys/dữ liệu/backup/log/kết quả;
+không tạo bộ output theo ngày hoặc dọn package cache.
+
+### Tiến độ GV-01…GV-08 và phần chờ
+
+| Mã | Trạng thái mới nhất |
+| --- | --- |
+| GV-01 | Có chức năng trên main; đã bổ sung khóa/lớp từ nguồn được phép; chương trình/phiên bản/tín chỉ/mapping chính thức còn chờ nguồn |
+| GV-02 | Luồng nhập/preview/confirm chính thức có sẵn; chưa tiếp nhận học phần khi thiếu cấu hình đào tạo đã duyệt; tài khoản và giữ chỗ không thay thế enrollment |
+| GV-03 | Đã triển khai SQL/chức năng/main và phương án trình diễn theo yêu cầu; 43 native + 24 Chrome đạt; chờ chủ dự án nghiệm thu và xác minh 1 GVHD |
+| GV-04 | Giữ tuyển dụng/tiếp nhận cũ; phân bổ doanh nghiệp mới chưa triển khai |
+| GV-05 | Giữ nhật ký/mốc/báo cáo/phản hồi, một đại diện nộp báo cáo nhóm; phần mới còn chờ |
+| GV-06 | Giữ điểm thực tập 60/40; phiếu/công thức mới chờ quy định |
+| GV-07 | Giữ hướng dẫn/phản biện và 50/50; hội đồng/lịch/công thức mới còn chờ |
+| GV-08 | Giữ công bố/thu hồi/export/lịch sử; tổng hợp enrollment/tín chỉ mới còn chờ |
+
+Tiếp theo: Admin đối chiếu đúng người của 1 User trùng tên trước khi bổ sung hồ sơ
+Lecturer, đối chiếu 5 khác biệt họ tên, tiếp nhận nguồn chương trình/tín chỉ/GPA và
+phạm vi đào tạo chính thức để chuyển các dòng đủ điều kiện sang phân công chính
+thức. Định mức 20 và phạm vi cùng GVHD hai học phần đã được chủ dự án chốt cho
+trình diễn; không coi đó là quy định chính thức của nhà trường. Giữ nguyên tài
+khoản không hoạt động và mọi mật khẩu cũ. Không tự stage, commit hoặc push.
+<!-- gv03-main-20261129:end -->
+
+
 <!-- stage3-main-live-20261129:start -->
 <a id="stage3-main-live"></a>
 ## Đã triển khai Giai đoạn 3 trên database chính — 29/11/2026

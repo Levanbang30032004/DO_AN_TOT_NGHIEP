@@ -2,6 +2,40 @@
 
 # Build và kiểm tra từ repository riêng
 
+## Kiểm tra GV-03 đã thực chạy ngày 29/11/2026
+
+Chỉ kiểm phần mới và ảnh hưởng trực tiếp: 43 native SQL/HTTP, 24 Chrome GV-03,
+unit cân bằng tải/quota/GPA đều đạt. 212 action cũ giữ nguyên + 10 GV-03 = 222,
+132 Razor view discoverable; snapshot chỉ thêm 10 action sau đối chiếu toàn bộ
+212 action cũ. Main kiểm 39 mật khẩu/role/profile và hai đăng nhập HTTP mới qua
+TestServer chặn ghi SQL, nhắc hạn tắt, không gửi mail hoặc fixture. Hai Excel được
+kiểm số dòng/mật khẩu riêng/giữ chỗ/quota trong kho riêng, không log ô dữ liệu.
+
+Runner mới [Gv03.Checks](../tests/Gv03.Checks/Gv03.Checks.csproj), được thêm vào
+solution; dùng lại source TestApp/Checks/BrowserHost và đúng phiên bản package
+kiểm tra đã có. Mặc định runner chỉ unit; SQL từ chối mọi DB ngoài đúng database
+tổng hợp dùng chung. Browser dùng lại fixture tổng hợp của lượt native thành công,
+không reset/seed database; host loopback được dừng và xác minh cổng đã đóng.
+
+Trước build/restore/test, kiểm C và mọi ổ output đủ 20 GiB cộng dự trù. Chạy từ
+Git root, dùng artifacts chung; không lấy lệnh lịch sử làm quyền tự chạy toàn bộ:
+
+```powershell
+dotnet restore tests/Gv03.Checks/Gv03.Checks.csproj --artifacts-path artifacts
+dotnet build tests/Gv03.Checks/Gv03.Checks.csproj --no-restore --artifacts-path artifacts -c Debug
+dotnet artifacts/bin/Gv03.Checks/debug/Gv03.Checks.dll --unit
+```
+
+Native dùng biến môi trường GV03_SQL_TEST_CONNECTION trỏ đúng DB tổng hợp được
+phép, không in connection string: cờ `--native-shared --allow-test-database-writes`.
+Chrome: `node tests/Gv03.Checks/browser-checks.cjs artifacts/bin/Gv03.Checks/debug/Gv03.Checks.dll`
+với cùng môi trường đã guard và ASPNETCORE_TEST_CONTENTROOT_DOANTOTNGHIEP là Git root.
+Không chạy provisioning/main-login runner như fixture hoặc chạy lại cấp tài khoản.
+Binary runner tạm đã dọn sau kiểm; build lại khi thật sự cần. Giữ web Debug và
+mọi cấu hình/source/keys/backup/log/kết quả. Xem [bàn giao](../README.md#gv03-main).
+
+## Quy trình nền và kết quả trước GV-03
+
 Giai đoạn 3 được phê duyệt từ `81fd48f`. Bộ kiểm tra mặc định vẫn 17 console
 RAM/TestServer và 12 Chrome; không tự chạy SQL. Stage3.SqlChecks là runner thứ
 hai có SQL (cùng StudentAccounts.Checks), chỉ build mặc định, phải opt-in riêng

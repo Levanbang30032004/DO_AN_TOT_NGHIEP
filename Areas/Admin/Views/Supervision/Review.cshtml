@@ -1,0 +1,9 @@
+@model DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionPreview
+@{ViewData["Title"]="Xem trước phân công";var valid=Model.Rows.Count(r=>r.Error==null);}
+<h1>Xem trước phân công giảng viên</h1><p>@Model.Module · đợt @Model.RoundId · @Model.Mode. Đạt: @valid / @Model.Rows.Count. Dòng chưa đạt được giữ nguyên.</p>
+<p>Nguồn: @Model.Reference<br />Lý do: @Model.Reason</p><div asp-validation-summary="All" class="text-danger" role="alert"></div>
+<div class="x_panel"><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Sinh viên</th><th>Giảng viên dự kiến</th><th>Kết quả kiểm tra</th></tr></thead><tbody>@foreach(var r in Model.Rows){<tr><td>@r.StudentCode · @r.StudentName</td><td>@r.LecturerName</td><td>@(r.Error??"Đạt · chờ Admin xác nhận")</td></tr>}</tbody></table></div>
+<form method="post" asp-action="Confirm" asp-route-token="@Model.Token">@Html.AntiForgeryToken()
+@if(Model.Mode.StartsWith("School")){<p><label><input type="checkbox" name="confirmSchoolMapping" value="true" required /> Tôi xác nhận đúng tài khoản GVHD và phạm vi học phần/đợt của nguồn nhà trường; không nhân đôi học phần kết hợp và không nhận giữ chỗ thành chính thức.</label></p>}
+@if(valid>0){<button class="btn btn-success">Xác nhận @valid dòng đạt điều kiện</button>}
+<a class="btn btn-default" href="/Admin/Supervision?module=@Model.Module&amp;roundId=@Model.RoundId">Quay lại</a></form></div>

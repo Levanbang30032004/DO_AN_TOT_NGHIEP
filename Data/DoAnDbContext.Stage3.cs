@@ -20,6 +20,7 @@ public partial class DoAnDbContext
     public DbSet<RoundTrainingScope> RoundTrainingScopes {get;set;}
     public DbSet<CourseEnrollmentBatch> CourseEnrollmentBatches {get;set;}
     public DbSet<CourseEnrollment> CourseEnrollments {get;set;}
+    public DbSet<RoundLecturerQuota> RoundLecturerQuotas {get;set;}
     protected override void OnConfiguring(DbContextOptionsBuilder builder) => builder.ReplaceService<IModelCacheKeyFactory, Stage3ModelCacheKeyFactory>();
     private void ConfigureStage3(ModelBuilder model)
     {
@@ -29,14 +30,31 @@ public partial class DoAnDbContext
         model.Entity<Major>().ToTable(t=>t.UseSqlOutputClause(false));
         model.Entity<InternshipRound>().ToTable(t=>t.UseSqlOutputClause(false));
         model.Entity<ThesisRound>().ToTable(t=>t.UseSqlOutputClause(false));
+        model.Entity<InternshipPlacement>().ToTable(t=>t.UseSqlOutputClause(false));
+        model.Entity<ThesisGroup>().ToTable(t=>t.UseSqlOutputClause(false));
+        model.Entity<ThesisGroupMember>().ToTable(t=>t.UseSqlOutputClause(false));
         if (!Stage3Enabled)
         {
             model.Ignore<TrainingCohort>(); model.Ignore<TrainingProgramVersion>(); model.Ignore<RoundTrainingScope>();
             model.Ignore<CourseEnrollmentBatch>(); model.Ignore<CourseEnrollment>();
+            model.Ignore<RoundLecturerQuota>();
             model.Entity<Student>().Ignore(s=>s.TrainingProgramVersionId).Ignore(s=>s.TrainingProgramVersion);
             return;
         }
         model.Entity<Student>().HasOne(s=>s.TrainingProgramVersion).WithMany().HasForeignKey(s=>s.TrainingProgramVersionId).OnDelete(DeleteBehavior.NoAction);
+        model.Entity<RoundLecturerQuota>(e=>{
+            e.ToTable("RoundLecturerQuotas",t=>t.UseSqlOutputClause(false)); e.HasKey(x=>x.QuotaId);
+            e.Property(x=>x.RowVersion).IsRowVersion(); e.Property(x=>x.UpdatedAt).HasColumnType("datetime2(7)");
+            e.Property(x=>x.DemoCourseReference).HasMaxLength(200);
+            e.HasOne<Department>().WithMany().HasForeignKey(x=>x.DemoDepartmentId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(x=>x.Lecturer).WithMany().HasForeignKey(x=>x.LecturerId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<InternshipRound>().WithMany().HasForeignKey(x=>x.InternshipRoundId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<ThesisRound>().WithMany().HasForeignKey(x=>x.ThesisRoundId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<User>().WithMany().HasForeignKey(x=>x.UpdatedByUserId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(x=>new{x.InternshipRoundId,x.LecturerId}).IsUnique().HasFilter("[InternshipRoundId] IS NOT NULL");
+            e.HasIndex(x=>new{x.ThesisRoundId,x.LecturerId}).IsUnique().HasFilter("[ThesisRoundId] IS NOT NULL");
+            e.HasIndex(x=>new{x.DemoCourseReference,x.LecturerId}).IsUnique().HasFilter("[DemoCourseReference] IS NOT NULL");
+        });
         model.Entity<Student>().HasIndex(s=>s.TrainingProgramVersionId).HasDatabaseName("IX_Students_TrainingProgram").HasFilter("[TrainingProgramVersionId] IS NOT NULL");
         model.Entity<TrainingCohort>(e=> {
             e.ToTable("TrainingCohorts",t=>t.UseSqlOutputClause(false)); e.HasKey(x=>x.CohortId);
@@ -86,6 +104,11 @@ public partial class DoAnDbContext
         model.Entity<CourseEnrollment>(e=> {
             e.ToTable("CourseEnrollments",t=>t.UseSqlOutputClause(false)); e.HasKey(x=>x.EnrollmentId);
             e.Property(x=>x.RegistrationStatus).HasMaxLength(12).IsUnicode(false); e.Property(x=>x.RowVersion).IsRowVersion();
+            e.Property(x=>x.AssignmentSource).HasMaxLength(12).IsUnicode(false);
+            e.Property(x=>x.AssignmentReason).HasMaxLength(500); e.Property(x=>x.AssignmentReference).HasMaxLength(300);
+            e.Property(x=>x.AssignedAt).HasColumnType("datetime2(7)");
+            e.HasOne(x=>x.SupervisorLecturer).WithMany().HasForeignKey(x=>x.SupervisorLecturerId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<User>().WithMany().HasForeignKey(x=>x.AssignedByUserId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(x=>x.Student).WithMany().HasForeignKey(x=>x.StudentId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(x=>x.Batch).WithMany().HasForeignKey(x=>new{x.BatchId,x.ScopeId}).HasPrincipalKey(x=>new{x.BatchId,x.ScopeId}).OnDelete(DeleteBehavior.NoAction);
             // Navigation uses the non-null scope PK. Both stronger module+scope composite FKs remain enforced by the verified SQL schema.

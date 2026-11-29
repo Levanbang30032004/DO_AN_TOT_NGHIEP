@@ -2,10 +2,12 @@
 
 Giai đoạn 3 được phê duyệt từ `81fd48f`: [thiết kế](stage3-design.md),
 [triển khai/khôi phục](stage3-deployment.md), [kết quả](../README.md#stage3-approved).
-SQL thử DO_AN_STAGE1_TEST_STAGE3_20261128 có 35 bảng/10 trigger; main chưa truy cập.
-`Stage3:Enabled=false` giữ model 30 bảng. Bật mode chỉ sau verifier metadata;
-Data/DoAnDbContext.Stage3.cs và Stage3ModelCacheKeyFactory tách hai model, cùng
-OUTPUT compatibility cho 5 bảng cũ. Không scaffold/migrate hoặc bật main tự động.
+GV-03 đã triển khai main ngày 29/11/2026: 36 bảng nghiệp vụ + sysdiagrams,
+15 trigger, 339 Student/23 Lecturer. [README GV-03](../README.md#gv03-main)
+ghi kết quả và phần chờ. Stage3 cục bộ bật, cấu hình bàn giao tắt; model 30/36
+bảng được tách bằng Stage3ModelCacheKeyFactory và kiểm full metadata trước bật.
+Giữ Database First, OUTPUT compatibility trên các bảng có trigger; không
+scaffold/migrate/reset hoặc chạy lại các lệnh triển khai lịch sử.
 
 Cập nhật 28/11/2026. Mở `source/DoAnTotNghiep` làm thư mục project trong VS Code.
 Đọc [PROJECT_MAP](../PROJECT_MAP.md) để tra Chức năng → URL → Controller → View →
@@ -16,6 +18,7 @@ Service → ViewModel → bảng SQL. [Danh sách di chuyển](source-moves.csv)
 
 | Việc cần sửa | Điểm bắt đầu | Các file liên quan |
 | --- | --- | --- |
+| Phân công GV-03, quota chính thức/trình diễn | [SupervisionController](../Areas/Admin/Controllers/SupervisionController.cs) | [SupervisionService](../Areas/Admin/Services/SupervisionService.cs), [model](../Areas/Admin/ViewModels/SupervisionModels.cs), [store dự kiến mã hóa](../Features/Shared/Services/SupervisionDraftStore.cs), [view Admin](../Areas/Admin/Views/Supervision/Index.cshtml); Student/Lecturer có controller riêng và view Shared/Supervision. Quota theo sinh viên, không đổi quota nhóm cũ. |
 | Đăng nhập, đăng xuất, đổi mật khẩu | [AccountController](../Features/Account/Controllers/AccountController.cs) | [AccountService](../Features/Account/Services/AccountService.cs), [AccountViewModels](../Features/Account/ViewModels/AccountViewModels.cs), [Login](../Features/Account/Views/Account/Login.cshtml), [cookie](../Security/AccountCookieEvents.cs) |
 | Hồ sơ sinh viên/giảng viên/doanh nghiệp | [Profile](../Features/Account/Views/Account/Profile.cshtml) | [_StudentProfile](../Features/Account/Views/Account/_StudentProfile.cshtml), [_RoleProfile](../Features/Account/Views/Account/_RoleProfile.cshtml), [AccountProfileService](../Features/Account/Services/AccountProfileService.cs), `student-profile.css/js` |
 | Khóa/chương trình/phiên bản/tín chỉ/scope/mapping | [TrainingCatalogsController](../Areas/Admin/Controllers/TrainingCatalogsController.cs) | [TrainingCatalogService](../Areas/Admin/Services/TrainingCatalogService.cs), [models](../Areas/Admin/ViewModels/TrainingCatalogModels.cs), [views](../Areas/Admin/Views/TrainingCatalogs/Index.cshtml); role + mode gate, stale/rowversion, audit và transaction. |
