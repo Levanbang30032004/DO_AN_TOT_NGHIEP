@@ -1,7 +1,15 @@
 # Shared local SQL/backup primitives. Dot-sourcing performs no SQL or file writes.
 $script:BaselineFingerprint='0945C7C971EDB32BAB7F2146D8BF38F57D417824E83B022871DF495E3F331ACF'
 $script:DeployedFingerprint='084A525DFB4526183E3801AAA50E1F912E3F3CC14DF391C3267A9E3D91756B7B'
+$script:MainBaselineFingerprint='63745FD2DB82B684B66C7EF71CBF06505B6E113BEF483119B833C022ADBF6B11'
+$script:MainDeployedFingerprint='071268F24CE9F9804B8F538B299EE1F54B50462934AC34280797148BE3C40B64'
 $script:Stage3Tables=@('TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments')
+
+function Get-ExpectedDeployedFingerprint([string]$Baseline) {
+    if ($Baseline -ceq $script:BaselineFingerprint) { return $script:DeployedFingerprint }
+    if ($Baseline -ceq $script:MainBaselineFingerprint) { return $script:MainDeployedFingerprint }
+    throw 'Full baseline metadata mismatch; no unreviewed metadata variant is allowed.'
+}
 
 function New-DeploymentContext([string]$Root,[string]$Database) {
     if ($Database -cne 'DO_AN_TOT_NGHIEP' -and $Database -cnotmatch '^DO_AN_STAGE1_TEST_[A-Z0-9_]{1,90}$') { throw 'Unexpected SQL target.' }
@@ -44,7 +52,7 @@ function Assert-LocalDeploymentServer($Master) {
 function Assert-DeploymentAuthorization([string]$Mode,$Context,$Arguments) {
     if ($Mode -in @('Preflight','Verify')) { return }
     if ($Mode -eq 'Backup' -and !$Arguments['AllowBackup']) { throw 'Backup requires AllowBackup.' }
-    if ($Mode -eq 'Rehearse' -and !$Arguments['AllowRehearsal']) { throw 'Restore and rehearsal DDL require AllowRehearsal.' }
+    if ($Mode -in @('Rehearse','RehearseExisting') -and !$Arguments['AllowRehearsal']) { throw 'Restore and rehearsal DDL require AllowRehearsal.' }
     if ($Mode -in @('Backup','Apply') -and !$Arguments['MaintenanceConfirmed']) { throw 'MaintenanceConfirmed is required after stopping/checking writers; the tool never kills sessions.' }
     if ($Mode -eq 'Apply') {
         if ($Context.Database -ceq 'DO_AN_TOT_NGHIEP') {
@@ -54,7 +62,7 @@ function Assert-DeploymentAuthorization([string]$Mode,$Context,$Arguments) {
 }
 function Assert-Confirmation([string]$Mode,$Context,[string]$Server,[string]$Actual,[string]$Restore) {
     $expected=$Mode.ToUpperInvariant()+'|'+$Server+'|'+$Context.Database
-    if ($Mode -eq 'Rehearse') { $expected += '|'+$Restore }
+    if ($Mode -in @('Rehearse','RehearseExisting')) { $expected += '|'+$Restore }
     if ($Actual -cne $expected) { throw ('Explicit confirmation must match: '+$expected) }
 }
 function Get-OtherSessionCount($Connection) {
@@ -69,7 +77,7 @@ function Get-DeploymentPreflight($Connection,$Master,$Context) {
     $identity=Get-DeploymentIdentity $Connection
     $fingerprint=Get-SchemaFingerprint $Connection
     $volumes=Invoke-DeploymentTable $Master 'SELECT DISTINCT v.volume_mount_point,CONVERT(bigint,v.available_bytes) AS available_bytes FROM sys.master_files f CROSS APPLY sys.dm_os_volume_stats(f.database_id,f.file_id) v WHERE f.database_id=DB_ID(@name)' @{name=$Context.Database}
-    return [ordered]@{Server=$identity.Server;Database=$identity.Database;SqlVersion=$Connection.ServerVersion;Compatibility=(Invoke-DeploymentScalar $Connection 'SELECT compatibility_level FROM sys.databases WHERE database_id=DB_ID()');State=(Invoke-DeploymentScalar $Connection "SELECT CONVERT(varchar(30),DATABASEPROPERTYEX(DB_NAME(),'Status'))");Schema=$fingerprint;BaselineMatches=($fingerprint -ceq $script:BaselineFingerprint);Tables=(Invoke-DeploymentScalar $Connection 'SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0');Triggers=(Invoke-DeploymentScalar $Connection 'SELECT COUNT(*) FROM sys.triggers WHERE parent_class=1');Students=(Invoke-DeploymentScalar $Connection 'SELECT COUNT_BIG(*) FROM dbo.Students');StudentAccounts=(Invoke-DeploymentScalar $Connection "SELECT COUNT_BIG(*) FROM dbo.Users u WHERE EXISTS(SELECT 1 FROM dbo.UserRoles ur JOIN dbo.Roles r ON r.RoleId=ur.RoleId WHERE ur.UserId=u.UserId AND r.RoleCode='Student')");OtherSessions=(Get-OtherSessionCount $Connection);DatabaseBytes=(Invoke-DeploymentScalar $Connection 'SELECT SUM(CONVERT(bigint,size))*8192 FROM sys.database_files');Sysadmin=(Invoke-DeploymentScalar $Master "SELECT IS_SRVROLEMEMBER('sysadmin')");BackupPermission=(Invoke-DeploymentScalar $Connection "SELECT HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','BACKUP DATABASE')");MetadataPermission=(Invoke-DeploymentScalar $Connection "SELECT HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION')");CreateDatabasePermission=(Invoke-DeploymentScalar $Master "SELECT HAS_PERMS_BY_NAME(NULL,'SERVER','CREATE ANY DATABASE')");Volumes=@($volumes.Rows | ForEach-Object { @{Mount=$_.volume_mount_point;AvailableBytes=$_.available_bytes} });ConfirmationServer=$identity.Server}
+    return [ordered]@{Server=$identity.Server;Database=$identity.Database;SqlVersion=$Connection.ServerVersion;Compatibility=(Invoke-DeploymentScalar $Connection 'SELECT compatibility_level FROM sys.databases WHERE database_id=DB_ID()');State=(Invoke-DeploymentScalar $Connection "SELECT CONVERT(varchar(30),DATABASEPROPERTYEX(DB_NAME(),'Status'))");Schema=$fingerprint;BaselineMatches=($fingerprint -ceq $script:BaselineFingerprint -or $fingerprint -ceq $script:MainBaselineFingerprint);Tables=(Invoke-DeploymentScalar $Connection 'SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0');Triggers=(Invoke-DeploymentScalar $Connection 'SELECT COUNT(*) FROM sys.triggers WHERE parent_class=1');Students=(Invoke-DeploymentScalar $Connection 'SELECT COUNT_BIG(*) FROM dbo.Students');StudentAccounts=(Invoke-DeploymentScalar $Connection "SELECT COUNT_BIG(*) FROM dbo.Users u WHERE EXISTS(SELECT 1 FROM dbo.UserRoles ur JOIN dbo.Roles r ON r.RoleId=ur.RoleId WHERE ur.UserId=u.UserId AND r.RoleCode='Student')");OtherSessions=(Get-OtherSessionCount $Connection);DatabaseBytes=(Invoke-DeploymentScalar $Connection 'SELECT SUM(CONVERT(bigint,size))*8192 FROM sys.database_files');Sysadmin=(Invoke-DeploymentScalar $Master "SELECT IS_SRVROLEMEMBER('sysadmin')");BackupPermission=(Invoke-DeploymentScalar $Connection "SELECT HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','BACKUP DATABASE')");MetadataPermission=(Invoke-DeploymentScalar $Connection "SELECT HAS_PERMS_BY_NAME(DB_NAME(),'DATABASE','VIEW DEFINITION')");CreateDatabasePermission=(Invoke-DeploymentScalar $Master "SELECT HAS_PERMS_BY_NAME(NULL,NULL,'CREATE ANY DATABASE')");Volumes=@($volumes.Rows | ForEach-Object { @{Mount=$_.volume_mount_point;AvailableBytes=$_.available_bytes} });ConfirmationServer=$identity.Server}
 }
 function Get-DeploymentServiceAccount($Master) {
     $account=Invoke-DeploymentScalar $Master "SELECT service_account FROM sys.dm_server_services WHERE process_id=CONVERT(int,SERVERPROPERTY('ProcessID'))"
@@ -195,13 +203,15 @@ function Assert-DataSnapshot($Expected,$Actual,[string]$Message) {
 }
 function Read-BackupReceipt([string]$Path,$Context,[string]$Server,$Master) {
     $receipt=Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($receipt.Version -ne 1 -or $receipt.Kind -cne 'Backup' -or !$receipt.Verified -or $receipt.Database -cne $Context.Database -or $receipt.Server -cne $Server -or $receipt.SqlHash -cne (Get-ApprovedSqlHash)) { throw 'Backup receipt does not match source/server/SQL artifact.' }
+    # Backup binds immutable source/server/schema/data, not a future SQL revision.
+    # Apply separately requires a successful rehearsal bound to the CURRENT SQL hash and this backup hash.
+    if ($receipt.Version -ne 1 -or $receipt.Kind -cne 'Backup' -or !$receipt.Verified -or $receipt.Database -cne $Context.Database -or $receipt.Server -cne $Server) { throw 'Backup receipt does not match source/server.' }
     if (!(Test-Path -LiteralPath $receipt.BackupFile -PathType Leaf) -or (Get-FileHash -LiteralPath $receipt.BackupFile -Algorithm SHA256).Hash -cne $receipt.BackupHash) { throw 'Backup file missing or changed.' }
     Invoke-DeploymentScalar $Master 'RESTORE VERIFYONLY FROM DISK=@file WITH CHECKSUM,STOP_ON_ERROR' @{file=$receipt.BackupFile} 1800 | Out-Null
     return $receipt
 }
 function Apply-ReviewedSql($Connection,[bool]$Main) {
-    if ((Get-SchemaFingerprint $Connection) -cne $script:BaselineFingerprint) { throw 'Full 30-table baseline metadata mismatch; no schema changes applied. Review the exact metadata differences.' }
+    Get-ExpectedDeployedFingerprint (Get-SchemaFingerprint $Connection) | Out-Null
     $sql=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../database/deployment/20261128_Stage3_APPROVED.sql'))
     if (([regex]::Matches($sql,'DECLARE @ApplyReviewedDraft bit = 0;')).Count -ne 1 -or ([regex]::Matches($sql,'DECLARE @AllowMainDeployment bit = 0;')).Count -ne 1) { throw 'SQL opt-in declarations changed; review tool compatibility.' }
     $sql=$sql.Replace('DECLARE @ApplyReviewedDraft bit = 0;','DECLARE @ApplyReviewedDraft bit = 1;')
@@ -209,7 +219,8 @@ function Apply-ReviewedSql($Connection,[bool]$Main) {
     Invoke-DeploymentScalar $Connection $sql @{} 300 | Out-Null
 }
 function Assert-DeployedSchema($Connection) {
-    if ((Get-SchemaFingerprint $Connection) -cne $script:DeployedFingerprint) { throw 'Deployed metadata mismatch.' }
+    $fingerprint=Get-SchemaFingerprint $Connection
+    if ($fingerprint -cne $script:DeployedFingerprint -and $fingerprint -cne $script:MainDeployedFingerprint) { throw 'Deployed metadata mismatch.' }
     foreach ($name in $script:Stage3Tables) { if ((Invoke-DeploymentScalar $Connection ('SELECT COUNT_BIG(*) FROM dbo.'+(Quote-SqlIdentifier $name))) -ne 0) { throw 'New tables must remain empty at initial deployment.' } }
     if ((Invoke-DeploymentScalar $Connection 'SELECT COUNT_BIG(*) FROM dbo.Students WHERE TrainingProgramVersionId IS NOT NULL') -ne 0) { throw 'Unexpected automatic student mapping.' }
 }

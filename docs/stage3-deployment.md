@@ -1,4 +1,61 @@
-# Giai đoạn 3 — chuẩn bị triển khai chính, chưa áp dụng
+# Giai đoạn 3 — đã triển khai database chính, 29/11/2026
+## Trạng thái hiện hành — main đã triển khai ngày 29/11/2026
+
+Theo phê duyệt mới nhất, đã sửa tương thích đúng sysdiagrams và column_id của
+Companies.VerifiedByUserId, kiểm chứng trên bản phục hồi đang có rồi Apply trên
+DO_AN_TOT_NGHIEP. Những mục dừng lỗi 51103 phía dưới là lịch sử trước lần sửa này.
+
+- Main hiện có **35 bảng nghiệp vụ + dbo.sysdiagrams = 36 bảng, 10 trigger**,
+  fingerprint `071268F24CE9F9804B8F538B299EE1F54B50462934AC34280797148BE3C40B64`.
+  5 bảng mới rỗng; Students.TrainingProgramVersionId nullable đều NULL ở 320 SV.
+- Baseline sạch 0945C7… và baseline main 63745F… là hai raw fingerprint đầy đủ
+  được chấp nhận. Startup verifier chấp nhận raw schema sạch 084A52… và schema
+  main 071268… tương ứng. Không thay canonical query, bỏ cột/bảng hay tắt guard.
+  Mọi trạng thái khác bị từ chối; thân DDL/transaction/trigger giữ nguyên.
+- Dự đoán metadata sau DDL trước khi áp dụng bằng schema sạch DB chung cộng 5
+  cột/2 index sysdiagrams và đúng cột Companies đã duyệt; tái tạo baseline main
+  cũng khớp. Bản phục hồi và main đều khớp raw fingerprint dự đoán.
+- Backup COPY_ONLY/CHECKSUM hiện có vẫn phù hợp: VERIFYONLY, backup hash, toàn bộ
+  legacy count/digest và file/keys đều đạt trước Apply. Giữ nguyên manifest gốc;
+  backup không phụ thuộc vào một hash SQL tương lai. Receipt rehearsal mới bắt
+  buộc gắn đúng hash script hiện tại và backup; Apply kiểm receipt này trước ghi.
+- Dùng lại DO_AN_STAGE1_TEST_RESTORE_STAGE3_20261129, không RESTORE đè hoặc tạo DB
+  mới. Receipt mới `rehearsal-compat-7a0ed50f6b944a9593f97f4ec9ce1739.json` trong
+  kho ACL hạn chế ghi Applied/Preserved=true và đúng schema trước/sau/hash SQL.
+- Main sau DDL và sau HTTP: 31 bảng cũ khớp số dòng/digest với backup; đủ 320
+  Student, password/GPA/credits/điểm/AuditLogs nguyên vẹn; 31 tệp private gồm 4
+  keys khớp SHA-256. CHECKDB main và bản phục hồi đạt.
+- Stage3:Enabled=true chỉ trong appsettings.Development.json cục bộ đang dùng
+  main, các cấu hình khác không đổi; appsettings.json bàn giao vẫn false.
+  Startup verifier thực tế đạt khi chạy binary mới trên localhost:5107.
+- 16 guard checks và 34 kiểm tra HTTP thật đạt. Đăng nhập bốn vai trò bằng tài
+  khoản có sẵn, kiểm hasher không yêu cầu rehash; Admin đào tạo/chương trình/
+  scope/mapping/học phần và Student hoạt động; các role khác bị chặn khỏi Admin.
+  Không tạo dữ liệu giả, không chạy lại toàn bộ suite, không thay cơ chế cookie.
+- Host trước bảo trì PID23432 đã được xác minh đúng project và dừng riêng.
+  Website đã chạy lại từ artifacts/bin/DoAnTotNghiep/debug trên cùng cổng, giữ
+  chạy để phục hồi trạng thái sử dụng; worker nhắc hạn tắt. Không dừng IDE/Chrome.
+
+## Trình tự vận hành hiện tại
+
+1. Dùng binary mới có full metadata verifier hai biến thể và OUTPUT compatibility.
+   Main đã áp dụng; không chạy lại Apply hoặc Initialize.
+2. Admin nhập nguồn đào tạo/khóa/chương trình/tín chỉ và danh sách học phần chính
+   thức qua GV-01/GV-02 khi được cung cấp. Tài khoản không thay thế enrollment;
+   không tự gán K63/program/credits và không nhập fixture để làm đầy trang.
+3. Giữ backup trước DDL, receipt gốc, receipt rehearsal mới và bản phục hồi riêng
+   chứa dữ liệu thật. Không đưa vào Git/môi trường fixture; dọn khi được xác nhận.
+4. Nếu lỗi vận hành: dừng thao tác ghi bị ảnh hưởng, giữ dữ liệu và schema; có thể
+   tắt Stage3 với binary hiện tại tương thích trigger cho luồng cũ. Không DROP
+   bảng hoặc tự restore đè main. Đối soát mọi thay đổi phát sinh sau backup.
+5. Kiểm đúng phần thay đổi ở bước tiếp theo, dùng artifacts/DB chung và dự trù
+   ít nhất 20 GiB. Không tự chạy 17 console/12 Chrome cho thay đổi không liên quan.
+
+GV-01/GV-02 đã tích hợp main; nguồn dữ liệu chính thức và nghiệm thu do chủ dự án
+thực hiện. Sẵn sàng chuyển GV-03, chưa làm nghiệp vụ phân công mới trong lượt này.
+Kết quả chi tiết tại [README hiện hành](../README.md#stage3-main-live). Giữ toàn
+bộ kết quả lịch sử bên dưới để truy vết, gồm lỗi 51103 đã được xử lý.
+
 ## Kết quả thực chạy ngày 29/11/2026
 
 Chủ dự án đã cấp phép triển khai main nếu toàn bộ điều kiện an toàn đạt.

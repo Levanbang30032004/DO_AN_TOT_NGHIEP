@@ -57,7 +57,11 @@ DECLARE @schema nvarchar(max)=CONCAT(
   FROM sys.check_constraints WHERE @Stage3BaselineOnly=0 OR OBJECT_NAME(parent_object_id) NOT IN ('TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments') ORDER BY [table],definition FOR XML PATH('check'),TYPE)),
  CONVERT(nvarchar(max),(SELECT OBJECT_NAME(parent_id) AS [table],name,is_disabled,REPLACE(OBJECT_DEFINITION(object_id),CHAR(13),'') AS definition
   FROM sys.triggers WHERE parent_class=1 AND (@Stage3BaselineOnly=0 OR name NOT LIKE 'TR[_]Stage3[_]%') ORDER BY [table],name FOR XML PATH('trigger'),TYPE)));
-IF CONVERT(varchar(64),HASHBYTES('SHA2_256',@schema),2) <> '0945C7C971EDB32BAB7F2146D8BF38F57D417824E83B022871DF495E3F331ACF'
+-- Owner-approved 29/11 compatibility: retain sysdiagrams and Companies.VerifiedByUserId column_id=12.
+-- Both entries cover ALL canonical metadata. Any third state still fails before DDL.
+IF CONVERT(varchar(64),HASHBYTES('SHA2_256',@schema),2) NOT IN (
+    '0945C7C971EDB32BAB7F2146D8BF38F57D417824E83B022871DF495E3F331ACF',
+    '63745FD2DB82B684B66C7EF71CBF06505B6E113BEF483119B833C022ADBF6B11')
     THROW 51103, 'Full 30-table baseline metadata mismatch; no schema changes applied.', 1;
 
 IF OBJECT_ID(N'dbo.TrainingCohorts', N'U') IS NOT NULL OR OBJECT_ID(N'dbo.TrainingProgramVersions', N'U') IS NOT NULL OR

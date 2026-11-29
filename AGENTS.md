@@ -7,6 +7,33 @@ trong phiên. Khi làm trong workspace đầy đủ, đọc thêm `AGENTS.md` �
 (hai cấp phía trên); không dựa vào việc Codex tự nạp file ngoài Git root.
 Bản nghiệp vụ bàn giao giữ các quyết định hiện hành; file này bổ sung hướng dẫn kỹ thuật.
 
+## Phát triển trên main và kiểm thử có phạm vi — quyết định mới nhất 29/11/2026
+
+- Giai đoạn 3 đã được chủ dự án cho phép xử lý tương thích và triển khai trên
+  `DO_AN_TOT_NGHIEP`. Từ nay tập trung hoàn thiện chức năng trên môi trường main;
+  chỉ kiểm phần thay đổi hoặc có lý do thực tế cần xác nhận. Không mặc định chạy
+  lại toàn bộ 17 console/12 Chrome, không giảm chất lượng kiểm thử liên quan.
+- Hai khác biệt được duyệt là giữ `dbo.sysdiagrams` và column_id=12 của
+  `Companies.VerifiedByUserId`. SQL và startup verifier tiếp tục so sánh toàn bộ
+  metadata bằng hai fingerprint chính xác cho schema sạch/schema main thực tế.
+  Mọi biến thể khác phải bị chặn; không bỏ qua bảng/cột/constraints hoặc tắt guard.
+- Main hiện có 35 bảng nghiệp vụ, bảng phụ sysdiagrams và 10 trigger. Stage3 bật
+  trong cấu hình Development cục bộ đang kết nối main; appsettings.json bàn giao
+  vẫn tắt mặc định cho môi trường chưa kiểm chứng. Không chép cấu hình bí mật.
+- Dữ liệu thử có ghi vẫn dùng DB tổng hợp chung khi phù hợp. Main chỉ dùng dữ
+  liệu nghiệp vụ thật được cung cấp/phê duyệt; không nhập fixture, tự tạo/reset
+  tài khoản, GPA, chương trình, tín chỉ, mapping hoặc danh sách học phần.
+- Tái sử dụng backup và bản phục hồi hiện có khi còn phù hợp. Nếu sửa script,
+  kết quả rehearsal mới phải ràng buộc đúng hash script mới, hash backup, schema
+  trước/sau và đối chiếu dữ liệu; giữ manifest cũ làm lịch sử. Không tạo DB mới
+  theo chức năng/lần chạy hoặc bộ artifacts mới 10–20 GiB; giữ dự trù 20 GiB.
+- Nếu có lỗi thực sự ảnh hưởng an toàn dữ liệu, dừng thao tác ghi và báo nguyên
+  nhân. Ngoài trường hợp đó, thực hiện hết tác vụ đã được cấp phép; không xin
+  duyệt lại thiết kế/quyền triển khai Giai đoạn 3 đã thống nhất.
+- GV-01/GV-02 đã mở trên main, chờ nguồn đào tạo/học phần chính thức để nhập qua
+  chức năng đã có. GV-03 là bước tiếp theo sau nghiệm thu; chưa tự triển khai
+  nghiệp vụ phân công mới trong lượt triển khai này. Không stage/commit/push.
+
 ## Database kiểm thử và triển khai — 29/11/2026
 
 - Tái sử dụng `DO_AN_STAGE1_TEST_STAGE3_20261128` làm database kiểm thử tổng hợp

@@ -4,6 +4,17 @@ Bản tóm tắt quy tắc đã được chủ dự án chốt, cập nhật 28/
 đầy đủ, đọc thêm `AGENTS.md` ở workspace; khi clone riêng repository, dùng tài liệu
 này cùng `AGENTS.md` tại Git root. Không dùng tài liệu lịch sử để tự đổi quy tắc.
 
+## Cập nhật triển khai chính ngày 29/11/2026
+
+Giai đoạn 3 đã được cấp phép và áp dụng vào DO_AN_TOT_NGHIEP: 35 bảng nghiệp vụ,
+giữ sysdiagrams, 10 trigger; Stage3 bật trong môi trường Development cục bộ dùng
+main sau khi backup/rehearsal, full schema verifier và kiểm tra dữ liệu đạt.
+GV-01/GV-02 đã mở; không tự nhập nguồn đào tạo hoặc danh sách học phần.
+Các mô tả “main chưa truy cập/chưa áp dụng/chỉ chạy DB thử” bên dưới là lịch sử
+trước cập nhật này. Các quy tắc bốn vai trò, GPA, danh sách chính thức, bảo toàn
+điểm/tài khoản và một đại diện nộp chung vẫn giữ nguyên. Kết quả và phần còn lại
+ở [README hiện hành](../README.md#stage3-main-live) và [quy trình](stage3-deployment.md).
+
 ## Hướng triển khai chính thức từ yêu cầu giảng viên — 28/11/2026
 
 Chủ dự án đã cho phép bắt đầu yêu cầu mới từ commit `d04e8c7`. Trục nghiệp vụ:

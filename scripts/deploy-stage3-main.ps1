@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Preflight','Backup','Rehearse','Apply','Verify')][string]$Mode='Preflight',
+    [ValidateSet('Preflight','Backup','Rehearse','RehearseExisting','Apply','Verify')][string]$Mode='Preflight',
     [string]$Database='DO_AN_TOT_NGHIEP',
     [switch]$AllowBackup,[switch]$AllowRehearsal,[switch]$AllowMainDeployment,
     [switch]$AllowTestDatabaseWrites,[switch]$MaintenanceConfirmed,
@@ -60,6 +60,38 @@ try {
     }
     if (!$BackupManifest) { throw 'BackupManifest is required.' }
     $receipt=Read-BackupReceipt $BackupManifest $context $identity.Server $master
+    if ($Mode -eq 'RehearseExisting') {
+        if (!$RehearsalDatabase -or $RehearsalDatabase -cnotmatch '^DO_AN_STAGE1_TEST_RESTORE_[A-Z0-9_]{1,85}$' -or !$RehearsalManifest) { throw 'Existing restricted restore and its original receipt are required.' }
+        $parent=Get-Content -LiteralPath $RehearsalManifest -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (!$parent.Restored -or !$parent.Preserved -or $parent.Server -cne $identity.Server -or $parent.Database -cne $Database -or $parent.RestoreDatabase -cne $RehearsalDatabase -or $parent.BackupHash -cne $receipt.BackupHash) { throw 'Original restore lineage does not match this backup/target.' }
+        Assert-Quiescent $source
+        Assert-DataSnapshot $receipt.Snapshot (Get-DataSnapshot $source) 'Source changed since backup'
+        Assert-StorageSnapshot $receipt.Storage
+        $restored=Open-DeploymentConnection $context $RehearsalDatabase
+        $report=[ordered]@{Version=1;Kind='Rehearsal';Server=$identity.Server;Database=$Database;RestoreDatabase=$RehearsalDatabase;BackupHash=$receipt.BackupHash;SqlHash=Get-ApprovedSqlHash;Before=$null;After=$null;Restored=$true;Applied=$false;Preserved=$false;ParentReceipt=[IO.Path]::GetFullPath($RehearsalManifest);CreatedUtc=[DateTime]::UtcNow.ToString('o')}
+        $reportPath=Join-Path (Split-Path ([IO.Path]::GetFullPath($RehearsalManifest)) -Parent) ('rehearsal-compat-'+[guid]::NewGuid().ToString('N')+'.json')
+        try {
+            if ((Invoke-DeploymentScalar $restored "SELECT CONVERT(varchar(30),DATABASEPROPERTYEX(DB_NAME(),'UserAccess'))") -cne 'RESTRICTED_USER' -or (Get-OtherSessionCount $restored) -ne 0) { throw 'Existing restored database must be restricted and idle.' }
+            $report.Before=Get-SchemaFingerprint $restored
+            if ($report.Before -cne $receipt.Schema -or (Get-SchemaFingerprint $source) -cne $receipt.Schema) { throw 'Source/restore schema no longer matches the backup.' }
+            $expected=Get-ExpectedDeployedFingerprint $report.Before
+            Assert-DataSnapshot $receipt.Snapshot (Get-DataSnapshot $restored) 'Existing restored data differs from backup'
+            Apply-ReviewedSql $restored $false
+            Assert-DeployedSchema $restored
+            if ((Get-SchemaFingerprint $restored) -cne $expected) { throw 'Rehearsal changed to a different supported metadata variant.' }
+            Invoke-DeploymentScalar $restored 'DBCC CHECKDB WITH NO_INFOMSGS,ALL_ERRORMSGS' @{} 1800 | Out-Null
+            $report.Applied=$true
+        } finally {
+            try {
+                $report.After=Get-SchemaFingerprint $restored
+                Assert-DataSnapshot $receipt.Snapshot (Get-DataSnapshot $restored) 'Legacy data changed in compatibility rehearsal'
+                Assert-StorageSnapshot $receipt.Storage
+                $report.Preserved=$true
+            } finally { Write-NewJson $reportPath $report; $restored.Dispose(); Write-Output ('Compatibility rehearsal receipt: '+$reportPath) }
+        }
+        Write-Output 'PASS: existing restore reused, revised SQL hash verified, expected full metadata, CHECKDB and all legacy data/private files preserved.'
+        return
+    }
     if ($Mode -eq 'Rehearse') {
         if (!$RehearsalDatabase -or $RehearsalDatabase -cnotmatch '^DO_AN_STAGE1_TEST_RESTORE_[A-Z0-9_]{1,85}$') { throw 'A new restricted restore database name is required.' }
         if ((Invoke-DeploymentScalar $master 'SELECT COUNT(*) FROM sys.databases WHERE name=@name' @{name=$RehearsalDatabase}) -ne 0) { throw 'Restore database already exists; never replace it.' }
@@ -122,7 +154,8 @@ try {
     # Apply never follows another mode automatically against the source/main.
     if (!$RehearsalManifest) { throw 'A successful rehearsal receipt is required for Apply.' }
     $rehearsal=Get-Content -LiteralPath $RehearsalManifest -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($rehearsal.Kind -cne 'Rehearsal' -or !$rehearsal.Restored -or !$rehearsal.Applied -or !$rehearsal.Preserved -or $rehearsal.Server -cne $identity.Server -or $rehearsal.Database -cne $Database -or $rehearsal.BackupHash -cne $receipt.BackupHash -or $rehearsal.SqlHash -cne (Get-ApprovedSqlHash) -or $rehearsal.Before -cne $script:BaselineFingerprint -or $rehearsal.After -cne $script:DeployedFingerprint) { throw 'Rehearsal receipt is not successful or does not match this target/artifact.' }
+    $expected=Get-ExpectedDeployedFingerprint $receipt.Schema
+    if ($rehearsal.Kind -cne 'Rehearsal' -or !$rehearsal.Restored -or !$rehearsal.Applied -or !$rehearsal.Preserved -or $rehearsal.Server -cne $identity.Server -or $rehearsal.Database -cne $Database -or $rehearsal.BackupHash -cne $receipt.BackupHash -or $rehearsal.SqlHash -cne (Get-ApprovedSqlHash) -or $rehearsal.Before -cne $receipt.Schema -or $rehearsal.After -cne $expected) { throw 'Rehearsal receipt is not successful or does not match this target/artifact.' }
     Assert-Quiescent $source
     Assert-DataSnapshot $receipt.Snapshot (Get-DataSnapshot $source) 'Source changed since backup; make a fresh backup/rehearsal'
     Assert-StorageSnapshot $receipt.Storage

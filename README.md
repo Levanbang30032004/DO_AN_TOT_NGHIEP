@@ -8,6 +8,110 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+<!-- stage3-main-live-20261129:start -->
+<a id="stage3-main-live"></a>
+## Đã triển khai Giai đoạn 3 trên database chính — 29/11/2026
+
+Thực hiện theo yêu cầu mới nhất của chủ dự án: xử lý đúng hai khác biệt metadata,
+tận dụng backup/bản phục hồi có sẵn và áp dụng ngay sau khi kiểm chứng đạt.
+**DO_AN_TOT_NGHIEP đã có 35 bảng nghiệp vụ + sysdiagrams, 10 trigger;
+Stage3 đang bật trên website Development kết nối main.** Các mục dừng ở lỗi
+51103 bên dưới là lịch sử trước lần sửa tương thích này. Chờ chủ dự án nghiệm thu,
+sẵn sàng chuyển sang GV-03; chưa tự đánh dấu nghiệm thu toàn đồ án.
+
+### Kết quả triển khai và bảo toàn dữ liệu
+
+| Nội dung | Kết quả thực tế |
+| --- | --- |
+| Server/database | DESKTOP-MBJNK14 / DO_AN_TOT_NGHIEP, SQL Server 16.00.1000, compatibility 160 |
+| Trước → sau | 30 → 35 bảng nghiệp vụ; giữ sysdiagrams nên tổng vật lý 31 → 36 bảng; 0 → 10 trigger |
+| Bổ sung | TrainingCohorts, TrainingProgramVersions, RoundTrainingScopes, CourseEnrollmentBatches, CourseEnrollments; Students.TrainingProgramVersionId nullable cùng FK/index/check/trigger đã duyệt |
+| Dữ liệu cũ | Digest/count của cả 31 bảng cũ khớp backup trước/sau DDL và sau đăng nhập/GET; đủ 320 Student, giữ password hash/GPA/credits/hồ sơ/báo cáo/điểm/publication/AuditLogs |
+| Dữ liệu mới | Cả 5 bảng rỗng, 320 Student có FK mới NULL; không seed, tự gán chương trình/tín chỉ hoặc nhận danh sách học phần giả |
+| File và keys | 31 tệp riêng tư, gồm 4 tệp keys, còn khớp SHA-256 với backup; không đưa dữ liệu thật ra dịch vụ ngoài/Git |
+| Backup | Tái sử dụng backup COPY_ONLY/CHECKSUM 12.09 MiB hiện có; VERIFYONLY và đối chiếu dữ liệu main/storage xác nhận còn phù hợp trước DDL |
+| Rehearsal mới | Dùng lại DO_AN_STAGE1_TEST_RESTORE_STAGE3_20261129; script đã sửa đạt, CHECKDB đạt, metadata đúng giá trị tính trước; không tạo DB/backup mới |
+| Main sau DDL | Fingerprint đúng, dữ liệu cũ nguyên vẹn và CHECKDB đạt |
+| Website | Chạy lại binary mới tại http://localhost:5107, PID 18464, Development; startup verifier đạt; worker nhắc hạn giữ tắt |
+| Stage3 | appsettings.Development.json cục bộ: Enabled=true; các giá trị cấu hình khác giữ nguyên. appsettings.json bàn giao vẫn false; file cục bộ chứa kết nối không đưa vào Git |
+
+### Cách sửa 51103, giữ nguyên kiểm tra an toàn
+
+SQL preflight vẫn kiểm đầy đủ cột/thứ tự/type/default/computed, PK/FK, index,
+CHECK và trigger, chấp nhận đúng hai trạng thái raw metadata đã kiểm chứng:
+
+- Baseline sạch: `0945C7C971EDB32BAB7F2146D8BF38F57D417824E83B022871DF495E3F331ACF`.
+- Baseline main, giữ sysdiagrams và column_id=12:
+  `63745FD2DB82B684B66C7EF71CBF06505B6E113BEF483119B833C022ADBF6B11`.
+- Sau triển khai sạch: `084A525DFB4526183E3801AAA50E1F912E3F3CC14DF391C3267A9E3D91756B7B`.
+- Sau triển khai main: `071268F24CE9F9804B8F538B299EE1F54B50462934AC34280797148BE3C40B64`.
+
+Fingerprint main sau DDL được tính trước từ schema sạch đã kiểm chứng cộng đúng
+delta metadata được duyệt; phép biến đổi cũng tái tạo khớp tuyệt đối baseline
+main trước DDL. Rehearsal và main đều khớp giá trị dự đoán. Không xóa sysdiagrams,
+tạo lại cột Companies, bỏ so sánh metadata hoặc chấp nhận một fingerprint tùy ý.
+Đã đối chiếu toàn bộ thân DDL/transaction/10 trigger với artifact trước sửa:
+**không thay đổi**. Chỉ mở rộng allowlist metadata chính xác.
+
+Backup giữ manifest gốc và hash SQL tại thời điểm sao lưu. Rehearsal mới ràng buộc
+hash script đã sửa + hash backup + server/database + fingerprint trước/sau;
+Apply kiểm đúng receipt này, backup/storage và dữ liệu nguồn trước khi ghi.
+Receipt rehearsal cũ thất bại được giữ, không viết lại thành thành công.
+
+### Kiểm tra có phạm vi đã chạy
+
+| Phần | Kết quả |
+| --- | --- |
+| Build riêng web Debug, artifacts dùng chung, --no-restore | PASS, 0 warning/0 error; không build toàn solution hoặc một bộ Release mới |
+| Guard/metadata trên DB chung | 16 Passed, 0 Failed; giữ biến thể sạch, kiểm biến thể main và từ chối fingerprint chưa duyệt; chỉ đọc, không tạo tài nguyên |
+| HTTP thật trên main | 34 Passed, 0 Failed ở lần cuối; không cộng các lần sửa kỳ vọng URL của script kiểm tra |
+| Đăng nhập | Cả Admin, Student, Lecturer, Employer dùng tài khoản kiểm tra đã tồn tại và gói DPAPI cục bộ; cookie/CSRF thật, không giả claims, không tạo/reset tài khoản |
+| Password | Kiểm trước rằng hasher trả Success, không phải SuccessRehashNeeded; digest sau đăng nhập chứng minh password hash không đổi |
+| GV-01/GV-02 | Admin GET khóa, chương trình/tín chỉ, form chương trình, scope, mapping, tiếp nhận và danh sách học phần đều 200 trên main |
+| Student/quyền | AcademicEligibility, hồ sơ và dashboard đều 200; Student/Lecturer/Employer bị chặn khỏi quản trị đào tạo |
+| Sau HTTP | Toàn bộ dữ liệu cũ, file/keys còn khớp backup; không ghi fixture hoặc thử POST nghiệp vụ lên main |
+
+Tận dụng các kết quả native SQL/EF/HTTP/concurrency/Chrome trước đây cho logic
+không đổi. Không chạy lại 17 console hoặc 12 Chrome. Các lần kiểm tra đầu đã sửa
+kỳ vọng URL dashboard thực tế /Admin, /Student… và Location tuyệt đối/tương đối;
+không phải thay code ứng dụng để vượt kiểm tra.
+
+### Database và tài nguyên được giữ
+
+- Hai DB tổng hợp DEPLOY_TOOL_…27A20FF99C và …4AFA641351 đã được dọn ở lượt trước;
+  không tạo lại. Giữ DB thử dùng chung DO_AN_STAGE1_TEST_STAGE3_20261128.
+- Giữ bản phục hồi chứa dữ liệu thật, ONLINE/RESTRICTED_USER, để đối chiếu; không
+  đưa fixture vào hoặc nối với host thử tổng hợp. Giữ main, DoAn, aaa, hệ thống
+  và toàn bộ backup cũ; không xóa MDF/LDF/BAK trực tiếp.
+- F trước khoảng 49.59 GiB, sau 48.70 GiB; C trước khoảng 93.38 GiB, sau
+  93.11 GiB. Chỉ tạo output web Debug cần chạy, trong artifacts chung;
+  không tạo bản clone hoặc bộ output kiểm thử mới theo ngày.
+
+### Tiến độ GV-01…GV-08 và phần còn lại
+
+| Mã | Trạng thái sau triển khai main |
+| --- | --- |
+| GV-01 | Chức năng khóa/chương trình/phiên bản/tín chỉ/scope/mapping đã mở trên main; chờ nguồn chính thức để nhập, không tự đặt dữ liệu |
+| GV-02 | Chuẩn bị/preview/confirm/danh sách học phần SQL đã tích hợp main; chờ danh sách chính thức và phạm vi đào tạo; không tự coi 320 tài khoản là đã đăng ký học phần |
+| GV-03 | Sẵn sàng chuyển sang phân công giảng viên theo yêu cầu mới sau nghiệm thu; giữ luồng/quota cũ, chưa triển khai phần mới |
+| GV-04 | Giữ tuyển dụng/tiếp nhận; phân bổ doanh nghiệp mới còn chờ |
+| GV-05 | Giữ nhật ký/mốc/báo cáo/phản hồi và một đại diện nộp chung; phần mới còn chờ |
+| GV-06 | Giữ thực tập 60/40 và phiếu cũ; công thức/phiếu mới chờ quy định |
+| GV-07 | Giữ hướng dẫn/phản biện và 50/50; hội đồng/lịch/công thức mới còn chờ |
+| GV-08 | Giữ publication/revoke/export/history; tổng hợp theo enrollment/credits mới còn chờ |
+
+Chưa nhập dữ liệu đào tạo/học phần thật khi chưa được trường cung cấp; chưa chạy
+CRUD thử có ghi trên main hoặc kiểm tải production/SMTP thật. Nếu cần quay về
+luồng cũ, giữ schema và dùng binary hiện tại tương thích trigger với Stage3 tắt;
+không DROP bảng mới hoặc tự restore đè dữ liệu đang vận hành.
+
+Đã cập nhật hai AGENTS theo quy định mới: tập trung main, kiểm đúng phạm vi, dùng
+DB/artifacts chung và giữ dự trù dung lượng; các phép ghi fixture vẫn chỉ ở DB
+tổng hợp. Không tự stage/commit/push. Bằng chứng local ở workspace
+`.qa/stage3-rollout-20261129/` và Git root `.qa/test-results/stage3-main-20261129/`.
+Thông tin đăng nhập chỉ được giải mã trong bộ nhớ, không ghi vào log/báo cáo.
+<!-- stage3-main-live-20261129:end -->
+
 <!-- stage3-rollout-20261129:start -->
 <a id="stage3-rollout-20261129"></a>
 ## Triển khai Giai đoạn 3 có điều kiện — kết quả thực tế 29/11/2026

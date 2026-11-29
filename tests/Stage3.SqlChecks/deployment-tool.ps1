@@ -36,6 +36,9 @@ if (!$AllowIsolatedSyntheticDatabases) {
     Reject { Assert-FreeSpace $root ([long]::MaxValue) } 'Insufficient free' 'Disk reserve fails closed'
     Assert-FreeSpace $root 0
     Check $true 'Current output volume meets the 20 GiB reserve'
+    Check ((Get-ExpectedDeployedFingerprint $script:BaselineFingerprint) -ceq $script:DeployedFingerprint) 'Clean metadata variant remains exact'
+    Check ((Get-ExpectedDeployedFingerprint $script:MainBaselineFingerprint) -ceq $script:MainDeployedFingerprint) 'Reviewed main variant maps to the precomputed deployed fingerprint'
+    Reject { Get-ExpectedDeployedFingerprint ('0'*64) } 'metadata mismatch' 'Unreviewed metadata remains rejected'
     Write-Output ('Passed: '+$passed+', Failed: 0. Read-only shared database checks; no database, fixture, backup or build output created.')
     return
 }
