@@ -42,22 +42,22 @@ internal static class NotificationEvents
     public static async Task PositionSubmittedAsync(DoAnDbContext db, InternshipPosition position, DateTime now)
     {
         await AdminsAsync(db,now,"Tin tuyển thực tập chờ duyệt","Doanh nghiệp đã gửi tin tuyển cần xét duyệt. Vui lòng kiểm tra nội dung trước khi công khai.","/Admin/InternshipRounds/Position/"+position.PositionId);
-        NotificationWriter.Add(db,now,[position.CompanyId],"Tin tuyển đang chờ duyệt","Tin tuyển của doanh nghiệp đã được gửi nhà trường xét duyệt.","/Employer/Internships/Position/"+position.PositionId);
+        NotificationWriter.Add(db,now,await DoAnTotNghiep.Features.Internship.Services.InternshipCapacity.OwnersAsync(db,position.CompanyId),"Tin tuyển đang chờ duyệt","Tin tuyển của doanh nghiệp đã được gửi nhà trường xét duyệt.","/Employer/Internships/Position/"+position.PositionId);
     }
     public static async Task PositionReviewedAsync(DoAnDbContext db, InternshipPosition position, InternshipPolicy policy, DateTime now)
     {
         var resolver=new NotificationRecipientResolver(db,policy);
-        NotificationWriter.Add(db,now,await resolver.ForRoleAsync([position.CompanyId],AppRoles.Employer),"Kết quả xét duyệt tin tuyển",
+        NotificationWriter.Add(db,now,await resolver.ForRoleAsync(await DoAnTotNghiep.Features.Internship.Services.InternshipCapacity.OwnersAsync(db,position.CompanyId),AppRoles.Employer),"Kết quả xét duyệt tin tuyển",
             position.ApprovalStatus=="Approved"?"Tin tuyển đã được nhà trường duyệt.":position.ApprovalStatus=="Rejected"?"Tin tuyển bị từ chối. Vui lòng xem lý do xét duyệt.":"Tin tuyển đã đóng theo quyết định của nhà trường.","/Employer/Internships/Position/"+position.PositionId);
         if(position.ApprovalStatus=="Approved" && position.Deadline>=now &&
-            await db.InternshipPlacements.CountAsync(p=>p.Application!=null && p.Application.PositionId==position.PositionId && p.Status!="Dropped")<position.Quota)
+            await DoAnTotNghiep.Features.Internship.Services.InternshipCapacity.Seats(db).CountAsync(p=>p.PositionId==position.PositionId)<position.Quota)
             NotificationWriter.Add(db,now,await resolver.EligibleInternshipStudentsAsync(position.InternshipRound,policy.ForRound(position.InternshipRoundId),position.PositionId,now),
                 "Có tin tuyển thực tập mới phù hợp","Một tin tuyển đã được duyệt trong đợt thuộc khoa của bạn đang nhận ứng tuyển. Xem chi tiết trước khi nộp hồ sơ.","/Student/Internships/Position/"+position.PositionId);
     }
     public static async Task PlacementWorkAsync(DoAnDbContext db, InternshipPlacement placement, DateTime now, string title, string message)
     {
         var resolver=new NotificationRecipientResolver(db);
-        if(placement.CompanyId is int company) NotificationWriter.Add(db,now,await resolver.ForRoleAsync([company],AppRoles.Employer),title,message,"/Employer/Internships/Placement/"+placement.PlacementId);
+        if(placement.CompanyId is int company) NotificationWriter.Add(db,now,await resolver.ForRoleAsync(await DoAnTotNghiep.Features.Internship.Services.InternshipCapacity.OwnersAsync(db,company),AppRoles.Employer),title,message,"/Employer/Internships/Placement/"+placement.PlacementId);
         if(placement.SupervisorLecturerId is int teacher) NotificationWriter.Add(db,now,await resolver.ForRoleAsync([teacher],AppRoles.Lecturer),title,message,"/Lecturer/Internships/Placement/"+placement.PlacementId);
     }
     public static async Task GroupAssignmentAsync(DoAnDbContext db, ThesisGroup group, DateTime now)
@@ -85,9 +85,9 @@ internal static class NotificationEvents
         if(template.ModuleType=="Internship") {
             var enterprise=template.EvaluatorType=="Enterprise";
             ids=await db.InternshipPlacements.AsNoTracking().Where(p=>(p.Status=="Active" || p.Status=="Completed") &&
-                (enterprise?p.CompanyId!=null && p.CompanyId!=p.StudentId:p.SupervisorLecturerId!=null && p.SupervisorLecturerId!=p.StudentId) &&
-                !p.Evaluations.Any(e=>e.EvaluationTarget=="InternshipStudent" && e.Template.EvaluatorType==template.EvaluatorType && e.EvaluatorUserId==(enterprise?p.CompanyId:p.SupervisorLecturerId)))
-                .Select(p=>enterprise?p.CompanyId!.Value:p.SupervisorLecturerId!.Value).Distinct().ToArrayAsync();
+                (enterprise?p.CompanyId!=null && p.Company!.CompanyNavigation.UserId!=p.StudentId:p.SupervisorLecturerId!=null && p.SupervisorLecturerId!=p.StudentId) &&
+                !p.Evaluations.Any(e=>e.EvaluationTarget=="InternshipStudent" && e.Template.EvaluatorType==template.EvaluatorType && e.EvaluatorUserId==(enterprise?(int?)p.Company!.CompanyNavigation.UserId:p.SupervisorLecturerId)))
+                .Select(p=>enterprise?p.Company!.CompanyNavigation.UserId:p.SupervisorLecturerId!.Value).Distinct().ToArrayAsync();
             ids=await new NotificationRecipientResolver(db).ForRoleAsync(ids,enterprise?AppRoles.Employer:AppRoles.Lecturer);
             NotificationWriter.Add(db,now,ids,"Có hoạt động đánh giá thực tập cần thực hiện","Nhà trường đã bật mẫu đánh giá phù hợp cho các phân công chưa có phiếu thành phần của bạn.",enterprise?"/Employer/Evaluations":"/Lecturer/Evaluations");
         } else {

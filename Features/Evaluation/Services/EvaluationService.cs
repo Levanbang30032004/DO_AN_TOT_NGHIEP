@@ -23,7 +23,7 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
         query = query.Where(e => e.EvaluatorUserId == actor.UserId);
         if (actor.Role == AppRoles.Employer)
             return query.Where(e => e.EvaluationTarget == "InternshipStudent" && e.Template.EvaluatorType == "Enterprise" &&
-                e.InternshipPlacement!.CompanyId == actor.UserId && e.InternshipPlacement.StudentId != actor.UserId);
+                e.InternshipPlacement!.Company!.CompanyNavigation.UserId == actor.UserId && e.InternshipPlacement.StudentId != actor.UserId);
         if (actor.Role == AppRoles.Lecturer)
             return query.Where(e => e.EvaluationTarget == "InternshipStudent" && e.Template.EvaluatorType == "InternshipLecturer" &&
                 e.InternshipPlacement!.SupervisorLecturerId == actor.UserId && e.InternshipPlacement.StudentId != actor.UserId ||
@@ -57,7 +57,7 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
         }
         // Scalar projections, SQL filtering/pagination; no per-row queries or collection Includes.
         var placements = db.InternshipPlacements.AsNoTracking().Where(p => (p.Status == "Active" || p.Status == "Completed") && p.StudentId != actor.UserId &&
-            (actor.Role == AppRoles.Employer && p.CompanyId == actor.UserId || actor.Role == AppRoles.Lecturer && p.SupervisorLecturerId == actor.UserId))
+            (actor.Role == AppRoles.Employer && p.Company!.CompanyNavigation.UserId == actor.UserId || actor.Role == AppRoles.Lecturer && p.SupervisorLecturerId == actor.UserId))
             .Select(p => new { Target = "InternshipStudent", Id = p.PlacementId, Name = p.Student.StudentNavigation.FullName, Code = p.Student.StudentCode,
                 Round = p.InternshipRound.RoundName, EvaluatorType = actor.Role == AppRoles.Employer ? "Enterprise" : "InternshipLecturer" });
         var groups = db.ThesisGroups.AsNoTracking().Where(g => actor.Role == AppRoles.Lecturer && g.SupervisorLecturerId != null && g.ReviewerLecturerId != null &&
@@ -81,7 +81,7 @@ public sealed class EvaluationService(DoAnDbContext db, TimeProvider clock)
         {
             GradingRules.Require(studentId is null, "Sinh viên thực tập được xác định từ phân công, không nhận mã sinh viên gửi thêm.");
             var p = await db.InternshipPlacements.AsNoTracking().Where(p => p.PlacementId == id &&
-                (actor.Role == AppRoles.Employer && p.CompanyId == actor.UserId || actor.Role == AppRoles.Lecturer && p.SupervisorLecturerId == actor.UserId))
+                (actor.Role == AppRoles.Employer && p.Company!.CompanyNavigation.UserId == actor.UserId || actor.Role == AppRoles.Lecturer && p.SupervisorLecturerId == actor.UserId))
                 .Select(p => new { p.PlacementId, p.StudentId, p.CompanyId, p.SupervisorLecturerId, p.Status,
                     Name = p.Student.StudentNavigation.FullName, Code = p.Student.StudentCode, Round = p.InternshipRound.RoundName, RoundStatus = p.InternshipRound.Status }).SingleOrDefaultAsync();
             GradingRules.Require(p is not null, "Không tìm thấy thực tập sinh thuộc phân công/đơn vị của bạn.", 404);

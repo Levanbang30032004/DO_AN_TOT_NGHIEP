@@ -139,7 +139,7 @@ public sealed class AdminAccountService(DoAnDbContext db, IPasswordHasher<User> 
         }
         if (employer)
         {
-            u.CompanyCompanyNavigation ??= new Company { CompanyId = id, VerificationStatus = "Approved", VerifiedByUserId = actor }; var c = u.CompanyCompanyNavigation;
+            u.CompanyCompanyNavigation ??= new Company { CompanyId = id, EmployerUserId = db.Stage3Enabled ? id : null, VerificationStatus = "Approved", VerifiedByUserId = actor }; var c = u.CompanyCompanyNavigation;
             c.CompanyName = m.CompanyName!.Trim(); c.TaxCode = m.TaxCode!.Trim(); c.Address = m.Address!.Trim(); c.Industry = Clean(m.Industry); c.ContactPerson = Clean(m.ContactPerson);
         }
         Log(db, actor, "Account.Update", "Users", id, "Vai trò: " + string.Join(", ", oldRoles) + " → " + string.Join(", ", roles));

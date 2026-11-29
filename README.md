@@ -8,6 +8,136 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+<!-- gv04-main-20261129:start -->
+<a id="gv04-main"></a>
+## GV-04 đã triển khai trên main — 29/11/2026
+
+Đã tiếp tục phần làm dở từ yêu cầu GV-04 tại commit `23d8dca`, hoàn thiện kiểm
+tra và áp dụng SQL vào `DO_AN_TOT_NGHIEP`. Mục này là trạng thái mới nhất; các
+mục GV-03/Giai đoạn 3 bên dưới được giữ làm lịch sử. Chờ chủ dự án nghiệm thu.
+
+**Main giữ 36 bảng nghiệp vụ + sysdiagrams = 37 bảng, tăng 15 → 17 trigger và
+thêm một sequence cấp ID doanh nghiệp. Giữ đủ 339 Student, 23 Lecturer, 367 Users;
+3 doanh nghiệp, 1 vị trí, 1 placement cũ và 0 CourseEnrollments không đổi.**
+Stage3 Development cục bộ vẫn bật; appsettings.json bàn giao vẫn tắt mặc định.
+Ứng dụng/host kiểm thử đã dừng; cổng Chrome 64006 đã được xác minh giải phóng.
+
+### Chức năng và thay đổi database
+
+- Admin quản lý đối tác: thêm/sửa thông tin, lĩnh vực/liên hệ/trạng thái hợp tác,
+  tìm/lọc/phân trang, xem chỉ tiêu và lịch sử. Duyệt doanh nghiệp đăng ký vẫn qua
+  chức năng đã có. Có thể cấp Employer mới với Excel bàn giao riêng một lần hoặc
+  liên kết Employer đang có; không tạo trùng, reset hoặc đổi quyền tài khoản cũ.
+- Tận dụng Companies, InternshipPositions và InternshipPlacements, không thêm
+  bảng nghiệp vụ. Tách EmployerUserId khỏi CompanyId, bảo toàn toàn bộ ID/liên
+  kết cũ; ID đối tác mới được cấp từ sequence âm, không cần tạo tài khoản giả.
+  Bổ sung tối thiểu thông tin vị trí/ngành/quyền phân bổ, nguồn phân bổ, enrollment,
+  người/thời gian/lý do phân bổ và phản hồi doanh nghiệp, cùng rowversion.
+- Admin phân bổ thủ công/tự động, xem trước, điều chỉnh, kiểm tra lại, xác nhận,
+  hủy hợp lệ có lý do, xem audit và xuất Excel theo doanh nghiệp/lớp/GVHD/đợt.
+  Tự động ưu tiên ngành và kỹ năng đã có dữ liệu, cân bằng tải doanh nghiệp rồi
+  ngẫu nhiên khi tương đương; thiếu điều kiện/vị trí thì giữ dòng chưa phân bổ.
+- Phân bổ chính thức kiểm lại Student hoạt động, GPA 2.0–4.0, enrollment đúng
+  phạm vi, GVHD chính thức GV-03, đợt và đối tác/vị trí. Pending giữ chỗ; từ chối
+  hoặc hủy hợp lệ trả chỗ; một student chỉ có một placement còn hiệu lực/đợt.
+  Hai kênh tự ứng tuyển và nhà trường dùng chung bộ đếm/khóa chỉ tiêu. Không hạ
+  quota dưới số chỗ đã dùng/giữ, không tạo application giả cho phân bổ của trường.
+- Employer chỉ xử lý sinh viên thuộc doanh nghiệp liên kết: tiếp nhận/từ chối
+  có lý do, xem lịch/GVHD và cập nhật người hướng dẫn tại đơn vị. Student xem
+  nơi thực tập của mình; Lecturer xem sinh viên được giao, kể cả chưa phân bổ.
+  Tiếp nhận hợp lệ nối vào nhật ký/báo cáo hiện có. Audit/thông báo nằm cùng
+  transaction; xác nhận lại dữ liệu khi stale, chống replay và tranh chỗ cuối.
+- Giữ lịch sử đã hủy/từ chối; phân bổ lại tạo bản mới. Không hủy bản đã có nhật
+  ký/báo cáo/đánh giá. Giữ GVHD theo GV-03 và các công thức điểm đang vận hành.
+  Đã sửa quyền tải CV/báo cáo theo tài khoản Employer liên kết và lỗi tràn ngang
+  của nhãn hỗ trợ truy cập trong bảng xem trước ở 320px.
+- Schema verifier vẫn kiểm toàn bộ metadata, gồm sequence và 17 trigger, chỉ
+  nhận đúng hai fingerprint: schema sạch
+  `1123B8CE68F63168011B8EF53276D37EB69D2ECD6D32269BEDF8E13273384EBF`, main
+  `79E752AC1DFC06FF493C895CAC692E09F39F4D35224108BD730F43686CD575F3`.
+  Không bỏ bảng/cột/constraint hoặc tắt guard.
+
+SQL mới `database/deployment/20261129_GV04.sql` có SHA-256
+`179A12601D1994EEB6CA90E9EF93C336C6813999F88A11D4BD5F5CFC6047C392`.
+Runner `scripts/deploy-gv04.ps1` đã áp dụng đúng hash rehearsal cuối. Tái sử dụng
+backup GV-04 COPY_ONLY/CHECKSUM/VERIFYONLY và bản phục hồi RESTRICTED_USER đã có;
+không tạo database mới/backup mới trong lượt tiếp tục này. Đối chiếu trước DDL,
+trong transaction, sau DDL và sau host chỉ đọc: toàn bộ hàng/cột cũ ở cả 37 bảng,
+tệp riêng và keys khớp backup. Main và bản phục hồi đều đạt CHECKDB. Giữ nguyên
+15 định nghĩa trigger trước GV-04 và các manifest/receipt lịch sử.
+
+### Kết quả kiểm tra thực tế và output
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Build Debug phần GV-04 | 0 lỗi, 0 cảnh báo; artifacts chung, không restore/dependency mới |
+| Native SQL/HTTP GV-04 từ lượt trước | Passed: 57, Failed: 0, Skipped: 0; log còn được đối chiếu, không tạo lại fixture để chạy toàn bộ |
+| Kiểm bổ sung khi tiếp tục | Passed: 17, Failed: 0, Skipped: 0; SQL trực tiếp, uniqueness/lịch sử/quota, tải tệp đúng quyền, cập nhật sau thay đổi GPA, cân bằng/ngành/kỹ năng |
+| Chrome GV-04 | Passed: 43, Failed: 0, Skipped: 0; hủy/phân bổ lại có lịch sử, preview/adjust/confirm, Excel, Employer nhận/cập nhật, Student/Lecturer; 320/390/768/1440px |
+| Hồi quy RAM/TestServer chịu ảnh hưởng | EmployerAccess 55, Stage4 85, Grading 146, FinalResults 141, Notifications 183, Reporting 205; tổng Passed: 815, Failed: 0, Skipped: 0 |
+| Main qua TestServer chỉ đọc | Passed: 21, Failed: 0, Skipped: 0; bốn vai trò, startup verifier, chặn ghi SQL, worker tắt, dùng keys cũ và tắt tự sinh key; cookie kiểm thử nội bộ, không thử mật khẩu/reset tài khoản |
+| Hợp đồng MVC/Razor | Giữ đủ 222 action cũ, thêm 20 GV-04 = 242; 141 view Razor biên dịch đều discoverable |
+| Kiểm tra tĩnh bàn giao | 1.576 kiểm tra đạt sau cập nhật tài liệu; không thực thi SQL archive/reference/proposals |
+
+Không chạy lại toàn bộ 17 console/12 Chrome. Log/kết quả nằm trong
+`.qa/test-results`, ngoài output có thể dọn. C/F đầu lượt tiếp tục 91.76/48.19 GiB,
+thấp nhất ghi nhận 91.75/45.44 GiB; sau dọn 91.75/48.62 GiB, luôn trên dự trữ
+20 GiB. Đã dọn đúng 2.772 binary tạm của GV-04 và sáu runner hồi quy, 3.253,45 MiB,
+bằng danh sách đường dẫn tuyệt đối đã kiểm, không đi qua reparse point. Giữ web
+Debug, metadata nhỏ, mọi source/cấu hình/dữ liệu/keys/backup/log/kết quả.
+
+File chính (tính từ Git root `source/DoAnTotNghiep`):
+Areas/Admin/Controllers/{Partners,InternshipAllocation}Controller.cs và Views tương ứng;
+Features/Internship/{Services/InternshipAllocation*,Services/InternshipPartnerService.cs,
+Services/InternshipCapacity.cs,ViewModels/AllocationModels.cs,Views/Allocations};
+Features/{Employer,Student,Lecturer}/Controllers/*AllocationsController.cs;
+Data/{DoAnDbContext.Gv04.cs,DoAnDbContext.Stage3.cs,Stage3SchemaVerifier.cs};
+Models/Entities/{Company,InternshipPosition,InternshipPlacement}.cs;
+các service Registration/AdminAccount, Recruitment/Placement, Evaluation/FinalResult,
+Notifications/Dashboard/Reporting chịu ảnh hưởng liên kết Employer;
+Program.cs, sidebar, wwwroot/css/allocation.css, SQL/runner/fingerprint,
+tests/Gv04.Checks, tests/Completion.Checks/mvc-contract.json, solution,
+scripts/verify-handoff.cjs và tài liệu bản đồ/bảo trì/nghiệp vụ/triển khai/kiểm tra.
+
+### Cách sử dụng và phần còn chờ
+
+1. Admin vào **Doanh nghiệp đối tác** (`/Admin/Partners`), nhập thông tin từ nguồn
+   đã được cung cấp, đối chiếu hồ sơ cũ trước khi thêm; duyệt Employer đăng ký qua
+   chức năng cũ. Cấp/liên kết tài khoản khi cần và bàn giao Excel riêng.
+2. Trong chi tiết đối tác, khai báo vị trí, đợt, ngành mục tiêu, yêu cầu và quota
+   thực tế; bật nhận phân bổ khi đủ điều kiện hợp tác/tài khoản.
+3. Vào **Phân bổ thực tập** (`/Admin/InternshipAllocation`), chọn đợt/sinh viên,
+   thủ công hoặc tự động, ghi nguồn/lý do, xem trước và điều chỉnh; xác nhận các
+   dòng đạt để chuyển sang chờ Employer. Lọc/xuất Excel hoặc xem lịch sử tại đây.
+4. Employer vào `/Employer/Allocations` để tiếp nhận hoặc từ chối có lý do;
+   Student/Lecturer theo dõi tại `/Student/Allocations`, `/Lecturer/Allocations`.
+   Sau tiếp nhận, dùng liên kết nhật ký/báo cáo và lịch đang có.
+5. Checkbox trình diễn chỉ dùng GVHD dự kiến GV-03 để xem trước/xuất Excel;
+   không thể xác nhận thành placement chính thức hoặc cấp quyền nộp nhật ký.
+
+Main chưa có nguồn đối tác/chỉ tiêu phân bổ đã đối chiếu và còn thiếu học vụ
+chính thức. Giữ nguyên 3 doanh nghiệp cũ, chưa tự bật hợp tác hoặc gán quota mới.
+Không tạo doanh nghiệp, GPA, chương trình/tín chỉ, enrollment hoặc placement giả.
+339 dòng GV-03 vẫn là phương án dự kiến; 328 sinh viên có GVHD dự kiến chưa được
+coi là đủ điều kiện chính thức. Giữ nguyên 10 liên kết GVHD chờ xác minh, 5 khác
+biệt họ tên, 2 giữ chỗ và tài khoản không hoạt động.
+
+| Mã | Trạng thái mới nhất |
+| --- | --- |
+| GV-01 | Chức năng main có sẵn; chờ chương trình/phiên bản/tín chỉ/mapping chính thức |
+| GV-02 | Chức năng tiếp nhận có sẵn; chưa nhập enrollment khi thiếu nguồn/cấu hình đã duyệt |
+| GV-03 | Giữ nguyên dữ liệu/phương án đã có; các mục đối chiếu còn chờ chủ dự án |
+| GV-04 | Đã triển khai SQL/chức năng/main và kiểm tra liên quan đạt; chờ nghiệm thu và nguồn đối tác/chỉ tiêu/học vụ để phân bổ thật |
+| GV-05 | Giữ nhật ký/mốc/báo cáo/phản hồi hiện có; phần mới còn chờ |
+| GV-06 | Giữ công thức thực tập 60/40; thay đổi mới chờ quy định |
+| GV-07 | Giữ hướng dẫn/phản biện 50/50; hội đồng/lịch/công thức mới còn chờ |
+| GV-08 | Giữ công bố/thu hồi/export/lịch sử; tổng hợp tín chỉ mới còn chờ |
+
+Tiếp theo: chủ dự án nghiệm thu GV-04, cung cấp/đối chiếu doanh nghiệp, vị trí,
+chỉ tiêu và nguồn học vụ chính thức để Admin sử dụng luồng đã có. Chưa tự triển
+khai GV-05…GV-08 hoặc xử lý lại dữ liệu GV-03. Không stage, commit hoặc push.
+<!-- gv04-main-20261129:end -->
+
 <!-- gv03-main-20261129:start -->
 <a id="gv03-main"></a>
 ## GV-03 trên main và dữ liệu trình diễn — cập nhật tiếp ngày 29/11/2026

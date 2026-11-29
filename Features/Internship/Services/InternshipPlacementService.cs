@@ -20,7 +20,7 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
         return actor.Role switch {
             AppRoles.Admin => query,
             AppRoles.Student => query.Where(p => p.StudentId == actor.UserId),
-            AppRoles.Employer => query.Where(p => p.CompanyId == actor.UserId),
+            AppRoles.Employer => query.Where(p => p.Company!.CompanyNavigation.UserId == actor.UserId),
             AppRoles.Lecturer => query.Where(p => p.SupervisorLecturerId == actor.UserId),
             _ => query.Where(p => false)
         };
@@ -29,7 +29,7 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
         p.Student.StudentCode, p.Company?.CompanyName ?? p.ExternalCompanyName ?? "Chưa có doanh nghiệp", p.InternshipRound.RoundName,
         p.SupervisorLecturer?.LecturerNavigation.FullName, p.Status, InternshipSupport.Version(p));
     private IQueryable<InternshipPlacement> Names(IQueryable<InternshipPlacement> query) => query.Include(p => p.Student).ThenInclude(s => s.StudentNavigation)
-        .Include(p => p.Company).Include(p => p.InternshipRound).Include(p => p.SupervisorLecturer).ThenInclude(l => l!.LecturerNavigation);
+        .Include(p => p.Company).ThenInclude(c=>c!.CompanyNavigation).Include(p => p.InternshipRound).Include(p => p.SupervisorLecturer).ThenInclude(l => l!.LecturerNavigation);
     public async Task<InternshipPage<InternshipPlacementRow>> ListAsync(InternshipActor actor, string? search, int? roundId, int page)
     {
         await InternshipSupport.AuthorizeAsync(db, actor, AppRoles.All);
@@ -170,15 +170,15 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
             catch (InternshipRuleException e) when (e.Status == 403) { continue; }
             if (kind == "cv")
             {
-                var a = await db.InternshipApplications.AsNoTracking().Include(a => a.Position).Include(a => a.InternshipPlacement)
+                var a = await db.InternshipApplications.AsNoTracking().Include(a => a.Position).ThenInclude(p => p.Company).ThenInclude(c => c.CompanyNavigation).Include(a => a.InternshipPlacement)
                     .SingleOrDefaultAsync(a => a.ApplicationId == id);
                 if (a is not null && (role == AppRoles.Admin || (role == AppRoles.Student && a.StudentId == userId) ||
-                    (role == AppRoles.Employer && a.Position.CompanyId == userId) ||
+                    (role == AppRoles.Employer && a.Position.Company.CompanyNavigation.UserId == userId) ||
                     (role == AppRoles.Lecturer && a.InternshipPlacement?.SupervisorLecturerId == userId))) return a.CvFileUrl;
             }
             else if (kind == "report")
             {
-                var r = await db.InternshipReports.AsNoTracking().Include(r => r.Placement).SingleOrDefaultAsync(r => r.ReportId == id);
+                var r = await db.InternshipReports.AsNoTracking().Include(r => r.Placement).ThenInclude(p => p.Company).ThenInclude(c => c!.CompanyNavigation).SingleOrDefaultAsync(r => r.ReportId == id);
                 if (r is not null && InternshipSupport.CanRead(r.Placement, actor)) return r.FileUrl;
             }
         }

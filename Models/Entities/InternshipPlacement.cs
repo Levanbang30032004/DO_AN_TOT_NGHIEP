@@ -6,6 +6,19 @@ namespace DoAnTotNghiep.Models.Entities;
 public partial class InternshipPlacement
 {
     public int PlacementId { get; set; }
+    public int? PositionId { get; set; }
+    public int? CourseEnrollmentId { get; set; }
+    public string? PlacementSource { get; set; }
+    public int? AllocatedByUserId { get; set; }
+    public DateTime? AllocatedAt { get; set; }
+    public string? AllocationReason { get; set; }
+    public string? EmployerDecision { get; set; }
+    public int? EmployerDecisionByUserId { get; set; }
+    public DateTime? EmployerDecisionAt { get; set; }
+    public string? EmployerDecisionReason { get; set; }
+    public byte[] RowVersion { get; set; } = [];
+    public virtual InternshipPosition? AllocationPosition { get; set; }
+    public virtual CourseEnrollment? CourseEnrollment { get; set; }
 
     public int InternshipRoundId { get; set; }
 

@@ -4,10 +4,10 @@ namespace DoAnTotNghiep.Data;
 
 public static class Stage3SchemaVerifier
 {
-    public const string ExpectedFingerprint = "6E69595DDD308690976E22CD889AF52755E765C2E64C255D0830FFBC5E6C28B2";
-    // GV03: 36 business tables and 15 triggers. Main preserves the reviewed
+    public const string ExpectedFingerprint = "1123B8CE68F63168011B8EF53276D37EB69D2ECD6D32269BEDF8E13273384EBF";
+    // GV04: 36 business tables and 17 triggers. Main preserves the reviewed
     // sysdiagrams and original Companies.VerifiedByUserId column ordinal.
-    public const string ExpectedMainFingerprint = "86E638E1398FEA23361639EA6D1744D8C40E37EB8BFF8DE3E54DDA63634F9AE4";
+    public const string ExpectedMainFingerprint = "79E752AC1DFC06FF493C895CAC692E09F39F4D35224108BD730F43686CD575F3";
     public static async Task VerifyAsync(string connectionString)
     {
         await using var connection = new SqlConnection(connectionString);
@@ -57,7 +57,11 @@ DECLARE @schema nvarchar(max)=CONCAT(
  CONVERT(nvarchar(max),(SELECT OBJECT_NAME(parent_object_id) AS [table],REPLACE(definition,CHAR(13),'') AS definition,is_disabled,is_not_trusted
   FROM sys.check_constraints WHERE @Stage3BaselineOnly=0 OR OBJECT_NAME(parent_object_id) NOT IN ('TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments') ORDER BY [table],definition FOR XML PATH('check'),TYPE)),
  CONVERT(nvarchar(max),(SELECT OBJECT_NAME(parent_id) AS [table],name,is_disabled,REPLACE(OBJECT_DEFINITION(object_id),CHAR(13),'') AS definition
-  FROM sys.triggers WHERE parent_class=1 AND (@Stage3BaselineOnly=0 OR name NOT LIKE 'TR[_]Stage3[_]%') ORDER BY [table],name FOR XML PATH('trigger'),TYPE)));
+  FROM sys.triggers WHERE parent_class=1 AND (@Stage3BaselineOnly=0 OR name NOT LIKE 'TR[_]Stage3[_]%') ORDER BY [table],name FOR XML PATH('trigger'),TYPE)),
+ CONVERT(nvarchar(max),(SELECT SCHEMA_NAME(schema_id) AS [schema],name,TYPE_NAME(user_type_id) AS [type],
+  CONVERT(varchar(50),start_value) AS start_value,CONVERT(varchar(50),increment) AS increment,
+  CONVERT(varchar(50),minimum_value) AS minimum_value,CONVERT(varchar(50),maximum_value) AS maximum_value,is_cycling,is_cached,cache_size
+  FROM sys.sequences ORDER BY SCHEMA_NAME(schema_id),name FOR XML PATH('sequence'),TYPE)));
 SELECT CONVERT(varchar(64),HASHBYTES('SHA2_256',@schema),2);
 """;
 }

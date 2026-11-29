@@ -6,6 +6,10 @@ namespace DoAnTotNghiep.Models.Entities;
 public partial class Company
 {
     public int CompanyId { get; set; }
+    public int? EmployerUserId { get; set; }
+    public string PartnershipStatus { get; set; } = "None";
+    public string? ContactEmail { get; set; }
+    public string? ContactPhone { get; set; }
 
     public string CompanyName { get; set; } = null!;
 

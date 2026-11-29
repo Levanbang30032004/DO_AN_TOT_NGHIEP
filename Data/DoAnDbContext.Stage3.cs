@@ -33,6 +33,7 @@ public partial class DoAnDbContext
         model.Entity<InternshipPlacement>().ToTable(t=>t.UseSqlOutputClause(false));
         model.Entity<ThesisGroup>().ToTable(t=>t.UseSqlOutputClause(false));
         model.Entity<ThesisGroupMember>().ToTable(t=>t.UseSqlOutputClause(false));
+        ConfigureGv04(model);
         if (!Stage3Enabled)
         {
             model.Ignore<TrainingCohort>(); model.Ignore<TrainingProgramVersion>(); model.Ignore<RoundTrainingScope>();

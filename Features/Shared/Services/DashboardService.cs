@@ -75,12 +75,12 @@ public sealed class DashboardService(DoAnDbContext db)
         {
             var metrics = new List<DashboardMetric>
             {
-                new("Tin thực tập của đơn vị", await db.InternshipPositions.CountAsync(p => p.CompanyId == userId), "newspaper-o"),
-                new("Hồ sơ ứng tuyển nhận được", await db.InternshipApplications.CountAsync(a => a.Position.CompanyId == userId), "inbox", "blue"),
-                new("Thực tập sinh đang tiếp nhận", await db.InternshipPlacements.CountAsync(p => p.CompanyId == userId && p.Status == "Active"), "users", "purple"),
-                new("Nhật ký chưa xác nhận", await db.InternshipDiaries.CountAsync(d => d.Placement.CompanyId == userId && !d.IsConfirmedByEnterprise), "calendar-check-o", "amber")
+                new("Tin thực tập của đơn vị", await db.InternshipPositions.CountAsync(p => p.Company!.CompanyNavigation.UserId == userId), "newspaper-o"),
+                new("Hồ sơ ứng tuyển nhận được", await db.InternshipApplications.CountAsync(a => a.Position.Company.CompanyNavigation.UserId == userId), "inbox", "blue"),
+                new("Thực tập sinh đang tiếp nhận", await db.InternshipPlacements.CountAsync(p => p.Company!.CompanyNavigation.UserId == userId && p.Status == "Active"), "users", "purple"),
+                new("Nhật ký chưa xác nhận", await db.InternshipDiaries.CountAsync(d => d.Placement.Company!.CompanyNavigation.UserId == userId && !d.IsConfirmedByEnterprise), "calendar-check-o", "amber")
             };
-            var applications = await db.InternshipApplications.AsNoTracking().Where(a => a.Position.CompanyId == userId)
+            var applications = await db.InternshipApplications.AsNoTracking().Where(a => a.Position.Company.CompanyNavigation.UserId == userId)
                 .OrderByDescending(a => a.AppliedAt).ThenByDescending(a => a.ApplicationId).Take(5)
                 .Select(a => new { Name = a.Student.StudentNavigation.FullName, a.Position.Title, a.Status }).ToListAsync();
             return new(role, "Theo dõi tuyển dụng và thực tập sinh thuộc doanh nghiệp của bạn.", metrics,

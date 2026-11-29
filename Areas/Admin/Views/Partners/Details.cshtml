@@ -1,0 +1,12 @@
+@model DoAnTotNghiep.Features.Internship.ViewModels.PartnerDetails
+@{ViewData["Title"]=Model.Form.Name;}
+@section Styles{<link rel="stylesheet" href="~/css/allocation.css" asp-append-version="true" />}
+<div class="allocation-page"><div class="allocation-heading"><div><p class="text-muted">DOANH NGHIỆP ĐỐI TÁC</p><h1>@Model.Form.Name</h1></div><a class="btn btn-success" asp-action="Position" asp-route-id="@Model.Form.Id">Thêm vị trí / chỉ tiêu</a></div>
+@if(TempData["InternshipSuccess"] is string message){<div class="alert alert-success" role="status">@message</div>}
+@if(TempData["EmployerHandover"] is string token){<div class="alert alert-info"><strong>Tài khoản Employer mới đã được cấp.</strong> <a asp-action="Handover" asp-route-token="@token">Tải Excel bàn giao riêng một lần</a>. File chỉ có hiệu lực 15 phút; giữ riêng cho người nhận.</div>}
+<div class="x_panel"><h2>Năng lực tiếp nhận theo vị trí và đợt</h2><p>Cùng chỉ tiêu cho tự ứng tuyển và nhà trường phân bổ. Chỗ đang chờ tiếp nhận vẫn được giữ trong quota.</p><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Vị trí / đợt</th><th>Yêu cầu</th><th>Chỉ tiêu</th><th>Chờ</th><th>Đã nhận</th><th>Còn lại</th><th>Nhà trường phân bổ</th></tr></thead><tbody>
+@foreach(var p in Model.Positions){<tr><td><a asp-action="Position" asp-route-id="@Model.Form.Id" asp-route-positionId="@p.Id">@p.Title</a><br /><small>@p.Round</small></td><td>@p.Requirements</td><td>@p.Quota</td><td>@p.Waiting</td><td>@p.Accepted</td><td>@p.Remaining</td><td>@(p.AllocationEnabled?"Đã bật":"Chưa bật")<br />@p.ApprovalStatus</td></tr>}
+@if(Model.Positions.Count==0){<tr><td colspan="7">Chưa cấu hình vị trí hoặc chỉ tiêu. Nhập theo khả năng tiếp nhận đã được đối chiếu với doanh nghiệp.</td></tr>}
+</tbody></table></div><a class="btn btn-default" href="/Admin/InternshipAllocation?companyId=@Model.Form.Id">Xem sinh viên và xuất danh sách</a></div>
+<details class="x_panel"><summary>Thông tin và trạng thái hợp tác</summary><partial name="_Form" model="Model.Form" /></details>
+<details class="x_panel"><summary>Lịch sử quản lý và tiếp nhận</summary><div class="table-responsive"><table class="table"><thead><tr><th>Thời gian UTC</th><th>Thao tác</th><th>Chi tiết</th></tr></thead><tbody>@foreach(var h in Model.History){<tr><td>@h.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td><td>@h.ActionType</td><td>@h.DetailDescription</td></tr>}</tbody></table></div></details></div>

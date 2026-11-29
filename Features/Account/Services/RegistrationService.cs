@@ -45,7 +45,7 @@ public sealed class RegistrationService(DoAnDbContext db, IPasswordHasher<User> 
             user.UserRoles.Add(new UserRole { RoleId = role.RoleId, AssignedAt = DateTime.UtcNow });
             db.Users.Add(user);
             await db.SaveChangesAsync();
-            db.Companies.Add(new Company { CompanyId = user.UserId, CompanyName = model.CompanyName.Trim(), TaxCode = model.TaxCode.Trim(),
+            db.Companies.Add(new Company { CompanyId = user.UserId, EmployerUserId = db.Stage3Enabled ? user.UserId : null, CompanyName = model.CompanyName.Trim(), TaxCode = model.TaxCode.Trim(),
                 Address = model.Address.Trim(), Industry = model.Industry?.Trim(), ContactPerson = user.FullName,
                 VerificationStatus = "Pending", VerifiedByUserId = null });
 

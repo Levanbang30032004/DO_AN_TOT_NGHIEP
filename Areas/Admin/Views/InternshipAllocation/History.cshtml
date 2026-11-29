@@ -1,0 +1,3 @@
+@model IReadOnlyList<DoAnTotNghiep.Models.Entities.AuditLog>
+@{ViewData["Title"]="Lịch sử phân bổ thực tập";}
+<h1>Lịch sử phân bổ thực tập</h1><div asp-validation-summary="All" class="text-danger" role="alert"></div><div class="x_panel"><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Thời gian UTC</th><th>Thao tác</th><th>Nguồn / lý do</th></tr></thead><tbody>@foreach(var row in Model){<tr><td>@row.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td><td>@row.ActionType</td><td>@row.DetailDescription</td></tr>}</tbody></table></div><a href="/Admin/InternshipAllocation" class="btn btn-default">Quay lại phân bổ</a></div>

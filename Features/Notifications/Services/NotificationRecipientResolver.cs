@@ -56,7 +56,7 @@ public sealed class NotificationRecipientResolver(DoAnDbContext db, InternshipPo
         .Include(s => s.StudentNavigation).ThenInclude(u => u.UserRoles).ThenInclude(r => r.Role)
         .Where(s => s.StudentNavigation.IsActive && s.StudentNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student) &&
             s.Class.Major.DepartmentId == round.DepartmentId && s.Gpa >= InternshipEligibility.RequiredGpa && s.Gpa <= 4 &&
-            !db.InternshipPlacements.Any(p => p.StudentId == s.StudentId && p.InternshipRoundId == round.InternshipRoundId) &&
+            !db.InternshipPlacements.Any(p => p.StudentId == s.StudentId && p.InternshipRoundId == round.InternshipRoundId && p.Status != "Dropped") &&
             (positionId == null || !db.InternshipApplications.Any(a => a.StudentId == s.StudentId && a.PositionId == positionId)));
     internal async Task<int[]> EligibleInternshipStudentsAsync(InternshipRound round, InternshipEligibility eligibility, int? positionId, DateTime now)
     {

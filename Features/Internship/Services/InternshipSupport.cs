@@ -73,9 +73,9 @@ internal static class InternshipSupport
         return result;
     }
     public static string Version(InternshipRound r) => ManagementSupport.Version(new { r.InternshipRoundId, r.RoundName, r.TermId, r.DepartmentId, r.RegistrationStart, r.RegistrationEnd, r.InternshipStart, r.InternshipEnd, r.Status });
-    public static string Version(InternshipPosition p) => ManagementSupport.Version(new { p.PositionId, p.CompanyId, p.InternshipRoundId, p.Title, p.Description, p.Requirements, p.Benefits, p.WorkLocation, p.Quota, p.Deadline, p.ApprovalStatus });
+    public static string Version(InternshipPosition p) => ManagementSupport.Version(new { p.PositionId, p.CompanyId, p.InternshipRoundId, p.Title, p.Description, p.Requirements, p.Benefits, p.WorkLocation, p.Quota, p.Deadline, p.ApprovalStatus, p.AllocationEnabled, p.TargetMajorId, RowVersion=Convert.ToHexString(p.RowVersion) });
     public static string Version(InternshipApplication a) => ManagementSupport.Version(new { a.ApplicationId, a.Status, a.EmployerNote });
-    public static string Version(InternshipPlacement p) => ManagementSupport.Version(new { p.PlacementId, p.Status, p.SupervisorLecturerId });
+    public static string Version(InternshipPlacement p) => ManagementSupport.Version(new { p.PlacementId, p.Status, p.SupervisorLecturerId, p.PositionId, p.PlacementSource, p.EmployerDecision, RowVersion=Convert.ToHexString(p.RowVersion) });
     public static string Version(InternshipDiary d) => ManagementSupport.Version(new { d.DiaryId, d.IsConfirmedByEnterprise, d.EnterpriseComment, d.LecturerFeedback });
     public static string Version(InternshipReport r) => ManagementSupport.Version(new { r.ReportId, r.Status, r.VersionNumber,
         Feedback = r.SubmissionFeedbacks.OrderBy(f => f.FeedbackId).Select(f => f.FeedbackId).ToArray() });
@@ -89,6 +89,6 @@ internal static class InternshipSupport
         DateOnly.FromDateTime(Local(r.RegistrationEnd)) <= r.InternshipEnd;
     public static bool Working(InternshipRound r, DateTime now) => r.Status is "Open" or "InProgress" && DateOnly.FromDateTime(Local(now)) <= r.InternshipEnd;
     public static bool CanRead(InternshipPlacement p, InternshipActor a) => a.Role == AppRoles.Admin ||
-        (a.Role == AppRoles.Student && p.StudentId == a.UserId) || (a.Role == AppRoles.Employer && p.CompanyId == a.UserId) ||
+        (a.Role == AppRoles.Student && p.StudentId == a.UserId) || (a.Role == AppRoles.Employer && p.Company?.CompanyNavigation?.UserId == a.UserId) ||
         (a.Role == AppRoles.Lecturer && p.SupervisorLecturerId == a.UserId);
 }

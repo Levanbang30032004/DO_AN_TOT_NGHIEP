@@ -35,5 +35,9 @@ DECLARE @schema nvarchar(max)=CONCAT(
  CONVERT(nvarchar(max),(SELECT OBJECT_NAME(parent_object_id) AS [table],REPLACE(definition,CHAR(13),'') AS definition,is_disabled,is_not_trusted
   FROM sys.check_constraints WHERE @Stage3BaselineOnly=0 OR OBJECT_NAME(parent_object_id) NOT IN ('TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments') ORDER BY [table],definition FOR XML PATH('check'),TYPE)),
  CONVERT(nvarchar(max),(SELECT OBJECT_NAME(parent_id) AS [table],name,is_disabled,REPLACE(OBJECT_DEFINITION(object_id),CHAR(13),'') AS definition
-  FROM sys.triggers WHERE parent_class=1 AND (@Stage3BaselineOnly=0 OR name NOT LIKE 'TR[_]Stage3[_]%') ORDER BY [table],name FOR XML PATH('trigger'),TYPE)));
+  FROM sys.triggers WHERE parent_class=1 AND (@Stage3BaselineOnly=0 OR name NOT LIKE 'TR[_]Stage3[_]%') ORDER BY [table],name FOR XML PATH('trigger'),TYPE)),
+ CONVERT(nvarchar(max),(SELECT SCHEMA_NAME(schema_id) AS [schema],name,TYPE_NAME(user_type_id) AS [type],
+  CONVERT(varchar(50),start_value) AS start_value,CONVERT(varchar(50),increment) AS increment,
+  CONVERT(varchar(50),minimum_value) AS minimum_value,CONVERT(varchar(50),maximum_value) AS maximum_value,is_cycling,is_cached,cache_size
+  FROM sys.sequences ORDER BY SCHEMA_NAME(schema_id),name FOR XML PATH('sequence'),TYPE)));
 SELECT CONVERT(varchar(64),HASHBYTES('SHA2_256',@schema),2);

@@ -1,4 +1,36 @@
 # Giai đoạn 3 — đã triển khai database chính, 29/11/2026
+
+## Cập nhật tiếp: GV-04 đã triển khai trên main
+
+Ngày 29/11/2026 đã áp dụng [SQL GV-04](../database/deployment/20261129_GV04.sql)
+qua [runner có guard](../scripts/deploy-gv04.ps1). Không thêm bảng: main vẫn
+36 bảng nghiệp vụ + sysdiagrams; 15 trigger cũ giữ nguyên, thêm hai trigger GV-04,
+một sequence và metadata bổ sung cho đối tác/vị trí/phân bổ. Giữ 339 Student,
+23 Lecturer, 367 Users và toàn bộ dữ liệu cũ. Chưa tạo phân bổ trường chính thức.
+
+- Tái sử dụng backup GV-04 COPY_ONLY/CHECKSUM/VERIFYONLY và bản phục hồi
+  RESTRICTED_USER đã có. Rehearsal cuối gắn SQL SHA-256
+  `179A12601D1994EEB6CA90E9EF93C336C6813999F88A11D4BD5F5CFC6047C392`,
+  backup SHA-256 `53F87558EE2BCD9C952188F0AF45EF602B7A4A33FFF30447C8B53BDC5625D655`,
+  schema trước GV-04 `86E638E1398FEA23361639EA6D1744D8C40E37EB8BFF8DE3E54DDA63634F9AE4`
+  và schema sau main `79E752AC1DFC06FF493C895CAC692E09F39F4D35224108BD730F43686CD575F3`.
+  Receipt/backup cũ giữ trong kho bảo vệ; không chép vào Git.
+- Trước DDL kiểm main/storage khớp backup, CHECKDB main/recovery đạt, đủ 20 GiB
+  cộng dự trù, writer dừng. MainApply dùng transaction Serializable, kiểm toàn
+  bộ cột/digest/count cũ của 37 bảng, toàn bộ định nghĩa trigger trước đó và
+  fingerprint sau đúng rehearsal trước commit. Sau host chỉ đọc, đối chiếu
+  37 bảng/tệp/keys và CHECKDB tiếp tục đạt; không nhập fixture vào main/recovery.
+- Startup verifier chấp nhận đúng hai raw fingerprint cuối: sạch
+  `1123B8CE68F63168011B8EF53276D37EB69D2ECD6D32269BEDF8E13273384EBF`, main như trên;
+  bao gồm sequence và toàn bộ trigger/constraint. Cấu hình Development vẫn bật,
+  appsettings.json bàn giao vẫn tắt. Không chạy lại MainApply trên main đã có GV-04.
+- 21 kiểm tra TestServer trên main chỉ đọc đạt cho bốn vai trò; interceptor chặn
+  ghi EF, worker tắt, keys cũ được đọc với AutoGenerateKeys=false. Không dùng bản
+  phục hồi để chạy host, không gửi mail hoặc thay tài khoản/GPA/học vụ.
+
+Hướng dẫn sử dụng, kết quả và phần thiếu nguồn ở [README GV-04](../README.md#gv04-main).
+Các mục 15 trigger/main trước GV-04 phía dưới giữ làm lịch sử.
+
 ## Cập nhật tiếp: GV-03 đã triển khai trên main
 
 Theo yêu cầu mới nhất ngày 29/11/2026, GV-03 đã được áp dụng sau kiểm tra trên DB

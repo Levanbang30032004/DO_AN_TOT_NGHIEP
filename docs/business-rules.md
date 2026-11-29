@@ -4,6 +4,27 @@ Bản tóm tắt quy tắc đã được chủ dự án chốt, cập nhật 28/
 đầy đủ, đọc thêm `AGENTS.md` ở workspace; khi clone riêng repository, dùng tài liệu
 này cùng `AGENTS.md` tại Git root. Không dùng tài liệu lịch sử để tự đổi quy tắc.
 
+## Cập nhật tiếp: GV-04 đã triển khai — 29/11/2026
+
+Theo yêu cầu GV-04, main giữ 36 bảng nghiệp vụ + sysdiagrams, tăng lên 17 trigger;
+Companies có EmployerUserId nullable, tách hồ sơ đối tác khỏi tài khoản Employer.
+Giữ ID/liên kết cũ; đối tác mới có thể chưa có tài khoản. Cấp/liên kết Employer
+chỉ theo thao tác Admin và cơ chế bàn giao riêng, không tạo trùng/reset tài khoản.
+
+Tuyển dụng và phân bổ nhà trường cùng tồn tại, dùng chung quota theo vị trí/đợt.
+Pending giữ chỗ; từ chối/hủy hợp lệ trả chỗ; mỗi sinh viên chỉ có một placement
+còn hiệu lực trong đợt. Phân bổ lại tạo bản mới, giữ lịch sử. Không hủy bản đã có
+nhật ký/báo cáo/đánh giá. Phân bổ chính thức và Employer tiếp nhận phải kiểm lại
+học vụ/GPA/phạm vi/GVHD chính thức GV-03, trạng thái tài khoản/đợt/đối tác/vị trí.
+Phương án GV-03 dùng cho trình diễn chỉ preview/export; không xác nhận học vụ
+hoặc tạo quyền thực hiện. Không tạo ứng tuyển giả cho phân bổ của nhà trường.
+
+Không tự bật hợp tác/chỉ tiêu cho ba doanh nghiệp đã có khi chưa đối chiếu nguồn.
+Giữ nguyên 339 Student, 23 Lecturer, 367 Users, dữ liệu GV-03 còn chờ và 0 enrollment
+chính thức. Chưa thay công thức điểm, hội đồng hoặc tổng hợp tín chỉ. Các đoạn
+“chưa phân bổ trường chủ động/15 trigger” bên dưới là lịch sử trước GV-04.
+Kết quả, hướng dẫn sử dụng và dữ liệu còn thiếu ở [README GV-04](../README.md#gv04-main).
+
 ## Cập nhật tiếp: GV-03 và phạm vi trình diễn — 29/11/2026
 
 GV-03 đã được chủ dự án yêu cầu triển khai và đã áp dụng main: 36 bảng nghiệp vụ

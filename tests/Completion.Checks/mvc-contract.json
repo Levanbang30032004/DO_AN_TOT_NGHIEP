@@ -792,6 +792,87 @@
   },
   {
     "Area": "",
+    "Controller": "EmployerAllocations",
+    "Action": "Decision",
+    "Route": "Employer/Allocations/Decision/{id:int}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Employer",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "form",
+        "Type": "AllocationDecisionForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "EmployerAllocations",
+    "Action": "Index",
+    "Route": "Employer/Allocations",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Employer",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "search",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "status",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "page",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
     "Controller": "EmployerEvaluations",
     "Action": "Details",
     "Route": "Employer/Evaluations/Details/{id:int}",
@@ -1604,6 +1685,49 @@
       "AutoValidateAntiforgeryTokenAttribute"
     ],
     "Parameters": []
+  },
+  {
+    "Area": "",
+    "Controller": "LecturerAllocations",
+    "Action": "Index",
+    "Route": "Lecturer/Allocations",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Lecturer",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "search",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "status",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "page",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
   },
   {
     "Area": "",
@@ -2652,6 +2776,49 @@
       "AutoValidateAntiforgeryTokenAttribute"
     ],
     "Parameters": []
+  },
+  {
+    "Area": "",
+    "Controller": "StudentAllocations",
+    "Action": "Index",
+    "Route": "Student/Allocations",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Student",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "search",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "status",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "page",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
   },
   {
     "Area": "",
@@ -4985,6 +5152,358 @@
   },
   {
     "Area": "Admin",
+    "Controller": "InternshipAllocation",
+    "Action": "Adjust",
+    "Route": "Admin/InternshipAllocation/Adjust/{token:guid}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "token",
+        "Type": "Guid",
+        "Source": null
+      },
+      {
+        "Name": "changes",
+        "Type": "AllocationOverride[]",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "InternshipAllocation",
+    "Action": "Cancel",
+    "Route": "Admin/InternshipAllocation/Cancel/{id:int}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "form",
+        "Type": "AllocationDecisionForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "InternshipAllocation",
+    "Action": "Confirm",
+    "Route": "Admin/InternshipAllocation/Confirm/{token:guid}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "token",
+        "Type": "Guid",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "InternshipAllocation",
+    "Action": "Export",
+    "Route": "Admin/InternshipAllocation/Export",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "roundId",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "companyId",
+        "Type": "Nullable\u00601",
+        "Source": null
+      },
+      {
+        "Name": "classId",
+        "Type": "Nullable\u00601",
+        "Source": null
+      },
+      {
+        "Name": "lecturerId",
+        "Type": "Nullable\u00601",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "InternshipAllocation",
+    "Action": "ExportPreview",
+    "Route": "Admin/InternshipAllocation/ExportPreview/{token:guid}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "token",
+        "Type": "Guid",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "InternshipAllocation",
+    "Action": "History",
+    "Route": "Admin/InternshipAllocation/History/{id:int}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "InternshipAllocation",
+    "Action": "Index",
+    "Route": "Admin/InternshipAllocation",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "roundId",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "search",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "filter",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "companyId",
+        "Type": "Nullable\u00601",
+        "Source": null
+      },
+      {
+        "Name": "classId",
+        "Type": "Nullable\u00601",
+        "Source": null
+      },
+      {
+        "Name": "lecturerId",
+        "Type": "Nullable\u00601",
+        "Source": null
+      },
+      {
+        "Name": "page",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "InternshipAllocation",
+    "Action": "Preview",
+    "Route": "Admin/InternshipAllocation/Preview",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "form",
+        "Type": "AllocationForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "InternshipAllocation",
+    "Action": "Review",
+    "Route": "Admin/InternshipAllocation/Review/{token:guid}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "token",
+        "Type": "Guid",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
     "Controller": "InternshipRounds",
     "Action": "Applications",
     "Route": null,
@@ -5581,6 +6100,261 @@
       {
         "Name": "form",
         "Type": "NotificationBroadcastConfirmation",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Partners",
+    "Action": "Create",
+    "Route": "Admin/Partners/Create",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": []
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Partners",
+    "Action": "Details",
+    "Route": "Admin/Partners/{id:int}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Partners",
+    "Action": "Handover",
+    "Route": "Admin/Partners/Handover/{token}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "token",
+        "Type": "String",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Partners",
+    "Action": "Index",
+    "Route": "Admin/Partners",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "search",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "status",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "page",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Partners",
+    "Action": "Position",
+    "Route": "Admin/Partners/{id:int}/Position/{positionId:int?}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "positionId",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Partners",
+    "Action": "Save",
+    "Route": "Admin/Partners/Save/{id:int?}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "form",
+        "Type": "PartnerForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "Partners",
+    "Action": "SavePosition",
+    "Route": "Admin/Partners/{id:int}/Position/{positionId:int?}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "positionId",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "form",
+        "Type": "PartnerPositionForm",
         "Source": null
       }
     ]

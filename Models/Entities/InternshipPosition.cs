@@ -6,6 +6,9 @@ namespace DoAnTotNghiep.Models.Entities;
 public partial class InternshipPosition
 {
     public int PositionId { get; set; }
+    public bool AllocationEnabled { get; set; }
+    public int? TargetMajorId { get; set; }
+    public byte[] RowVersion { get; set; } = [];
 
     public int InternshipRoundId { get; set; }
 

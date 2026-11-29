@@ -37,10 +37,10 @@ public sealed class FinalResultService(DoAnDbContext db, TimeProvider clock, Fin
             Module="Internship", Id=p.PlacementId, StudentId=p.StudentId, Code=p.Student.StudentCode, Name=p.Student.StudentNavigation.FullName,
             Round=p.InternshipRound.RoundName, RoundId=p.InternshipRoundId, DepartmentId=p.InternshipRound.DepartmentId, GroupId=null,
             AssignmentRevision=db.AuditLogs.Where(l => l.EntityName=="InternshipPlacement" && l.EntityId==p.PlacementId.ToString() && l.ActionType=="Internship.LecturerAssigned").Max(l => (long?)l.LogId) ?? 0,
-            Subject=p.Company == null ? p.ExternalCompanyName ?? "Thực tập" : p.Company.CompanyName, FirstEvaluator=p.CompanyId, SecondEvaluator=p.SupervisorLecturerId,
+            Subject=p.Company == null ? p.ExternalCompanyName ?? "Thực tập" : p.Company.CompanyName, FirstEvaluator=p.Company==null?null:(int?)p.Company.CompanyNavigation.UserId, SecondEvaluator=p.SupervisorLecturerId,
             Eligible=(p.Status == "Active" || p.Status == "Completed") && p.Student.StudentNavigation.IsActive && p.Student.StudentNavigation.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Student) &&
             p.Student.Class.Major.DepartmentId==p.InternshipRound.DepartmentId && p.SupervisorLecturer!.DepartmentId==p.InternshipRound.DepartmentId &&
-            p.CompanyId != null && p.SupervisorLecturerId != null && p.CompanyId != p.StudentId && p.SupervisorLecturerId != p.StudentId &&
+            p.CompanyId != null && p.SupervisorLecturerId != null && p.Company!.CompanyNavigation.UserId != p.StudentId && p.SupervisorLecturerId != p.StudentId &&
             p.Company!.VerificationStatus == "Approved" && p.Company.CompanyNavigation.IsActive && p.Company.CompanyNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Employer) &&
             p.SupervisorLecturer!.LecturerNavigation.IsActive && p.SupervisorLecturer.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer),
             StoredScore=p.FinalScore, Context=p.Status });

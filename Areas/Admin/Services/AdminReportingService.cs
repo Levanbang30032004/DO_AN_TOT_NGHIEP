@@ -116,7 +116,7 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
         var progress = await Progress(f).GroupBy(r => r.Status).Select(g => new { Status = g.Key, Count = g.Count() }).ToListAsync();
         foreach (var status in ReportText.Statuses("Progress")) rows.Add(new("Tiến độ: " + ReportText.Status(status), progress.Where(p => p.Status == status).Sum(p => p.Count)));
         var p = Placements(f).Where(p => (p.Status == "Active" || p.Status == "Completed"));
-        var enterprise = p.Where(p => p.CompanyId != null && p.CompanyId != p.StudentId && p.Company!.VerificationStatus == "Approved" && p.Company.CompanyNavigation.IsActive && p.Company.CompanyNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Employer));
+        var enterprise = p.Where(p => p.CompanyId != null && p.Company!.CompanyNavigation.UserId != p.StudentId && p.Company!.VerificationStatus == "Approved" && p.Company.CompanyNavigation.IsActive && p.Company.CompanyNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Employer));
         var lecturers = p.Where(p => p.SupervisorLecturerId != null && p.SupervisorLecturerId != p.StudentId && p.SupervisorLecturer!.LecturerNavigation.IsActive && p.SupervisorLecturer.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer));
         var eligibleGroups = groups.Where(g => g.Status != "Forming" && g.SupervisorLecturerId != null && g.ReviewerLecturerId != null && g.SupervisorLecturerId != g.ReviewerLecturerId &&
             g.ThesisGroupMembers.Any(m => m.MemberStatus == "Active"));
@@ -128,7 +128,7 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
             g.ReviewerLecturer.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer) &&
             !g.ThesisGroupMembers.Any(m => m.MemberStatus == "Active" && m.StudentId == g.ReviewerLecturerId));
         var expected = await enterprise.CountAsync() + await lecturers.CountAsync() + await supervisors.CountAsync() + await reviewers.CountAsync();
-        var done = await enterprise.CountAsync(p => p.Evaluations.Any(e => e.EvaluationTarget == "InternshipStudent" && e.Template.EvaluatorType == "Enterprise" && e.EvaluatorUserId == p.CompanyId)) +
+        var done = await enterprise.CountAsync(p => p.Evaluations.Any(e => e.EvaluationTarget == "InternshipStudent" && e.Template.EvaluatorType == "Enterprise" && e.EvaluatorUserId == p.Company!.CompanyNavigation.UserId)) +
             await lecturers.CountAsync(p => p.Evaluations.Any(e => e.EvaluationTarget == "InternshipStudent" && e.Template.EvaluatorType == "InternshipLecturer" && e.EvaluatorUserId == p.SupervisorLecturerId)) +
             await supervisors.CountAsync(g => g.Evaluations.Any(e => e.EvaluationTarget == "ThesisGroup" && e.Template.EvaluatorType == "ThesisSupervisor" && e.EvaluatorUserId == g.SupervisorLecturerId)) +
             await reviewers.CountAsync(g => g.Evaluations.Any(e => e.EvaluationTarget == "ThesisGroup" && e.Template.EvaluatorType == "ThesisReviewer" && e.EvaluatorUserId == g.ReviewerLecturerId));

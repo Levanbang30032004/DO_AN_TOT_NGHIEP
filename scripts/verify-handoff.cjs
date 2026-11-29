@@ -13,7 +13,7 @@ const config = JSON.parse(fs.readFileSync(path.join(root,'appsettings.json'),'ut
 check(config.ConnectionStrings.DefaultConnection === '', 'Shared configuration must not contain a local connection');
 const sql = fs.readFileSync(path.join(root,'database/baseline/30-tables-clean-DRAFT.sql'),'utf8');
 check((sql.match(/^CREATE TABLE /gm)||[]).length === 30, 'Baseline must contain exactly 30 current tables');
-const approvedDeployments = new Set(['20261128_Stage3_APPROVED.sql','20261129_GV03.sql']);
+const approvedDeployments = new Set(['20261128_Stage3_APPROVED.sql','20261129_GV03.sql','20261129_GV04.sql']);
 for (const file of walk(path.join(root,'database')).filter(p=>p.endsWith('.sql'))) {
     if(path.dirname(file)===path.join(root,'database','deployment')) {
         check(approvedDeployments.has(path.basename(file)), 'Unexpected executable deployment SQL');
@@ -53,8 +53,11 @@ const gv03=fs.readFileSync(path.join(root,'database/deployment/20261129_GV03.sql
 check(gv03.includes('SET XACT_ABORT ON;')&&gv03.includes('IF @@TRANCOUNT=0 THROW')&&gv03.includes("IF DB_NAME() NOT IN ('DO_AN_TOT_NGHIEP','DO_AN_STAGE1_TEST_STAGE3_20261128','DO_AN_STAGE1_TEST_RESTORE_STAGE3_20261129')"),'GV03 SQL requires the guarded transaction and exact authorized databases');
 check((gv03.match(/^CREATE TABLE /gm)||[]).length===1&&gv03.includes('CREATE TABLE dbo.RoundLecturerQuotas'),'GV03 adds exactly one reviewed table');
 check((gv03.match(/^CREATE TRIGGER dbo.TR_GV03_/gm)||[]).length===5&&!/ALTER TRIGGER|DISABLE TRIGGER|CREATE DATABASE|DROP DATABASE/i.test(gv03),'GV03 preserves original triggers and database resources');
+const gv04=fs.readFileSync(path.join(root,'database/deployment/20261129_GV04.sql'),'utf8');
+check(gv04.includes('SET XACT_ABORT ON;')&&gv04.includes('IF @@TRANCOUNT=0 THROW')&&gv04.includes("IF DB_NAME() NOT IN ('DO_AN_TOT_NGHIEP','DO_AN_STAGE1_TEST_STAGE3_20261128','DO_AN_STAGE1_TEST_RESTORE_STAGE3_20261129')"),'GV04 SQL requires an external transaction and exact authorized databases');
+check(!/^CREATE TABLE /m.test(gv04)&&(gv04.match(/^CREATE TRIGGER dbo.TR_GV04_/gm)||[]).length===2&&!/ALTER TRIGGER|DISABLE TRIGGER|CREATE DATABASE|DROP DATABASE/i.test(gv04),'GV04 adds no table and preserves all earlier triggers');
 const projects = [path.join(root,'DoAnTotNghiep.csproj'), ...walk(path.join(root,'tests')).filter(p=>p.endsWith('.csproj'))];
-check(projects.length === 21, 'Expected web, 17 isolated console suites and three opt-in SQL runners including GV03');
+check(projects.length === 22, 'Expected web, 17 isolated console suites and four opt-in SQL runners including GV04');
 for (const file of projects) {
     const text = fs.readFileSync(file,'utf8');
     for (const m of text.matchAll(/<(ProjectReference|Compile) Include="([^"]+)"/g)) {

@@ -2,6 +2,50 @@
 
 # Build và kiểm tra từ repository riêng
 
+## Kiểm tra GV-04 — 29/11/2026
+
+Runner opt-in [Gv04.Checks](../tests/Gv04.Checks/Gv04.Checks.csproj) được thêm vào
+solution; không nằm trong runner mặc định 17 console/12 Chrome. Không chạy bằng
+dotnet test, không EnsureCreated/Initialize/reset/seed database đang có.
+Kết quả: 57 native SQL/HTTP từ lượt trước; tiếp tục kiểm 17 invariant/tải tệp/
+thuật toán, 43 Chrome và 21 main chỉ đọc đều đạt. Sáu suite RAM chịu ảnh hưởng
+EmployerAccess/Stage4/Grading/FinalResults/Notifications/Reporting đạt 815 assertion.
+MVC giữ 222 action + 20 GV-04 = 242; 141 Razor view discoverable; 1.576 guard tĩnh đạt.
+
+Trước mỗi build/test kiểm ổ hệ thống và ổ output đủ 20 GiB cộng dự trù; chạy từ
+Git root, dùng artifacts chung. Khi cần kiểm lại phần thay đổi:
+
+```powershell
+dotnet build tests/Gv04.Checks/Gv04.Checks.csproj --no-restore --artifacts-path artifacts -c Debug
+dotnet artifacts/bin/Gv04.Checks/debug/Gv04.Checks.dll --contracts --verify-old-add-gv04
+```
+
+WebApplicationFactory cần ASPNETCORE_TEST_CONTENTROOT_DOANTOTNGHIEP là Git root.
+SQL chỉ dùng GV04_SQL_TEST_CONNECTION trỏ chính xác database tổng hợp dùng chung
+`DO_AN_STAGE1_TEST_STAGE3_20261128`, không log connection string. Các mode
+`--native-shared --allow-test-database-writes`, `--invariants-shared --allow-test-database-writes`
+và browser host yêu cầu opt-in/phạm vi đã được phép. Native tạo bộ dữ liệu tổng
+hợp bổ sung qua service, không reset DB; không chạy lại chỉ để có fixture sạch.
+Invariants dùng fixture native còn phù hợp trước bước Chrome, kiểm SQL qua
+transaction rollback. Chrome tái sử dụng fixture, quota và luồng hủy có lý do/
+phân bổ lại; giữ lịch sử, tự dừng host và xác minh cổng đã đóng:
+
+```powershell
+node tests/Gv04.Checks/browser-checks.cjs artifacts/bin/Gv04.Checks/debug/Gv04.Checks.dll
+```
+
+Mode `--main-read-only --owner-authorized` tách riêng, chỉ dùng khi được giao xác
+nhận main: TestServer không listener, chỉ GET, interceptor chỉ nhận SELECT, không
+fixture, không thử/reset mật khẩu; dùng keys cũ và tắt sinh key mới/worker. Không
+dùng main/recovery thay database tổng hợp cho các mode ghi. Main được đối chiếu
+với backup/tệp/keys trước/sau kiểm. Các suite RAM lịch sử phải chạy với Stage3
+tắt trong tiến trình thử; không lấy appsettings.Development.json của main để
+bật SQL verifier trên SQLite và không đổi cấu hình main cho việc kiểm RAM.
+
+Đã dọn binary kiểm thử tạm, giữ web Debug và mọi metadata nhỏ/config/source/
+keys/backup/log/kết quả. Cần build lại runner trước khi chạy mode còn cần thiết.
+Kết quả chi tiết và dữ liệu thiếu ở [README GV-04](../README.md#gv04-main).
+
 ## Kiểm tra GV-03 đã thực chạy ngày 29/11/2026
 
 Chỉ kiểm phần mới và ảnh hưởng trực tiếp: 43 native SQL/HTTP, 24 Chrome GV-03,

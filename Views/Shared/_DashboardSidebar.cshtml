@@ -22,6 +22,7 @@
                 @if(Stage3Mode.Enabled){<li class="@(controller=="TrainingCatalogs"?"current-page":"")"><a href="/Admin/Training"><i class="fa fa-graduation-cap" aria-hidden="true"></i> Khóa và chương trình</a></li>}
                 <li class="@(controller == "CourseEnrollments" ? "current-page" : "")"><a href="/Admin/CourseEnrollments" aria-current="@(controller == "CourseEnrollments" ? "page" : null)"><i class="fa fa-list-alt" aria-hidden="true"></i> Chuẩn bị danh sách học phần</a></li>
                 @if(Stage3Mode.Enabled){<li class="@(controller=="Supervision"?"current-page":"")"><a href="/Admin/Supervision"><i class="fa fa-user-plus" aria-hidden="true"></i> Phân công giảng viên</a></li>}
+                @if(Stage3Mode.Enabled){<li class="@(controller=="Partners"?"current-page":"")"><a href="/Admin/Partners"><i class="fa fa-building-o" aria-hidden="true"></i> Doanh nghi?p ??i t?c</a></li><li class="@(controller=="InternshipAllocation"?"current-page":"")"><a href="/Admin/InternshipAllocation"><i class="fa fa-random" aria-hidden="true"></i> Ph?n b? th?c t?p</a></li>}
                 <li class="@(controller == "InternshipRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="InternshipRounds" asp-action="Index"><i class="fa fa-briefcase" aria-hidden="true"></i> Quản lý thực tập</a></li>
                 <li class="@(controller == "ThesisRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="ThesisRounds" asp-action="Index" aria-current="@(controller == "ThesisRounds" ? "page" : null)"><i class="fa fa-calendar" aria-hidden="true"></i> Đợt khóa luận</a></li>
                 <li class="@(controller == "ThesisTopics" ? "current-page" : "")"><a href="/Admin/ThesisTopics" aria-current="@(controller == "ThesisTopics" ? "page" : null)"><i class="fa fa-book" aria-hidden="true"></i> Đề tài khóa luận</a></li>
@@ -39,6 +40,7 @@
                 <li class="@(controller == "LecturerThesisTopics" ? "current-page" : "")"><a href="/Lecturer/ThesisTopics" aria-current="@(controller == "LecturerThesisTopics" ? "page" : null)"><i class="fa fa-lightbulb-o" aria-hidden="true"></i> Đề tài đề xuất</a></li>
                 <li class="@(controller == "LecturerThesis" ? "current-page" : "")"><a href="/Lecturer/Thesis" aria-current="@(controller == "LecturerThesis" ? "page" : null)"><i class="fa fa-tasks" aria-hidden="true"></i> Nhóm được phân công</a></li>
             }
+            @if(Stage3Mode.Enabled && role is AppRoles.Student or AppRoles.Lecturer or AppRoles.Employer){<li><a href="/@role/Allocations"><i class="fa fa-building" aria-hidden="true"></i> @(role==AppRoles.Employer?"Sinh vi?n nh? tr??ng gi?i thi?u":"N?i th?c t?p v? ti?p nh?n")</a></li>}
             @if (role == AppRoles.Employer)
             {
                 <li class="@(controller == "EmployerInternships" && action != "Create" ? "current-page" : "")"><a asp-area="" asp-controller="EmployerInternships" asp-action="Index"><i class="fa fa-briefcase" aria-hidden="true"></i> Tin tuyển thực tập</a></li>

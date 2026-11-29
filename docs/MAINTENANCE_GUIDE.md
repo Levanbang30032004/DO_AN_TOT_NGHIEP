@@ -1,5 +1,23 @@
 # Hướng dẫn tìm và bảo trì code
 
+**GV-04 đã triển khai ngày 29/11/2026:** main có 36 bảng nghiệp vụ + sysdiagrams,
+17 trigger, một sequence; dữ liệu GV-03 giữ nguyên. Xem
+[bàn giao và cách dùng](../README.md#gv04-main). Các số 15 trigger bên dưới là lịch sử.
+
+| Màn hình GV-04 | Controller / service / view |
+| --- | --- |
+| Admin đối tác, cấp/liên kết Employer, vị trí/quota | `Areas/Admin/Controllers/PartnersController.cs`, `Features/Internship/Services/InternshipPartnerService.cs`, `Areas/Admin/Views/Partners` |
+| Admin phân bổ, preview/adjust/confirm/cancel/history/export | `Areas/Admin/Controllers/InternshipAllocationController.cs`, `Features/Internship/Services/InternshipAllocationService*.cs`, `InternshipAllocationStore.cs`, `Areas/Admin/Views/InternshipAllocation` |
+| Employer tiếp nhận, Student/Lecturer theo dõi | `Features/{Employer,Student,Lecturer}/Controllers/*AllocationsController.cs`, `Features/Internship/Views/Allocations/Inbox.cshtml` |
+| Quota chung giữa ứng tuyển/phân bổ | `Features/Internship/Services/InternshipCapacity.cs`, `InternshipRecruitmentService.cs`, hai trigger GV-04 |
+| SQL/EF/verifier và kiểm tra | `database/deployment/20261129_GV04.sql`, `Data/DoAnDbContext.Gv04.cs`, `Stage3SchemaVerifier.cs`, `scripts/deploy-gv04.ps1`, `tests/Gv04.Checks` |
+
+CSS GV-04 ở `wwwroot/css/allocation.css`; view model ở
+`Features/Internship/ViewModels/AllocationModels.cs`. CompanyId là ID hồ sơ;
+CompanyNavigation/EmployerUserId mới xác định User. Khi tải CV/báo cáo phải tải
+đủ navigation để kiểm quyền ở bộ nhớ. Nhãn `.sr-only` trong bảng cần khung
+`.table-responsive` có `position:relative` để không tràn trang ở 320px.
+
 Giai đoạn 3 được phê duyệt từ `81fd48f`: [thiết kế](stage3-design.md),
 [triển khai/khôi phục](stage3-deployment.md), [kết quả](../README.md#stage3-approved).
 GV-03 đã triển khai main ngày 29/11/2026: 36 bảng nghiệp vụ + sysdiagrams,

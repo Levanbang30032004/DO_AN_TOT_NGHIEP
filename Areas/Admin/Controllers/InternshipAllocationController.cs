@@ -1,0 +1,33 @@
+using DoAnTotNghiep.Features.Internship.Controllers;
+using DoAnTotNghiep.Features.Internship.Services;
+using DoAnTotNghiep.Features.Internship.ViewModels;
+using DoAnTotNghiep.Security;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace DoAnTotNghiep.Areas.Admin.Controllers;
+
+[Area("Admin"),Authorize(Roles=AppRoles.Admin),Route("Admin/InternshipAllocation")]
+public sealed class InternshipAllocationController(InternshipAllocationService service):InternshipControllerBase
+{
+    [HttpGet("")]
+    public async Task<IActionResult> Index(int roundId=0,string? search=null,string? filter=null,int? companyId=null,int? classId=null,int? lecturerId=null,int page=1)=>View(await service.ListAsync(roundId,search,filter,companyId,classId,lecturerId,page,User.UserId()));
+    [HttpPost("Preview")]
+    public async Task<IActionResult> Preview(AllocationForm form){
+        if(ModelState.IsValid)try{return RedirectToAction(nameof(Review),new{token=await service.PreviewAsync(form,User.UserId())});}
+        catch(InternshipRuleException e)when(e.Status is 409 or 422){Response.StatusCode=e.Status;ModelState.AddModelError("",e.Message);}
+        else Response.StatusCode=422;
+        return View("Index",await service.ListAsync(form.RoundId,null,null,null,null,null,1,User.UserId()));
+    }
+    [HttpGet("Review/{token:guid}")] public async Task<IActionResult> Review(Guid token)=>View(await service.PreviewAsync(token,User.UserId()));
+    [HttpPost("Adjust/{token:guid}")]
+    public async Task<IActionResult> Adjust(Guid token,AllocationOverride[] changes){var next=await service.AdjustAsync(token,changes,User.UserId());return RedirectToAction(nameof(Review),new{token=next});}
+    [HttpPost("Confirm/{token:guid}")]
+    public Task<IActionResult> Confirm(Guid token)=>Commit(()=>service.ConfirmAsync(token,User.UserId()),async()=>View("Review",await service.PreviewAsync(token,User.UserId())),r=>"/Admin/InternshipAllocation?roundId="+r);
+    [HttpPost("Cancel/{id:int}")]
+    public Task<IActionResult> Cancel(int id,AllocationDecisionForm form)=>Commit(()=>service.DecideAsync(id,form,User.UserId(),AppRoles.Admin),async()=>View("History",await service.HistoryAsync(id,User.UserId())),r=>"/Admin/InternshipAllocation?roundId="+r);
+    [HttpGet("History/{id:int}")] public async Task<IActionResult> History(int id)=>View(await service.HistoryAsync(id,User.UserId()));
+    [HttpGet("Export")] public async Task<IActionResult> Export(int roundId,int? companyId,int? classId,int? lecturerId)=>File(await service.ExportAsync(roundId,companyId,classId,lecturerId,User.UserId()),Excel,"phan-bo-thuc-tap.xlsx");
+    [HttpGet("ExportPreview/{token:guid}")] public async Task<IActionResult> ExportPreview(Guid token)=>File(await service.ExportPreviewAsync(token,User.UserId()),Excel,"phuong-an-phan-bo.xlsx");
+    private const string Excel="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+}

@@ -1,5 +1,18 @@
 # Bản đồ source code
 
+**Cập nhật GV-04 — 29/11/2026:** main có 36 bảng nghiệp vụ + sysdiagrams,
+17 trigger và một sequence cấp ID đối tác. Trạng thái mới nhất nằm ở
+[README GV-04](README.md#gv04-main); các mô tả 35 bảng/main chưa áp dụng phía dưới
+là lịch sử. Admin: `Areas/Admin/Controllers/{Partners,InternshipAllocation}Controller.cs`
+và Views tương ứng. Dùng chung: `Features/Internship/Services/InternshipPartnerService.cs`,
+`InternshipAllocationService*.cs`, `InternshipCapacity.cs`, `InternshipAllocationStore.cs`,
+`ViewModels/AllocationModels.cs`, `Views/Allocations/Inbox.cshtml`.
+Student/Lecturer/Employer có controller `*AllocationsController` theo vai trò.
+SQL/mapping: `database/deployment/20261129_GV04.sql`, `Data/DoAnDbContext.Gv04.cs`;
+triển khai: `scripts/deploy-gv04.ps1`; kiểm tra opt-in: `tests/Gv04.Checks`.
+Liên kết Employer dùng CompanyNavigation/EmployerUserId, không dùng CompanyId làm
+UserId khi kiểm quyền, gửi thông báo, tải tệp hoặc xác định người chấm.
+
 Giai đoạn 3 từ `81fd48f`: [thiết kế đã duyệt](docs/stage3-design.md),
 [triển khai](docs/stage3-deployment.md), [kết quả](README.md#stage3-approved).
 SQL thử có 35 bảng; main chưa áp dụng. Khi Stage3 tắt, model 30 bảng và nguồn
