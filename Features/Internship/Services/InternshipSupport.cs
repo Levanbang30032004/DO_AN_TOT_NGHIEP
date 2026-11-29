@@ -76,7 +76,7 @@ internal static class InternshipSupport
     public static string Version(InternshipPosition p) => ManagementSupport.Version(new { p.PositionId, p.CompanyId, p.InternshipRoundId, p.Title, p.Description, p.Requirements, p.Benefits, p.WorkLocation, p.Quota, p.Deadline, p.ApprovalStatus, p.AllocationEnabled, p.TargetMajorId, RowVersion=Convert.ToHexString(p.RowVersion) });
     public static string Version(InternshipApplication a) => ManagementSupport.Version(new { a.ApplicationId, a.Status, a.EmployerNote });
     public static string Version(InternshipPlacement p) => ManagementSupport.Version(new { p.PlacementId, p.Status, p.SupervisorLecturerId, p.PositionId, p.PlacementSource, p.EmployerDecision, RowVersion=Convert.ToHexString(p.RowVersion) });
-    public static string Version(InternshipDiary d) => ManagementSupport.Version(new { d.DiaryId, d.IsConfirmedByEnterprise, d.EnterpriseComment, d.LecturerFeedback });
+    public static string Version(InternshipDiary d) => ManagementSupport.Version(new { d.DiaryId, d.WeekNumber,d.StartDate,d.EndDate,d.TasksPerformed,d.ResultsAchieved,d.Difficulties,d.EvidenceFileUrl,d.EnterpriseRevisionRequired,d.LecturerRevisionRequired,d.IsConfirmedByEnterprise, d.EnterpriseComment, d.LecturerFeedback,RowVersion=Convert.ToHexString(d.RowVersion) });
     public static string Version(InternshipReport r) => ManagementSupport.Version(new { r.ReportId, r.Status, r.VersionNumber,
         Feedback = r.SubmissionFeedbacks.OrderBy(f => f.FeedbackId).Select(f => f.FeedbackId).ToArray() });
     public static void Current(string actual, string? submitted) => Require(actual == submitted, "Dữ liệu đã thay đổi. Hãy tải lại trang trước khi lưu.", 409);

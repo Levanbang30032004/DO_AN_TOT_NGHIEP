@@ -12,7 +12,7 @@ namespace DoAnTotNghiep.Features.Notifications.Services;
 using Student = global::DoAnTotNghiep.Models.Entities.Student;
 using Lecturer = global::DoAnTotNghiep.Models.Entities.Lecturer;
 
-public sealed class DeadlineReminderService(DoAnDbContext db, TimeProvider clock, NotificationRecipientResolver recipients,
+public sealed partial class DeadlineReminderService(DoAnDbContext db, TimeProvider clock, NotificationRecipientResolver recipients,
     InternshipPolicy internshipPolicy, ThesisEligibilityPolicy thesisPolicy, NotificationRealtimeDispatcher realtime)
 {
     // The persisted checkpoint prevents startup backfill. Receipts include the actual UTC deadline and recipient.
@@ -90,6 +90,7 @@ public sealed class DeadlineReminderService(DoAnDbContext db, TimeProvider clock
                 (!g.ThesisSubmissions.Any(s=>s.MilestoneId==m.MilestoneId) || g.ThesisSubmissions.Where(s=>s.MilestoneId==m.MilestoneId).OrderByDescending(s=>s.VersionNumber).Select(s=>(DateTime?)s.SubmittedAt).FirstOrDefault()>m.DueDate)))
             .Select(m=>new {m.MilestoneId,m.ThesisRoundId,m.DueDate}).ToArrayAsync(cancellation);
         foreach(var milestone in overdue) count+=await Deliver("overdue-progress",milestone.MilestoneId,milestone.DueDate,0,admins,"Tiến độ khóa luận cần theo dõi","Mốc vừa hết hạn còn nhóm chưa nộp hoặc nộp trễ. Vui lòng xem báo cáo tiến độ theo nhóm.","/Admin/ThesisWorkflow/Progress/"+milestone.ThesisRoundId,now,cancellation);
+        count+=await ExecutionReminders(from,now,cancellation);
         Checkpoint(now,skipped);await db.SaveChangesAsync(cancellation);await tx.CommitAsync(cancellation);
         await realtime.FlushCommittedAsync(db,cancellation); return count;
     }

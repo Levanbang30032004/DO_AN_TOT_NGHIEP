@@ -1,5 +1,11 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+GV-05 (30/11/2026): chỉ enrollment/GVHD chính thức và placement đã tiếp nhận
+hợp lệ mới cấp quyền thực hiện. Nhật ký theo số tuần thực tế, minh chứng riêng,
+sửa sau xác nhận cần yêu cầu hợp lệ; giữ nội dung cũ và chống stale bằng rowversion.
+Đại diện nhóm nộp báo cáo chung. Trong Stage3, GVHD duyệt và thẩm định nội dung;
+thẩm định ràng buộc snapshot, không phải điểm hay kết quả bảo vệ. Chưa thay GV-06–08.
+
 Bản tóm tắt quy tắc đã được chủ dự án chốt, cập nhật 28/11/2026. Trong workspace
 đầy đủ, đọc thêm `AGENTS.md` ở workspace; khi clone riêng repository, dùng tài liệu
 này cùng `AGENTS.md` tại Git root. Không dùng tài liệu lịch sử để tự đổi quy tắc.

@@ -36,6 +36,10 @@ public sealed class StudentInternshipsController(InternshipRecruitmentService re
     }
     private IActionResult DiaryForm(int id, InternshipDiaryForm form) { ViewData["PlacementId"] = id; return Page("DiaryForm", form, Actor.Role, Root); }
     [HttpPost("Diary/{id:int}")] public Task<IActionResult> Diary(int id, InternshipDiaryForm form) => Commit(() => placements.AddDiaryAsync(id, form, Actor), () => Task.FromResult(DiaryForm(id, form)), _ => Root + "/Placement/" + id);
+    [HttpGet("EditDiary/{id:int}")]
+    public async Task<IActionResult> EditDiary(int id)=>DiaryForm(id,await placements.EditDiaryFormAsync(id,Actor));
+    [HttpPost("EditDiary/{id:int}"),RequestSizeLimit(11*1024*1024)]
+    public Task<IActionResult> EditDiary(int id,InternshipDiaryForm form){form.DiaryId=id;return Commit(()=>placements.EditDiaryAsync(id,form,Actor),()=>Task.FromResult(DiaryForm(id,form)),p=>Root+"/Placement/"+p);}
     [HttpGet("Report/{id:int}")] public async Task<IActionResult> Report(int id) { await placements.DetailsAsync(id, Actor); return ReportForm(id, new()); }
     private IActionResult ReportForm(int id, InternshipReportForm form) { ViewData["PlacementId"] = id; return Page("ReportForm", form, Actor.Role, Root); }
     [HttpPost("Report/{id:int}"), RequestSizeLimit(11 * 1024 * 1024)]

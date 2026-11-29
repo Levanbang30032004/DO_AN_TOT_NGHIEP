@@ -1,4 +1,5 @@
 @model DashboardViewModel
+@await Component.InvokeAsync("ExecutionProgress",new{role=Model.RoleCode})
 <div class="admin-page-heading dashboard-welcome"><div><p class="page-eyebrow">@AppRoles.Label(Model.RoleCode).ToUpperInvariant()</p><h1>Chào bạn, @User.Identity?.Name</h1><p>@Model.Description</p></div><span class="heading-tag"><i class="fa fa-shield" aria-hidden="true"></i> @AppRoles.Label(Model.RoleCode)</span></div>
 @if (Model.RoleCode == AppRoles.Employer)
 {

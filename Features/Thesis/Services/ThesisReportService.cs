@@ -15,6 +15,11 @@ using Lecturer = global::DoAnTotNghiep.Models.Entities.Lecturer;
 
 public sealed class ThesisReportService(DoAnDbContext db, TimeProvider clock, PrivateThesisFiles files)
 {
+    private async Task<bool> OfficialAsync(ThesisGroup g){
+        if(!db.Stage3Enabled)return true;
+        var members=g.ThesisGroupMembers.Where(m=>m.MemberStatus=="Active").Select(m=>m.StudentId).ToArray();
+        return members.Length>0&&g.SupervisorLecturerId!=null&&await db.CourseEnrollments.CountAsync(e=>e.ThesisRoundId==g.ThesisRoundId&&members.Contains(e.StudentId)&&e.RegistrationStatus=="Enrolled"&&e.SupervisorLecturerId==g.SupervisorLecturerId)==members.Length;
+    }
     private static bool Working(ThesisGroup g) => g.ThesisRound.Status is "InProgress" or "Defense" &&
         g.Status is "Registered" or "InProgress" or "DefenseAllowed" && g.SupervisorLecturerId is not null && g.ThesisRegistrations.Count(r => r.Status == "Approved") == 1;
     private static async Task<string> PageVersionAsync(DoAnDbContext db, ThesisGroup g) => ManagementSupport.Version(new {
@@ -43,9 +48,9 @@ public sealed class ThesisReportService(DoAnDbContext db, TimeProvider clock, Pr
                 s.SubmittedAt > s.ThesisMilestone.DueDate, s.SourceCodeUrl is not null, s.ChangeLogNote, content?.WorkCompleted, content?.Difficulties, content?.NextPlan,
                 FeedbackVersion(s, token), latest[s.MilestoneId] == s.VersionNumber, s.SubmissionFeedbacks.OrderBy(f => f.FeedbackId).Select(f => new ThesisFeedbackRow(f.AuthorUser.FullName, f.FeedbackContent, f.RequireRevision, f.CreatedAt)).ToArray()));
         }
-        return new(ThesisRegistrationService.Row(g), token, Working(g) && actor.Role == AppRoles.Student &&
+        return new(ThesisRegistrationService.Row(g), token, Working(g) && await OfficialAsync(g) && actor.Role == AppRoles.Student &&
             g.ThesisGroupMembers.Any(m => m.StudentId == actor.UserId && m.MemberStatus == "Active" && m.MemberRole == "Leader"),
-            Working(g) && actor.Role == AppRoles.Lecturer, milestones, rows, page, count);
+            Working(g) && actor.Role == AppRoles.Lecturer && g.SupervisorLecturerId==actor.UserId, milestones, rows, page, count);
     }
     public async Task<int> SubmitAsync(int id, ThesisReportForm form, ThesisActor actor)
     {
@@ -55,6 +60,7 @@ public sealed class ThesisReportService(DoAnDbContext db, TimeProvider clock, Pr
             return await WriteAsync(db, await RoundIdAsync(db, id), actor, [AppRoles.Student], async () => {
                 Validate(form); var g = await GroupAsync(db, id, actor); Representative(g, actor); Current(await PageVersionAsync(db, g), form.Version);
                 Require(Working(g), "Chỉ nộp khi nhóm có đề tài/phân công và đợt đang thực hiện hoặc bảo vệ.", 409);
+                Require(await OfficialAsync(g),"Cần enrollment và GVHD chính thức GV-02/GV-03 cho toàn bộ thành viên; không dùng phân công trình diễn.",409);
                 var milestones = await db.ThesisMilestones.Where(m => m.ThesisRoundId == g.ThesisRoundId).OrderBy(m => m.OrderIndex).ThenBy(m => m.MilestoneId).ToArrayAsync();
                 var milestone = milestones.SingleOrDefault(m => m.MilestoneId == form.MilestoneId);
                 Require(milestone is not null, "Mốc không thuộc đợt khóa luận của nhóm.");
@@ -86,6 +92,7 @@ public sealed class ThesisReportService(DoAnDbContext db, TimeProvider clock, Pr
         await WriteAsync(db, await RoundIdAsync(db, groupId), actor, [AppRoles.Lecturer], async () => {
             Validate(form); Require(form.Decision is "Approved" or "NeedsRevision", "Quyết định phản hồi không hợp lệ.");
             var g = await GroupAsync(db, groupId, actor); Require(Working(g), "Không phản hồi khi nhóm/đợt chưa thực hiện hoặc đã kết thúc.", 409);
+            Require(!db.Stage3Enabled||g.SupervisorLecturerId==actor.UserId,"Chỉ GVHD của nhóm được duyệt hoặc yêu cầu chỉnh sửa báo cáo tiến độ.",403);
             var s = await db.ThesisSubmissions.Include(s => s.SubmissionFeedbacks).SingleOrDefaultAsync(s => s.GroupId == groupId && s.SubmissionId == submissionId);
             Require(s is not null, "Không tìm thấy bài nộp trong nhóm được phân công.", 404);
             Current(FeedbackVersion(s!, await PageVersionAsync(db, g)), form.Version);

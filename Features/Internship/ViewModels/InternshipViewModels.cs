@@ -35,13 +35,22 @@ public record InternshipApplicationRow(int Id, string Student, string StudentCod
 public record InternshipPlacementRow(int Id, string Student, string StudentCode, string Company, string Round,
     string? Lecturer, string Status, string Version);
 public record InternshipDiaryRow(int Id, int Week, DateOnly Start, DateOnly End, string Tasks, string? Results,
-    string? Difficulties, bool Confirmed, string? EnterpriseComment, string? LecturerFeedback, string Version);
+    string? Difficulties, bool Confirmed, string? EnterpriseComment, string? LecturerFeedback, string Version)
+{
+    public bool EnterpriseRevision {get;init;}
+    public bool LecturerRevision {get;init;}
+    public bool HasEvidence {get;init;}
+}
 public record InternshipFeedbackRow(string Author, string Content, bool Revision, DateTime At);
 public record InternshipReportRow(int Id, string Type, int VersionNumber, string Status, string? Note,
     DateTime At, string Version, IReadOnlyList<InternshipFeedbackRow> Feedback);
 public record InternshipPlacementDetails(InternshipPlacementRow Placement, DateOnly Start, DateOnly End,
     IReadOnlyList<InternshipDiaryRow> Diaries, IReadOnlyList<InternshipReportRow> Reports,
-    IReadOnlyList<InternshipChoice> Lecturers, string RoundStatus);
+    IReadOnlyList<InternshipChoice> Lecturers, string RoundStatus)
+{
+    public int Weeks => (End.DayNumber-Start.DayNumber)/7+1;
+    public IReadOnlyList<int> MissingWeeks => Enumerable.Range(1,Math.Max(0,Weeks)).Except(Diaries.Select(d=>d.Week)).ToArray();
+}
 public record InternshipPositionDetails(InternshipPositionRow Position, string Description, string Requirements,
     string? Benefits, string? ReviewNote, string Eligibility, bool EligibilityConfigured = true)
 {
@@ -100,7 +109,10 @@ public class InternshipAssignForm
 }
 public class InternshipDiaryForm
 {
-    [Range(1, 52), Display(Name = "Tuần số")] public int Week { get; set; } = 1;
+    [Range(1, int.MaxValue), Display(Name = "Tuần số")] public int Week { get; set; } = 1;
+    public int DiaryId {get;set;}
+    public string? Version {get;set;}
+    [Display(Name="Minh chứng PDF, tối đa 10 MiB (không bắt buộc)")] public IFormFile? Evidence {get;set;}
     [Display(Name = "Từ ngày")] public DateOnly Start { get; set; }
     [Display(Name = "Đến ngày")] public DateOnly End { get; set; }
     [Required, StringLength(10000), Display(Name = "Công việc đã thực hiện")] public string Tasks { get; set; } = "";
@@ -112,6 +124,7 @@ public class InternshipDiaryReviewForm
     [Required] public string Version { get; set; } = "";
     [Required, StringLength(500), Display(Name = "Nhận xét")] public string Note { get; set; } = "";
     public bool Confirm { get; set; }
+    public bool RequireRevision {get;set;}
 }
 public class InternshipReportForm
 {

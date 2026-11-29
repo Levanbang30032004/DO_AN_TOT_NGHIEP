@@ -49,7 +49,7 @@ internal static partial class Entry
             var urls=role==AppRoles.Admin?new[]{"/Admin/Partners","/Admin/Partners/Create","/Admin/InternshipAllocation"}
                 .Concat(companies.Select(id=>"/Admin/Partners/"+id)).Concat(rounds.Select(id=>"/Admin/InternshipAllocation?roundId="+id)).ToArray()
                 :new[]{"/"+role+"/Allocations","/"+role};
-            foreach(var url in urls){using var response=await client.GetAsync(url);Check(response.StatusCode==HttpStatusCode.OK,role+" authorized Razor page renders");}
+            foreach(var url in urls.Concat(new[]{"/"+role+"/Progress"})){using var response=await client.GetAsync(url);Check(response.StatusCode==HttpStatusCode.OK,role+" authorized Razor page renders including GV05 progress");}
             if(role!=AppRoles.Admin){using var denied=await client.GetAsync("/Admin/InternshipAllocation");Check(denied.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Forbidden,role+" cannot access Admin allocation");}
         }
         Check(app.Guard.Blocked==0,"all exercised pages issued SELECT commands only");

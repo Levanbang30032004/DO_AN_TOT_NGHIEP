@@ -90,6 +90,7 @@ builder.Services.AddSingleton<FinalResultPolicy>();
 builder.Services.AddScoped<FinalResultService>();
 builder.Services.AddScoped<InternshipRecruitmentService>();
 builder.Services.AddScoped<InternshipPlacementService>();
+builder.Services.AddScoped<ExecutionProgressService>();
 builder.Services.AddScoped<InternshipPartnerService>();
 builder.Services.AddScoped<InternshipAllocationService>();
 builder.Services.AddSingleton<InternshipAllocationStore>();

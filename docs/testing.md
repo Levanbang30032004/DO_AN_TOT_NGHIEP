@@ -1,4 +1,14 @@
-> **Quy định kiểm tra hiện hành từ 28/11/2026:** GPA từ 2.0/4 và danh sách học phần chính thức đúng sinh viên/học phần/đợt/khoa/khóa. Các mô tả xác minh nợ môn bên dưới là lịch sử đã được thay thế. Completion hiện kiểm ca biên GPA, có/thiếu/rút/trùng/sai phạm vi enrollment, mở đợt độc lập, quyền/CSRF, nhóm và tiếp nhận lại. Source fixture chỉ chạy RAM; production chưa tích hợp schema danh sách. Reader Excel chuẩn bị được kiểm bằng workbook tổng hợp, không nhập vào DB. Xem [quy định mới](course-enrollment-policy.md).
+> **Quy định kiểm tra hiện hành từ 28/11/2026:** GPA từ 2.0/4 và danh sách học phần chính thức đúng sinh viên/học phần/đợt/khoa/khóa. Các mô tả xác minh nợ môn bên dưới là lịch sử đã được thay thế. Completion hiện kiểm ca biên GPA, có/thiếu/rút/trùng/sai phạm vi enrollment, mở đợt độc lập, quyền/CSRF, nhóm và tiếp nhận lại. Source fixture chỉ chạy RAM; schema main đã tích hợp theo README. Reader Excel chuẩn bị được kiểm bằng workbook tổng hợp, không tự nhập nguồn thật. Xem [quy định mới](course-enrollment-policy.md).
+
+GV-05: `tests/Gv05.Checks` là runner opt-in, tham chiếu web, không thêm package.
+Sau build bằng artifacts chung, chạy DLL với `--shared` và biến môi trường
+`GV05_SQL_TEST_CONNECTION` lấy từ cấu hình cục bộ, chỉ trỏ đúng
+`DO_AN_STAGE1_TEST_STAGE3_20261128`. Runner kiểm guard trước ghi, tái sử dụng
+fixture tổng hợp hiện có, bổ sung nhật ký kiểm tra và giữ lịch sử; không reset.
+Phép đổi readiness/GPA dùng rollback. Không chạy trên main hoặc bản phục hồi.
+ThesisWorkflow chạy RAM cần `Stage3__Enabled=false` cho riêng tiến trình để
+không kế thừa cấu hình Development main. Main dùng TestServer read guard riêng,
+không ghi fixture hay thử thay đổi mật khẩu. Xem [kết quả GV-05](../README.md#gv05-main).
 
 # Build và kiểm tra từ repository riêng
 

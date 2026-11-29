@@ -1,5 +1,13 @@
 # Hướng dẫn tìm và bảo trì code
 
+GV-05: `/{role}/Progress` dùng `ExecutionProgressController` và
+`ExecutionProgressService*.cs`. Nguồn là enrollment chính thức; dự kiến GV-03
+không cấp quyền thực hiện. Nhật ký có minh chứng, yêu cầu sửa và rowversion tại
+`InternshipPlacementService.Diaries.cs`; giữ nội dung trước sửa trong AuditLogs.
+Thẩm định lưu receipt audit ràng buộc snapshot hiện hành; đổi nội dung/điều kiện
+làm receipt mất hiệu lực. Không sửa điểm, công bố hoặc trạng thái hoàn thành cũ.
+SQL/runner GV-05 không thêm bảng hoặc đổi 17 trigger hiện có.
+
 **GV-04 đã triển khai ngày 29/11/2026:** main có 36 bảng nghiệp vụ + sysdiagrams,
 17 trigger, một sequence; dữ liệu GV-03 giữ nguyên. Xem
 [bàn giao và cách dùng](../README.md#gv04-main). Các số 15 trigger bên dưới là lịch sử.

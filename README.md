@@ -1,5 +1,99 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- gv05-main-20261130:start -->
+<a id="gv05-main"></a>
+## GV-05 đã triển khai trên main — 30/11/2026
+
+Tiếp tục phần làm dở từ commit `cf6d59c`. Đã áp dụng GV-05 vào
+`DO_AN_TOT_NGHIEP`, kiểm tra sau triển khai đạt; **chờ chủ dự án nghiệm thu**.
+Các mục GV-04/GV-03 bên dưới là lịch sử, giữ nguyên phần dữ liệu chờ đối chiếu.
+
+- Tận dụng nhật ký/báo cáo thực tập, mốc/báo cáo nhóm, phản hồi, thông báo,
+  audit và dashboard. Không tạo bảng mới, không đổi công thức điểm GV-06–08.
+- Bổ sung minh chứng nhật ký riêng, yêu cầu sửa của Employer/GVHD, chỉnh sửa
+  có lịch sử nội dung trước sửa và chống stale. Số tuần theo lịch đợt.
+  Nhật ký đã xác nhận chỉ sửa khi có yêu cầu hợp lệ; sau sửa phải xác nhận lại.
+- Theo dõi tiến độ và xuất Excel tại `/Admin/Progress`, `/Student/Progress`,
+  `/Lecturer/Progress`, `/Employer/Progress`. Lọc học phần/đợt/khoa/ngành/lớp/
+  GVHD/doanh nghiệp/trạng thái; mỗi vai trò chỉ truy cập phạm vi được phép.
+  Dashboard có tóm tắt tiến độ; nhắc hạn nối vào cơ chế hiện có.
+- Phân công dự kiến không cấp quyền thực hiện. Thực tập cần enrollment/GVHD
+  chính thức và tiếp nhận hợp lệ; đồ án giữ đại diện nộp báo cáo chung.
+  Thẩm định của GVHD ghi audit gắn snapshot nội dung hiện hành, có lý do
+  thu hồi; dữ liệu/điều kiện thay đổi làm thẩm định cũ mất hiệu lực.
+  Thẩm định không thay điểm, trạng thái hoàn thành hay kết quả bảo vệ/công bố.
+
+### SQL, bảo toàn và kiểm tra thực tế
+
+`database/deployment/20261129_GV05.sql` chỉ thêm bốn cột vào InternshipDiaries:
+EvidenceFileUrl, EnterpriseRevisionRequired, LecturerRevisionRequired, RowVersion.
+Main vẫn **36 bảng nghiệp vụ + sysdiagrams = 37 bảng, 17 trigger, một sequence**.
+Giữ đủ **339 Student, 23 Lecturer, 367 Users, 3 doanh nghiệp, 1 placement cũ,
+0 CourseEnrollments**. Không nhập dữ liệu giả hoặc đổi tài khoản/mật khẩu/GPA.
+
+Runner `scripts/deploy-gv05.ps1` đã backup COPY_ONLY/CHECKSUM, VERIFYONLY,
+sao lưu tệp riêng/keys, phục hồi thực tế vào bản RESTRICTED_USER đã có,
+rehearsal đúng hash SQL rồi áp dụng main trong transaction. Không tạo DB mới.
+Bản phục hồi GV-04 có rowversion kỹ thuật sinh độc lập ở placements/positions:
+đã đối chiếu mọi cột nghiệp vụ, giữ digest lịch sử trước khi tái sử dụng.
+Bản phục hồi mới phải khớp toàn bộ snapshot, kể cả rowversion.
+Sau DDL và TestServer, đối chiếu 37 bảng cũ/tệp/keys và CHECKDB main đều đạt.
+Startup verifier tiếp tục kiểm toàn bộ metadata với đúng hai fingerprint:
+sạch `AA9B4761AD775FA08AF2C22742030889D5086F995B1B61937871981D963A1FBF`,
+main `BC9C3911C1E14DA93F1DA766EEA3D28EBA46354BBA20107CD5712FEC3BFB1D64`.
+
+| Phạm vi | Kết quả cuối |
+| --- | --- |
+| Build web và runner liên quan | 0 lỗi, 0 cảnh báo |
+| Native GV-05 trên DB tổng hợp dùng chung | 21 đạt, 0 lỗi; phạm vi bốn vai trò, Excel, điều kiện, nhật ký/sửa/lịch sử/stale, readiness và GPA; phần biến đổi readiness/GPA rollback |
+| Hồi quy ThesisWorkflow RAM/TestServer | 169 đạt, 0 lỗi; báo cáo nhóm, mốc, phiên bản, phản hồi/quyền và ghép chịu ảnh hưởng |
+| Main TestServer chỉ đọc | 25 đạt, 0 lỗi; bốn vai trò, trang Progress, startup verifier; interceptor chặn SQL ghi, worker/key generation tắt |
+| Hợp đồng MVC/Razor | Giữ 242 action cũ, thêm đúng 9 GV-05 = 251; 145 view Razor discoverable |
+| Kiểm tra tĩnh bàn giao | 1.591 đạt; git diff --check đạt |
+
+Đã sửa lỗi build/runner trong lúc làm và chạy lại đúng phạm vi sau sửa.
+SQL Server có lúc thiếu bộ nhớ vật lý/chờ RESOURCE_SEMAPHORE gây timeout;
+các bước cuối chạy tuần tự đã đạt. Không tắt guard hoặc đổi cấu hình SQL Server.
+Không chạy toàn bộ 17 console/12 Chrome; chưa chạy Chrome GV-05 hoặc kiểm
+thẩm định dương tính bằng dữ liệu thật trên main vì chưa có enrollment chính thức.
+
+### File chính và cách dùng
+
+- `Features/Shared/{Controllers/ExecutionProgressController.cs,Services/ExecutionProgressService*.cs,ViewModels/ExecutionProgressModels.cs,Views/Progress}`;
+  ViewComponent và `wwwroot/css/execution-progress.css`.
+- `Features/Internship/Services/InternshipPlacementService.Diaries.cs`, controller
+  Student/files, model/view nhật ký; ThesisReportService/ThesisMilestoneService;
+  DeadlineReminderService.Execution.cs, Program, dashboard/sidebar.
+- `Data/DoAnDbContext.Gv05.cs`, Stage3 mapping/verifier, InternshipDiary entity;
+  SQL/runner GV-05, `tests/Gv05.Checks`, runner main chỉ đọc và hợp đồng MVC.
+
+Admin cấu hình mốc đồ án qua chức năng cũ và theo dõi tại Progress.
+Student mở hồ sơ thực tập để ghi/bổ sung nhật ký và nộp báo cáo;
+đại diện nhóm mở mốc để nộp báo cáo chung. Employer xác nhận/yêu cầu bổ sung
+nhật ký; GVHD xem báo cáo, phản hồi và thẩm định khi đủ nội dung.
+Trên main, các danh sách chính thức còn trống được hiển thị đúng, không tự seed.
+
+| Mã | Tiến độ |
+| --- | --- |
+| GV-01 | Có chức năng; chờ chương trình/tín chỉ/mapping chính thức |
+| GV-02 | Có tiếp nhận; chưa tự tạo enrollment khi thiếu nguồn |
+| GV-03 | Giữ phân công dự kiến và các mục cần đối chiếu |
+| GV-04 | Đã triển khai; chờ nguồn đối tác/chỉ tiêu/học vụ thực tế |
+| GV-05 | Đã triển khai main và kiểm tra liên quan đạt; chờ nghiệm thu, kiểm giao diện Chrome và vận hành bằng dữ liệu chính thức |
+| GV-06 | Chưa triển khai mới; giữ công thức thực tập hiện hành |
+| GV-07 | Chưa triển khai hội đồng/công thức mới |
+| GV-08 | Chưa triển khai tổng hợp tín chỉ mới |
+
+C/F đầu lượt 91,52/48,62 GiB; cuối lượt sau dọn 91,49/48,26 GiB,
+luôn đủ dự trữ 20 GiB tại các lần kiểm tra. Dọn đúng 1.236 DLL/PDB/EXE tạm của
+bốn runner, 1.472,85 MiB; giữ web Debug, metadata, source/config/dữ liệu/keys/
+backup/log. Danh sách dọn tại Git root `.qa/test-results/gv05-20261130`.
+Website/host kiểm thử đã dừng, không có listener được giữ chạy.
+Stage3 Development vẫn bật, appsettings.json bàn giao vẫn tắt mặc định.
+Không stage, commit hoặc push. Chưa triển khai GV-06–08.
+<!-- gv05-main-20261130:end -->
+
+
 Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MVC .NET 10, EF Core 10, SQL Server; Boldo cho trang công khai/tài khoản, Gentelella cho dashboard.
 
 **Quy ước cập nhật README — 20/11/2026, theo yêu cầu mới nhất:** mỗi ngày khi hoàn tất công việc, ghi thay đổi, file liên quan, kết quả kiểm tra thực tế và phần còn chờ vào README. **Chủ dự án tự commit và đẩy lên GitHub; trợ lý không tự stage, commit hoặc push nếu chưa được yêu cầu rõ lại cho tác vụ cụ thể.** Quy ước này thay thế yêu cầu tự commit/push trước đó và đã được cập nhật vào hai file `AGENTS.md`. Git root nằm tại `source/DoAnTotNghiep`; cập nhật cả README workspace này và README tại Git root, giữ các chỉnh sửa riêng có sẵn. Dữ liệu SQL, thông tin đăng nhập và bản sao lưu vẫn lưu riêng tại máy.

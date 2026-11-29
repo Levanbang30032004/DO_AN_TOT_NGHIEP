@@ -5,6 +5,10 @@ namespace DoAnTotNghiep.Models.Entities;
 
 public partial class InternshipDiary
 {
+    public string? EvidenceFileUrl { get; set; }
+    public bool EnterpriseRevisionRequired { get; set; }
+    public bool LecturerRevisionRequired { get; set; }
+    public byte[] RowVersion { get; set; } = [];
     public int DiaryId { get; set; }
 
     public int PlacementId { get; set; }

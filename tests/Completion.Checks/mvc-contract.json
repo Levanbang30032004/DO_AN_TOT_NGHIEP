@@ -1523,6 +1523,259 @@
   },
   {
     "Area": "",
+    "Controller": "ExecutionProgress",
+    "Action": "Appraise",
+    "Route": "{scope:regex(^(Admin|Student|Lecturer|Employer)$)}/Progress/{module}/{id:int}/Appraise",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": null,
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "scope",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "module",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "form",
+        "Type": "ProgressAppraisalForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "ExecutionProgress",
+    "Action": "Details",
+    "Route": "{scope:regex(^(Admin|Student|Lecturer|Employer)$)}/Progress/{module}/{id:int}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": null,
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "scope",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "module",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "ExecutionProgress",
+    "Action": "DiaryHistory",
+    "Route": "{scope:regex(^(Admin|Student|Lecturer|Employer)$)}/Progress/Diary/{id:int}/History",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": null,
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "scope",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "ExecutionProgress",
+    "Action": "Export",
+    "Route": "{scope:regex(^(Admin|Student|Lecturer|Employer)$)}/Progress/Export",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": null,
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "scope",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "filter",
+        "Type": "ExecutionFilter",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "ExecutionProgress",
+    "Action": "Index",
+    "Route": "{scope:regex(^(Admin|Student|Lecturer|Employer)$)}/Progress",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": null,
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "scope",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "filter",
+        "Type": "ExecutionFilter",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "ExecutionProgress",
+    "Action": "Revoke",
+    "Route": "{scope:regex(^(Admin|Student|Lecturer|Employer)$)}/Progress/{module}/{id:int}/Revoke",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": null,
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "scope",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "module",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "form",
+        "Type": "ProgressAppraisalForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
     "Controller": "Home",
     "Action": "About",
     "Route": null,
@@ -1619,6 +1872,44 @@
       {
         "Name": "code",
         "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "InternshipFiles",
+    "Action": "DiaryEvidence",
+    "Route": "InternshipFiles/DiaryEvidence/{id:int}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": null,
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "history",
+        "Type": "Nullable\u00601",
         "Source": null
       }
     ]
@@ -3117,6 +3408,78 @@
       "TypeFilterAttribute",
       "TypeFilterAttribute",
       "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "form",
+        "Type": "InternshipDiaryForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "StudentInternships",
+    "Action": "EditDiary",
+    "Route": "Student/Internships/EditDiary/{id:int}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Student",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "StudentInternships",
+    "Action": "EditDiary",
+    "Route": "Student/Internships/EditDiary/{id:int}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Student",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "RequestSizeLimitAttribute",
       "AutoValidateAntiforgeryTokenAttribute"
     ],
     "Parameters": [

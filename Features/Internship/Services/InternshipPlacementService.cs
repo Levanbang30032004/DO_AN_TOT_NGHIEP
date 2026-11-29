@@ -11,7 +11,7 @@ namespace DoAnTotNghiep.Features.Internship.Services;
 using Student = global::DoAnTotNghiep.Models.Entities.Student;
 using Lecturer = global::DoAnTotNghiep.Models.Entities.Lecturer;
 
-public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider clock, PrivateInternshipFiles files)
+public sealed partial class InternshipPlacementService(DoAnDbContext db, TimeProvider clock, PrivateInternshipFiles files, ICourseEnrollmentSource? enrollments = null)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
     private IQueryable<InternshipPlacement> Scoped(InternshipActor actor)
@@ -60,7 +60,7 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
             .OrderBy(l => l.LecturerNavigation.FullName).Select(l => new InternshipChoice(l.LecturerId, l.LecturerNavigation.FullName + " — hạn mức " + l.MaxInternshipQuota)).ToListAsync();
         return new(Row(p), p.InternshipRound.InternshipStart, p.InternshipRound.InternshipEnd,
             diaries.Select(d => new InternshipDiaryRow(d.DiaryId, d.WeekNumber, d.StartDate, d.EndDate, d.TasksPerformed, d.ResultsAchieved,
-                d.Difficulties, d.IsConfirmedByEnterprise, d.EnterpriseComment, d.LecturerFeedback, InternshipSupport.Version(d))).ToArray(),
+                d.Difficulties, d.IsConfirmedByEnterprise, d.EnterpriseComment, d.LecturerFeedback, InternshipSupport.Version(d)){EnterpriseRevision=d.EnterpriseRevisionRequired,LecturerRevision=d.LecturerRevisionRequired,HasEvidence=d.EvidenceFileUrl!=null}).ToArray(),
             reports.Select(r => new InternshipReportRow(r.ReportId, r.ReportType, r.VersionNumber, r.Status, r.StudentNote, r.SubmittedAt,
                 InternshipSupport.Version(r), r.SubmissionFeedbacks.OrderBy(f => f.FeedbackId).Select(f =>
                     new InternshipFeedbackRow(f.AuthorUser.FullName, f.FeedbackContent, f.RequireRevision, f.CreatedAt)).ToArray())).ToArray(), lecturers, p.InternshipRound.Status);
@@ -95,33 +95,27 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
         InternshipSupport.Require(p.Status == "Active" && InternshipSupport.Working(p.InternshipRound, Now) && today >= p.InternshipRound.InternshipStart,
             "Ngoài thời gian thực tập hoặc phân công đã dừng/đóng.");
     }
-    public Task<int> AddDiaryAsync(int id, InternshipDiaryForm form, InternshipActor actor) => InternshipSupport.WriteAsync(db, actor, [AppRoles.Student], async () =>
-    {
-        InternshipSupport.Validate(form);
-        var p = await FindAsync(id, actor, true); AllowSubmission(p);
-        var weekStart = p.InternshipRound.InternshipStart.AddDays(7 * (form.Week - 1));
-        InternshipSupport.Require(form.Start >= weekStart && form.End >= form.Start && form.End <= weekStart.AddDays(6) &&
-            form.End <= p.InternshipRound.InternshipEnd && form.End <= DateOnly.FromDateTime(InternshipSupport.Local(Now)), "Ngày nhật ký phải thuộc tuần đã chọn, trong đợt và không ở tương lai.");
-        InternshipSupport.Require(!await db.InternshipDiaries.AnyAsync(d => d.PlacementId == id && d.WeekNumber == form.Week), "Tuần này đã có nhật ký; không ghi đè bản đã nộp.", 409);
-        var diary = new InternshipDiary { PlacementId = id, WeekNumber = form.Week, StartDate = form.Start, EndDate = form.End,
-            TasksPerformed = form.Tasks.Trim(), ResultsAchieved = ManagementSupport.Clean(form.Results), Difficulties = ManagementSupport.Clean(form.Difficulties), SubmittedAt = Now };
-        db.InternshipDiaries.Add(diary); await db.SaveChangesAsync();
-        await NotificationEvents.PlacementWorkAsync(db,p,Now,"Có nhật ký thực tập mới","Sinh viên đã nộp nhật ký tuần. Vui lòng xem và xác nhận/nhận xét theo phân công.");
-        ManagementSupport.Log(db, actor.UserId, "Internship.DiarySubmitted", "InternshipDiary", diary.DiaryId);
-        return diary.DiaryId;
-    });
+    public Task<int> AddDiaryAsync(int id, InternshipDiaryForm form, InternshipActor actor) => SaveDiaryAsync(id,0,form,actor);
     public Task<int> ReviewDiaryAsync(int id, InternshipDiaryReviewForm form, InternshipActor actor) => InternshipSupport.WriteAsync(db, actor, [AppRoles.Employer, AppRoles.Lecturer], async () =>
     {
         InternshipSupport.Validate(form);
         var diary = await db.InternshipDiaries.SingleOrDefaultAsync(d => d.DiaryId == id);
         InternshipSupport.Require(diary is not null, "Không tìm thấy nhật ký.", 404);
-        var p = await FindAsync(diary!.PlacementId, actor, true); AllowSubmission(p);
+        var p = await FindAsync(diary!.PlacementId, actor, true); AllowReview(p);
         InternshipSupport.Current(InternshipSupport.Version(diary), form.Version);
+        InternshipSupport.Require(!form.RequireRevision||!form.Confirm,"Không thể vừa xác nhận vừa yêu cầu sửa.");
+        var revisionChanged=db.Stage3Enabled&&(actor.Role==AppRoles.Employer?diary.EnterpriseRevisionRequired!=form.RequireRevision:diary.LecturerRevisionRequired!=form.RequireRevision);
+        if(db.Stage3Enabled){
+            if(actor.Role==AppRoles.Employer)diary.EnterpriseRevisionRequired=form.RequireRevision;
+            else diary.LecturerRevisionRequired=form.RequireRevision;
+        }
         var changed = actor.Role==AppRoles.Employer ? diary.EnterpriseComment!=form.Note.Trim() || diary.IsConfirmedByEnterprise!=form.Confirm : diary.LecturerFeedback!=form.Note.Trim();
         if (actor.Role == AppRoles.Employer) { diary.EnterpriseComment = form.Note.Trim(); diary.IsConfirmedByEnterprise = form.Confirm; }
         else diary.LecturerFeedback = form.Note.Trim();
-        if(changed) NotificationWriter.Add(db,Now,[p.StudentId],"Nhật ký thực tập có phản hồi","Giảng viên hoặc doanh nghiệp đã nhận xét/xác nhận nhật ký của bạn.","/Student/Internships/Placement/"+p.PlacementId);
-        ManagementSupport.Log(db, actor.UserId, "Internship.DiaryReviewed", "InternshipDiary", id, actor.Role);
+        if(changed||revisionChanged){
+            NotificationWriter.Add(db,Now,[p.StudentId],"Nhật ký thực tập có phản hồi","Giảng viên hoặc doanh nghiệp đã nhận xét/xác nhận nhật ký của bạn.","/Student/Internships/Placement/"+p.PlacementId);
+            ManagementSupport.Log(db, actor.UserId, "Internship.DiaryReviewed", "InternshipDiary", id,System.Text.Json.JsonSerializer.Serialize(new{Role=actor.Role,form.Note,form.Confirm,form.RequireRevision}));
+        }
         return diary.PlacementId;
     });
     public async Task<int> SubmitReportAsync(int id, InternshipReportForm form, InternshipActor actor)
@@ -133,7 +127,11 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
             {
                 InternshipSupport.Validate(form);
                 InternshipSupport.Require(form.Type is "Outline" or "Midterm" or "Final", "Loại báo cáo không hợp lệ.");
-                var p = await FindAsync(id, actor, true); AllowSubmission(p);
+                var p = await FindAsync(id, actor, true);
+                var last=await db.InternshipReports.Where(r=>r.PlacementId==id&&r.ReportType==form.Type).OrderByDescending(r=>r.VersionNumber).FirstOrDefaultAsync();
+                InternshipSupport.Require(last?.Status!="Approved","Báo cáo đã duyệt; chỉ nộp phiên bản mới sau yêu cầu sửa của giảng viên.",409);
+                if(last?.Status=="RevisionRequired")AllowReview(p);else AllowSubmission(p);
+                await OfficialAsync(p);
                 key = await files.SaveAsync(form.File!, "reports", 10 * 1024 * 1024);
                 var version = (await db.InternshipReports.Where(r => r.PlacementId == id && r.ReportType == form.Type).MaxAsync(r => (int?)r.VersionNumber) ?? 0) + 1;
                 var report = new InternshipReport { PlacementId = id, ReportType = form.Type, VersionNumber = version, FileUrl = key,
@@ -144,15 +142,17 @@ public sealed class InternshipPlacementService(DoAnDbContext db, TimeProvider cl
                 return report.ReportId;
             });
         }
-        catch { if (key is not null) files.DeleteOwned(key); throw; }
+        catch { if (key is not null){try{if(!await db.InternshipReports.AsNoTracking().AnyAsync(r=>r.FileUrl==key))files.DeleteOwned(key);}catch(System.Data.Common.DbException){}} throw; }
     }
     public Task<int> ReviewReportAsync(int id, InternshipReportReviewForm form, InternshipActor actor) => InternshipSupport.WriteAsync(db, actor, [AppRoles.Employer, AppRoles.Lecturer], async () =>
     {
         InternshipSupport.Validate(form);
         var report = await db.InternshipReports.Include(r => r.SubmissionFeedbacks).SingleOrDefaultAsync(r => r.ReportId == id);
         InternshipSupport.Require(report is not null, "Không tìm thấy báo cáo.", 404);
-        var p = await FindAsync(report!.PlacementId, actor, true); AllowSubmission(p);
+        var p = await FindAsync(report!.PlacementId, actor, true); AllowReview(p);
         InternshipSupport.Current(InternshipSupport.Version(report), form.Version);
+        InternshipSupport.Require(!await db.InternshipReports.AnyAsync(r=>r.PlacementId==report.PlacementId&&r.ReportType==report.ReportType&&r.VersionNumber>report.VersionNumber),"Chỉ phản hồi phiên bản hiện hành; mở bản mới nhất.",409);
+        InternshipSupport.Require(report.Status!="Approved"||(actor.Role==AppRoles.Lecturer&&form.RequireRevision),"Phiên bản đã duyệt; giảng viên chỉ mở lại khi có yêu cầu chỉnh sửa.",409);
         db.SubmissionFeedbacks.Add(new SubmissionFeedback { AuthorUserId = actor.UserId, InternshipReportId = id,
             FeedbackContent = form.Note.Trim(), RequireRevision = form.RequireRevision, CreatedAt = Now });
         if (form.RequireRevision) report.Status = "RevisionRequired";

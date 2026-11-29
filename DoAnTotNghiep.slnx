@@ -2,6 +2,7 @@
   <Project Path="DoAnTotNghiep.csproj" />
   <Project Path="tests/Gv03.Checks/Gv03.Checks.csproj" />
   <Project Path="tests/Gv04.Checks/Gv04.Checks.csproj" />
+  <Project Path="tests/Gv05.Checks/Gv05.Checks.csproj" />
   <Project Path="tests/Completion.Checks/Completion.Checks.csproj" />
   <Project Path="tests/EmployerAccess.Checks/EmployerAccess.Checks.csproj" />
   <Project Path="tests/FinalResults.Checks/FinalResults.Checks.csproj" />

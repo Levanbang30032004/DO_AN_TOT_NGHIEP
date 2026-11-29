@@ -55,6 +55,7 @@
             @if (role == AppRoles.Admin) { <li class="@(controller == "Notifications" && ViewContext.RouteData.Values["area"]?.ToString() == "Admin" ? "current-page" : "")"><a href="/Admin/Notifications"><i class="fa fa-bullhorn" aria-hidden="true"></i> Quản lý thông báo</a></li> }
             <li class="@(controller == "Notifications" && ViewContext.RouteData.Values["area"]?.ToString() != "Admin" ? "current-page" : "")"><a href="/Notifications"><i class="fa fa-bell-o" aria-hidden="true"></i> Thông báo của tôi</a></li>
             <li class="@(controller == "Account" && action == "Profile" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="Profile"><i class="fa fa-user" aria-hidden="true"></i> Hồ sơ của tôi</a></li>
+            <li class="@(controller=="ExecutionProgress"?"current-page":"")"><a href="/@role/Progress"><i class="fa fa-tasks" aria-hidden="true"></i> Tiến độ và thẩm định</a></li>
             <li class="@(action == "ChangePassword" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="ChangePassword"><i class="fa fa-lock" aria-hidden="true"></i> Đổi mật khẩu</a></li>
         </ul></div>
         @if (roles.Length > 1)

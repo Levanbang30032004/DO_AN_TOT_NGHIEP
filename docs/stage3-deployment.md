@@ -1,5 +1,12 @@
 # Giai đoạn 3 — đã triển khai database chính, 29/11/2026
 
+GV-05 đã áp dụng main ngày 30/11/2026: không thêm bảng/trigger, chỉ bốn cột
+nhật ký (minh chứng, hai cờ yêu cầu sửa, rowversion). Runner
+`scripts/deploy-gv05.ps1` có SharedApply/Backup/Rehearse/MainApply/Verify,
+yêu cầu `-Authorized`, đối chiếu toàn bộ dữ liệu cũ và tệp/keys, backup checksum,
+phục hồi thực tế và script hash trước main. Kết quả mới nhất tại
+[README GV-05](../README.md#gv05-main); manifest và backup giữ riêng ngoài Git.
+
 ## Cập nhật tiếp: GV-04 đã triển khai trên main
 
 Ngày 29/11/2026 đã áp dụng [SQL GV-04](../database/deployment/20261129_GV04.sql)

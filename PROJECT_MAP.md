@@ -1,5 +1,11 @@
 # Bản đồ source code
 
+**GV-05 — 30/11/2026:** `/{Admin|Student|Lecturer|Employer}/Progress`;
+`Features/Shared/{Controllers/ExecutionProgressController.cs,Services/ExecutionProgressService*.cs,ViewModels/ExecutionProgressModels.cs,Views/Progress}`.
+Nhật ký bổ sung/lịch sử/minh chứng dùng `InternshipPlacementService.Diaries.cs`,
+`InternshipFilesController`, `Data/DoAnDbContext.Gv05.cs`; nhắc hạn ở
+`DeadlineReminderService.Execution.cs`. Không thêm bảng, không thay công thức điểm.
+
 **Cập nhật GV-04 — 29/11/2026:** main có 36 bảng nghiệp vụ + sysdiagrams,
 17 trigger và một sequence cấp ID đối tác. Trạng thái mới nhất nằm ở
 [README GV-04](README.md#gv04-main); các mô tả 35 bảng/main chưa áp dụng phía dưới

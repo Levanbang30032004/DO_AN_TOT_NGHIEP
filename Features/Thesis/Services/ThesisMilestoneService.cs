@@ -53,7 +53,8 @@ public sealed class ThesisMilestoneService(DoAnDbContext db, TimeProvider clock)
             "Hạn nộp phải tăng theo thứ tự mốc.", field: nameof(form.DueDate));
         if (id != 0 && hasSubmissions && due != milestone!.DueDate)
             Require(due >= milestone.DueDate, "Khi đã có bài nộp chỉ được gia hạn, không rút ngắn hạn cũ.", field: nameof(form.DueDate));
-        var changed = id==0 || milestone!.MilestoneName!=form.Name.Trim() || milestone.DueDate!=due || milestone.OrderIndex!=form.Order;
+        var changed = id==0 || milestone!.MilestoneName!=form.Name.Trim() || milestone.DueDate!=due || milestone.OrderIndex!=form.Order || milestone.Description!=ManagementSupport.Clean(form.Description);
+        if(id!=0&&changed)Log(db,clock,actor,"GV05.MilestoneBeforeEdit","ThesisMilestoneRound",roundId,System.Text.Json.JsonSerializer.Serialize(new{milestone!.MilestoneId,milestone.MilestoneName,milestone.Description,milestone.OrderIndex,milestone.DueDate}));
         milestone!.MilestoneName = form.Name.Trim(); milestone.Description = ManagementSupport.Clean(form.Description); milestone.OrderIndex = form.Order; milestone.DueDate = due;
         if (id == 0) db.ThesisMilestones.Add(milestone);
         if(changed) await NotificationEvents.MilestoneAsync(db,roundId,clock.GetUtcNow().UtcDateTime,id==0);
