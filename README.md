@@ -8,6 +8,163 @@ Website quản lý thực tập và khóa luận tốt nghiệp. ASP.NET Core MV
 
 **Quy tắc chạy website khi làm việc — 15/11/2026:** sau khi kiểm thử, phải dừng đúng tiến trình ứng dụng do mình khởi chạy và xác nhận các cổng kiểm thử đã được giải phóng. Dừng shell hoặc kết thúc lượt làm việc chưa bảo đảm tiến trình con ASP.NET Core đã dừng. Chỉ giữ website chạy khi chủ dự án yêu cầu rõ; thông báo trạng thái chạy/dừng khi bàn giao. Trước khi build/chạy lại, kiểm tra phiên cũ và nhận diện bằng PID, đường dẫn project; không dừng hàng loạt mọi tiến trình `dotnet` hoặc ứng dụng khác. Ưu tiên TestServer hoặc bản chạy kiểm thử tách biệt, luôn dọn tiến trình sau khi dùng.
 
+<!-- stage3-rollout-20261129:start -->
+<a id="stage3-rollout-20261129"></a>
+## Triển khai Giai đoạn 3 có điều kiện — kết quả thực tế 29/11/2026
+
+Chủ dự án đã phê duyệt triển khai chính thức khi các điều kiện an toàn đạt.
+**Chưa áp dụng SQL lên main: artifact đã duyệt trả lỗi 51103 trên bản phục hồi
+vì fingerprint baseline không khớp.** Đây là điều kiện dừng trước DDL đã được
+chủ dự án chỉ định; không phải chờ duyệt lại thiết kế hoặc quyền triển khai.
+Stage3 vẫn tắt; chưa chuyển sang GV-03 và chưa tự ghi nghiệm thu.
+
+### Database đã dọn và được giữ
+
+- Đã xác minh rồi DROP qua SQL Server đúng hai database
+  `DO_AN_STAGE1_TEST_DEPLOY_TOOL_20261129_27A20FF99C` và
+  `DO_AN_STAGE1_TEST_DEPLOY_TOOL_20261129_4AFA641351`: mỗi DB khớp baseline 30
+  bảng, chỉ 7 dòng fixture đã biết, các bảng khác rỗng, không có session/lock
+  khác. Không ALTER SINGLE_USER, cưỡng chế ngắt kết nối hay xóa MDF/LDF bằng tay.
+- Giữ main `DO_AN_TOT_NGHIEP`, DB thử dùng chung
+  `DO_AN_STAGE1_TEST_STAGE3_20261128`, `DoAn`, `aaa`, mọi DB hệ thống và mọi backup.
+- Tạo đúng một DB phục hồi được cấp phép:
+  `DO_AN_STAGE1_TEST_RESTORE_STAGE3_20261129`, ONLINE/RESTRICTED_USER. DB này chứa
+  dữ liệu thật, được giữ để xử lý tương thích; không trộn với fixture tổng hợp,
+  không chạy website/worker/email trên bản phục hồi.
+
+### Backup, phục hồi và bảo toàn dữ liệu
+
+| Nội dung | Kết quả thực chạy |
+| --- | --- |
+| Đích | SQL Server DESKTOP-MBJNK14, 16.00.1000, compatibility 160, Windows authentication; main ONLINE |
+| Backup main | COPY_ONLY + CHECKSUM, tệp mới 12.09 MiB, RESTORE VERIFYONLY và hash tệp đạt; không ghi đè backup cũ |
+| Storage/keys | 31 tệp riêng tư được sao lưu và khớp SHA-256, gồm 27 tệp App_Data và 4 tệp DataProtection keys |
+| Phục hồi thực tế | RESTORE sang DB riêng đạt, CHECKDB đạt; không chỉ dựa vào VERIFYONLY |
+| Dữ liệu cũ | 31 bảng thực tế khớp số dòng và digest trước/sau backup, trên bản phục hồi và sau thử SQL; main không có DDL/DML từ lượt này |
+| Student | Toàn bộ 320 hồ sơ Student đang có được giữ cùng tài khoản, password hash, GPA/credits, báo cáo, điểm/publication và AuditLogs; không xuất dữ liệu cá nhân |
+| SQL chính trên bản phục hồi | Lỗi 51103 ngay tại guard baseline; không thêm bảng/cột/trigger và không sửa dữ liệu |
+| Main trước/sau | 30 bảng nghiệp vụ + dbo.sysdiagrams = 31 bảng; 0 bảng Stage3 mới, 0 trigger; fingerprint nguyên vẹn |
+| DB thử dùng chung | Fingerprint 35 bảng/10 trigger vẫn khớp bản đã kiểm chứng |
+| Kiểm tra bổ sung | 13 Passed, 0 Failed: runner PowerShell chỉ đọc DB chung và các guard; không tạo thêm DB/fixture/backup/output build |
+| Website | Stage3:Enabled=false; chưa bật model 35 bảng hoặc chạy kiểm tra đăng nhập/GV-01/GV-02 trên main khi guard còn không khớp |
+| Dung lượng sau lượt này | F khoảng 49.59 GiB, C khoảng 93.38 GiB; không tạo bộ output 10–20 GiB mới |
+
+Backup, storage, keys và manifest nằm trong thư mục ACL hạn chế ngoài Git:
+`%LOCALAPPDATA%/DoAnStage3Protected-20261129/stage3-DO_AN_TOT_NGHIEP-20261128T182314Z-898b889191484538806bcfcb4e656f40/`.
+Tên thư mục dùng UTC; ngày bàn giao dùng UTC+7. Keys được kiểm byte/hash trên cùng
+máy/tài khoản, chưa kiểm bằng host phục hồi hoặc chuyển identity giải mã khác.
+
+### Điểm dừng schema đã xác định chính xác
+
+- Main có thêm `dbo.sysdiagrams`: 5 cột, clustered PK `diagram_id` và unique key
+  `(principal_id,name)`; baseline 30 bảng sạch không có bảng phụ này.
+- `Companies.VerifiedByUserId` là int nullable và FK khớp, nhưng `column_id=12`
+  trên main, `11` trong baseline. Các metadata khác trong phép đối chiếu đầy đủ
+  của cột/type/default/computed/PK/FK/index/CHECK/trigger đều khớp.
+- Baseline SQL yêu cầu
+  `0945C7C971EDB32BAB7F2146D8BF38F57D417824E83B022871DF495E3F331ACF`.
+  Main và bản phục hồi, trước/sau, đều là
+  `63745FD2DB82B684B66C7EF71CBF06505B6E113BEF483119B833C022ADBF6B11`.
+  Không đổi SQL đã duyệt, fingerprint, schema main hoặc startup verifier để bỏ
+  qua sai khác; không xóa sysdiagrams hay tạo lại cột cũ để ép khớp.
+
+### Công cụ đã sửa và phần còn thiếu
+
+- Sửa lỗi OrderedDictionary: nhãn Keys che thuộc tính Keys làm bỏ sót kho
+  DataProtection. Backup thật đã kiểm được đủ 4 tệp keys sau khi sửa.
+- Rút gọn tên thư mục vật lý RESTORE, chặn đường dẫn SQL dài hơn 259 ký tự và
+  dự trù thêm mức trống 20 GiB. Đường dẫn thử cũ dài 265 ký tự; lần restore mới
+  đã thành công. Chưa khẳng định nguyên nhân duy nhất của assertion cũ vì không
+  đọc được ERRORLOG với quyền hiện tại.
+- Đổi kiểm tra công cụ sang mặc định chỉ đọc database dùng chung; không chạy
+  lại toàn bộ suite hoặc tạo thêm database tổng hợp theo mỗi lần chạy.
+- Còn xử lý tương thích giữa artifact SQL, metadata thực tế và startup verifier
+  trên chính DB phục hồi đã giữ. Sau khi kiểm chứng xong mới thực hiện trình tự
+  main và kiểm tra bốn tác nhân/GV-01/GV-02; chưa bật Stage3 hoặc nhập dữ liệu giả.
+  Nếu main có thay đổi kể từ backup, phải đối soát và có backup phù hợp trước
+  lần áp dụng thật. Thiết kế 5 bảng/FK nullable giữ nguyên.
+
+| Mã | Trạng thái hiện tại |
+| --- | --- |
+| GV-01 | Đã triển khai/kiểm kỹ thuật trên SQL thử; main bị chặn ở baseline, chưa vận hành dữ liệu chương trình/tín chỉ thật |
+| GV-02 | Đã triển khai/kiểm kỹ thuật trên SQL thử; main chưa bật nguồn enrollment, không tự gán danh sách cho K63 |
+| GV-03 | Giữ phân công/ghép/quota cũ; chưa bắt đầu yêu cầu phân công chủ động mới |
+| GV-04 | Giữ tuyển dụng/tiếp nhận; phân bổ doanh nghiệp mới chưa triển khai |
+| GV-05 | Giữ nhật ký/báo cáo/phản hồi và một đại diện nộp chung; phần mới còn chờ |
+| GV-06 | Giữ công thức thực tập 60/40; công thức/phiếu mới chờ quyết định |
+| GV-07 | Giữ hướng dẫn/phản biện và 50/50; hội đồng/lịch/công thức mới còn chờ |
+| GV-08 | Giữ publication/revoke/export/history; tổng hợp mới theo enrollment/credits còn chờ |
+
+File liên quan: hai README, hai AGENTS, `docs/stage3-deployment.md`,
+`scripts/deploy-stage3-main.ps1`, `scripts/stage3-deployment-common.ps1` và
+`tests/Stage3.SqlChecks/deployment-tool.ps1`. Bằng chứng cục bộ ở workspace
+`.qa/stage3-rollout-20261129/`; không có dữ liệu cá nhân trong báo cáo này.
+Không tự stage, commit hoặc push.
+<!-- stage3-rollout-20261129:end -->
+
+<!-- disk-cleanup-20261129:start -->
+## Dọn output theo phê duyệt — 29/11/2026
+
+Ưu tiên xử lý dung lượng theo phê duyệt riêng của chủ dự án. Giai đoạn 3 và việc
+áp dụng database chính tiếp tục tạm dừng; không đánh dấu công cụ triển khai đang
+dở là hoàn tất. Không build, restore, chạy Chrome test, tạo database/backup mới,
+đổi csproj/dependency hay stage/commit/push trong lượt dọn này.
+
+### Kết quả thực tế
+
+- Đã xóa **108557 tệp output có thể tái tạo**, tổng kích thước
+  **119.45 GiB**, theo danh sách từng tệp trong các output
+  đã kiểm kê. Không xóa đệ quy thư mục cha hoặc dọn TEMP/Recycle Bin toàn hệ thống.
+- Trước dọn: F trống **15.54 MiB**, C trống
+  **23.66 GiB**. Sau dọn: F **49.59 GiB**,
+  C **93.51 GiB**. Mức tăng dung lượng trống đo thực tế:
+  F **49.57 GiB**, C **69.85 GiB**.
+- Tệp không xóa được: **0**. Những tệp bị loại khỏi danh sách
+  vì cần bảo vệ hoặc chưa chắc chắn được giữ nguyên, không tính là đã xóa.
+
+| Nhóm | Số tệp xóa | Kích thước tệp xóa (GiB) | F trống sau nhóm (GiB) | C trống sau nhóm (GiB) |
+| --- | ---: | ---: | ---: | ---: |
+| F_QA | 35314 | 38.01 | 38.09 | 23.43 |
+| F_Git | 8193 | 9.28 | 47.39 | 23.43 |
+| F_Tests | 2607 | 2.20 | 49.59 | 23.43 |
+| C_TEMP | 62443 | 69.96 | 49.59 | 93.51 |
+
+### Kiểm chứng và dữ liệu được giữ
+
+- Trước/sau dọn, trước khi cập nhật tài liệu: **29429 tệp
+  được giữ khớp tập đường dẫn, kích thước và thời gian ghi**;
+  **19833 tệp được đối chiếu thêm SHA-256**. Bao gồm source,
+  .git, mọi thay đổi chưa commit, cấu hình, App_Data/StudentImports kể cả bản sao
+  trong output, keys, fixtures nguồn, log/kết quả, source/clone tạm và cache offline
+  trong phạm vi đã kiểm kê. Thư viện giữ lại và cache offline được đối chiếu
+  metadata, không đọc lại toàn bộ binary; source, .git, cấu hình và dữ liệu riêng
+  tư thuộc phần đối chiếu nội dung. Không in dữ liệu riêng tư hoặc mật khẩu vào log.
+- Git status và danh sách tracked trước/sau dọn giống nhau. Các thay đổi của
+  script Giai đoạn 3 từ lượt trước được giữ nguyên. Sau bước bàn giao chỉ bổ sung
+  hai README và hai AGENTS theo yêu cầu; không thay source hoặc cấu hình build.
+- Metadata trạng thái/đường dẫn/kích thước file của tất cả database người dùng
+  và danh mục/kích thước/thời gian ghi backup SQL trước/sau giống nhau. MDF/LDF/BAK,
+  SQL, database chính/thử và dữ liệu K63 đều nằm ngoài danh sách xóa.
+- Không phát hiện tiến trình sử dụng các đường dẫn output được duyệt tại lúc
+  kiểm tra; không dừng tiến trình người dùng. Kiểm từng đường dẫn tuyệt đối,
+  không đi theo reparse point và loại mọi tệp tracked khỏi danh sách xóa.
+- Nhật ký cục bộ ở workspace: .qa/disk-cleanup-20261129/20261128T180020Z-f69e2c6a/.
+  Có danh sách tracked/status, danh sách output đã xác minh/đã xóa nén nhỏ,
+  số đo từng nhóm và cleanup-receipt.json; không tạo backup nội dung output.
+
+### Quản lý output từ nay
+
+Hai AGENTS bổ sung yêu cầu kiểm dung lượng trước build/restore/test, giữ tối thiểu
+20 GiB trên ổ hệ thống và ổ output cộng đủ dự trù tác vụ; dùng chung Git-root/artifacts,
+tách log/kết quả/dữ liệu riêng tư, chỉ giữ Debug/Release cần thiết và dọn output tạm
+đã xác minh. Ghi dung lượng trước/sau các lượt kiểm thử lớn vào hai README; giữ
+nguyên chất lượng kiểm thử.
+
+Đã đối chiếu source: nhiều project kiểm thử tham chiếu ứng dụng có SkiaSharp,
+trong khi output cũ có nhiều bản runtime/DLL/PDB theo project và Debug/Release.
+Việc rà soát cách sao chép dependency/PDB và ngăn dữ liệu nghiệp vụ đi vào output
+cần một lượt riêng; **chưa sửa cấu hình build trong lượt này**.
+<!-- disk-cleanup-20261129:end -->
 <!-- stage3-approved-20261129:start -->
 <a id="stage3-approved"></a>
 ## Giai đoạn 3 được phê duyệt — triển khai và kiểm chứng SQL thử, 28–29/11/2026

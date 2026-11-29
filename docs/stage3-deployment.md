@@ -1,4 +1,109 @@
 # Giai đoạn 3 — chuẩn bị triển khai chính, chưa áp dụng
+## Kết quả thực chạy ngày 29/11/2026
+
+Chủ dự án đã cấp phép triển khai main nếu toàn bộ điều kiện an toàn đạt.
+**Chưa áp dụng main: SQL chính trả lỗi 51103 trên bản phục hồi vì metadata
+baseline không khớp.** Giữ Stage3:Enabled=false. Không cần duyệt lại thiết kế
+5 bảng; hiện còn một bước kiểm chứng tương thích kỹ thuật chưa đạt.
+
+### Đích và dữ liệu đã kiểm
+
+- Server DESKTOP-MBJNK14, SQL Server 16.00.1000, compatibility 160. Windows
+  identity có quyền đọc metadata/backup và đã thực hiện restore riêng; không
+  thay quyền SQL hoặc kích hoạt tài khoản ứng dụng.
+- Main có 30 bảng nghiệp vụ và dbo.sysdiagrams, tổng 31 bảng/0 trigger, 320
+  Student. Không thay GPA, tín chỉ, mật khẩu, điểm/publication hoặc AuditLogs.
+- Đã DROP đúng hai DB tổng hợp được cấp phép sau kiểm 7 dòng fixture và không
+  có session/lock khác: DO_AN_STAGE1_TEST_DEPLOY_TOOL_20261129_27A20FF99C và
+  DO_AN_STAGE1_TEST_DEPLOY_TOOL_20261129_4AFA641351. SQL Server quản lý xóa file;
+  không ngắt session cưỡng chế hoặc xóa MDF/LDF bằng filesystem.
+- Giữ DO_AN_TOT_NGHIEP, DO_AN_STAGE1_TEST_STAGE3_20261128, DoAn, aaa, hệ thống và
+  mọi backup. DB chung vẫn khớp fingerprint 35 bảng/10 trigger đã kiểm chứng.
+
+### Backup và phục hồi đã thực hiện
+
+- Một backup mới COPY_ONLY/CHECKSUM, 12.09 MiB; VERIFYONLY đạt. Sao lưu đồng bộ
+  27 tệp App_Data và 4 tệp keys, đối chiếu hash nguồn/bản sao. Backup hash còn
+  khớp sau phục hồi; các backup cũ được giữ.
+- Tệp và manifest ở thư mục ACL hạn chế ngoài Git:
+  `%LOCALAPPDATA%/DoAnStage3Protected-20261129/stage3-DO_AN_TOT_NGHIEP-20261128T182314Z-898b889191484538806bcfcb4e656f40/`.
+- Đã RESTORE vào DO_AN_STAGE1_TEST_RESTORE_STAGE3_20261129, ONLINE/RESTRICTED_USER,
+  CHECKDB đạt, 31 bảng khớp count/digest với nguồn; bản này chứa dữ liệu thật,
+  không dùng cho fixture, không mở website/worker/email, không tự xóa.
+- SQL đã duyệt được thử trực tiếp trên bản phục hồi với opt-in dành cho bản
+  phục hồi, main opt-in vẫn tắt. Lỗi 51103 xuất hiện trước DDL. Dữ liệu và schema
+  của main/bản phục hồi không đổi sau thử. Main không nhận DDL/DML trong lượt này.
+- Keys được kiểm nội dung/hash trên cùng máy và identity; chưa chạy host phục
+  hồi hoặc kiểm chuyển identity giải mã. Log SQL cũ chưa đọc được do quyền OS.
+
+### Khác biệt metadata đầy đủ
+
+Phép so sánh canonical 30 bảng đã được xác minh với main có đúng 9 node XML
+khác nhau: 7 node của bảng phụ sysdiagrams, 2 node biểu diễn trước/sau của
+column_id VerifiedByUserId. Không đổi baseline để tiếp tục.
+
+| Đối tượng | Main | Baseline |
+| --- | --- | --- |
+| Companies.VerifiedByUserId | int NULL, column_id 12 | int NULL, column_id 11; FK và các thuộc tính còn lại khớp |
+| dbo.sysdiagrams.name | sysname NOT NULL, collation SQL_Latin1_General_CP1_CI_AS | Không có |
+| dbo.sysdiagrams.principal_id | int NOT NULL | Không có |
+| dbo.sysdiagrams.diagram_id | int IDENTITY(1,1) NOT NULL | Không có |
+| dbo.sysdiagrams.version | int NULL | Không có |
+| dbo.sysdiagrams.definition | varbinary(max) NULL | Không có |
+| dbo.sysdiagrams PK | clustered unique PK(diagram_id) | Không có |
+| dbo.sysdiagrams unique | nonclustered unique(principal_id,name) | Không có |
+
+- Baseline guard: `0945C7C971EDB32BAB7F2146D8BF38F57D417824E83B022871DF495E3F331ACF`.
+- Main và bản phục hồi trước/sau:
+  `63745FD2DB82B684B66C7EF71CBF06505B6E113BEF483119B833C022ADBF6B11`.
+- Schema 35 bảng sạch của DB chung/startup verifier:
+  `084A525DFB4526183E3801AAA50E1F912E3F3CC14DF391C3267A9E3D91756B7B`.
+
+Không DROP sysdiagrams, tạo lại cột cũ, nới fingerprint hoặc bật Stage3 để vượt
+guard. Nếu giữ bảng phụ khi bổ sung 5 bảng, đích sẽ có 35 bảng nghiệp vụ và
+1 bảng phụ; startup verifier cũng phải được kiểm chứng trên metadata thực tế.
+
+### Công cụ và kiểm tra bổ sung
+
+- Backup/Rehearse/Apply có xác nhận đúng server/database, guard target, backup
+  mới, VERIFYONLY, ACL hạn chế, kiểm dữ liệu trước/sau và không tự chạy Apply.
+  Apply yêu cầu cả backup lẫn rehearsal thành công khớp artifact; vì rehearsal
+  hiện thất bại tại 51103, không gọi Apply main.
+- Sửa duyệt OrderedDictionary qua psbase.Keys để nhãn Keys không che danh sách
+  thư mục. Backup thật sau sửa bao gồm 4 tệp DataProtection keys.
+- Rút gọn thư mục vật lý RESTORE, kiểm tối đa 259 ký tự. Path thử cũ dài 265,
+  còn [sys.master_files.physical_name](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-master-files-transact-sql?view=sql-server-ver16)
+  có kiểu nvarchar(260). Restore mới đã đạt;
+  chưa kết luận đây là nguyên nhân duy nhất của assertion cũ.
+- Assert-FreeSpace giữ thêm 20 GiB ngoài dự trù tác vụ theo AGENTS.
+- Runner `tests/Stage3.SqlChecks/deployment-tool.ps1` mặc định chạy 13 kiểm tra
+  chỉ đọc DB chung/guard: 13 Passed, 0 Failed. Không tạo tài nguyên. Harness
+  isolated cũ chỉ còn đường opt-in có phê duyệt riêng; không chạy trong lượt này.
+- Không chạy lại các suite EF/HTTP/Chrome đã đạt, không build/restore dependency
+  hoặc tạo bộ output mới. GV-01/GV-02 trên main và đăng nhập bốn tác nhân chưa
+  kiểm vì điều kiện triển khai chưa đạt; Stage3 vẫn false trong appsettings.json,
+  Development không override, không có override true trong tiến trình xác minh.
+
+### Bước còn thiếu trước khi áp dụng main
+
+Xử lý và kiểm chứng tương thích SQL preflight/startup verifier trên bản phục hồi
+đã giữ, bảo toàn 5 bảng/FK nullable và dữ liệu cũ. Chưa thực hiện sửa tương thích
+hoặc đổi fingerprint trong lượt này. Khi các guard đều đạt: kiểm nguồn còn khớp
+backup/cửa sổ bảo trì, Apply riêng trên main, kiểm 35 bảng nghiệp vụ/10 trigger và
+dữ liệu, rồi mới bật Stage3 và kiểm đăng nhập/GV-01/GV-02. Không nhập fixture vào
+main, không tự gán chương trình/tín chỉ/enrollment. Giữ bản phục hồi và backup để
+đối chiếu, chỉ dọn sau xác nhận; chưa chuyển sang GV-03.
+
+Kết quả chi tiết và tiến độ GV-01…GV-08 ở đầu hai README. Bằng chứng local:
+workspace `.qa/stage3-rollout-20261129/rollout-result.json`, receipt backup và
+rehearsal trong kho bảo vệ; không đưa backup, keys hoặc dữ liệu thật lên Git.
+
+## Quy trình và kết quả lịch sử ngày 28–29/11/2026 trước lượt này
+
+Phần bên dưới giữ lịch sử kiểm thử ban đầu. Những câu “chưa mở main/chưa backup”
+trong phần lịch sử đã được cập nhật bằng kết quả thực chạy ở phía trên. Lệnh mẫu
+không tự cấp quyền thực hiện; áp dụng quy định DB chung và dung lượng hiện hành.
+
 
 Thiết kế được phê duyệt từ `81fd48f`; chỉ database thử
 `DO_AN_STAGE1_TEST_STAGE3_20261128` đã được tạo và áp dụng. Tất cả tài khoản,

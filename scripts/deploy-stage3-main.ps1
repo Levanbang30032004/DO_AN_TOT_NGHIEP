@@ -1,50 +1,137 @@
-param([ValidateSet('Preflight','Backup','Rehearse','Apply','Verify')][string]$Mode='Preflight',
-    [switch]$AllowMainDeployment,[string]$BackupDirectory,[string]$RehearsalDatabase)
+[CmdletBinding()]
+param(
+    [ValidateSet('Preflight','Backup','Rehearse','Apply','Verify')][string]$Mode='Preflight',
+    [string]$Database='DO_AN_TOT_NGHIEP',
+    [switch]$AllowBackup,[switch]$AllowRehearsal,[switch]$AllowMainDeployment,
+    [switch]$AllowTestDatabaseWrites,[switch]$MaintenanceConfirmed,
+    [string]$Confirmation,[string]$BackupDirectory,[string]$BackupManifest,
+    [string]$RehearsalDatabase,[string]$RehearsalManifest,[string]$SyntheticStorageDirectory
+)
 $ErrorActionPreference='Stop'
+Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'stage3-deployment-common.ps1')
 $deployRoot=Split-Path $PSScriptRoot -Parent
-$localSettings=Get-Content (Join-Path $deployRoot 'appsettings.Development.json') -Raw | ConvertFrom-Json
-$sourceBuilder=[System.Data.SqlClient.SqlConnectionStringBuilder]::new($localSettings.ConnectionStrings.DefaultConnection)
-if($sourceBuilder.InitialCatalog -cne 'DO_AN_TOT_NGHIEP' -or !$sourceBuilder.IntegratedSecurity){throw 'Expected local main target and Windows authentication.'}
-function Open-DeploymentConnection([string]$Database) {
-    if($Database -notin @('master','DO_AN_TOT_NGHIEP') -and $Database -notmatch '^DO_AN_STAGE1_TEST_RESTORE_[A-Z0-9_]+$'){throw 'Unexpected SQL target.'}
-    $builder=[System.Data.SqlClient.SqlConnectionStringBuilder]::new()
-    $builder['Data Source']=$sourceBuilder.DataSource;$builder['Initial Catalog']=$Database
-    $builder['Integrated Security']=$true;$builder['TrustServerCertificate']=$true;$builder['Connect Timeout']=10
-    $connection=[System.Data.SqlClient.SqlConnection]::new($builder.ConnectionString);$connection.Open();return $connection
-}
-function Scalar($Connection,[string]$Sql,[hashtable]$Parameters=@{},[int]$Timeout=120) {
-    $cmd=$Connection.CreateCommand();$cmd.CommandText=$Sql;$cmd.CommandTimeout=$Timeout
-    foreach($key in $Parameters.Keys){[void]$cmd.Parameters.AddWithValue('@'+$key,$Parameters[$key])}
-    try{return $cmd.ExecuteScalar()}finally{$cmd.Dispose()}
-}
-function Table($Connection,[string]$Sql) {
-    $cmd=$Connection.CreateCommand();$cmd.CommandText=$Sql;$cmd.CommandTimeout=30
-    $data=[System.Data.DataTable]::new();$reader=$cmd.ExecuteReader()
-    try{$data.Load($reader);return ,$data}finally{$reader.Dispose();$cmd.Dispose()}
-}
-function Fingerprint($Connection) {return Scalar $Connection ([IO.File]::ReadAllText((Join-Path $deployRoot 'scripts/stage3-schema-fingerprint.sql')))}
-if($Mode -ne 'Preflight' -and !$AllowMainDeployment){throw 'Main deployment opt-in required.'}
-$main=Open-DeploymentConnection 'DO_AN_TOT_NGHIEP'
-$master=Open-DeploymentConnection 'master'
+$context=New-DeploymentContext $deployRoot $Database
+$source=$null; $master=$null
 try {
-    if((Scalar $main 'SELECT DB_NAME()') -cne 'DO_AN_TOT_NGHIEP'){throw 'Connected database mismatch.'}
-    if($Mode -eq 'Preflight') {
-        Write-Output ('Main fingerprint: '+(Fingerprint $main))
-        Write-Output ('Main tables: '+(Scalar $main 'SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0'))
-        Write-Output ('Main triggers: '+(Scalar $main 'SELECT COUNT(*) FROM sys.triggers WHERE parent_class=1'))
-        Write-Output ('Main students: '+(Scalar $main 'SELECT COUNT(*) FROM dbo.Students'))
-        Write-Output ('Other sessions: '+(Scalar $main 'SELECT COUNT(*) FROM sys.dm_exec_sessions WHERE database_id=DB_ID() AND session_id<>@@SPID'))
-        Write-Output ('Default backup directory: '+(Scalar $master "SELECT CONVERT(nvarchar(4000),SERVERPROPERTY('InstanceDefaultBackupPath'))"))
-        Write-Output ('Database bytes: '+(Scalar $main 'SELECT SUM(CONVERT(bigint,size))*8192 FROM sys.database_files'))
+    # Check authorization before opening SQL. Preflight and Verify are read-only.
+    Assert-DeploymentAuthorization $Mode $context $PSBoundParameters
+    $master=Open-DeploymentConnection $context 'master'
+    Assert-LocalDeploymentServer $master
+    $source=Open-DeploymentConnection $context $Database
+    $identity=Get-DeploymentIdentity $source
+    if ($Mode -in @('Preflight','Verify')) {
+        Get-DeploymentPreflight $source $master $context | ConvertTo-Json -Depth 6
+        if ($Mode -eq 'Verify') { Assert-DeployedSchema $source }
+        return
     }
-    elseif($Mode -eq 'Verify') {
-        if((Fingerprint $main) -ne '084A525DFB4526183E3801AAA50E1F912E3F3CC14DF391C3267A9E3D91756B7B'){throw 'Deployed metadata mismatch.'}
-        Write-Output 'PASS: main metadata exactly matches verified 35-table/10-trigger schema.'
-        foreach($name in @('TrainingCohorts','TrainingProgramVersions','RoundTrainingScopes','CourseEnrollmentBatches','CourseEnrollments')) {
-            if((Scalar $main ('SELECT COUNT(*) FROM dbo.['+$name+']')) -ne 0){throw 'New tables must remain empty during initial deployment.'}
+    Assert-Confirmation $Mode $context $identity.Server $Confirmation $RehearsalDatabase
+    if ($Mode -eq 'Backup') {
+        if (!$BackupDirectory) { throw 'BackupDirectory is required; no default write location.' }
+        Assert-Quiescent $source
+        $service=Get-DeploymentServiceAccount $master
+        if ($SyntheticStorageDirectory) {
+            if ($Database -ceq 'DO_AN_TOT_NGHIEP' -or !$AllowTestDatabaseWrites) { throw 'Synthetic storage is allowed only for explicitly authorized synthetic database tests.' }
+            $storage=@(@{Label='Synthetic';Path=[IO.Path]::GetFullPath($SyntheticStorageDirectory);Exists=$true})
+        } else { $storage=Get-DeploymentStorage $deployRoot }
+        $before=Get-DataSnapshot $source
+        $schema=Get-SchemaFingerprint $source
+        $bytes=[long](Invoke-DeploymentScalar $source 'SELECT SUM(CONVERT(bigint,size))*8192 FROM sys.database_files')
+        $storageBytes=Get-StorageBytes $storage
+        Assert-FreeSpace $BackupDirectory ($bytes*2+$storageBytes+512MB)
+        $run=New-ProtectedDirectory $BackupDirectory ('stage3-'+$Database+'-'+[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')+'-'+[guid]::NewGuid().ToString('N')) $service
+        $backup=Join-Path $run 'database.bak'
+        if ($backup.Length -gt 259) { throw 'SQL backup physical path exceeds the reviewed 259-character limit.' }
+        if (Test-Path -LiteralPath $backup) { throw 'Backup file already exists; never overwrite or append.' }
+        Invoke-DeploymentScalar $master ('BACKUP DATABASE '+(Quote-SqlIdentifier $Database)+' TO DISK=@file WITH COPY_ONLY,CHECKSUM,NOINIT,NOFORMAT,STOP_ON_ERROR') @{file=$backup} 1800 | Out-Null
+        Invoke-DeploymentScalar $master 'RESTORE VERIFYONLY FROM DISK=@file WITH CHECKSUM,STOP_ON_ERROR' @{file=$backup} 1800 | Out-Null
+        $header=Invoke-DeploymentTable $master 'RESTORE HEADERONLY FROM DISK=@file' @{file=$backup}
+        if ($header.Rows.Count -ne 1 -or $header.Rows[0].DatabaseName -cne $Database -or !$header.Rows[0].IsCopyOnly -or !$header.Rows[0].HasBackupChecksums) { throw 'Backup header/identity/checksum validation failed.' }
+        $files=Copy-DeploymentStorage $storage (Join-Path $run 'storage')
+        Assert-Quiescent $source
+        Assert-DataSnapshot $before (Get-DataSnapshot $source) 'Source changed during backup'
+        if ((Get-SchemaFingerprint $source) -cne $schema) { throw 'Source schema changed during backup.' }
+        Assert-StorageSnapshot $files
+        $receipt=[ordered]@{Version=1;Kind='Backup';Server=$identity.Server;Database=$Database;CreatedUtc=[DateTime]::UtcNow.ToString('o');Schema=$schema;SqlHash=Get-ApprovedSqlHash;BackupFile=$backup;BackupHash=(Get-FileHash -LiteralPath $backup -Algorithm SHA256).Hash;Verified=$true;Snapshot=$before;Storage=$files;DatabaseBytes=$bytes;ServiceAccount=$service}
+        $path=Join-Path $run 'backup-manifest.json'
+        Write-NewJson $path $receipt
+        Write-Output ('PASS: COPY_ONLY/CHECKSUM backup, VERIFYONLY, source and private-file consistency. Manifest: '+$path)
+        return
+    }
+    if (!$BackupManifest) { throw 'BackupManifest is required.' }
+    $receipt=Read-BackupReceipt $BackupManifest $context $identity.Server $master
+    if ($Mode -eq 'Rehearse') {
+        if (!$RehearsalDatabase -or $RehearsalDatabase -cnotmatch '^DO_AN_STAGE1_TEST_RESTORE_[A-Z0-9_]{1,85}$') { throw 'A new restricted restore database name is required.' }
+        if ((Invoke-DeploymentScalar $master 'SELECT COUNT(*) FROM sys.databases WHERE name=@name' @{name=$RehearsalDatabase}) -ne 0) { throw 'Restore database already exists; never replace it.' }
+        if ((Invoke-DeploymentScalar $master "SELECT IS_SRVROLEMEMBER('sysadmin')") -ne 1) { throw 'Protected rehearsal requires a local sysadmin; no privileges are granted automatically.' }
+        $run=Split-Path ([IO.Path]::GetFullPath($BackupManifest)) -Parent
+        $filelist=Invoke-DeploymentTable $master 'RESTORE FILELISTONLY FROM DISK=@file' @{file=$receipt.BackupFile}
+        $restoreBytes=[long]0
+        foreach ($file in $filelist.Rows) { if ($file.Type -notin @('D','L')) { throw 'Only ordinary data/log files are supported; review FILESTREAM separately.' }; $restoreBytes += [long]$file.Size }
+        Assert-FreeSpace $run ($restoreBytes+512MB)
+        # Physical names do not need to repeat the long logical database name.
+        $restoreDirectory=New-ProtectedDirectory $run ('restore-'+[guid]::NewGuid().ToString('N').Substring(0,12)) $receipt.ServiceAccount
+        $parameters=@{file=$receipt.BackupFile}; $moves=@(); $number=0
+        foreach ($file in $filelist.Rows) {
+            $number++; $extension=if($file.Type -eq 'L'){'.ldf'}else{'.mdf'}
+            $destination=Join-Path $restoreDirectory ('file'+$number+$extension)
+            if ($destination.Length -gt 259) { throw 'SQL restore physical path exceeds the reviewed 259-character limit.' }
+            if (Test-Path -LiteralPath $destination) { throw 'Restore file already exists.' }
+            $parameters['logical'+$number]=[string]$file.LogicalName; $parameters['destination'+$number]=$destination
+            $moves += 'MOVE @logical'+$number+' TO @destination'+$number
         }
-        if((Scalar $main 'SELECT COUNT(*) FROM dbo.Students WHERE TrainingProgramVersionId IS NOT NULL') -ne 0){throw 'Unexpected automatic student mapping.'}
-        Write-Output 'PASS: no cohort/program/enrollment seed or automatic student mapping.'
+        $restored=$null
+        $report=[ordered]@{Version=1;Kind='Rehearsal';Server=$identity.Server;Database=$Database;RestoreDatabase=$RehearsalDatabase;BackupHash=$receipt.BackupHash;SqlHash=Get-ApprovedSqlHash;Before=$null;After=$null;Restored=$false;Applied=$false;Preserved=$false;ErrorNumber=$null;CreatedUtc=[DateTime]::UtcNow.ToString('o')}
+        $reportPath=Join-Path $restoreDirectory 'rehearsal-manifest.json'
+        try {
+            # No REPLACE, existing DB, app or worker. Restrict users from recovery onward.
+            Invoke-DeploymentScalar $master ('RESTORE DATABASE '+(Quote-SqlIdentifier $RehearsalDatabase)+' FROM DISK=@file WITH FILE=1,CHECKSUM,STOP_ON_ERROR,RECOVERY,RESTRICTED_USER,'+($moves -join ',')) $parameters 1800 | Out-Null
+            $report.Restored=$true
+            $restored=Open-DeploymentConnection $context $RehearsalDatabase
+            if ((Invoke-DeploymentScalar $restored "SELECT CONVERT(varchar(30),DATABASEPROPERTYEX(DB_NAME(),'UserAccess'))") -cne 'RESTRICTED_USER') { throw 'Restored DB is not restricted.' }
+            $report.Before=Get-SchemaFingerprint $restored
+            if ($report.Before -cne $receipt.Schema) { throw 'Restored schema does not match backup receipt.' }
+            Assert-DataSnapshot $receipt.Snapshot (Get-DataSnapshot $restored) 'Backup/restore data mismatch'
+            Assert-StorageSnapshot $receipt.Storage
+            Invoke-DeploymentScalar $restored 'DBCC CHECKDB WITH NO_INFOMSGS,ALL_ERRORMSGS' @{} 1800 | Out-Null
+            Apply-ReviewedSql $restored $false
+            Assert-DeployedSchema $restored
+            $report.Applied=$true
+        } catch {
+            $failure=$_.Exception
+            while ($failure.InnerException) { $failure=$failure.InnerException }
+            if ($failure -is [System.Data.SqlClient.SqlException]) { $report.ErrorNumber=$failure.Number }
+            throw
+        } finally {
+            try {
+                if ($restored) {
+                    $report.After=Get-SchemaFingerprint $restored
+                    Assert-DataSnapshot $receipt.Snapshot (Get-DataSnapshot $restored) 'Legacy data changed in rehearsal'
+                    Assert-StorageSnapshot $receipt.Storage
+                    $report.Preserved=$true
+                }
+            } finally {
+                Write-NewJson $reportPath $report
+                if ($restored) { $restored.Dispose() }
+                Write-Output ('Rehearsal receipt (database retained): '+$reportPath)
+            }
+        }
+        Write-Output 'PASS: restricted restore, CHECKDB, approved SQL, 35-table/10-trigger verifier and legacy-data preservation.'
+        return
     }
-    else {throw 'Write phases have not yet been prepared.'}
-}finally{$main.Dispose();$master.Dispose()}
+    # Apply never follows another mode automatically against the source/main.
+    if (!$RehearsalManifest) { throw 'A successful rehearsal receipt is required for Apply.' }
+    $rehearsal=Get-Content -LiteralPath $RehearsalManifest -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($rehearsal.Kind -cne 'Rehearsal' -or !$rehearsal.Restored -or !$rehearsal.Applied -or !$rehearsal.Preserved -or $rehearsal.Server -cne $identity.Server -or $rehearsal.Database -cne $Database -or $rehearsal.BackupHash -cne $receipt.BackupHash -or $rehearsal.SqlHash -cne (Get-ApprovedSqlHash) -or $rehearsal.Before -cne $script:BaselineFingerprint -or $rehearsal.After -cne $script:DeployedFingerprint) { throw 'Rehearsal receipt is not successful or does not match this target/artifact.' }
+    Assert-Quiescent $source
+    Assert-DataSnapshot $receipt.Snapshot (Get-DataSnapshot $source) 'Source changed since backup; make a fresh backup/rehearsal'
+    Assert-StorageSnapshot $receipt.Storage
+    if ((Get-SchemaFingerprint $source) -cne $receipt.Schema) { throw 'Source schema changed since backup.' }
+    Apply-ReviewedSql $source ($Database -ceq 'DO_AN_TOT_NGHIEP')
+    Assert-DeployedSchema $source
+    Assert-DataSnapshot $receipt.Snapshot (Get-DataSnapshot $source) 'Legacy data mismatch after Apply'
+    Write-Output 'PASS: explicit Apply completed; Stage3 configuration remains unchanged. Keep maintenance until application checks and owner acceptance.'
+} finally {
+    if ($source) { $source.Dispose() }
+    if ($master) { $master.Dispose() }
+}

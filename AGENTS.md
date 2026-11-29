@@ -7,6 +7,34 @@ trong phiên. Khi làm trong workspace đầy đủ, đọc thêm `AGENTS.md` �
 (hai cấp phía trên); không dựa vào việc Codex tự nạp file ngoài Git root.
 Bản nghiệp vụ bàn giao giữ các quyết định hiện hành; file này bổ sung hướng dẫn kỹ thuật.
 
+## Database kiểm thử và triển khai — 29/11/2026
+
+- Tái sử dụng `DO_AN_STAGE1_TEST_STAGE3_20261128` làm database kiểm thử tổng hợp
+  dùng chung khi phù hợp. Không tạo database mới theo chức năng hoặc theo mỗi
+  lần chạy; không chạy lại Initialize/reset/seed để làm sạch database đang có.
+- Chỉ tạo bản phục hồi riêng khi cần kiểm chứng backup/triển khai và được chủ
+  dự án cho phép. Bản phục hồi main chứa dữ liệu thật: bảo vệ như main, không
+  đưa fixture giả vào, không nối vào môi trường thử tổng hợp, không chạy host,
+  worker, email/thông báo hoặc đưa dữ liệu ra dịch vụ ngoài.
+- Database kiểm thử tạm chỉ được dọn sau khi xác minh đúng tên, chỉ có dữ liệu
+  tổng hợp, không còn cần dùng và đã được cho phép. Dùng SQL Server để DROP đúng
+  tên; không xóa MDF/LDF trực tiếp hoặc cưỡng chế ngắt session chưa xác định.
+  Giữ database dùng chung, DoAn, aaa, database hệ thống và mọi backup hiện có.
+- Chủ dự án đã phê duyệt triển khai Giai đoạn 3 vào main có điều kiện: đủ dung
+  lượng; đúng server/database; schema tương thích với SQL đã kiểm chứng; writer
+  dừng; backup/CHECKSUM/VERIFYONLY và phục hồi thực tế đạt; dữ liệu/tệp/keys được
+  đối chiếu. Không cần duyệt lại thiết kế 5 bảng đã thống nhất. Khi một điều kiện
+  chưa đạt, dừng trước DDL main và báo kết quả, không bỏ guard hoặc sửa baseline
+  để tiếp tục. Chỉ bật Stage3 sau khi schema và startup verifier đã đạt.
+- Các kết quả và lệnh cũ trong tài liệu là lịch sử, không tự cấp quyền tạo thêm
+  tài nguyên hoặc chạy lại toàn bộ kiểm thử. Chỉ kiểm phần đổi/cần xác nhận;
+  tuân thủ dự trù dung lượng và artifacts dùng chung. Runner deployment-tool
+  mặc định chỉ đọc database dùng chung; harness tạo database tổng hợp riêng là
+  đường chạy lịch sử, cần phê duyệt riêng và opt-in rõ ràng, không dùng mặc định.
+- Phê duyệt triển khai không cấp quyền tự gán chương trình/tín chỉ/học phần,
+  sửa tài khoản/GPA/điểm hoặc tự stage/commit/push. Trạng thái triển khai và phần
+  còn thiếu được ghi ở đầu hai README và docs/stage3-deployment.md tại Git root.
+
 ## Bàn giao cuối ngày và README
 
 Theo yêu cầu mới nhất của chủ dự án ngày 20/11/2026, khi hoàn tất công việc trong ngày,
@@ -17,6 +45,38 @@ nếu được yêu cầu rõ lại cho tác vụ cụ thể. Quy ước tự co
 không còn áp dụng. Đối chiếu và giữ các chỉnh sửa riêng của chủ dự án trong hai README;
 không đưa dữ liệu sinh viên hoặc thông tin bí mật vào tài liệu bàn giao.
 Quy trình đầy đủ nằm ở mục "Kết thúc công việc và cập nhật README" trong quy tắc chung.
+
+## Quản lý dung lượng và output — 29/11/2026
+
+- Trước mỗi lần build, restore hoặc kiểm thử, kiểm tra dung lượng ổ hệ thống và
+  tất cả ổ chứa output. Duy trì **ít nhất 20 GiB trống trên mỗi ổ**, đồng thời
+  dự trù thêm đủ dung lượng cho mức sử dụng cao nhất của tác vụ sắp chạy.
+  Nếu dự kiến không đủ, dừng trước khi chạy và báo dung lượng còn thiếu.
+- Tái sử dụng **một thư mục `artifacts` tại Git root** cho các project và lần
+  kiểm thử; trong workspace đầy đủ là `source/DoAnTotNghiep/artifacts`.
+  Không tạo một bộ output 10–20 GiB mới theo ngày hoặc theo mỗi lần kiểm thử.
+  Chỉ giữ output đang cần sử dụng; không giữ đồng thời nhiều bản Debug/Release
+  cũ không cần thiết.
+- Đặt log và kết quả kiểm thử riêng ngoài output có thể dọn, ví dụ
+  `.qa/test-results` tại Git root. Dữ liệu nghiệp vụ tiếp tục dùng kho riêng;
+  không trộn App_Data, StudentImports, file bàn giao hoặc keys với artifacts.
+- Không sao chép App_Data, StudentImports, cấu hình bí mật hoặc DataProtection
+  keys không cần thiết vào output build. Việc sửa cấu hình build để ngăn sao
+  chép phải được rà soát riêng; quy định này không tự cấp quyền sửa csproj,
+  dependency hoặc cơ chế vận hành trong tác vụ chỉ dọn dung lượng.
+- Khi output tăng bất thường, rà soát việc PDB, DLL và runtime bị sao chép lặp
+  giữa các project kiểm thử và các configuration. Không giảm số ca, phạm vi
+  hoặc chất lượng kiểm thử để tiết kiệm dung lượng.
+- Sau kiểm thử, dọn output tạm do chính tác vụ tạo sau khi xác minh có thể tái
+  tạo và không chứa dữ liệu cần giữ. Xóa theo danh sách tệp và đường dẫn tuyệt
+  đối đã kiểm chứng; không đi theo reparse point, không xóa cả thư mục cha
+  chỉ dựa vào tên, không dùng `git clean -fdx` hay dọn TEMP toàn hệ thống.
+- Luôn loại tệp tracked, source và thay đổi chưa commit, toàn bộ .git, SQL,
+  MDF/LDF/BAK, mọi App_Data/StudentImports kể cả bản sao trong output, cấu hình,
+  keys, cache package offline, clone/source tạm cần giữ, fixtures nguồn, log,
+  kết quả kiểm thử, tài liệu và backup khỏi danh sách xóa. Chưa chắc thì giữ.
+- Ghi dung lượng trước/sau các lượt kiểm thử lớn, output còn giữ và kết quả kiểm
+  tra thực tế vào hai README theo quy ước bàn giao. Không tự stage/commit/push.
 
 ## Kiến trúc và dữ liệu
 
