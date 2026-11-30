@@ -1,5 +1,32 @@
 # Giai đoạn 3 — đã triển khai database chính, 29/11/2026
 
+## GV-08 — không đổi schema, chỉ kiểm main, 30/11/2026
+
+Chủ dự án xác nhận nghiệm thu kỹ thuật GV-07 trong yêu cầu GV-08 từ commit
+`2b8a96a75f44b79ecbfab4750c4e6693e7074221`. Chủ dự án đã trực tiếp MainApply
+và Verify GV-07 thành công như biên nhận bên dưới. Lượt GV-08 không chạy lại
+MainApply, không tạo DB/DDL, không reset fixture hoặc đổi cấu hình SQL Server.
+
+Main hiện **40 bảng nghiệp vụ, 369 cột nghiệp vụ + sysdiagrams, 22 trigger,
+một sequence**, 339 Student, 23 Lecturer, 367 Users, bốn vai trò. Fingerprint
+vẫn `C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6`;
+startup verifier giữ nguyên hai fingerprint, không nới guard. Mã GV-08 dùng
+AuditLogs với namespace riêng; không thay model hoặc cấu trúc database.
+
+`scripts/verify-gv08-readonly.ps1` đã đạt: metadata đúng, hash toàn bộ dữ liệu
+41 bảng trước/sau khớp; TestServer chỉ đọc đạt 17 kiểm tra cho bốn vai trò,
+không SQL ghi hoặc audit mới, không tài khoản/điểm/danh sách giả. Chạy Verify
+hiện có sau đó đạt: bảo toàn 37 bảng gốc theo snapshot bảo vệ, private files,
+DataProtection keys, full metadata và CHECKDB. Không sao chép secrets/keys hoặc
+đưa tệp nghiệp vụ vào artifacts; giữ nguyên backup/manifest lịch sử.
+
+Không có enrollment hoặc biên nhận tổng hợp GV-08 giả trên main. Luồng dương
+tính dùng DB tổng hợp chung; main chờ nguồn GV-01/GV-02 chính thức để nhập qua
+chức năng đã có. Việc kiểm tương thích main không đồng nghĩa tự cấp/chọn chương
+trình, tín chỉ, học phần hoặc công bố cho sinh viên thật. Kết quả build/test,
+dung lượng và checkpoint RAM còn chờ ở [README GV-08](../README.md#gv08-main).
+
+
 **Cập nhật GV-07 ngày 30/11/2026:** chủ dự án đã trực tiếp chạy MainApply và
 Verify thành công bằng PowerShell. Biên nhận `GV07Main` lúc 15:27:53 UTC+7
 có schema `C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6`,

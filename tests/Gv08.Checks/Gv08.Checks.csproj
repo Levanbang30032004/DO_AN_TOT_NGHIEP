@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><UseAppHost>false</UseAppHost></PropertyGroup>
+<ItemGroup><ProjectReference Include="../../DoAnTotNghiep.csproj"/><PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15"/><PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15"/>
+<Compile Include="../Stage1.Checks/TestApp.cs" Link="TestApp.cs"/><Compile Include="../Stage1.Checks/Checks.cs" Link="Checks.cs"/><Compile Include="../Grading.Checks/BrowserHost.cs" Link="BrowserHost.cs"/>
+<Compile Include="../Gv04.Checks/MainReadOnly.cs" Link="MainReadOnly.cs"/>
+</ItemGroup></Project>

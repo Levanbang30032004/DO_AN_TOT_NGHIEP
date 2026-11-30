@@ -1,0 +1,7 @@
+@model CombinedCalculation
+@{Layout="_DashboardLayout";ViewData["Title"]="Kết quả tổng hợp theo tín chỉ";}
+@section Styles { <link rel="stylesheet" href="~/css/grading.css" asp-append-version="true" /> }
+<div class="grading-page"><header class="admin-page-heading"><div><p class="page-eyebrow">KẾT QUẢ HỌC TẬP · GV-08</p><h1>Kết quả tổng hợp theo tín chỉ</h1><p>@Model.Code · @Model.Name · @Model.Class</p></div><a class="btn btn-default" href="/Student/Results">Về kết quả học phần</a></header>
+@if(Model.PublishedScore!=null){<section class="gr-panel"><h2>Đã công bố</h2><p>Điểm tổng hợp: <strong data-combined-published>@Model.PublishedScore.Value.ToString("0.00") / 10</strong></p><p>Công bố @ThesisRoundText.Local(Model.PublishedAt!.Value) (UTC+7)</p><a class="btn btn-success" href="/Student/CombinedResults/@Model.StudentId/Download">Tải bảng kết quả tổng hợp</a></section><partial name="~/Features/Evaluation/Views/Evaluations/_CombinedSource.cshtml" model="Model.Source" />}
+else{<section class="gr-panel"><h2>Chưa có kết quả tổng hợp hiện hành</h2><p role="status">@Model.Reason</p><p>Điểm từng học phần được hiển thị theo biên nhận công bố tương ứng. Liên hệ nhà trường để đối chiếu nguồn còn thiếu.</p></section>}
+</div>

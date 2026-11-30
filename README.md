@@ -1,5 +1,105 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- gv08-main-20261130:start -->
+<a id="gv08-main"></a>
+## GV-08 — tổng hợp theo tín chỉ, bàn giao 30/11/2026
+
+Tiếp tục từ `2b8a96a75f44b79ecbfab4750c4e6693e7074221`. **Chủ dự án đã xác
+nhận nghiệm thu kỹ thuật GV-07** trong yêu cầu GV-08; các mô tả “chờ nghiệm thu
+GV-07” và “GV-08 chưa triển khai” bên dưới là lịch sử. Chủ dự án đã trực tiếp
+MainApply/Verify GV-07 thành công; trợ lý không chạy lại MainApply.
+
+Đã lập trình GV-08 trên schema hiện hành: **40 bảng nghiệp vụ, 369 cột nghiệp
+vụ + sysdiagrams = 41 bảng, 22 trigger, một sequence**. Main giữ 339 Student,
+23 Lecturer, 367 Users và bốn vai trò. Không thêm bảng/cột/model/DDL/dependency,
+không tạo DB hoặc reset fixture. Bản kiểm chứng metadata vẫn đúng
+`C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6`;
+verifier và các cơ chế bảo vệ giữ nguyên.
+
+Admin tại `/Admin/CombinedResults`: tìm kiếm, lọc lớp/khóa/ngành/chương trình/
+đợt/trạng thái, phân trang/thống kê, chọn nguồn, xem công thức/biên nhận,
+preview/công bố từng người hoặc danh sách, thu hồi có lý do, đọc snapshot lịch
+sử và Excel đúng bộ lọc. Student qua `/Student/Results` hoặc
+`/Student/CombinedResults` chỉ xem/tải kết quả tổng hợp hiện hành của mình.
+Lecturer/Employer giữ chức năng đánh giá cũ; không có quyền tổng hợp mới.
+
+Công thức decimal: `(điểm thực tập × tín chỉ thực tập + điểm đồ án × tín chỉ
+đồ án) / tổng tín chỉ`, làm tròn cuối hai chữ số AwayFromZero. Tín chỉ từ đúng
+phiên bản chương trình đã xác nhận gắn với hai enrollment, không hardcode hoặc
+lấy ánh xạ mới thay lịch sử. Hai nguồn phải có biên nhận công bố hợp lệ; thiếu
+không thành 0. Nhiều lần học cần chọn rõ và ghi căn cứ; không tự chọn cao nhất/
+mới nhất. Không dùng GPA hiện tại/tín chỉ tích lũy để phủ nhận điểm đã công bố;
+không đổi thành GPA toàn khóa, hệ 4, điểm chữ hoặc xếp loại tốt nghiệp.
+
+Biên nhận append-only riêng `GV08.CombinedResult` trong AuditLogs, lưu nguồn,
+chương trình/tín chỉ/chính sách/điểm/công thức/căn cứ/người/thời điểm. Token gắn
+Admin/nguồn/phiên bản, hạn 20 phút; transaction Serializable kiểm lại toàn bộ,
+batch tối đa 100 sinh viên, không ghi một phần. Nguồn đổi hoặc thu hồi sẽ ẩn
+công bố tổng hợp; công bố lại cần thu hồi, preview và xác nhận mới. Giữ nguyên
+phiếu, trọng số và lịch sử GV-06/GV-07, kể cả chính sách cũ có đủ căn cứ.
+
+| Kiểm chứng thực tế | Kết quả |
+| --- | --- |
+| Build web và Gv08.Checks Debug | Đạt, 0 warning/error, artifacts dùng chung |
+| Native GV-08 | 77 đạt, 0 lỗi/skip; fixture chung, không reset GV-07 |
+| Chrome GV-08 bản cuối | 47 đạt, 0 lỗi/skip; bốn vai trò, 320/390/768/1440 px |
+| MainReadOnly/TestServer | 17 đạt, 0 lỗi/skip; mọi SQL đã kiểm là SELECT |
+| MVC/Razor | 3 đạt; giữ nguyên 289 action cũ + 13 GV-08 = 302, 166 view |
+| Hash main trước/sau | Toàn bộ dữ liệu 41 bảng và metadata khớp |
+| Verify main hiện có | PASS: 37 bảng gốc, private files/keys, full metadata, CHECKDB |
+| Guard tĩnh bàn giao | 1.651 đạt; cú pháp JS và git diff --check đạt |
+| Kiểm bổ sung locale cuối | Chưa chạy: RAM sau build 0,63 GiB, đo lại 0,50 rồi 0,43 GiB |
+
+Native đã kiểm nguồn thiếu/chưa công bố/thu hồi/đổi, điểm 0/rounding, tín chỉ
+bằng và khác nhau, nhiều khóa/phiên bản, chương trình/tín chỉ lịch sử bất biến,
+trộn sinh viên/đợt/chương trình, nguồn có căn cứ, đơn/batch/atomic/expiry/replay,
+thu hồi/công bố lại, digest lịch sử nguồn, GPA/ánh xạ hiện tại, IDOR/CSRF/quyền
+và Excel. Tín chỉ bằng nhau/điểm 0 được kiểm trực tiếp ở hàm decimal; SQL dùng
+chương trình fixture đã xác nhận. Luồng sửa phiếu GV-07 dùng lại kết quả trước;
+không chạy lại 456 hồi quy. Chrome đã kiểm cả snapshot lịch sử, không lỗi
+JavaScript/static asset; host thử dừng và cổng 62586 đóng.
+
+Main chỉ đọc: giữ nguyên dữ liệu cả 41 bảng, không xuất hiện enrollment, điểm,
+hội đồng hoặc biên nhận tổng hợp giả; không sinh/chép keys, không worker/email.
+Main chưa có nguồn GV-01/GV-02 chính thức để chạy công bố dương tính. Chờ chương
+trình/tín chỉ/mapping/danh sách học phần từ nhà trường, nhập qua chức năng đã có;
+không tự điền để hoàn thiện minh họa bằng sinh viên thật.
+
+**Checkpoint tài nguyên:** sau build bổ sung định dạng snapshot độc lập locale,
+runner dừng trước SQL vì RAM 0,63 GiB (đo lại 0,50 rồi 0,43 GiB). Build vẫn đạt. Giữ
+`.qa/test-results/gv08-20261130/checkpoint.txt` = `publication-complete`,
+`selection.json`, fixture GV-07 và binary Debug hiện tại. Khi RAM đủ, chạy từ
+Git root `powershell -NoProfile -File scripts/check-gv08.ps1 -Mode Continue`
+để kiểm HTTP/Excel/guard/lịch sử và hai locale en-US/vi-VN, không lặp phần công
+bố đã đạt. Không cần build lại nếu mã/binary chưa đổi. Không giảm guard hoặc
+đóng ứng dụng người dùng; node MSBuild thuộc IDE được giữ nguyên.
+
+Log tại Git root: `.qa/test-results/gv08-native-final.log`,
+`gv08-browser-final.log`, `gv08-main-final.log`,
+`gv08-main-preservation-final.log`, `gv08-contracts-final.log`;
+`gv08-continue-final.log` ghi build đạt và bước SQL bổ sung bị chặn. Snapshot
+count/hash main trong `.qa/test-results/gv08-20261130/main-{before,after}.json`.
+Không ghi connection string, mật khẩu hoặc dữ liệu sinh viên thật vào log.
+
+C/F đầu lượt khoảng 90,28/47,86 GiB; đo sau các lượt kiểm 90,16/47,39 GiB,
+luôn đủ dự trữ 20 GiB cộng dự trù 2 GiB tại mỗi bước. Một artifacts chung;
+giữ web Debug và Gv08.Checks Debug để tiếp tục checkpoint, không tạo bộ output
+10–20 GiB mới. Backup/fixture/tệp riêng/keys/SQL/log được giữ nguyên.
+
+File chính: `CombinedResultService*.cs`, `FinalResultService.CombinedSource`,
+`ThesisDefenseService.Published`, `CombinedResultModels`; controller/views
+`Admin/CombinedResults`, `StudentCombinedResults`, `Combined/_CombinedSource`;
+Program DI, sidebar, Student Results, CSS `combined-results.css`,
+`tests/Gv08.Checks`, `scripts/{check-gv08,verify-gv08-readonly}.ps1`, solution,
+MVC contract và guard tĩnh; hai AGENTS, hai README, PROJECT_MAP và tài liệu
+nghiệp vụ/kiểm thử/triển khai. Hướng dẫn thao tác và nội dung Chương 2/3 ở
+[GV-08 — sử dụng và báo cáo](docs/gv08-combined-results.md).
+
+Chưa đánh dấu nghiệm thu GV-08 thay chủ dự án. Phần bổ sung locale còn chờ
+RAM; không có triển khai DDL đang chờ. Không tạo PROJECT_PROGRESS.md, không
+stage/commit/push và không tự chuyển sang giai đoạn khác.
+<!-- gv08-main-20261130:end -->
+
 <!-- gv07-main-20261130:start -->
 <a id="gv07-main"></a>
 ## GV-07 — đã triển khai main và kiểm chứng, 30/11/2026

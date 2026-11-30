@@ -1,5 +1,39 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## Phạm vi GV-08 theo yêu cầu mới nhất — 30/11/2026
+
+Chủ dự án xác nhận nghiệm thu kỹ thuật GV-07, yêu cầu tiếp tục từ commit
+`2b8a96a75f44b79ecbfab4750c4e6693e7074221` để hoàn thiện GV-08. Các phạm vi
+“chỉ GV-06”, “GV-08 chưa triển khai” bên dưới là lịch sử. Không chạy lại
+MainApply GV-07. Main hiện có 40 bảng nghiệp vụ + sysdiagrams, 22 trigger,
+một sequence; GV-08 không đổi schema và chỉ kiểm main bằng thao tác đọc.
+
+- Tổng hợp đúng sinh viên, hai đăng ký chính thức thuộc cùng phiên bản chương
+  trình GV-01 được xác nhận; dùng tín chỉ của phiên bản gắn với đăng ký lịch sử.
+  Không thay bằng ánh xạ mới, không hardcode/fallback tín chỉ. Phiên bản Retired
+  có xác nhận gốc vẫn là căn cứ lịch sử; Draft không được dùng.
+- Hai điểm nguồn phải có biên nhận công bố còn hiệu lực qua FinalResultService;
+  điểm lưu khác NULL không đủ. Không kiểm lại GPA hiện tại/nợ môn/tín chỉ tích
+  lũy để phủ nhận điểm đã công bố. Giữ kiểm chứng phiếu, chính sách, thẩm định,
+  hội đồng và phân công nguồn; không tính lại điểm học phần.
+- Decimal: (thực tập × tín chỉ thực tập + đồ án × tín chỉ đồ án) / tổng tín chỉ;
+  chỉ làm tròn cuối hai chữ số, AwayFromZero. 0 hợp lệ, thiếu không thành 0.
+  Không quy đổi GPA toàn khóa, điểm chữ/hệ 4 hoặc xếp loại tốt nghiệp.
+- Nếu có nhiều lần học, Admin chọn rõ hai đăng ký/kết quả và ghi căn cứ. Không
+  tự lấy điểm cao nhất hoặc lần mới nhất. Lựa chọn đã công bố được giữ khi thu
+  hồi để đối chiếu và xác nhận lại; batch cần căn cứ mới, không tự chọn lần học.
+- Biên nhận riêng `GV08.CombinedResult` trong AuditLogs, append-only. Preview
+  có hạn và gắn Admin/nguồn/phiên bản; công bố đơn/danh sách kiểm lại trong
+  transaction Serializable. Thu hồi có lý do; nguồn đổi/thu hồi phải ẩn điểm
+  tổng hợp hiện hành và yêu cầu đối chiếu, thu hồi, xem trước, xác nhận lại.
+- Chỉ Admin quản lý/xuất danh sách; Student chỉ xem/tải kết quả của chính mình.
+  Không mở thêm quyền tổng hợp cho Lecturer/Employer. Giữ đúng bốn vai trò.
+- Kiểm GV-08 có phạm vi, tái sử dụng DB tổng hợp và fixture; không reset GV-07,
+  không tạo DB, không đưa dữ liệu giả vào main, không chạy lại 456 hồi quy.
+  Chạy tuần tự, kiểm RAM/C/F, giữ ít nhất 20 GiB cộng dự trù; không sửa SQL
+  Server hoặc đóng ứng dụng người dùng. Không stage/commit/push.
+
+
 ## Phạm vi GV-07 được yêu cầu riêng — 30/11/2026
 
 Tiếp tục từ commit `4534859` để triển khai GV-07: hội đồng, lịch, phân công

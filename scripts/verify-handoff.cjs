@@ -57,7 +57,7 @@ const gv04=fs.readFileSync(path.join(root,'database/deployment/20261129_GV04.sql
 check(gv04.includes('SET XACT_ABORT ON;')&&gv04.includes('IF @@TRANCOUNT=0 THROW')&&gv04.includes("IF DB_NAME() NOT IN ('DO_AN_TOT_NGHIEP','DO_AN_STAGE1_TEST_STAGE3_20261128','DO_AN_STAGE1_TEST_RESTORE_STAGE3_20261129')"),'GV04 SQL requires an external transaction and exact authorized databases');
 check(!/^CREATE TABLE /m.test(gv04)&&(gv04.match(/^CREATE TRIGGER dbo.TR_GV04_/gm)||[]).length===2&&!/ALTER TRIGGER|DISABLE TRIGGER|CREATE DATABASE|DROP DATABASE/i.test(gv04),'GV04 adds no table and preserves all earlier triggers');
 const projects = [path.join(root,'DoAnTotNghiep.csproj'), ...walk(path.join(root,'tests')).filter(p=>p.endsWith('.csproj'))];
-check(projects.length === 25, 'Expected web, 17 isolated console suites and seven opt-in SQL runners including GV07');
+check(projects.length === 26, 'Expected web, 17 isolated console suites and eight opt-in SQL runners including GV08');
 for (const file of projects) {
     const text = fs.readFileSync(file,'utf8');
     for (const m of text.matchAll(/<(ProjectReference|Compile) Include="([^"]+)"/g)) {

@@ -1,5 +1,59 @@
 > **Quy định kiểm tra hiện hành từ 28/11/2026:** GPA từ 2.0/4 và danh sách học phần chính thức đúng sinh viên/học phần/đợt/khoa/khóa. Các mô tả xác minh nợ môn bên dưới là lịch sử đã được thay thế. Completion hiện kiểm ca biên GPA, có/thiếu/rút/trùng/sai phạm vi enrollment, mở đợt độc lập, quyền/CSRF, nhóm và tiếp nhận lại. Source fixture chỉ chạy RAM; schema main đã tích hợp theo README. Reader Excel chuẩn bị được kiểm bằng workbook tổng hợp, không tự nhập nguồn thật. Xem [quy định mới](course-enrollment-policy.md).
 
+## Kiểm tra GV-08 — 30/11/2026
+
+Runner opt-in `tests/Gv08.Checks`, ngoài 17 suite mặc định. GV-07 đã được chủ
+nghiệm thu kỹ thuật. Dùng lại fixture/điểm nguồn đã công bố trong
+`DO_AN_STAGE1_TEST_STAGE3_20261128`; không reset GV-07 hoặc tạo DB. Chỉ biên
+nhận tổng hợp của sinh viên tổng hợp được công bố/thu hồi. Các thay đổi GPA,
+ánh xạ, enrollment, điểm nguồn và trạng thái chương trình trong kiểm invariant
+được rollback/khôi phục; so sánh digest toàn bộ audit nguồn không đổi.
+
+Kết quả đã đạt: native GV-08 77, Chrome 47, main chỉ đọc 17; không lỗi/skip.
+MVC/Razor: ba kiểm tra, giữ nguyên 289 action cũ + 13 GV-08 = 302 action,
+166 view discoverable. Build Debug cuối đạt, 0 warning/error. Kiểm bổ sung
+locale en-US/vi-VN còn chờ chạy tiếp vì RAM sau build xuống 0,63 rồi 0,50/0,43 GiB;
+runner dừng trước SQL, không hạ guard. Xem checkpoint và trạng thái mới nhất
+ở [README GV-08](../README.md#gv08-main).
+
+Native kiểm công thức/tín chỉ không bằng và bằng nhau, điểm 0, tín chỉ thập
+phân, làm tròn cuối; nguồn/program nhiều khóa/phiên bản, Draft/tín chỉ đã duyệt
+bị sửa bị SQL history guard chặn; thiếu/chưa công bố/thu hồi/đổi điểm nguồn;
+trộn sinh viên/đợt/phiên bản; chọn lần học có căn cứ; đơn/batch/atomic/replay/
+expiry/stale; thu hồi/công bố lại và snapshot lịch sử; GPA/ánh xạ hiện tại không
+thay nguồn lịch sử; bốn vai trò/IDOR/CSRF/Excel/bộ lọc/phân trang. Trường hợp
+điểm 0 và tín chỉ bằng nhau được kiểm ở hàm decimal; luồng SQL dương tính dùng
+các tín chỉ đã xác nhận trong fixture. Không tạo chính sách/tín chỉ mặc định
+để phục vụ kiểm. Luồng sửa phiếu nguồn GV-07 tái sử dụng kết quả đã đạt; GV-08
+kiểm việc nguồn bị đổi làm mất hiệu lực và phải xác nhận lại tổng hợp.
+
+Chrome dùng `channel: chrome`, bốn vai trò, trang danh sách/chi tiết/preview/
+batch/biên nhận lịch sử/Student Results, tải Excel, thu hồi/công bố lại,
+IDOR/permissions và 320/390/768/1440 px; không lỗi JS/static asset, host và cổng
+đã đóng. Main chỉ đọc qua TestServer/interceptor chặn SQL ngoài SELECT; ticket
+nội bộ từ tài khoản có sẵn, không login/reset/mật khẩu, sinh key, worker hay
+listener. Script đối chiếu hash cả 41 bảng trước/sau; Verify GV-07 hiện có đọc
+backup/script/storage/tệp/keys/full metadata và CHECKDB, không MainApply.
+
+Chạy từ Git root sau kiểm RAM/C/F (ít nhất 20 GiB + dự trù 2 GiB mỗi ổ):
+
+```powershell
+powershell -NoProfile -File scripts/check-gv08.ps1 -Mode Continue -Build
+powershell -NoProfile -File scripts/check-gv08.ps1 -Mode Browser
+powershell -NoProfile -File scripts/verify-gv08-readonly.ps1
+```
+
+`Native` chạy phần nghiệp vụ; `Continue` dùng
+`.qa/test-results/gv08-20261130/checkpoint.txt` = `publication-complete` để bỏ
+phần công bố đã đạt, chỉ tiếp tục HTTP/Excel/guard/biên nhận/locale. Không xóa
+checkpoint, selection.json hoặc fixture GV-07. Browser dùng đúng hai biên nhận
+tổng hợp đã có. Launcher không log connection string, không cài package mới,
+chạy tuần tự và đặt workstation GC riêng tiến trình thử. Nếu đã build đúng mã,
+bỏ `-Build` để tránh lặp build khi RAM thấp. Sau khi output thử được dọn, dùng
+`-Build` để tái tạo. Snapshot main chỉ chứa tên bảng/count/hash, không dữ liệu
+sinh viên. Không dùng script trong archive/reference/proposals.
+
+
 GV-05: `tests/Gv05.Checks` là runner opt-in, tham chiếu web, không thêm package.
 Sau build bằng artifacts chung, chạy DLL với `--shared` và biến môi trường
 `GV05_SQL_TEST_CONNECTION` lấy từ cấu hình cục bộ, chỉ trỏ đúng

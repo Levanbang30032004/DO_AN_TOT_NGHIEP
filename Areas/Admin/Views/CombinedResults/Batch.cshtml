@@ -1,0 +1,6 @@
+@model CombinedBatch
+@{ViewData["Title"]="Xem trước danh sách tổng hợp";ViewData["DashboardRole"]=AppRoles.Admin;}
+@section Styles { <link rel="stylesheet" href="~/css/grading.css" asp-append-version="true" /> }
+<div class="grading-page"><header class="admin-page-heading"><div><p class="page-eyebrow">GV-08 · DANH SÁCH XÁC NHẬN</p><h1>Xem trước @Model.Rows.Count kết quả tổng hợp</h1><p>Hết hạn @ThesisRoundText.Local(Model.Expires.UtcDateTime) (UTC+7). Nếu một nguồn thay đổi, toàn bộ danh sách cần xem trước lại.</p></div><a class="btn btn-default" href="/Admin/CombinedResults">Về danh sách</a></header>
+@foreach(var row in Model.Rows){<section class="gr-panel"><h2>@row.Result.Code · @row.Result.Name</h2><p>Căn cứ: @row.Reference</p><p>Kết quả dự kiến: <strong>@row.Result.Source!.Final.ToString("0.00")</strong></p></section><partial name="~/Features/Evaluation/Views/Evaluations/_CombinedSource.cshtml" model="row.Result.Source" />}
+<section class="gr-panel"><form method="post" action="/Admin/CombinedResults/Batch/@Model.Id">@Html.AntiForgeryToken()<label class="gr-checkbox"><input type="checkbox" name="confirm" value="true" required /> Đã đối chiếu toàn bộ danh sách</label><button class="btn btn-success" type="submit">Công bố toàn bộ danh sách tổng hợp</button></form></section></div>

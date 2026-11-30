@@ -1,5 +1,23 @@
 # Bản đồ source code
 
+**GV-08 — 30/11/2026:** `/Admin/CombinedResults` (lọc/thống kê/phân trang,
+chọn nguồn, preview, công bố đơn/danh sách, thu hồi, biên nhận lịch sử, Excel);
+`/Student/CombinedResults` (xem/tải đúng công bố của mình), liên kết từ
+`Student/Results` và sidebar. Controller Admin/Student trong Areas/Features
+đúng convention. Nghiệp vụ: `Features/Evaluation/Services/CombinedResultService*.cs`,
+view model `CombinedResultModels`, view Admin `Views/CombinedResults`, view
+chung `Evaluations/{Combined,_CombinedSource}.cshtml`, CSS có phạm vi
+`combined-results.css`. `FinalResultService.CombinedSource` và
+`ThesisDefenseService.Published` kiểm nguồn công bố với dấu thẩm định gốc,
+không xét lại GPA hiện tại. Không sửa công thức hoặc luồng ghi GV-06/GV-07.
+Biên nhận namespace `GV08.CombinedResult` trong AuditLogs; không thêm schema,
+model, dependency hoặc DDL. Kiểm tập trung `tests/Gv08.Checks`, launcher
+`scripts/check-gv08.ps1`, main chỉ đọc `scripts/verify-gv08-readonly.ps1`.
+302 MVC action (289 cũ giữ nguyên + 13 GV-08), 166 Razor view. Xem
+[quy tắc GV-08](docs/business-rules.md) và [bàn giao](README.md#gv08-main).
+Các trạng thái số bảng hoặc “chưa triển khai” của các giai đoạn bên dưới là lịch sử.
+
+
 **GV-07 — 30/11/2026:** `Admin/ThesisDefense` (hội đồng, lịch, doanh nghiệp,
 policy, grading, batch/Excel); `/{Admin|Student|Lecturer|Employer}/Defense`
 (hồ sơ, lịch, phiếu cá nhân, xác nhận hội đồng và tải tệp đúng phạm vi).

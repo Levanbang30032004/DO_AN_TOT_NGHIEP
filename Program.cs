@@ -88,6 +88,7 @@ builder.Services.AddScoped<AdminReportingService>();
 builder.Services.AddScoped<EvaluationService>();
 builder.Services.AddSingleton<FinalResultPolicy>();
 builder.Services.AddScoped<FinalResultService>();
+builder.Services.AddScoped<CombinedResultService>();
 builder.Services.AddScoped<RoundGradingPolicyService>();
 builder.Services.AddScoped<InternshipGradingService>();
 builder.Services.AddScoped<ThesisDefenseService>();

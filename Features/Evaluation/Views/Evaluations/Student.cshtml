@@ -2,6 +2,8 @@
 @{ Layout = "_DashboardLayout"; ViewData["Title"] = "Kết quả đánh giá"; }
 @section Styles { <link rel="stylesheet" href="~/css/grading.css" asp-append-version="true" /> }
 <div class="grading-page"><header class="admin-page-heading"><div><p class="page-eyebrow">THÔNG TIN HỌC TẬP</p><h1>Kết quả đánh giá</h1><p>Theo dõi kết quả được nhà trường cho phép hiển thị.</p></div></header>
+@inject DoAnTotNghiep.Data.Stage3SchemaState Stage3Mode
+@if(Stage3Mode.Enabled){<section class="gr-panel"><h2>Tổng hợp thực tập và đồ án theo tín chỉ</h2><p>Xem kết quả tổng hợp đã công bố, nguồn điểm hai học phần và số tín chỉ của chương trình đào tạo.</p><a class="btn btn-success" href="/Student/CombinedResults">Xem kết quả tổng hợp theo tín chỉ</a></section>}
 @if(Model.Count==0) { <section class="gr-panel gr-empty"><i class="fa fa-lock" aria-hidden="true"></i><h2>Chưa có kết quả được phép hiển thị tại đây</h2><p>Vui lòng theo dõi thông báo hoặc liên hệ nhà trường khi cần hỗ trợ về kết quả đánh giá.</p><a class="btn btn-default" href="/Student">Về tổng quan sinh viên</a></section> }
 @foreach(var r in Model) { <section class="gr-panel"><h2>@r.Round</h2><p>@r.Subject</p><p>Điểm cuối đã công bố: <strong>@r.Final.ToString("0.00") / 10</strong></p><p>Công bố lúc @ThesisRoundText.Local(r.PublishedAt) (UTC+7)</p><a class="btn btn-success" href="/Student/Results/@r.Module/@r.Id">Xem điểm và @(r.Policy?.Module=="Thesis"?"ba thành phần":"hai phiếu thành phần")</a></section> }
 </div>

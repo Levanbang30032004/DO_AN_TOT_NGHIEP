@@ -3592,6 +3592,99 @@
   },
   {
     "Area": "",
+    "Controller": "StudentCombinedResults",
+    "Action": "Details",
+    "Route": "Student/CombinedResults/{id:int}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Student",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "StudentCombinedResults",
+    "Action": "Download",
+    "Route": "Student/CombinedResults/{id:int}/Download",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Student",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "",
+    "Controller": "StudentCombinedResults",
+    "Action": "Index",
+    "Route": "Student/CombinedResults",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Student",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": []
+  },
+  {
+    "Area": "",
     "Controller": "StudentCv",
     "Action": "Download",
     "Route": "Student/Cv/Download",
@@ -5335,6 +5428,361 @@
       {
         "Name": "version",
         "Type": "String",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "Batch",
+    "Route": "Admin/CombinedResults/Batch/{id:guid}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Guid",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "Details",
+    "Route": "Admin/CombinedResults/{id:int}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "Export",
+    "Route": "Admin/CombinedResults/Export",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "filter",
+        "Type": "CombinedFilter",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "Index",
+    "Route": "Admin/CombinedResults",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "filter",
+        "Type": "CombinedFilter",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "Preview",
+    "Route": "Admin/CombinedResults/Preview",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "form",
+        "Type": "CombinedPreviewForm",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "PreviewBatch",
+    "Route": "Admin/CombinedResults/Batch",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "ids",
+        "Type": "Int32[]",
+        "Source": null
+      },
+      {
+        "Name": "reference",
+        "Type": "String",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "Publish",
+    "Route": "Admin/CombinedResults/Publish/{id:int}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "token",
+        "Type": "String",
+        "Source": null
+      },
+      {
+        "Name": "confirm",
+        "Type": "Boolean",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "PublishBatch",
+    "Route": "Admin/CombinedResults/Batch/{id:guid}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Guid",
+        "Source": null
+      },
+      {
+        "Name": "confirm",
+        "Type": "Boolean",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "Receipt",
+    "Route": "Admin/CombinedResults/Receipt/{id:long}",
+    "Methods": [
+      "GET"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int64",
+        "Source": null
+      }
+    ]
+  },
+  {
+    "Area": "Admin",
+    "Controller": "CombinedResults",
+    "Action": "Withdraw",
+    "Route": "Admin/CombinedResults/Withdraw/{id:int}",
+    "Methods": [
+      "POST"
+    ],
+    "Authorization": [
+      {
+        "Policy": null,
+        "Roles": "Admin",
+        "AuthenticationSchemes": null
+      }
+    ],
+    "Anonymous": false,
+    "Filters": [
+      "ControllerActionFilter",
+      "SaveTempDataAttribute",
+      "UnsupportedContentTypeFilter",
+      "TypeFilterAttribute",
+      "TypeFilterAttribute",
+      "ResponseCacheAttribute",
+      "AutoValidateAntiforgeryTokenAttribute"
+    ],
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "Int32",
+        "Source": null
+      },
+      {
+        "Name": "form",
+        "Type": "CombinedWithdrawal",
         "Source": null
       }
     ]

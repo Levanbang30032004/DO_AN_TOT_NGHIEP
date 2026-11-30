@@ -1,5 +1,64 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+## GV-08 — tổng hợp theo tín chỉ, yêu cầu hiện hành 30/11/2026
+
+Chủ dự án xác nhận nghiệm thu kỹ thuật GV-07 và yêu cầu GV-08 từ commit
+`2b8a96a75f44b79ecbfab4750c4e6693e7074221`. Các dòng “GV-08 chưa triển khai”
+phía dưới là lịch sử. GV-08 không thêm bảng/cột/DDL; main chỉ được đọc.
+
+Hai điểm đầu vào là kết quả thực tập và đồ án cá nhân đã công bố, còn hiệu lực
+qua `FinalResultService.PublishedForCombinationAsync`. Giữ nguyên chính sách
+50/50 của GV-06, ba thành phần/trọng số đã xác nhận của GV-07 và biên nhận
+lịch sử; không tính lại điểm nguồn. Chỉ có giá trị FinalScore hoặc
+FinalIndividualScore khác NULL không đủ làm căn cứ công bố.
+
+Admin chọn hai CourseEnrollments và PlacementId/GroupMemberId đúng sinh viên,
+đúng đợt của mỗi đăng ký. Cả hai phải Enrolled, có batch và scope được xác
+nhận, cùng TrainingProgramVersion đã Approved (hoặc Retired còn xác nhận gốc),
+đúng khoa của đợt. Nguồn tín chỉ đi qua TrainingCohorts → TrainingProgramVersions
+→ RoundTrainingScopes → CourseEnrollments; không dùng ánh xạ hồ sơ mới thay
+phiên bản lịch sử. Khi chỉ có một cặp đăng ký/kết quả, hệ thống có thể trình
+cặp đó để Admin đối chiếu; có nhiều lần học thì phải chọn rõ và ghi căn cứ.
+Không tự lấy điểm cao nhất/lần mới nhất. Sau thu hồi, giữ lựa chọn đã xác nhận
+để đối chiếu; công bố mới vẫn cần căn cứ, preview và xác nhận mới.
+
+Công thức decimal:
+`(điểm thực tập × tín chỉ thực tập + điểm đồ án × tín chỉ đồ án) / tổng tín chỉ`.
+Mỗi tín chỉ phải dương, tối đa 999,99 và có tối đa hai chữ số như GV-01; không
+hardcode/fallback. Chỉ làm tròn cuối đến hai chữ số với AwayFromZero. Điểm 0
+hợp lệ; thiếu/chưa công bố/thu hồi không thành 0. Đây là tổng hợp hai học phần,
+không phải GPA toàn khóa, điểm hệ 4, điểm chữ hoặc xếp loại tốt nghiệp.
+
+GV-08 kiểm chứng biên nhận gốc, phiếu hiện hành, chính sách, thẩm định, phân
+công và biên nhận hội đồng. Dấu thẩm định gốc phải còn là lần xác nhận mới nhất;
+không dùng GPA hiện tại hoặc tín chỉ tích lũy để xét lại quyền của kết quả đã
+công bố. Với đồ án, đối chiếu đầy đủ phiên bản lịch/hội đồng/phân công và phiếu,
+sử dụng dấu thẩm định trong biên nhận gốc; không nới schema verifier hoặc sửa
+biên nhận GV-07. Biên nhận cũ không đủ căn cứ kiểm chứng cần đối chiếu, không
+được tự nâng cấp hoặc tính lại để phục vụ GV-08.
+
+Biên nhận riêng `GV08.CombinedResult`, action `GV08.Published.v1` và
+`GV08.Withdrawn.v1`, ghi append-only vào AuditLogs. Mỗi lần công bố giữ cặp
+đăng ký/đợt, chương trình/khóa/ngành/phiên bản/nguồn, tín chỉ, hai biên nhận
+nguồn, chính sách, điểm, công thức, kết quả, căn cứ, người và thời điểm công bố.
+Token preview được DataProtection bảo vệ, gắn Admin/sinh viên/nguồn/phiên bản,
+hết hạn 20 phút. Công bố đơn hoặc tối đa 100 sinh viên kiểm lại toàn bộ trong
+transaction Serializable và khóa quản trị hiện có; một dòng sai thì batch
+không ghi công bố nào. Revision ngăn replay kể cả sau thu hồi.
+
+Nguồn đổi/thu hồi, enrollment thu hồi hoặc phạm vi thay đổi làm biên nhận tổng
+hợp mất hiệu lực hiển thị/tải. Admin phải đối chiếu, thu hồi có lý do rồi xem
+trước/xác nhận mới. Không cập nhật/xóa biên nhận cũ, không sửa phiếu/điểm nguồn.
+Admin đọc lại snapshot lịch sử qua `Receipt/{id}`, phân biệt rõ với trạng thái
+hiện tại. Excel lọc cùng phạm vi với danh sách, tách cột dự kiến/đã công bố.
+
+Chỉ Admin quản lý, công bố và xuất danh sách. Student vào Student/Results hoặc
+Student/CombinedResults để xem/tải đúng kết quả tổng hợp hiện hành của mình;
+đổi ID bị chặn phía server. Khi chưa công bố/thu hồi/nguồn sai, không trả điểm
+hoặc snapshot dự kiến cho Student. Không mở quyền tổng hợp mới cho Lecturer
+hoặc Employer; giữ bốn vai trò và chức năng đánh giá cũ.
+
+
 ## GV-07 theo yêu cầu từ commit 4534859 — 30/11/2026
 
 Triển khai ba thành phần đồ án: ThesisSupervisor, ThesisEnterprise,

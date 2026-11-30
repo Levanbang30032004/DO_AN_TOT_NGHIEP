@@ -1,0 +1,4 @@
+@model CombinedArchive
+@{ViewData["Title"]="Biên nhận tổng hợp lịch sử";ViewData["DashboardRole"]=AppRoles.Admin;}
+@section Styles { <link rel="stylesheet" href="~/css/grading.css" asp-append-version="true" /> }
+<div class="grading-page"><header class="admin-page-heading"><div><p class="page-eyebrow">GV-08 · BIÊN NHẬN LỊCH SỬ #@Model.Id</p><h1>Kết quả tổng hợp được lưu tại thời điểm công bố</h1><p>@Model.Actor · @ThesisRoundText.Local(Model.At) (UTC+7) · căn cứ: @Model.Reference</p></div><a class="btn btn-default" href="/Admin/CombinedResults/@Model.StudentId">Về trạng thái hiện tại</a></header><p class="alert alert-info">Đây là bản lưu lịch sử. Xem trạng thái hiện tại để xác định công bố còn hiệu lực.</p><partial name="~/Features/Evaluation/Views/Evaluations/_CombinedSource.cshtml" model="Model.Source" /></div>
