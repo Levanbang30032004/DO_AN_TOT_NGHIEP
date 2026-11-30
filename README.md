@@ -2,7 +2,114 @@
 
 <!-- gv07-main-20261130:start -->
 <a id="gv07-main"></a>
-## GV-07 — đang hoàn tất kiểm tra và triển khai, 30/11/2026
+## GV-07 — đã triển khai main và kiểm chứng, 30/11/2026
+
+**Chủ dự án đã trực tiếp triển khai GV-07 bằng PowerShell ngày 30/11/2026.**
+Chủ dự án cung cấp hai kết quả:
+
+- MainApply: `PASS main GV07 DDL/preservation:
+  C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6`.
+- Verify: `PASS final main preservation: 37 original tables, private files/keys,
+  full metadata and CHECKDB.`
+
+Đã đọc lại biên nhận bảo vệ `GV07Main`, ghi lúc
+`2026-11-30T08:27:53.0420234Z` (15:27:53 UTC+7): schema đúng như trên,
+hash SQL và hash backup khớp, Preserved=true. “37 original tables” là số bảng
+cũ được đối chiếu bảo toàn, không phải tổng số bảng sau GV-07. Schema đích là
+**40 bảng nghiệp vụ + sysdiagrams = 41 bảng, 22 trigger, một sequence**.
+
+Lượt xác minh tiếp theo không chạy lại MainApply, không tạo database, không
+reset fixture, không viết lại GV-07 và không chạy lại 456 hồi quy đã đạt.
+Mã vẫn ở commit `e761548`; giữ các chỉnh sửa README từ lượt trước.
+RAM đầu lượt 0,53 GiB; C/F 90,30/47,13 GiB. Không có host/runner thử còn sót,
+chỉ có ba tiến trình dotnet thuộc công cụ VS Code; giữ nguyên chúng.
+Kết quả độc lập sau triển khai được ghi dưới đây, tách với output triển khai
+do chủ dự án cung cấp.
+
+**Kết quả kiểm chứng cuối sau lần chủ dự án triển khai — 30/11/2026**
+
+Trợ lý không chạy lại MainApply. Đã chạy Verify độc lập và Verify sau kiểm thử,
+cả hai đều đạt: bảo toàn đủ 37 bảng cũ theo snapshot, tệp riêng, DataProtection
+keys, toàn bộ metadata và CHECKDB. SELECT main xác nhận **41 bảng = 40 bảng
+nghiệp vụ + sysdiagrams, 22 trigger, một sequence**, đủ hai cột mới trong
+Evaluations, 339 Student, 23 Lecturer, 367 Users; chưa có DefenseCouncils.
+Không tạo lịch, trọng số, phiếu hoặc biên bản giả cho sinh viên thật.
+
+| Phạm vi hoàn tất | Kết quả thực tế |
+| --- | --- |
+| Native GV-07 `--continue` | 32 đạt, 0 lỗi; tiếp tục đúng fixture có sẵn, không reset |
+| Chrome GV-07 | 46 đạt, 0 lỗi; đủ bốn vai trò, responsive 320/390/768/1440 px |
+| MainReadOnly/TestServer | 41 đạt, 0 lỗi; đúng fingerprint, đủ số tài khoản, bốn vai trò, mọi lệnh đã kiểm là SELECT |
+| Verify main sau kiểm thử | PASS: dữ liệu/tệp/keys/full metadata/CHECKDB khớp bộ bảo vệ |
+| Kiểm tra bàn giao cuối | 1.622 guard tĩnh đạt; cú pháp JS và git diff --check đạt |
+| 456 hồi quy đã đạt | Tái sử dụng kết quả, không chạy lại vì không đổi mã ứng dụng |
+
+Native đã kiểm điều chỉnh sau thu hồi, phiếu gốc/phiếu kế tiếp, biên nhận hội đồng,
+truy cập biên bản lịch sử đúng quyền, công bố lại, làm tròn 7.205 thành 7.21,
+batch/replay, token lịch không dùng lại sau hủy và Excel. Hai sinh viên cùng nhóm
+có kết quả riêng; phiếu đồ án không làm đổi kết quả thực tập GV-06 9.01.
+
+Chrome đã kiểm hội đồng/khóa thành viên, nguồn và chính sách ba trọng số đã dùng,
+phân công doanh nghiệp theo phạm vi, lịch đã chấm không sửa, ba thành phần được
+công bố, PDF biên bản, Excel, thu hồi chặn tải và GVHD lập phiếu kế tiếp/công bố
+lại. Không có lỗi JavaScript hoặc static asset. Host thử đã dừng; cổng 50240 đóng.
+
+Lần native đầu lượt timeout khi RAM chỉ 0,53 GiB; sau khi chủ dự án đóng bớt
+ứng dụng, RAM đo lại 2,34 GiB và phần nối tiếp đã đạt. Không đổi SQL Server,
+không nới schema verifier hoặc tự đóng ứng dụng. Hai lỗi trong bộ Chrome đã sửa
+riêng selector: chọn checkbox thay vì input hidden cùng tên do Razor sinh, và
+kiểm ô nhập bị khóa thay vì gọi isDisabled trên fieldset. Mã ứng dụng không đổi.
+
+Log tại Git root: `.qa/test-results/gv07-continue-6.log`,
+`gv07-browser-3.log`, `gv07-main-readonly-1.log`; giữ log lỗi trước làm lịch sử.
+Đã dọn đúng 772 DLL/PDB/EXE kiểm thử có thể tái tạo, 747,08 MiB; danh sách tuyệt
+đối tại `.qa/test-results/gv07-final-clean-output.json`. Giữ web Debug, metadata,
+source/config, fixture/PDF/ZIP, log, keys, SQL và mọi backup. C/F đầu lượt
+90,30/47,13 GiB, cuối 90,30/47,86 GiB; đủ dự trữ 20 GiB cộng dự trù ở các bước.
+
+**GV-07 đã triển khai main và hoàn tất kiểm chứng liên quan; chờ chủ dự án xác
+nhận nghiệm thu.** Không còn kiểm thử bị chặn vì RAM trong phạm vi lượt này.
+Chưa tự cấu hình trọng số/nguồn học phần hoặc chạy luồng dương tính bằng dữ liệu
+sinh viên thật. GV-01–GV-06 giữ nguyên trạng thái đã bàn giao; GV-08 chưa triển
+khai. Không stage, commit hoặc push.
+
+
+
+### Lịch sử trước khi chủ dự án trực tiếp triển khai
+
+Các ghi nhận “main chưa áp dụng”, “MainApply còn chờ” và số bảng/trigger
+GV-06 trong phần dưới phản ánh trạng thái trước biên nhận 15:27:53 nêu trên.
+
+
+**Lượt tiếp tục từ commit `e761548` — 30/11/2026:** cây làm việc sạch trước
+lượt này; không viết lại GV-07 và không chạy lại 456 hồi quy đã đạt.
+
+- Đầu lượt RAM 0,49 GiB; C/F 90,30/47,13 GiB. Không có runner/host .NET hoặc
+  bridge Node còn sót; ba tiến trình dotnet đang có là công cụ SQL/C# của VS Code,
+  được giữ nguyên. Không đóng ứng dụng người dùng hoặc đổi cấu hình SQL Server.
+- Đã chạy `Gv07.Checks --continue` trên fixture hiện có với workstation GC riêng
+  tiến trình. Exit 1 do SQL timeout tại Stage3SchemaVerifier, trước assertion
+  nghiệp vụ và trước thao tác ghi. Log: `.qa/test-results/gv07-continue-4.log`.
+  Không reset fixture; phần điều chỉnh/biên nhận/công bố lại/replay vẫn còn chờ.
+- Đã xác minh file backup còn đúng SHA-256 trong manifest; hash SQL hiện tại,
+  hash SQL trong backup/rehearsal và hash backup liên kết rehearsal đều khớp.
+  Rehearsal ghi Preserved=true, schema main phục hồi
+  `C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6`.
+  Chưa thể kết luận dữ liệu/tệp/keys main hiện tại còn khớp snapshot chỉ từ hash
+  file; runner phải đối chiếu lại chúng trước DDL. Không tạo backup/DB thừa.
+- SELECT metadata main xác nhận **37 bảng = 36 nghiệp vụ + sysdiagrams,
+  17 trigger, một sequence, chưa có DefenseCouncils**. SQL Server báo
+  process_physical_memory_low=True; RAM đo lại 1,07 GiB, SQL dùng khoảng 113 MiB.
+  Vì native bắt buộc chưa đạt, chưa chạy Chrome/MainApply/Verify/main TestServer.
+  Main vẫn GV-06; không nới schema verifier để chạy mã GV-07 với schema cũ.
+- Chưa thêm lịch, trọng số, phiếu hoặc biên bản giả vào main. Không có host thử
+  được giữ chạy. Dung lượng cuối C/F 90,30/47,13 GiB; giữ nguyên output web và
+  GV07/GV04 đang cần cho kiểm tiếp, fixture/tệp/log/keys/backup.
+- Bước nối tiếp vẫn là `--continue` sau khi giải phóng thêm RAM và SQL hết
+  tình trạng thiếu bộ nhớ; sau đó Chrome, đối chiếu snapshot/storage, MainApply,
+  main TestServer chỉ đọc và Verify/CHECKDB. Chưa triển khai GV-08;
+  không stage, commit hoặc push.
+
 
 Tiếp tục từ commit `4534859`. Mã GV-07, SQL trên database tổng hợp và rehearsal
 bản phục hồi đã có đã hoàn thành. **Main chưa áp dụng GV-07**; đang kiểm tra

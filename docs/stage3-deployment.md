@@ -1,5 +1,19 @@
 # Giai đoạn 3 — đã triển khai database chính, 29/11/2026
 
+**Cập nhật GV-07 ngày 30/11/2026:** chủ dự án đã trực tiếp chạy MainApply và
+Verify thành công bằng PowerShell. Biên nhận `GV07Main` lúc 15:27:53 UTC+7
+có schema `C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6`,
+hash SQL/backup khớp và Preserved=true. Schema đích có 40 bảng nghiệp vụ +
+sysdiagrams, 22 trigger, một sequence. Trợ lý không chạy lại MainApply;
+đã Verify độc lập và Verify sau kiểm thử đạt, bảo toàn dữ liệu 37 bảng gốc,
+tệp/keys, full metadata và CHECKDB. Native --continue đạt 32; Chrome đạt 46;
+MainReadOnly/TestServer bốn vai trò đạt 41. Không đổi mã ứng dụng, không chạy lại
+456 hồi quy hoặc reset fixture. Chỉ sửa hai selector trong bộ Chrome.
+SELECT main xác nhận 41 bảng, 22 trigger, một sequence, giữ 339 Student,
+23 Lecturer, 367 Users và chưa tạo hội đồng/phiếu giả. Chi tiết tại
+[README hiện hành](../README.md#gv07-main). Các dòng “main đang chờ” dưới đây
+là lịch sử trước lần chủ dự án triển khai, không phải trạng thái hiện tại.
+
 ## GV-07 — SQL dùng chung và rehearsal đã đạt, main đang chờ kiểm tra cuối
 
 `database/deployment/20261130_GV07.sql`, SHA-256
