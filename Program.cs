@@ -90,6 +90,8 @@ builder.Services.AddSingleton<FinalResultPolicy>();
 builder.Services.AddScoped<FinalResultService>();
 builder.Services.AddScoped<RoundGradingPolicyService>();
 builder.Services.AddScoped<InternshipGradingService>();
+builder.Services.AddScoped<ThesisDefenseService>();
+builder.Services.AddScoped<ThesisGradingService>();
 builder.Services.AddSingleton<GradeBatchStore>();
 builder.Services.AddScoped<InternshipRecruitmentService>();
 builder.Services.AddScoped<InternshipPlacementService>();

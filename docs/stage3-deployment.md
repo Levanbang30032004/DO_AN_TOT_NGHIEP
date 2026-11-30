@@ -1,5 +1,29 @@
 # Giai đoạn 3 — đã triển khai database chính, 29/11/2026
 
+## GV-07 — SQL dùng chung và rehearsal đã đạt, main đang chờ kiểm tra cuối
+
+`database/deployment/20261130_GV07.sql`, SHA-256
+`730DB68152A0B8D95359D3CBC8B3AA128DB09466F834329C787E556BE2BF2A0C`,
+thêm DefenseCouncils, DefenseCouncilMembers, ThesisDefenseSchedules,
+ThesisEnterpriseAssignments và hai cột nullable vào Evaluations
+(DefenseScheduleId, ThesisEnterpriseAssignmentId). Giữ 17 trigger cũ, thêm 5;
+không thêm sequence hoặc đổi điểm, tài khoản, đào tạo/enrollment cũ.
+Runner `scripts/deploy-gv07.ps1` dùng lại guard/snapshot/storage backup,
+kiểm đúng baseline GV-06, không writer, đủ dung lượng, COPY_ONLY/CHECKSUM,
+VERIFYONLY, phục hồi thực tế trên bản RESTRICTED_USER hiện có và rehearsal
+đúng hash script/backup/schema/data. Không tạo DB mới. Các bước SharedApply,
+Backup, Rehearse đã đạt; MainApply/Verify còn chờ kết quả kiểm liên quan.
+Lần nối tiếp gặp timeout ở bước đọc/verifier khi SQL Server báo thiếu bộ nhớ
+vật lý (RAM máy dưới 1 GiB); chưa chạy MainApply. Không nới metadata guard,
+không đổi cấu hình SQL để tiếp tục. Cần chạy phần native còn lại và Chrome đạt
+khi đủ tài nguyên, rồi đối chiếu lại hash/data/storage trước main.
+Schema sau rehearsal: sạch
+`487961B99085EC9915C8C5B547D91B3E5832C4903338C4E81EA034B7941CB3CE`,
+main phục hồi `C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6`.
+Runtime tiếp tục kiểm toàn bộ metadata bằng đúng hai fingerprint này; giữ
+sysdiagrams/ordinal đã được duyệt, không nới guard để chấp nhận schema lạ.
+Chi tiết và trạng thái cuối tại [README GV-07](../README.md#gv07-main).
+
 ## GV-06 đã triển khai main — 30/11/2026
 
 `scripts/deploy-gv06.ps1 -Mode MainApply -Authorized` đã đạt sau native GV-06

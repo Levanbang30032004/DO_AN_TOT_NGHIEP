@@ -37,7 +37,7 @@ public sealed class StudentResultsController(FinalResultService results) : Contr
         sheet.Cell(4,1).Value="Điểm cuối đã công bố";sheet.Cell(4,2).Value=(double)result.Final;
         sheet.Cell(4,2).Style.NumberFormat.Format="0.00";
         sheet.Cell(5,1).Value="Công bố lúc (UTC+7)";sheet.Cell(5,2).Value=ThesisRoundText.Local(result.PublishedAt);
-        sheet.Cell(6,1).Value="Tỷ lệ tạm phục vụ đồ án; không phải quy định chính thức của nhà trường.";
+        sheet.Cell(6,1).Value=result.Policy==null?"Tỷ lệ tạm phục vụ đồ án; không phải quy định chính thức của nhà trường.":"Chính sách v"+result.Policy.Version+": "+string.Join(" + ",result.Policy.Parts.Select(p=>GradingText.Evaluator(p.Type)+" × "+p.Weight+"%"))+"; nguồn: "+result.Policy.Reference;
         var row=8;
         foreach(var component in result.Components) {
             sheet.Cell(row,1).Value=GradingText.Evaluator(component.Type);sheet.Cell(row,2).Value=component.Evaluator;

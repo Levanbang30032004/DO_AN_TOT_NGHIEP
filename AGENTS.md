@@ -1,5 +1,19 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## Phạm vi GV-07 được yêu cầu riêng — 30/11/2026
+
+Tiếp tục từ commit `4534859` để triển khai GV-07: hội đồng, lịch, phân công
+doanh nghiệp đồ án và ba thành phần GVHD/ThesisEnterprise/DefenseCouncil.
+Các mô tả “lượt hiện tại chỉ GV-06”, “chưa triển khai GV-07” và phạm vi GV-03
+ở phần lịch sử bên dưới không thay thế yêu cầu GV-07 riêng đang thực hiện.
+Không tự đặt trọng số; chỉ Admin nhập đủ ba trọng số dương, tổng 100%, nguồn
+và xác nhận theo đợt. Điểm mới theo từng sinh viên, không tự dùng phiếu nhóm
+hoặc điểm phản biện; kết quả hội đồng do người được chỉ định xác nhận theo
+biên bản và phiếu thành viên, không tự lấy trung bình. GV-06 giữ nguyên,
+GV-08 chưa triển khai. Không tạo lịch/điểm/biên bản giả trên main.
+Mã và SQL dùng chung/rehearsal đã có; trạng thái triển khai cuối cùng ở hai
+README và docs/stage3-deployment.md. Giữ toàn bộ quy tắc bảo toàn/guard bên dưới.
+
 ## Chính sách điểm đã thống nhất — 30/11/2026
 
 - Hai học phần có phiếu độc lập; không lấy điểm doanh nghiệp/GVHD của học phần

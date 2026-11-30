@@ -32,7 +32,7 @@ internal static class GradingRules
         await db.Users.AnyAsync(u => u.UserId == actor.UserId && u.IsActive && u.UserRoles.Any(r => r.Role.RoleCode == actor.Role) &&
             (actor.Role != AppRoles.Lecturer || u.Lecturer != null) && (actor.Role != AppRoles.Employer || u.CompanyCompanyNavigation != null && u.CompanyCompanyNavigation.VerificationStatus == "Approved")),
         "Bạn không có quyền truy cập chức năng đánh giá này.", 403);
-    public static bool Pair(string module, string evaluator) => module == "Internship" && evaluator is "Enterprise" or "InternshipLecturer" || module == "Thesis" && evaluator is "ThesisSupervisor" or "ThesisReviewer";
+    public static bool Pair(string module, string evaluator) => module == "Internship" && evaluator is "Enterprise" or "InternshipLecturer" || module == "Thesis" && evaluator is "ThesisSupervisor" or "ThesisReviewer" or "ThesisEnterprise" or "DefenseCouncil";
     public static bool Precision(decimal value) => decimal.Round(value, 2) == value;
     public static decimal Total(IReadOnlyList<RubricCriterionRow> criteria, IReadOnlyList<EvaluationScoreForm> scores)
     {

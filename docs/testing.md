@@ -12,6 +12,25 @@ không ghi fixture hay thử thay đổi mật khẩu. Xem [kết quả GV-05](.
 
 # Build và kiểm tra từ repository riêng
 
+## GV-07 — kiểm có phạm vi
+
+`tests/Gv07.Checks` là executable net10.0 opt-in, chỉ nhận đúng database tổng
+hợp dùng chung qua GV07_SQL_TEST_CONNECTION. Không dotnet test, reset/seed
+database đang có, không main hoặc bản phục hồi cho fixture. Tái dùng tài khoản,
+doanh nghiệp và chương trình tổng hợp hiện có; tạo thêm đợt/nhóm/phiếu tổng hợp.
+`--native` chuẩn bị và kiểm luồng; `--continue` nối tiếp fixture sau công bố
+7.04 để kiểm thu hồi/phiếu điều chỉnh/công bố lại; `--smoke` chỉ đọc/HTTP trên
+fixture hoàn thành. Không chạy lại native đầy đủ trên fixture đã chấm.
+`--browser` khởi động bridge tổng hợp cho browser-checks.cjs, tự dừng host và
+kiểm cổng đóng. Test file/minutes/report nằm riêng trong .qa/test-results,
+không dùng kho main. Các ca FK/unique/trigger âm tính dùng transaction rollback.
+Hồi quy liên quan Grading/FinalResults/ThesisWorkflow dùng Stage3__Enabled=false
+riêng tiến trình. Main dùng Gv04.Checks TestServer chỉ đọc với interceptor chặn
+ghi SQL, tắt worker/sinh key; không thử đăng nhập/đổi mật khẩu tài khoản thật.
+Build/restore dùng artifacts chung và kiểm dự trữ 20 GiB cộng peak trước chạy.
+Kết quả thực chạy và tài nguyên còn thiếu ở [README GV-07](../README.md#gv07-main).
+
+
 ## Kiểm tra GV-06 — 30/11/2026
 
 `tests/Gv06.Checks` là console opt-in trên đúng database tổng hợp dùng chung

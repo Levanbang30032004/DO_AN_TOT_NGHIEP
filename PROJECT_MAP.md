@@ -1,5 +1,16 @@
 # Bản đồ source code
 
+**GV-07 — 30/11/2026:** `Admin/ThesisDefense` (hội đồng, lịch, doanh nghiệp,
+policy, grading, batch/Excel); `/{Admin|Student|Lecturer|Employer}/Defense`
+(hồ sơ, lịch, phiếu cá nhân, xác nhận hội đồng và tải tệp đúng phạm vi).
+`Features/Evaluation/Services/ThesisDefenseService*.cs`, `ThesisGradingService`,
+`FinalResultService.Thesis`, `RoundGradingPolicyService.Thesis` mở rộng hệ thống
+chấm hiện có. Phiếu thành viên dùng Evaluations/EvaluationScores; một điểm
+hội đồng theo sinh viên dùng biên nhận trong AuditLogs, không tự trung bình.
+`Models/Entities/ThesisDefense.cs`, `Data/DoAnDbContext.Gv07.cs`, SQL/runner
+`20261130_GV07.sql` / `deploy-gv07.ps1`, `tests/Gv07.Checks`.
+Xem trạng thái SQL/main, schema và kiểm tra tại [README GV-07](README.md#gv07-main).
+
 **GV-06 — 30/11/2026:** `/Admin/InternshipGrading`, `Policy/{roundId}`, Excel
 và xem trước/công bố hàng loạt; controller/views trong `Areas/Admin`.
 `Features/Evaluation/Services/{RoundGradingPolicyService,InternshipGradingService,

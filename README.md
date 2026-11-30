@@ -1,5 +1,148 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- gv07-main-20261130:start -->
+<a id="gv07-main"></a>
+## GV-07 — đang hoàn tất kiểm tra và triển khai, 30/11/2026
+
+Tiếp tục từ commit `4534859`. Mã GV-07, SQL trên database tổng hợp và rehearsal
+bản phục hồi đã có đã hoàn thành. **Main chưa áp dụng GV-07**; đang kiểm tra
+nối tiếp trước DDL. Các mục GV-06 trở về trước dưới đây là lịch sử theo từng lượt.
+
+### Chức năng và quy tắc triển khai
+
+- Tận dụng EvaluationService, RubricService, RoundGradingPolicyService,
+  FinalResultService, batch/receipt/thu hồi và thẩm định GV-05 hiện có.
+- Điểm đồ án mới gồm đúng ThesisSupervisor, ThesisEnterprise và DefenseCouncil.
+  Admin nhập đủ ba trọng số decimal dương, tổng 100%, nguồn và xác nhận theo
+  đợt. Không có tỷ trọng mặc định. Đợt mới thiếu xác nhận không dùng 50/50 cũ;
+  chính sách đã có phiếu/điểm/lịch sử công bố bị khóa.
+- GV-07 dùng phiếu cá nhân cho từng sinh viên ở cả ba thành phần. Không tự
+  suy điểm cá nhân từ phiếu nhóm, không ghép phiếu khác sinh viên hoặc học phần.
+  Phiếu nhóm/phản biện và công thức hai thành phần cũ vẫn được giữ cho lịch sử.
+  Báo cáo tiến độ nhóm vẫn do một đại diện nộp chung theo GV-05.
+- Hội đồng có vai trò do Admin nhập và các cờ phân công: hoạt động, phải có phiếu,
+  được xác nhận kết quả. Không đặt số thành viên chính thức của trường.
+  Quy tắc cho phép/loại GVHD khỏi hội đồng phải được chọn rõ; không tự chấm cho
+  nhóm có chính mình. Không tạo vai trò tài khoản Council.
+- Các thành viên chấm độc lập bằng Rubric/Evaluations/EvaluationScores. Người
+  được chỉ định xác nhận một điểm hội đồng cho từng sinh viên, kèm nguồn,
+  diễn giải, biên bản PDF và danh sách phiếu hiện hành. Không tự lấy trung bình
+  thành viên, không đưa từng thành viên thành một thành phần điểm cuối.
+- Phân công doanh nghiệp gắn từng ThesisGroupMember và đúng Employer được
+  liên kết doanh nghiệp đã duyệt. Không suy từ placement thực tập. Khi thay
+  phân công, thu hồi bản cũ và lưu bản mới; phải thu hồi công bố liên quan trước.
+  Snapshot điểm giới hạn theo sinh viên; phân công người khác không đổi kết quả.
+- Lịch có xem trước/xác nhận/công bố/điều chỉnh/hủy có lý do, thời gian UTC+7 và
+  thời lượng do Admin nhập. Kiểm cùng đợt, nhóm đủ enrollment/GPA/GVHD/đề tài/
+  báo cáo/thẩm định; không kiểm nợ môn hoặc tín chỉ tích lũy tối thiểu.
+  Chống trùng nhóm, phòng và thời gian thành viên kể cả khác hội đồng.
+  Thành phần hội đồng khóa khi có lịch hiệu lực; lịch đã có phiếu không sửa/hủy.
+  Không tự đánh dấu nhóm hoàn thành hoặc bảo vệ thành công.
+- Công bố cần đủ ba thành phần cá nhân hợp lệ và biên nhận hội đồng hiện hành.
+  Thiếu điểm giữ trạng thái chưa đủ; điểm 0 hợp lệ. Decimal, làm tròn hai chữ số,
+  midpoint away from zero là quy tắc triển khai hiện hành. GV-06 50/50 giữ nguyên.
+  GV-08 chưa triển khai; không hardcode tín chỉ hoặc tự nhập dữ liệu còn thiếu.
+
+### Database và quan hệ phục vụ báo cáo Chương 2/3
+
+Bổ sung bốn bảng, dự kiến main **40 bảng nghiệp vụ + sysdiagrams = 41 bảng**,
+**22 trigger (giữ 17, thêm 5), một sequence** sau triển khai đạt.
+Bảng thứ tư quản lý phân công Employer riêng, tránh cấp quyền theo thực tập.
+Kết quả hội đồng dùng biên nhận append-only trong AuditLogs, không cần bảng thứ năm.
+
+| Bảng mới | Khóa và dữ liệu chính |
+| --- | --- |
+| DefenseCouncils | CouncilId; FK ThesisRoundId, CreatedByUserId; tên, trạng thái, ConflictRule, nguồn, thời gian thành lập, rowversion |
+| DefenseCouncilMembers | MemberId; FK CouncilId, LecturerId; nhãn vai trò, IsActive, RequiredToScore, CanConfirm, rowversion; unique thành viên hoạt động trong hội đồng |
+| ThesisDefenseSchedules | ScheduleId; FK composite CouncilId/ThesisRoundId và GroupId/ThesisRoundId; StartUtc, EndUtc, RoomCode, Location, trạng thái, người/thời gian xác nhận/công bố, rowversion; unique lịch nhóm còn hiệu lực |
+| ThesisEnterpriseAssignments | AssignmentId; FK GroupMemberId, CompanyId, EmployerUserId, ConfirmedByUserId; nguồn, trạng thái, thời gian xác nhận, rowversion; unique phân công đang hoạt động cho thành viên nhóm |
+
+Evaluations thêm hai cột nullable DefenseScheduleId và ThesisEnterpriseAssignmentId.
+FK lịch/nhóm bảo đảm phiếu đúng nhóm; phiếu mới bắt buộc ThesisIndividual,
+đúng người chấm được phân công. Tái sử dụng EvidenceFileUrl/SupersedesEvaluationId
+của GV-06 để giữ PDF và chuỗi phiếu điều chỉnh. Không sửa bảng đào tạo/tài khoản,
+không seed hoặc đổi điểm cũ. SQL/Entity/DbContext/verifier được cập nhật đồng bộ.
+
+SQL `database/deployment/20261130_GV07.sql` có SHA-256
+`730DB68152A0B8D95359D3CBC8B3AA128DB09466F834329C787E556BE2BF2A0C`.
+Đã backup COPY_ONLY/CHECKSUM/VERIFYONLY, phục hồi thực tế trên bản
+RESTRICTED_USER hiện có và rehearsal đúng hash SQL/backup; đối chiếu dữ liệu cũ
+và CHECKDB đạt, không tạo database mới. Hai schema GV-07 đã kiểm chứng:
+sạch `487961B99085EC9915C8C5B547D91B3E5832C4903338C4E81EA034B7941CB3CE`,
+bản main phục hồi `C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6`.
+Runtime tiếp tục kiểm toàn bộ metadata; giữ sysdiagrams và ordinal được duyệt.
+
+### File, cách sử dụng và kết quả hiện tại
+
+- Admin: `/Admin/ThesisDefense` quản lý hội đồng; `/Admin/Defense` điều kiện,
+  lịch và doanh nghiệp; `/Admin/ThesisDefense/Policy/{round}` nhập trọng số;
+  `/Admin/ThesisDefense/Grading` theo dõi, xem trước, batch, công bố và Excel.
+- Student/Lecturer/Employer: `/{role}/Defense` đúng phạm vi. Lecturer phân biệt
+  phiếu GVHD và phiếu thành viên; chỉ người được chỉ định có màn hình xác nhận
+  hội đồng. Student xem điểm qua Results sau công bố; tệp được kiểm quyền.
+- File chính: `Models/Entities/ThesisDefense.cs`, `Data/DoAnDbContext.Gv07.cs`;
+  `Features/Evaluation/Services/ThesisDefenseService*.cs`, ThesisGradingService,
+  FinalResultService.Thesis, RoundGradingPolicyService.Thesis; controller/views
+  Defense và Admin/ThesisDefense, model/binding/rubric/files/results hiện có.
+  SQL/runner GV-07, `tests/Gv07.Checks`, kiểm MVC/main chỉ đọc và tài liệu.
+- Ba hồi quy RAM Grading/FinalResults/ThesisWorkflow: **146 + 141 + 169 = 456 đạt**.
+  Giữ 262 action cũ, thêm 27 = 289; 159 Razor view discoverable.
+- Native SQL/HTTP đã đi qua 42 assertion: chính sách, khóa, điều kiện, quyền,
+  lịch/trùng, FK/unique/trigger, phiếu 0–10, ba thành phần và công bố cá nhân.
+  Phần điều chỉnh gặp lỗi EF collection/union đã sửa; đang chạy nối tiếp trên
+  fixture hiện có. Timeout SQL xuất hiện khi máy thiếu RAM; không tắt guard,
+  không đổi cấu hình SQL Server hoặc reset dữ liệu thử.
+- Chrome, kiểm tra main chỉ đọc, đối chiếu cuối và cập nhật dung lượng: còn chờ.
+  Chưa tự cấu hình trọng số, lịch, điểm hoặc biên bản cho sinh viên thật.
+  Không stage/commit/push, không giữ website chạy; chờ chủ dự án nghiệm thu.
+### Trạng thái nối tiếp và phần chờ tài nguyên
+
+Bản mã cuối đã build web/GV07/GV04/Grading/FinalResults với 0 lỗi, 0 cảnh báo;
+Grading 146 và FinalResults 141 được chạy lại sau sửa, đều đạt. Tổng cùng
+ThesisWorkflow 169 đã đạt là 456. Hợp đồng MVC cuối vẫn giữ 262 action cũ,
+tổng 289 action và 159 Razor view. Kiểm tra tĩnh bàn giao 1.621 đạt;
+`git diff --check` đạt. Chưa coi phần native còn lại hoặc Chrome là đạt.
+
+Các lượt `--continue` sau sửa EF đều timeout ở bước đọc/startup verifier,
+chưa ghi thêm dữ liệu. SQL Server đã báo `process_physical_memory_low=True`;
+RAM đo trong lần tiếp tục chỉ 0,54–0,91 GiB, lần cuối 0,68 GiB. Đã dừng build
+server, build tuần tự không giữ server và thử workstation GC riêng tiến trình
+test; không tắt verifier, không đổi cấu hình SQL, không đóng ứng dụng của chủ dự án.
+Cần giải phóng thêm khoảng 1–2 GiB RAM để chạy tiếp kiểm SQL/Chrome ổn định.
+
+Main hiện vẫn ở GV-06: **36 bảng nghiệp vụ + sysdiagrams, 17 trigger, một
+sequence**. DDL GV-07 mới chỉ ở DB tổng hợp và bản phục hồi. Verifier của mã
+GV-07 yêu cầu schema mới; không chạy bản mã này với schema main cũ hoặc nới
+guard để chạy tạm. Không có website/bridge kiểm thử được giữ chạy.
+Chưa tạo chính sách/trọng số/điểm/lịch/biên bản giả cho sinh viên thật.
+
+Các bước còn lại: dùng fixture đang có để chạy `Gv07.Checks --continue`,
+sau đó Chrome, MainApply, main TestServer chỉ đọc và Verify. Runner continuation
+kiểm thêm token lịch đã dùng không được replay sau hủy lịch. Giữ fixture,
+phiếu/biên nhận/biên bản đã tạo; không chạy lại native từ đầu hay reset.
+Backup/rehearsal cần được đối chiếu hash/data/storage còn khớp trước DDL main.
+
+C/F đầu GV-07 91,47/47,97 GiB; cuối lượt tiếp tục 90,32/47,13 GiB.
+Đã dọn 1.546 DLL/PDB/EXE của bốn runner đã kiểm xong, 1.494,52 MiB,
+theo danh sách tuyệt đối đã xác minh tại
+`.qa/test-results/gv07-completed-clean-output.json`. Giữ web Debug và
+Gv07/Gv04 Debug đang cần cho kiểm nối tiếp, cùng metadata/config/source,
+fixture/PDF/ZIP, log, keys, SQL và backup. Không stage/commit/push.
+
+| Mã | Trạng thái hiện hành |
+| --- | --- |
+| GV-01 | Chức năng có trên main; chờ chương trình/tín chỉ/mapping chính thức |
+| GV-02 | Chức năng có trên main; không tự tạo enrollment khi thiếu nguồn |
+| GV-03 | Giữ phân công và những mục còn cần chủ dự án đối chiếu |
+| GV-04 | Đã triển khai main; chờ nguồn đối tác/chỉ tiêu/học vụ thật |
+| GV-05 | Đã triển khai main; thẩm định theo nội dung hiện hành, chờ nghiệm thu nguồn thật |
+| GV-06 | Đã triển khai main; 50/50 theo đợt xác nhận, bảo toàn lịch sử 60/40 |
+| GV-07 | Mã/build/hồi quy và SQL/rehearsal đã có; native còn lại, Chrome và main chưa hoàn tất do thiếu RAM |
+| GV-08 | Chưa triển khai; không hardcode tín chỉ hoặc tự đặt nguồn thiếu |
+
+<!-- gv07-main-20261130:end -->
+
+
 <!-- gv06-main-20261130:start -->
 <a id="gv06-main"></a>
 ## GV-06 và đính chính chính sách điểm — 30/11/2026

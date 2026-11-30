@@ -30,7 +30,7 @@ public sealed class RoundPolicyForm
 }
 // AuditLogs already provides append-only version history. No new policy table,
 // automatic rollout, or changes to historical configuration/receipts.
-public sealed class RoundGradingPolicyService(DoAnDbContext db,TimeProvider clock)
+public sealed partial class RoundGradingPolicyService(DoAnDbContext db,TimeProvider clock)
 {
     public const string Entity="RoundGradingPolicy";
     private static string Key(int round)=>"Internship:"+round;

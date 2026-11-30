@@ -4,12 +4,12 @@
     <header class="admin-page-heading"><div><p class="page-eyebrow">ĐỐI CHIẾU TRƯỚC KHI CÔNG BỐ</p><h1>@r.Slot.Name</h1><p>@r.Slot.Code · @r.Slot.Round · @r.Slot.Subject</p></div><a class="btn btn-default" href="/Admin/FinalResults?Module=@r.Slot.Module">Về danh sách</a></header>
     @if(TempData["ResultSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
     <section class="rp-panel"><h2>Kết quả dự kiến</h2>
-        <p>Tỷ lệ hiện tại: @r.Weights.First.ToString("0.##")% @GradingText.Evaluator(r.Slot.Module=="Internship"?"Enterprise":"ThesisSupervisor") + @r.Weights.Second.ToString("0.##")% @GradingText.Evaluator(r.Slot.Module=="Internship"?"InternshipLecturer":"ThesisReviewer"). Làm tròn điểm cuối đến hai chữ số thập phân.</p>
-        <p>Tỷ lệ tạm phục vụ đồ án, không phải quy định chính thức của nhà trường. Với khóa luận, từng người chấm ưu tiên phiếu cá nhân hợp lệ của sinh viên; nếu chưa có thì dùng phiếu nhóm.</p>
+        @if(r.Policy?.Definition.Module=="Thesis"){<p>@r.PolicyLabel</p><p>Điểm đồ án = tổng (điểm thành phần × trọng số) / 100. Đúng ba phiếu cá nhân GVHD, doanh nghiệp và biên nhận hội đồng; không dùng phản biện hoặc phiếu nhóm thay thế. Decimal, làm tròn hai chữ số theo quy tắc triển khai.</p>}else{<p>Tỷ lệ hiện tại: @r.Weights.First.ToString("0.##")% @GradingText.Evaluator(r.Slot.Module=="Internship"?"Enterprise":"ThesisSupervisor") + @r.Weights.Second.ToString("0.##")% @GradingText.Evaluator(r.Slot.Module=="Internship"?"InternshipLecturer":"ThesisReviewer"). Làm tròn điểm cuối đến hai chữ số thập phân.</p>
+        <p>Tỷ lệ tạm phục vụ đồ án, không phải quy định chính thức của nhà trường. Với khóa luận, từng người chấm ưu tiên phiếu cá nhân hợp lệ của sinh viên; nếu chưa có thì dùng phiếu nhóm.</p>}
         @if(r.Ready) {
             <p>Điểm cuối dự kiến: <strong data-final-preview>@r.Final!.Value.ToString("0.00") / 10</strong></p>
             @if(!r.RequiresWithdrawal) {
-                <form method="post" action="/Admin/FinalResults/Publish/@r.Slot.Module/@r.Slot.Id">@Html.AntiForgeryToken()<input type="hidden" name="Token" value="@Model.Token" /><p>Chỉ xác nhận sau khi đã đối chiếu sinh viên và hai phiếu bên dưới. Bản xem trước có hiệu lực đến @ThesisRoundText.Local(Model.ExpiresAt) (UTC+7).</p><button type="submit" class="btn btn-success" data-publish-result>Xác nhận công bố cho sinh viên này</button></form>
+                <form method="post" action="/Admin/FinalResults/Publish/@r.Slot.Module/@r.Slot.Id">@Html.AntiForgeryToken()<input type="hidden" name="Token" value="@Model.Token" /><p>Chỉ xác nhận sau khi đã đối chiếu sinh viên và @(r.Policy?.Definition.Module=="Thesis"?"ba thành phần bên dưới":"hai phiếu bên dưới"). Bản xem trước có hiệu lực đến @ThesisRoundText.Local(Model.ExpiresAt) (UTC+7).</p><button type="submit" class="btn btn-success" data-publish-result>Xác nhận công bố cho sinh viên này</button></form>
             }
         }
         else { <p class="alert alert-warning" role="status">@r.Reason Không công bố khi còn thiếu thành phần.</p> }

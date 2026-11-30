@@ -19,7 +19,7 @@ using Lecturer = global::DoAnTotNghiep.Models.Entities.Lecturer;
 using Evaluation = global::DoAnTotNghiep.Models.Entities.Evaluation;
 
 public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider clock, FinalResultPolicy policy, IDataProtectionProvider protection,
-    RoundGradingPolicyService? roundPolicies=null,ExecutionProgressService? progress=null)
+    RoundGradingPolicyService? roundPolicies=null,ExecutionProgressService? progress=null,ThesisDefenseService? defenses=null)
 {
     private const string Entity = "FinalResultPublication";
     private const string Published = "Result.Published.v1";
@@ -27,7 +27,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
     private sealed record Confirmation(int Format, int Actor, string Module, int Id, string Version, string Key, DateTime ExpiresAt);
     private sealed record Receipt(int Format, string Module, int Id, int StudentId, string Key, ResultWeights Weights, [property: JsonRequired] decimal Final,
         IReadOnlyList<ResultComponent> Components, int RoundId = 0, int? GroupId = null, string? SourceVersion = null,
-        AppliedGradePolicy? Policy=null,string? AppraisalVersion=null);
+        AppliedGradePolicy? Policy=null,string? AppraisalVersion=null,string? DefenseVersion=null);
     private IDataProtector Protector => protection.CreateProtector("DoAnTotNghiep.FinalResults.Confirmation.v1");
     private static string Key(string module, int id) => module + ":" + id;
     private Task Admin(int userId) => GradingRules.AuthorizeAsync(db, new(userId, AppRoles.Admin), AppRoles.Admin);
@@ -78,7 +78,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         e.Template.EvaluatorType, e.EvaluationTarget, e.EvaluatorUserId, e.EvaluatorUser.FullName, e.Template.TemplateName, e.TotalScore,
         e.GeneralComment, e.EvaluatedAt, e.EvaluationScores.OrderBy(s => s.RubricCriterion.OrderIndex).ThenBy(s => s.CriteriaId)
             .Select(s => new ResultCriterion(s.CriteriaId, s.RubricCriterion.CriteriaName, s.RubricCriterion.MaxScore, s.RubricCriterion.WeightPercent,
-                s.RubricCriterion.OrderIndex, s.Score, s.Note)).ToList(), e.InternshipPlacementId,e.ThesisGroupId,e.StudentId,e.Template.RubricCriteria.Count){EvidenceFileUrl=db.Stage3Enabled?e.EvidenceFileUrl:null});
+                s.RubricCriterion.OrderIndex, s.Score, s.Note)).ToList(), e.InternshipPlacementId,e.ThesisGroupId,e.StudentId,e.Template.RubricCriteria.Count){EvidenceFileUrl=db.Stage3Enabled?e.EvidenceFileUrl:null,DefenseScheduleId=db.Stage3Enabled?e.DefenseScheduleId:null,ThesisEnterpriseAssignmentId=db.Stage3Enabled?e.ThesisEnterpriseAssignmentId:null});
 
     private async Task<AuditLog?> Last(string module, int id)
     {
@@ -145,6 +145,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
     }
     private async Task<FinalResultCalculation> Build(FinalResultSlot s,AuditLog? log,IReadOnlyList<ResultComponent> evidence)
     {
+        if(db.Stage3Enabled&&s.Module=="Thesis"&&roundPolicies!=null&&await roundPolicies.ReadAsync("Thesis",s.RoundId) is AppliedGradePolicy thesisPolicy)return await BuildThesis(s,log,evidence,thesisPolicy);
         var weights = policy.For(s.Module); var components = SelectComponents(s, evidence, out var reason);
         var applied=s.Module=="Internship"&&roundPolicies!=null?await roundPolicies.ReadAsync(s.RoundId):null;
         if(applied!=null)weights=new(applied.Definition.Parts.Single(p=>p.Type=="Enterprise").Weight,applied.Definition.Parts.Single(p=>p.Type=="InternshipLecturer").Weight);
@@ -159,6 +160,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
             }catch(Features.Internship.Services.InternshipRuleException){reason="Chưa đủ enrollment, tiếp nhận hoặc thẩm định chính thức GV-05.";}
         }
         if (!weights.Valid) reason = "Cấu hình tỷ lệ không hợp lệ; cần hai tỷ lệ dương có tổng 100%.";
+        if(db.Stage3Enabled&&s.Module=="Thesis"&&published==null&&roundPolicies!=null&&!await roundPolicies.HasLegacyThesisHistoryAsync(s.RoundId))reason="Admin cần xác nhận chính sách ba thành phần cho đợt mới; không dùng 50/50 lịch sử.";
         if(db.Stage3Enabled&&s.Module=="Internship"&&applied==null&&published==null&&roundPolicies!=null&&!await roundPolicies.HasHistoryAsync(s.RoundId))reason="Admin cần xác nhận chính sách 50/50 cho đợt mới trước khi chấm điểm.";
         decimal? final = reason is null ? applied!=null
             ? applied.Definition.Total(components.ToDictionary(c=>c.Type,c=>c.Total))
@@ -196,7 +198,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         var history=logs.Select(l=> {
             decimal? final=null;string? reason=null;
             try {
-                if(l.ActionType==Published) {var receipt=JsonSerializer.Deserialize<Receipt>(l.DetailDescription??"");if(receipt is {Format:1 or 2 or 3} && receipt.Module==module && receipt.Id==id && receipt.StudentId==result.Slot.StudentId)final=receipt.Final;}
+                if(l.ActionType==Published) {var receipt=JsonSerializer.Deserialize<Receipt>(l.DetailDescription??"");if(receipt is {Format:1 or 2 or 3 or 4} && receipt.Module==module && receipt.Id==id && receipt.StudentId==result.Slot.StudentId)final=receipt.Final;}
                 else if(l.ActionType==Withdrawn) {using var doc=JsonDocument.Parse(l.DetailDescription??"");if(doc.RootElement.TryGetProperty("Reason",out var text))reason=text.GetString();}
             } catch(Exception e) when(e is JsonException or InvalidOperationException) { }
             return new ResultPublicationHistory(l.CreatedAt,l.Actor,l.ActionType==Published?"Công bố":l.ActionType==Withdrawn?"Thu hồi":"Cần đối chiếu biên nhận",final,reason);
@@ -224,9 +226,9 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         await StoreScore(module,id,current.Final);
         var now = clock.GetUtcNow().UtcDateTime;
         db.AuditLogs.Add(new() {ActorUserId=admin,EntityName=Entity,EntityId=key,ActionType=Published,CreatedAt=now,
-            DetailDescription=JsonSerializer.Serialize(new Receipt(current.Policy==null?2:3,module,id,current.Slot.StudentId,p.Key,current.Weights,current.Final!.Value,current.Components,
-                current.Slot.RoundId,current.Slot.GroupId,SourceVersion(current.Slot,current.Components),current.Policy,current.AppraisalVersion))});
-        NotificationWriter.Add(db,now,[current.Slot.StudentId],"Kết quả đánh giá đã được công bố","Nhà trường đã xác nhận kết quả của bạn. Mở trang kết quả để xem điểm cuối và hai phiếu thành phần.","/Student/Results");
+            DetailDescription=JsonSerializer.Serialize(new Receipt(current.Policy==null?2:current.Policy.Definition.Module=="Thesis"?4:3,module,id,current.Slot.StudentId,p.Key,current.Weights,current.Final!.Value,current.Components,
+                current.Slot.RoundId,current.Slot.GroupId,SourceVersion(current.Slot,current.Components),current.Policy,current.AppraisalVersion,current.DefenseVersion))});
+        NotificationWriter.Add(db,now,[current.Slot.StudentId],"Kết quả đánh giá đã được công bố","Nhà trường đã xác nhận kết quả của bạn. Mở trang kết quả để xem điểm cuối và "+(current.Policy?.Definition.Module=="Thesis"?"ba thành phần đã được xác nhận.":"hai phiếu thành phần."),"/Student/Results");
         await db.SaveChangesAsync(); if(tx!=null)await tx.CommitAsync(); return true;
     }
     private async Task StoreScore(string module, int id, decimal? score)
@@ -278,7 +280,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         if (slot is null) return null;
         var log=await Last(module,id); var receipt=await ParseCurrent(log,slot,await LoadEvidence([slot]));
         if(receipt is null) return null;
-        return new(module,id,slot.Code,slot.Name,slot.Round,slot.Subject,receipt.Final,receipt.Weights,log!.CreatedAt,receipt.Components);
+        return new(module,id,slot.Code,slot.Name,slot.Round,slot.Subject,receipt.Final,receipt.Weights,log!.CreatedAt,receipt.Components){Policy=receipt.Policy?.Definition};
     }
     public async Task<IReadOnlyList<PublishedResult>> StudentListAsync(int student)
     {
@@ -290,7 +292,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         var logs=await LastMany(slots); var evidence=await LoadEvidence(slots); var results=new List<PublishedResult>();
         foreach(var slot in slots) {
             var log=logs.GetValueOrDefault(Key(slot.Module,slot.Id)); var receipt=await ParseCurrent(log,slot,evidence);
-            if(receipt is not null) results.Add(new(slot.Module,slot.Id,slot.Code,slot.Name,slot.Round,slot.Subject,receipt.Final,receipt.Weights,log!.CreatedAt,receipt.Components));
+            if(receipt is not null) results.Add(new(slot.Module,slot.Id,slot.Code,slot.Name,slot.Round,slot.Subject,receipt.Final,receipt.Weights,log!.CreatedAt,receipt.Components){Policy=receipt.Policy?.Definition});
         }
         return results.OrderByDescending(r=>r.PublishedAt).ToArray();
     }
@@ -306,6 +308,10 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
     }
     private async Task<Receipt?> ParseCurrent(AuditLog? log,FinalResultSlot slot,IReadOnlyList<ResultComponent> evidence)
     {
+        if(db.Stage3Enabled&&slot.Module=="Thesis"){
+            Receipt? candidate=null;try{candidate=JsonSerializer.Deserialize<Receipt>(log?.DetailDescription??"");}catch(JsonException){}
+            if(candidate?.Format==4){var applied=roundPolicies==null?null:await roundPolicies.ReadAsync("Thesis",slot.RoundId);if(applied==null)return null;var source=await ThesisSource(slot,evidence,applied);return ParseThesis(log,source,applied);}
+        }
         var r=Parse(log,slot,evidence);if(r==null||r.Format==2)return r;
         if(r.Policy==null||!r.Policy.Definition.Valid||r.Policy.RoundId!=slot.RoundId||r.Policy.Definition.Module!=slot.Module||roundPolicies==null)return null;
         var current=await roundPolicies.ReadAsync(slot.RoundId);

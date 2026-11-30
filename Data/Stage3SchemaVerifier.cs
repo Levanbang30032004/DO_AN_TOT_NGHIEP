@@ -4,11 +4,11 @@ namespace DoAnTotNghiep.Data;
 
 public static class Stage3SchemaVerifier
 {
-    public const string ExpectedFingerprint = "310AB09CB89F8885F40948DB9372209233DE8F406A11589B09C7E83C055B9C62";
-    // GV06: evaluation evidence/revision, 36 business tables and 17 triggers.
+    public const string ExpectedFingerprint = "487961B99085EC9915C8C5B547D91B3E5832C4903338C4E81EA034B7941CB3CE";
+    // GV07: council/schedule/enterprise scopes, 40 business tables and 22 triggers.
     // Main preserves the reviewed
     // sysdiagrams and original Companies.VerifiedByUserId column ordinal.
-    public const string ExpectedMainFingerprint = "C8209B9D27E4E7DA05C4A173663B856C84DFD45357B6DB9B7E31875D4D3D0E23";
+    public const string ExpectedMainFingerprint = "C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6";
     public static async Task VerifyAsync(string connectionString)
     {
         await using var connection = new SqlConnection(connectionString);

@@ -1,5 +1,27 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+## GV-07 theo yêu cầu từ commit 4534859 — 30/11/2026
+
+Triển khai ba thành phần đồ án: ThesisSupervisor, ThesisEnterprise,
+DefenseCouncil. Admin nhập và xác nhận ba trọng số dương, tổng 100%, nguồn,
+phiên bản theo đợt; không tự dùng 50/50 lịch sử cho đợt mới. Chính sách đã dùng
+khóa; không tính lại biên nhận hai thành phần/phản biện cũ hoặc GV-06.
+Phiếu mới theo từng sinh viên, không tự kế thừa điểm nhóm hay học phần khác.
+Đại diện nhóm vẫn nộp báo cáo tiến độ chung. Council là tổ chức nghiệp vụ,
+không phải vai trò tài khoản; Lecturer chỉ chấm theo phân công. Admin chọn
+nhãn vai trò, phiếu bắt buộc, người có quyền xác nhận, quy tắc GVHD tham gia;
+không coi số thành viên hay cách tổng hợp thành viên là quy chế trường.
+Người được chỉ định xác nhận một điểm hội đồng cá nhân, có nguồn, diễn giải,
+phiếu hiện hành và biên bản PDF; không tự trung bình và không coi mỗi thành
+viên là một thành phần điểm cuối. Điều chỉnh cần thu hồi và phiên bản mới.
+Doanh nghiệp được phân công riêng cho ThesisGroupMember và Employer đúng
+liên kết đã duyệt, không lấy từ placement. Lịch có preview/confirm/publish,
+lý do/historic, chống trùng phòng/nhóm/thành viên, đúng đợt và đủ GV-02/03/05;
+không kiểm nợ môn hay tín chỉ tích lũy. Không tự tạo dữ liệu thật còn thiếu.
+Trạng thái triển khai/kiểm chứng tại [README GV-07](../README.md#gv07-main);
+những dòng “chỉ triển khai GV-06” dưới đây là lịch sử của lượt trước.
+GV-08 tiếp tục hoãn, không hardcode tín chỉ.
+
 ## Chính sách điểm đã thống nhất — 30/11/2026
 
 - Hai học phần có phiếu độc lập; không lấy điểm doanh nghiệp/GVHD của học phần

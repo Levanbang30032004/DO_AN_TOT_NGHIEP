@@ -18,6 +18,7 @@ public sealed class EvaluationFilesController(DoAnDbContext db,EvaluationService
         if(key==null&&User.IsInRole(AppRoles.Student)){
             var e=await db.Evaluations.AsNoTracking().Where(e=>e.EvaluationId==id&&e.InternshipPlacement!=null&&e.InternshipPlacement.StudentId==User.UserId()).Select(e=>new{e.InternshipPlacementId,e.EvidenceFileUrl}).SingleOrDefaultAsync();
             if(e!=null){var publication=await results.StudentAsync(User.UserId(),"Internship",e.InternshipPlacementId!.Value);if(publication?.Components.Any(c=>c.EvaluationId==id)==true)key=e.EvidenceFileUrl;}
+            if(key==null){var thesis=await db.Evaluations.AsNoTracking().Where(e=>e.EvaluationId==id&&e.DefenseScheduleId!=null&&e.StudentId==User.UserId()).Select(e=>new{e.ThesisGroupId,e.EvidenceFileUrl}).SingleOrDefaultAsync();if(thesis!=null){var member=await db.ThesisGroupMembers.Where(m=>m.GroupId==thesis.ThesisGroupId&&m.StudentId==User.UserId()&&m.MemberStatus=="Active").Select(m=>m.GroupMemberId).SingleOrDefaultAsync();var publication=await results.StudentAsync(User.UserId(),"Thesis",member);if(publication?.Components.Any(c=>c.EvaluationId==id)==true)key=thesis.EvidenceFileUrl;}}
         }
         if(key==null)return NotFound();var stream=files.Open(key);if(stream==null)return NotFound();Response.Headers["X-Content-Type-Options"]="nosniff";return File(stream,"application/pdf","phieu-danh-gia.pdf");
     }

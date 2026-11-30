@@ -36,6 +36,7 @@ public partial class DoAnDbContext
         ConfigureGv04(model);
         ConfigureGv05(model);
         ConfigureGv06(model);
+        ConfigureGv07(model);
         if (!Stage3Enabled)
         {
             model.Ignore<TrainingCohort>(); model.Ignore<TrainingProgramVersion>(); model.Ignore<RoundTrainingScope>();

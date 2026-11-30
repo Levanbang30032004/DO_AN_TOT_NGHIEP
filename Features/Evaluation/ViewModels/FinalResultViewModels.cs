@@ -30,6 +30,10 @@ public sealed record FinalResultSlot
     public int? FirstEvaluator { get; init; }
     public int? SecondEvaluator { get; init; }
     public string? SecondEvaluatorName {get;init;}
+    public string? ClassName {get;init;}
+    public string? TopicTitle {get;init;}
+    public string? EnterpriseName {get;init;}
+    public string? CouncilName {get;init;}
     public bool Eligible { get; init; }
     public decimal? StoredScore { get; init; }
     public string Context { get; init; } = "";
@@ -43,6 +47,9 @@ public sealed record ResultComponent(int EvaluationId, string Type, string Targe
     [property: JsonRequired] decimal Total, string? Comment, DateTime At, IReadOnlyList<ResultCriterion> Criteria, int? PlacementId, int? GroupId, int? StudentId, int CriteriaCount)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? EvidenceFileUrl {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? DefenseScheduleId {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? ThesisEnterpriseAssignmentId {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public long? CouncilReceiptId {get;init;}
 }
 public sealed record FinalResultCalculation(FinalResultSlot Slot, ResultWeights Weights, IReadOnlyList<ResultComponent> Components,
     decimal? Final, string? Reason, string Version, long Revision, bool Published, bool RequiresWithdrawal = false)
@@ -50,8 +57,9 @@ public sealed record FinalResultCalculation(FinalResultSlot Slot, ResultWeights 
     public bool Ready => Final.HasValue && Reason is null;
     public Services.AppliedGradePolicy? Policy {get;init;}
     public string? AppraisalVersion {get;init;}
+    public string? DefenseVersion {get;init;}
     public bool EligibleForGrading {get;init;}
-    public string PolicyLabel=>Policy==null?$"Chính sách lịch sử/cấu hình · {Weights.First:0.##}% + {Weights.Second:0.##}%":$"GV-06 v{Policy.Definition.Version} · DN 50% + GVHD 50% · chính sách triển khai, chưa đối chiếu văn bản trường";
+    public string PolicyLabel=>Policy==null?$"Chính sách lịch sử/cấu hình · {Weights.First:0.##}% + {Weights.Second:0.##}%":$"{(Policy.Definition.Module=="Thesis"?"GV-07":"GV-06")} v{Policy.Definition.Version} · "+string.Join(" + ",Policy.Definition.Parts.Select(p=>$"{GradingText.Evaluator(p.Type)} {p.Weight:0.##}%"));
 }
 public sealed record FinalResultPage(FinalResultFilter Filter, IReadOnlyList<FinalResultCalculation> Rows, IReadOnlyList<ReportChoice> Departments, int Total)
 {
@@ -69,4 +77,5 @@ public sealed class ResultWithdrawal
     [Required, StringLength(500)] public string Reason { get; set; } = "";
 }
 public sealed record PublishedResult(string Module, int Id, string Code, string Name, string Round, string Subject, decimal Final,
-    ResultWeights Weights, DateTime PublishedAt, IReadOnlyList<ResultComponent> Components);
+    ResultWeights Weights, DateTime PublishedAt, IReadOnlyList<ResultComponent> Components)
+{public Services.GradePolicy? Policy {get;init;}}

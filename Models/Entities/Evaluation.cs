@@ -8,6 +8,8 @@ public partial class Evaluation
     public int EvaluationId { get; set; }
     public string? EvidenceFileUrl {get;set;}
     public int? SupersedesEvaluationId {get;set;}
+    public int? DefenseScheduleId {get;set;}
+    public int? ThesisEnterpriseAssignmentId {get;set;}
 
     public int TemplateId { get; set; }
 

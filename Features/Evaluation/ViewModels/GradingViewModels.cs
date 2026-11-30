@@ -31,7 +31,7 @@ public sealed class RubricTemplateForm
     public string TemplateName { get; set; } = "";
     [Required(ErrorMessage = "Chọn học phần."), RegularExpression("Internship|Thesis", ErrorMessage = "Học phần không hợp lệ.")]
     public string ModuleType { get; set; } = "Internship";
-    [Required(ErrorMessage = "Chọn loại người đánh giá."), RegularExpression("Enterprise|InternshipLecturer|ThesisSupervisor|ThesisReviewer", ErrorMessage = "Loại người đánh giá không hợp lệ.")]
+    [Required(ErrorMessage = "Chọn loại người đánh giá."), RegularExpression("Enterprise|InternshipLecturer|ThesisSupervisor|ThesisReviewer|ThesisEnterprise|DefenseCouncil", ErrorMessage = "Loại người đánh giá không hợp lệ.")]
     public string EvaluatorType { get; set; } = "Enterprise";
     public bool IsActive { get; set; } = true;
     [MinLength(1, ErrorMessage = "Cần ít nhất một tiêu chí."), MaxLength(50, ErrorMessage = "Mỗi mẫu tối đa 50 tiêu chí.")]
@@ -86,7 +86,11 @@ public sealed class EvaluationForm
 }
 public sealed record EvaluationMember(int Id, string Name, string Code);
 public sealed record EvaluationSubject(string Target, int Id, int? StudentId, string Name, string Code, string Round,
-    string Module, string EvaluatorType, IReadOnlyList<EvaluationMember> Members, string Version);
+    string Module, string EvaluatorType, IReadOnlyList<EvaluationMember> Members, string Version)
+{
+    public int? DefenseScheduleId {get;init;}
+    public int? ThesisEnterpriseAssignmentId {get;init;}
+}
 public sealed record EvaluationContext(EvaluationSubject Subject, RubricDetails Rubric, string Version);
 public sealed record EvaluationSelection(EvaluationSubject Subject, IReadOnlyList<RubricRow> Templates, bool AlreadyEvaluated, int? OwnEvaluationId);
 public sealed record EvaluationCaseRow(string Target, int Id, string Name, string Code, string Round, string EvaluatorType);
@@ -98,12 +102,13 @@ public sealed record EvaluationDashboard(IReadOnlyList<EvaluationCaseRow> Cases,
     public int Pages => Math.Max(1, Total == 0 ? 1 : (Total - 1) / 20 + 1);
 }
 public sealed record EvaluationScoreRow(string Name, decimal Score, decimal MaxScore, decimal Weight, string? Note);
-public sealed record EvaluationDetails(EvaluationHistoryRow Header, string Evaluator, string? Comment, IReadOnlyList<EvaluationScoreRow> Scores);
+public sealed record EvaluationDetails(EvaluationHistoryRow Header, string Evaluator, string? Comment, IReadOnlyList<EvaluationScoreRow> Scores)
+{public bool DefenseScope {get;init;}}
 public static class GradingText
 {
     public static string Module(string code) => code == "Internship" ? "Thực tập" : "Khóa luận";
     public static string Evaluator(string code) => code switch {
         "Enterprise" => "Doanh nghiệp", "InternshipLecturer" => "Giảng viên thực tập",
-        "ThesisSupervisor" => "Giảng viên hướng dẫn", "ThesisReviewer" => "Giảng viên phản biện", _ => code };
+        "ThesisSupervisor" => "Giảng viên hướng dẫn", "ThesisReviewer" => "Giảng viên phản biện", "ThesisEnterprise"=>"Doanh nghiệp đánh giá đồ án", "DefenseCouncil"=>"Hội đồng bảo vệ", _ => code };
     public static string Target(string code) => code switch { "InternshipStudent" => "Sinh viên thực tập", "ThesisGroup" => "Cả nhóm khóa luận", "ThesisIndividual" => "Cá nhân trong nhóm", _ => code };
 }
