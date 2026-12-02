@@ -117,7 +117,8 @@ public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock, 
         {
             var (g, count, gpa) = candidate;
             ThesisMatchingRow Row(string outcome, string reason) => new(g.GroupId, g.GroupName, gpa, count, outcome, reason);
-            if (g.ThesisRegistrations.Any(r => r.Status == "Approved") || g.SupervisorLecturerId.HasValue || g.ReviewerLecturerId.HasValue)
+            var initialSupervisor=await InitialSupervisorAsync(db,g);
+            if (g.ThesisRegistrations.Any(r => r.Status == "Approved") || g.SupervisorLecturerId.HasValue && !initialSupervisor || g.ReviewerLecturerId.HasValue)
             {
                 rows.Add(Row("Preserved", "Giữ nguyên đề tài hoặc phân công đã chốt."));
                 continue;
@@ -142,18 +143,19 @@ public sealed class ThesisMatchingService(DoAnDbContext db, TimeProvider clock, 
                 if (wish.ThesisRoundId != roundId || !topicMap.TryGetValue(wish.TopicId, out var topic) || topic.ApprovalStatus != "Approved")
                     reason = "đề tài chưa duyệt hoặc khác đợt";
                 else if (topic.MaxStudentsPerGroup < count) reason = "đề tài không đủ sĩ số";
+                else if (initialSupervisor && topic.LecturerId != g.SupervisorLecturerId) reason = "giảng viên đề tài khác phân công học phần chính thức";
                 else if (topicLoad.GetValueOrDefault(topic.TopicId) >= topic.MaxGroupCount) reason = "đề tài hết chỉ tiêu";
                 else if (topic.LecturerId is not int lecturerId || !lecturerMap.TryGetValue(lecturerId, out var lecturer) ||
                     lecturer.DepartmentId != round.DepartmentId || !lecturer.LecturerNavigation.IsActive ||
                     !lecturer.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer))
                     reason = "chưa có giảng viên đề xuất hoạt động cùng khoa";
-                else if (supervisorLoad.GetValueOrDefault(lecturerId) >= lecturer.MaxThesisQuota) reason = "giảng viên đã đủ hạn mức hướng dẫn";
+                else if (supervisorLoad.GetValueOrDefault(lecturerId) + (g.SupervisorLecturerId==lecturerId?0:1) > lecturer.MaxThesisQuota) reason = "giảng viên đã đủ hạn mức hướng dẫn";
                 else
                 {
                     match = new(g.GroupId, g.GroupName, gpa, count, "Matched", "Dự kiến chốt; phân công phản biện sau.",
                         wish.RegistrationId, topic.TopicId, topic.Title, wish.PriorityOrder, lecturerId, lecturer.LecturerNavigation.FullName);
                     topicLoad[topic.TopicId] = topicLoad.GetValueOrDefault(topic.TopicId) + 1;
-                    supervisorLoad[lecturerId] = supervisorLoad.GetValueOrDefault(lecturerId) + 1;
+                    if(g.SupervisorLecturerId!=lecturerId)supervisorLoad[lecturerId] = supervisorLoad.GetValueOrDefault(lecturerId) + 1;
                     break;
                 }
                 reasons.Add($"NV{wish.PriorityOrder}: {reason}");

@@ -1,29 +1,71 @@
 @using DoAnTotNghiep.Areas.Admin.ViewModels
 @model CoursePreparationPage
-@{ ViewData["Title"] = "Kết quả xem trước danh sách"; var snapshot = Model.Snapshot; }
-@section Styles { <link rel="stylesheet" href="~/css/course-enrollments.css" asp-append-version="true" /> }
-<div class="course-preparation"><h1>Kết quả xem trước danh sách</h1>
-<section class="x_panel"><div class="x_content">
-<h2>@snapshot.RoundName</h2><p>@snapshot.Department · @(snapshot.Module == "Internship" ? "Thực tập" : "Khóa luận")</p>
-<p><strong>Nguồn cần đối chiếu:</strong> @snapshot.SourceReference</p><p>Dữ liệu tại thời điểm @snapshot.PreparedAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm") (giờ Việt Nam). Kết quả riêng cho Admin đã tạo, hết hạn sau 15 phút hoặc khi tạo lần xem trước mới.</p>
-<div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
-<div class="alert alert-warning"><strong>Chỉ xem trước — chưa tiếp nhận danh sách chính thức.</strong><ul>@foreach (var issue in snapshot.Errors) { <li>@issue.Message</li> }</ul><p>GPA thấp vẫn được giữ trong kết quả nguồn để đối chiếu, không tự xóa. Chưa có ánh xạ chương trình hoặc danh sách chính thức thì chưa cấp quyền đăng ký.</p></div>
-<p><strong>@snapshot.Rows.Count dòng nguồn</strong> · @snapshot.Rows.Count(r => r.Validation.StudentId.HasValue) mã tìm thấy · @snapshot.Rows.Count(r => r.Validation.GpaPassed) dòng đạt điều kiện GPA. Đây không phải số sinh viên đã được xác nhận học phần.</p>
-<form method="get" asp-action="Preview" asp-route-token="@snapshot.Token" class="course-preparation-filters">
-<div><label for="search">Tìm mã, họ tên hoặc lớp</label><input id="search" name="search" value="@Model.Search" class="form-control" maxlength="150" /></div>
-<div><label for="filter">Lọc kết quả đối chiếu</label><select id="filter" name="filter" class="form-control"><option value="">Tất cả dòng</option>@foreach (var choice in new[] { ("Known", "Mã đã có tài khoản"), ("Unknown", "Mã không tìm thấy"), ("GpaPassed", "Đạt điều kiện GPA"), ("GpaFailed", "GPA chưa đạt hoặc chưa hợp lệ"), ("Duplicate", "Mã trùng trong nguồn") }) { <option value="@choice.Item1" selected="@(Model.Filter == choice.Item1)">@choice.Item2</option> }</select></div>
-<button class="btn btn-default" type="submit">Tìm và lọc</button>
-</form>
-<div class="table-responsive"><table class="table table-striped"><caption>@(snapshot.ScopeId>0?"Đối chiếu theo phạm vi chương trình đã duyệt; chưa xác nhận tiếp nhận danh sách":"Đối chiếu từ dữ liệu hiện có; chưa xác nhận khóa/chương trình chính thức")</caption><thead><tr><th scope="col">Dòng nguồn</th><th scope="col">Mã sinh viên</th><th scope="col">Họ tên / lớp</th><th scope="col">GPA / 4</th><th scope="col">Kết quả GPA</th><th scope="col">Lỗi đối chiếu</th><th scope="col">Cảnh báo</th></tr></thead><tbody>
-@if (Model.Rows.Count == 0) { <tr><td colspan="7">Chưa có dòng phù hợp bộ lọc.</td></tr> }
-@foreach (var row in Model.Rows) { <tr><td>@row.Validation.RowNumber</td><td>@row.Validation.StudentCode</td><td>@(row.Name ?? "Không tìm thấy")<br />@row.ClassName</td><td>@(row.Validation.Gpa?.ToString("0.00") ?? "Chưa có")</td><td>@(row.Validation.GpaPassed ? "Đạt GPA; chưa xác nhận học phần" : "Chưa đạt GPA")</td><td><ul>@foreach (var error in row.Validation.Errors) { <li>@error.Message</li> }</ul></td><td><ul>@foreach (var warning in row.Validation.Warnings) { <li>@warning</li> }</ul></td></tr> }
-</tbody></table></div>
-<nav aria-label="Phân trang xem trước"><p>@Model.Total dòng theo bộ lọc · Trang @Model.Page / @Model.Pages</p>
-@if (Model.Page > 1) { <a class="btn btn-default" asp-action="Preview" asp-route-token="@snapshot.Token" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Page - 1)">Trang trước</a> }
-@if (Model.Page < Model.Pages) { <a class="btn btn-default" asp-action="Preview" asp-route-token="@snapshot.Token" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Page + 1)">Trang sau</a> }</nav>
-<a class="btn btn-default" asp-action="Export" asp-route-token="@snapshot.Token">Xuất toàn bộ kết quả xem trước</a>
-<a class="btn btn-default" asp-action="Index" asp-route-module="@snapshot.Module" asp-route-roundId="@snapshot.RoundId">Chuẩn bị danh sách khác</a>
-@if(snapshot.CanConfirm&&ViewData.ModelState.IsValid){<form method="post" asp-action="Confirm" asp-route-token="@snapshot.Token"><p>Tiếp nhận toàn bộ danh sách theo nguồn đã đối chiếu; giữ cả sinh viên GPA chưa đạt. Xác nhận không sửa tài khoản, GPA hoặc kết quả lịch sử.</p><label><input type="checkbox" required/> Tôi xác nhận nguồn và toàn bộ dòng đã được đối chiếu đúng phạm vi</label><button class="btn btn-success" type="submit">Xác nhận tiếp nhận</button></form>}
-else {<p class="help-block">Chưa thể xác nhận. Cần xử lý các lỗi hoặc xem trước lại dữ liệu hiện hành.</p>}
-
-</div></section></div>
+@{
+    ViewData["Title"] = "Kết quả xem trước danh sách";
+    var snapshot = Model.Snapshot;
+    var validRows = snapshot.Rows.Count(r => r.Validation.IsValidData);
+    var errorRows = snapshot.Rows.Count - validRows;
+    var knownRows = snapshot.Rows.Count(r => r.Validation.StudentId.HasValue);
+    var gpaRows = snapshot.Rows.Count(r => r.Validation.GpaPassed);
+    var canConfirm = snapshot.CanConfirm && ViewData.ModelState.IsValid;
+    var sourceLabel = snapshot.InputKind switch { "Existing" => "Sinh viên có trên hệ thống", "Excel" => "Tệp Excel", _ => "Mã sinh viên nhập thủ công" };
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/course-enrollments.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/course-enrollment-preview.css" asp-append-version="true" />
+}
+<div class="course-preparation ce-preview">
+<header class="cep-heading">
+    <div><p class="cep-eyebrow">ĐĂNG KÝ HỌC PHẦN · BƯỚC 2 / 3</p><h1>Xem trước danh sách học phần</h1><p>Kiểm tra dữ liệu và căn cứ trước khi tiếp nhận danh sách chính thức.</p></div>
+    <a class="btn btn-default" asp-action="Index" asp-route-module="@snapshot.Module" asp-route-roundId="@snapshot.RoundId"><i class="fa fa-arrow-left" aria-hidden="true"></i> Chuẩn bị danh sách khác</a>
+</header>
+<ol class="cep-steps" aria-label="Quy trình tiếp nhận danh sách">
+    <li class="cep-step-done"><span aria-hidden="true"><i class="fa fa-check"></i></span> Chọn danh sách</li>
+    <li class="cep-step-current" aria-current="step"><span aria-hidden="true">2</span> Xem trước đối chiếu</li>
+    <li><span aria-hidden="true">3</span> Xác nhận tiếp nhận</li>
+</ol>
+<section class="cep-context" aria-labelledby="cep-round-title">
+    <div class="cep-context-main"><span class="cep-module"><i class="fa fa-graduation-cap" aria-hidden="true"></i> @(snapshot.Module == "Internship" ? "Thực tập" : "Khóa luận") · Đợt #@snapshot.RoundId</span><h2 id="cep-round-title">@snapshot.RoundName</h2><p>@snapshot.Department</p></div>
+    <div class="cep-time"><i class="fa fa-clock-o" aria-hidden="true"></i><div><strong>@snapshot.PreparedAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy · HH:mm")</strong><span>Giờ Việt Nam · Xem trước có hạn 15 phút</span></div></div>
+    <dl class="cep-source"><div><dt>Cách cung cấp</dt><dd>@sourceLabel</dd></div><div><dt>Nguồn cần đối chiếu</dt><dd>@snapshot.SourceReference</dd></div></dl>
+</section>
+<div asp-validation-summary="All" class="cep-validation" role="alert"></div>
+<div class="cep-preview-note" role="note"><i class="fa fa-info-circle" aria-hidden="true"></i><div><strong>Chỉ xem trước — chưa tiếp nhận danh sách chính thức.</strong><p>Xuất Excel ở bước này chỉ tải kết quả đối chiếu. Đạt GPA không thay thế đăng ký học phần đã được xác nhận.</p></div><span class="cep-badge cep-badge-neutral">Chưa tiếp nhận</span></div>
+<section class="cep-metrics" aria-label="Thống kê toàn bộ danh sách nguồn">
+    <div class="cep-metric"><span class="cep-metric-label"><i class="fa fa-users" aria-hidden="true"></i> Dòng nguồn</span><strong>@snapshot.Rows.Count</strong><span>@knownRows mã sinh viên tìm thấy</span></div>
+    <div class="cep-metric cep-metric-ok"><span class="cep-metric-label"><i class="fa fa-check-circle-o" aria-hidden="true"></i> Không có lỗi dòng</span><strong>@validRows</strong><span>Chưa xác nhận đăng ký học phần</span></div>
+    <div class="cep-metric @(errorRows>0?"cep-metric-issue":"")"><span class="cep-metric-label"><i class="fa fa-exclamation-circle" aria-hidden="true"></i> Dòng cần xử lý</span><strong>@errorRows</strong><span>Cần xử lý lỗi trước khi tiếp nhận</span></div>
+    <div class="cep-metric"><span class="cep-metric-label"><i class="fa fa-line-chart" aria-hidden="true"></i> Đạt điều kiện GPA</span><strong>@gpaRows <small>/ @snapshot.Rows.Count</small></strong><span>GPA hợp lệ từ 2,0 đến 4,0</span></div>
+</section>
+@if (snapshot.Errors.Count > 0) {
+    <section class="cep-source-errors" aria-label="Lỗi của danh sách nguồn"><h2><i class="fa fa-exclamation-triangle" aria-hidden="true"></i> Cần đối chiếu lại nguồn danh sách</h2><ul>@foreach(var issue in snapshot.Errors){<li>@issue.Message</li>}</ul></section>
+}
+<section class="cep-panel" aria-labelledby="cep-data-title">
+    <div class="cep-panel-heading"><div><h2 id="cep-data-title">Chi tiết đối chiếu</h2><p>Hiển thị @Model.Total dòng theo bộ lọc · Thống kê phía trên tính toàn bộ nguồn.</p></div><a class="btn btn-default" asp-action="Export" asp-route-token="@snapshot.Token"><i class="fa fa-download" aria-hidden="true"></i> Xuất toàn bộ kết quả xem trước</a></div>
+    <form method="get" asp-action="Preview" asp-route-token="@snapshot.Token" class="cep-filters">
+        <div><label for="search">Tìm mã, họ tên hoặc lớp</label><input id="search" name="search" value="@Model.Search" class="form-control" maxlength="150" placeholder="Nhập mã sinh viên, họ tên hoặc lớp" /></div>
+        <div><label for="filter">Lọc kết quả đối chiếu</label><select id="filter" name="filter" class="form-control"><option value="">Tất cả dòng</option>@foreach (var choice in new[] { ("Known", "Mã đã có tài khoản"), ("Unknown", "Mã không tìm thấy"), ("GpaPassed", "Đạt điều kiện GPA"), ("GpaFailed", "GPA chưa đạt hoặc chưa hợp lệ"), ("Duplicate", "Mã trùng trong nguồn") }) {<option value="@choice.Item1" selected="@(Model.Filter == choice.Item1)">@choice.Item2</option>}</select></div>
+        <button class="btn btn-default" type="submit"><i class="fa fa-search" aria-hidden="true"></i> Tìm và lọc</button>
+        @if(!string.IsNullOrEmpty(Model.Search)||!string.IsNullOrEmpty(Model.Filter)){<a class="btn btn-link" asp-action="Preview" asp-route-token="@snapshot.Token">Bỏ lọc</a>}
+    </form>
+    <div class="cep-table-wrap"><table class="table cep-table" role="table"><caption>@(snapshot.ScopeId>0?$"Phạm vi chương trình #{snapshot.ScopeId} · Chưa xác nhận tiếp nhận danh sách":"Chưa có phạm vi chương trình chính thức được xác nhận")</caption><thead role="rowgroup"><tr role="row"><th scope="col">Sinh viên / lớp</th><th scope="col">GPA / 4</th><th scope="col">Đối chiếu dữ liệu</th><th scope="col">Lưu ý</th></tr></thead><tbody role="rowgroup">
+    @foreach(var row in Model.Rows){var v=row.Validation;
+        <tr role="row" class="@(v.IsValidData?"cep-row-valid":"cep-row-issue")">
+            <td role="cell" class="cep-student"><span class="cep-row-number">Dòng nguồn @v.RowNumber</span><strong class="cep-student-code">@v.StudentCode</strong><span class="cep-student-name">@(row.Name??"Không tìm thấy sinh viên")</span>@if(row.ClassName is not null){<span class="cep-class"><i class="fa fa-graduation-cap" aria-hidden="true"></i> @row.ClassName</span>}</td>
+            <td role="cell" class="cep-gpa" data-label="GPA / 4"><strong>@(v.Gpa?.ToString("0.00")??"Chưa có")</strong><span class="cep-badge @(v.GpaPassed?"cep-badge-ok":"cep-badge-warn")">@(v.GpaPassed?"Đạt GPA":"Chưa đạt GPA")</span></td>
+            <td role="cell" data-label="Đối chiếu dữ liệu"><span class="cep-badge @(v.IsValidData?"cep-badge-ok":"cep-badge-error")"><i class="fa @(v.IsValidData?"fa-check-circle":"fa-exclamation-circle")" aria-hidden="true"></i> @(v.IsValidData?"Không có lỗi dòng":"Cần xử lý")</span>@if(v.Errors.Count>0){<ul class="cep-error-list">@foreach(var error in v.Errors){<li>@error.Message</li>}</ul>}else{<p class="cep-cell-note">Dữ liệu dòng hợp lệ; chưa tiếp nhận học phần.</p>}</td>
+            <td role="cell" data-label="Lưu ý">@if(v.Warnings.Count>0){<ul class="cep-warning-list">@foreach(var warning in v.Warnings){<li>@warning</li>}</ul>}else{<span class="cep-cell-note">Không có cảnh báo.</span>}</td>
+        </tr>
+    }
+    @if(Model.Rows.Count==0){<tr role="row"><td role="cell" colspan="4" class="cep-empty"><i class="fa fa-search" aria-hidden="true"></i><strong>Chưa có dòng phù hợp bộ lọc</strong><p>Thử thay từ khóa hoặc bỏ lọc để xem lại toàn bộ kết quả.</p><a class="btn btn-default" asp-action="Preview" asp-route-token="@snapshot.Token">Xem toàn bộ danh sách</a></td></tr>}
+    </tbody></table></div>
+    <nav class="cep-pagination" aria-label="Phân trang xem trước"><p>@Model.Total dòng theo bộ lọc <span>· Trang @Model.Page / @Model.Pages</span></p><div>@if(Model.Page>1){<a class="btn btn-default" asp-action="Preview" asp-route-token="@snapshot.Token" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Page-1)"><i class="fa fa-angle-left" aria-hidden="true"></i> Trang trước</a>}@if(Model.Page<Model.Pages){<a class="btn btn-default" asp-action="Preview" asp-route-token="@snapshot.Token" asp-route-search="@Model.Search" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Page+1)">Trang sau <i class="fa fa-angle-right" aria-hidden="true"></i></a>}</div></nav>
+</section>
+<section class="cep-panel cep-confirm-panel @(canConfirm?"cep-ready":"cep-blocked")" aria-labelledby="cep-confirm-title">
+    <div class="cep-confirm-heading"><span class="cep-confirm-icon"><i class="fa @(canConfirm?"fa-check-square-o":"fa-list-alt")" aria-hidden="true"></i></span><div><h2 id="cep-confirm-title">@(canConfirm?"Danh sách đã sẵn sàng để bạn xác nhận":"Chưa thể tiếp nhận danh sách này")</h2><p>@(canConfirm?"Kiểm tra căn cứ và toàn bộ danh sách trước khi xác nhận.":"Xử lý lỗi trong danh sách hoặc chuẩn bị lại đúng phạm vi chương trình. Chưa có đăng ký nào được tạo từ bản xem trước này.")</p></div></div>
+    @if(canConfirm){
+        <form method="post" asp-action="Confirm" asp-route-token="@snapshot.Token" class="cep-confirm-form"><p>Tiếp nhận toàn bộ danh sách theo nguồn đã đối chiếu; giữ cả sinh viên GPA chưa đạt. Xác nhận không sửa tài khoản, GPA hoặc kết quả lịch sử.</p><label class="cep-confirm-check"><input type="checkbox" name="confirm" value="true" required /><span>Tôi xác nhận nguồn và toàn bộ dòng đã được đối chiếu đúng phạm vi.</span></label><button class="btn btn-success" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Xác nhận tiếp nhận</button></form>
+    }else{<a class="btn btn-default" asp-action="Index" asp-route-module="@snapshot.Module" asp-route-roundId="@snapshot.RoundId"><i class="fa fa-arrow-left" aria-hidden="true"></i> Chuẩn bị danh sách khác</a>}
+    <details class="cep-explanation"><summary>Phân biệt xem trước và tiếp nhận chính thức</summary><p>GPA thấp vẫn được giữ trong nguồn để đối chiếu. Có tài khoản hoặc đã ánh xạ chương trình chưa thay thế đăng ký học phần chính thức. Chỉ nút Xác nhận tiếp nhận mới gửi yêu cầu lưu danh sách sau khi kiểm tra lại.</p>@if(snapshot.InputKind=="Existing"){<p>Danh sách sinh viên đã được cố định khi xem trước; không tự mở rộng theo bộ lọc khi xác nhận.</p>}<p>Kết quả riêng cho Admin đã tạo, hết hạn sau 15 phút hoặc khi tạo lần xem trước mới. Tệp Excel xuất ở đây chỉ là kết quả xem trước.</p></details>
+</section>
+</div>

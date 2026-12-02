@@ -26,14 +26,20 @@ internal static partial class Entry
         Checks? c = null;
         try
         {
-            if (args.Length != 0 && !args.SequenceEqual(new[] { "--browser-host" }) && !args.SequenceEqual(new[] { "--automatic-only" })) throw new InvalidOperationException("Only SQLite RAM/TestServer is supported; SQL arguments are forbidden.");
+            if (args.Length != 0 && !args.SequenceEqual(new[] { "--browser-host" }) && !args.SequenceEqual(new[] { "--automatic-only" }) && !args.SequenceEqual(new[] { "--round-scope-only" })) throw new InvalidOperationException("Only SQLite RAM/TestServer is supported; SQL arguments are forbidden.");
             using var app = new TestApp(); app.UseAcceptedThesisEnrollments = true;
+            app.AdditionalConfiguration["Stage3:Enabled"] = "false"; // This runner is explicitly SQLite RAM only.
             app.AdditionalConfiguration["Thesis:FileDirectory"] = Path.Combine(app.TempRoot, "thesis");
             // Illustrative thresholds only, never school policy or main application configuration.
             app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumGpa"] = "2.5";
             app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumCredits"] = "90";
             await app.ReadAsync(db => { if (db.Database.ProviderName != "Microsoft.EntityFrameworkCore.Sqlite") throw new InvalidOperationException("SQLite RAM required."); return Task.FromResult(0); });
             await app.SeedAsync(); c = new Checks(app); var f = await Fixture(app, c);
+            if (args.Contains("--round-scope-only")) {
+                await RoundScope(app, c, f);
+                Console.WriteLine($"Passed: {c.Passed}, Failed: 0, Skipped: 0");
+                Console.WriteLine("Round selection only; SQLite RAM/TestServer. No SQL database accessed."); return;
+            }
             if (args.Contains("--browser-host")) { await BrowserHost.Run(app); return; }
             if (!args.Contains("--automatic-only")) { await Preferences(app, c, f); await Matching(app, c, f); await Reporting(app, c, f); }
             await AutomaticMatching(c);

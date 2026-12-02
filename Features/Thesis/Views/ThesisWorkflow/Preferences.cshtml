@@ -1,17 +1,52 @@
-@model ThesisPreferenceDetails
-@{ ViewData["Title"] = "Nguyện vọng đề tài"; var root = (string)ViewData["ThesisRoot"]!; var form = ViewData["PreferenceForm"] as ThesisPreferenceForm; var selected = new int?[] { form?.FirstTopicId ?? Model.Wishes.FirstOrDefault(w => w.Priority == 1)?.TopicId, form?.SecondTopicId ?? Model.Wishes.FirstOrDefault(w => w.Priority == 2)?.TopicId, form?.ThirdTopicId ?? Model.Wishes.FirstOrDefault(w => w.Priority == 3)?.TopicId }; }
-@section Styles { <link rel="stylesheet" href="~/css/thesis-workflow.css" asp-append-version="true" /> }
+﻿@model ThesisPreferenceDetails
+@{
+    ViewData["Title"] = "Nguyện vọng đề tài";
+    var root = (string)ViewData["ThesisRoot"]!;
+    var form = ViewData["PreferenceForm"] as ThesisPreferenceForm;
+    var selected = new int?[] { form?.FirstTopicId ?? Model.Wishes.FirstOrDefault(w => w.Priority == 1)?.TopicId, form?.SecondTopicId ?? Model.Wishes.FirstOrDefault(w => w.Priority == 2)?.TopicId, form?.ThirdTopicId ?? Model.Wishes.FirstOrDefault(w => w.Priority == 3)?.TopicId };
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/thesis-workflow.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/thesis-preferences.css" asp-append-version="true" />
+}
 @section Scripts { <script src="~/js/thesis-workflow.js" asp-append-version="true"></script> }
-<div class="thesis-workflow"><header class="admin-page-heading"><div><p class="page-eyebrow">@Model.Group.Round</p><h1>Nguyện vọng · @Model.Group.Name</h1><p>Mỗi nhóm đăng ký tối đa ba đề tài, theo thứ tự ưu tiên.</p></div><a class="btn btn-default" href="@root">Về danh sách</a></header>
+<div class="thesis-workflow thesis-preferences">
+    <header class="admin-page-heading"><div><p class="page-eyebrow">ĐỒ ÁN TỐT NGHIỆP · ĐĂNG KÝ ĐỀ TÀI</p><h1>Nguyện vọng đề tài</h1><p>Xếp thứ tự ưu tiên để nhà trường xét và phân công đề tài cho nhóm.</p></div><a class="btn btn-default" href="@root"><i class="fa fa-arrow-left" aria-hidden="true"></i> Về danh sách</a></header>
+    <section class="wf-group-summary" aria-label="Thông tin nhóm và đợt"><span class="wf-group-icon"><i class="fa fa-users" aria-hidden="true"></i></span><div><span class="wf-eyebrow">NHÓM KHÓA LUẬN</span><h2>@Model.Group.Name</h2><p>@Model.Group.Round</p></div><span class="wf-status">@ThesisWorkText.Status(Model.Group.Status)</span></section>
     <partial name="~/Features/Thesis/Views/ThesisWorkflow/_Feedback.cshtml" />
     @if (Model.Academic is not null) { <partial name="~/Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml" model="Model.Academic" /> }
-    <section class="workflow-panel"><h2>Điều kiện đăng ký</h2><p>@Model.Eligibility</p>@if (Model.BlockReason is string reason) { <p class="workflow-notice">@reason</p> }<p>Điều kiện học lực được kiểm tra cho tất cả thành viên khi đại diện gửi nguyện vọng; không áp dụng cho việc lập nhóm.</p></section>
-    <section class="workflow-panel"><h2>Nguyện vọng hiện tại</h2>@if (Model.Wishes.Count == 0) { <p>Nhóm chưa gửi nguyện vọng.</p> }else { <ol>@foreach (var wish in Model.Wishes) { <li>@wish.Title · @ThesisWorkText.Status(wish.Status)</li> }</ol> }</section>
-    @if (Model.CanSave)
-    {
-        <section class="workflow-panel"><h2>Chọn và sắp xếp lại</h2><form method="post" action="@root/Preferences/@Model.Group.Id" class="workflow-form">@Html.AntiForgeryToken()<input name="Version" type="hidden" value="@Model.Version" />
-            @for (var i = 0; i < 3; i++) { var field = i == 0 ? "FirstTopicId" : i == 1 ? "SecondTopicId" : "ThirdTopicId"; <div class="form-group"><label for="@field">Nguyện vọng @(i + 1) @(i == 0 ? "(bắt buộc)" : "(tùy chọn)")</label><select name="@field" id="@field" class="form-control" required="@(i == 0)" aria-describedby="wish-help"><option value="">Chọn đề tài</option>@foreach (var topic in Model.Topics) { <option value="@topic.Id" selected="@(selected[i] == topic.Id)">@topic.Title · tối đa @topic.MaximumStudents thành viên · @topic.MaximumGroups nhóm</option> }</select></div> }
-            <p id="wish-help" class="help-block">Chọn các đề tài khác nhau, không bỏ trống nguyện vọng giữa. Chỉ tiêu được kiểm tra lại khi Admin chốt; đăng ký chưa bảo đảm được chọn đề tài.</p><button class="btn btn-success" type="submit">Lưu nguyện vọng của nhóm</button></form></section>
-    }
-    else if (!Model.IsRepresentative) { <section class="workflow-panel"><p>Chỉ đại diện nhóm được gửi hoặc thay đổi thứ tự nguyện vọng.</p></section> }
+    <div class="wf-preference-layout">
+        <div class="wf-preference-main">
+            <section class="workflow-panel wf-preference-editor" aria-labelledby="wf-preference-title">
+                <div class="wf-section-heading"><div><span class="wf-eyebrow">ĐĂNG KÝ THEO THỨ TỰ ƯU TIÊN</span><h2 id="wf-preference-title">Chọn nguyện vọng của nhóm</h2><p>Mỗi nhóm đăng ký tối đa ba đề tài, theo thứ tự ưu tiên.</p></div></div>
+                @if (Model.CanSave)
+                {
+                    <form method="post" action="@root/Preferences/@Model.Group.Id" class="workflow-form">@Html.AntiForgeryToken()<input name="Version" type="hidden" value="@Model.Version" />
+                        @for (var i = 0; i < 3; i++)
+                        {
+                            var field = i == 0 ? "FirstTopicId" : i == 1 ? "SecondTopicId" : "ThirdTopicId";
+                            <div class="wf-choice"><span class="wf-choice-number" aria-hidden="true">@(i + 1)</span><div><div class="wf-choice-heading"><label for="@field">Nguyện vọng @(i + 1)</label><span>@(i == 0 ? "Bắt buộc" : "Tùy chọn")</span></div><p>@(i == 0 ? "Đề tài nhóm ưu tiên lựa chọn nhất." : "Lựa chọn tiếp theo nếu nguyện vọng trước chưa được chốt.")</p><select name="@field" id="@field" class="form-control" required="@(i == 0)" aria-describedby="wish-help @field-error"><option value="">Chọn đề tài</option>@foreach (var topic in Model.Topics) { <option value="@topic.Id" selected="@(selected[i] == topic.Id)">@topic.Title · tối đa @topic.MaximumStudents thành viên · @topic.MaximumGroups nhóm</option> }</select><span id="@field-error" data-valmsg-for="@field" data-valmsg-replace="true" class="text-danger"></span></div></div>
+                        }
+                        <p id="wish-help" class="wf-footnote">Chọn các đề tài khác nhau, không bỏ trống nguyện vọng giữa. Chỉ tiêu được kiểm tra lại khi Admin chốt; đăng ký chưa bảo đảm được chọn đề tài.</p>
+                        <div class="wf-save-actions"><button class="btn btn-success" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Lưu nguyện vọng của nhóm</button><span>Thứ tự mới chỉ được lưu sau khi hệ thống kiểm tra.</span></div>
+                    </form>
+                }
+                else
+                {
+                    <div class="wf-registration-blocked"><span class="wf-blocked-icon"><i class="fa fa-lock" aria-hidden="true"></i></span><h3>@(Model.BlockReason is not null ? "Chưa thể thay đổi nguyện vọng" : "Đại diện nhóm thực hiện đăng ký")</h3><p>@(Model.BlockReason ?? "Chỉ đại diện nhóm được gửi hoặc thay đổi thứ tự nguyện vọng.")</p>@if (!Model.IsRepresentative && Model.BlockReason is not null) { <p>Chỉ đại diện nhóm được gửi hoặc thay đổi thứ tự nguyện vọng.</p> }<p class="wf-blocked-next">@(Model.Academic is { CanRegister: false } ? "Kiểm tra các mục học vụ phía trên và liên hệ nhà trường nếu thông tin chưa được đối chiếu." : "Đối chiếu trạng thái nhóm, thời gian đăng ký và thông tin của các thành viên trước khi tiếp tục.")</p><a class="btn btn-default" href="@root"><i class="fa fa-arrow-left" aria-hidden="true"></i> Xem lại nhóm và đợt</a></div>
+                }
+                <details class="wf-topic-catalog"><summary><i class="fa fa-book" aria-hidden="true"></i> Đề tài đã duyệt trong đợt <span>@Model.Topics.Count</span></summary>
+                    @if (Model.Topics.Count == 0) { <p>Chưa có đề tài đã duyệt trong đợt này. Nhà trường sẽ cập nhật sau khi xét duyệt.</p> }
+                    @foreach (var topic in Model.Topics) { <article><h3>@topic.Title</h3><p>Tối đa @topic.MaximumStudents thành viên / nhóm · @topic.MaximumGroups nhóm</p></article> }
+                </details>
+            </section>
+        </div>
+        <aside class="wf-preference-sidebar" aria-label="Nguyện vọng hiện tại và hướng dẫn">
+            <section class="workflow-panel wf-current-wishes"><div class="wf-section-heading"><div><span class="wf-eyebrow">THÔNG TIN ĐÃ LƯU</span><h2>Nguyện vọng hiện tại</h2></div></div>
+                @if (Model.Wishes.Count == 0) { <div class="wf-wishes-empty"><i class="fa fa-list-ol" aria-hidden="true"></i><h3>Nhóm chưa gửi nguyện vọng</h3><p>Các đề tài và thứ tự ưu tiên sẽ xuất hiện tại đây sau khi đại diện lưu thành công.</p></div> }
+                else { <ol class="wf-wish-list">@foreach (var wish in Model.Wishes) { <li><span class="wf-wish-priority">@wish.Priority</span><div><h3>@wish.Title</h3><span class="wf-status @(wish.Status == "Approved" ? "wf-status-good" : "")">@ThesisWorkText.Status(wish.Status)</span></div></li> }</ol> }
+            </section>
+            <section class="workflow-panel wf-preference-guide"><h2><i class="fa fa-lightbulb-o" aria-hidden="true"></i> Trước khi đăng ký</h2><ul><li>Trao đổi và thống nhất đề tài trong nhóm.</li><li>Đặt đề tài mong muốn nhất ở nguyện vọng 1.</li><li>Mỗi nguyện vọng chọn một đề tài khác nhau.</li><li>Đại diện gửi đăng ký cho cả nhóm.</li></ul><details><summary>Điều kiện đăng ký chi tiết</summary><p>@Model.Eligibility</p><p>Điều kiện học lực được kiểm tra cho tất cả thành viên khi đại diện gửi nguyện vọng; không áp dụng cho việc lập nhóm.</p></details></section>
+        </aside>
+    </div>
 </div>

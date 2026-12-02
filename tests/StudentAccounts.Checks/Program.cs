@@ -118,7 +118,7 @@ var registration = await client.GetAsync("/Account/Register");
 Check(registration.Headers.Location?.ToString() == "/Account/RegisterEmployer", "Public registration redirects to Employer");
 client.DefaultRequestHeaders.Add("X-Check-Role", "Admin");
 var listHtml = await client.GetStringAsync("/Admin/Students");
-Check(WebUtility.HtmlDecode(listHtml).Contains("Thêm sinh viên") && listHtml.Contains("Import Excel"), "Student management displays both required buttons");
+Check(WebUtility.HtmlDecode(listHtml).Contains("Thêm sinh viên") && listHtml.Contains("Nhập từ Excel"), "Student management displays both required buttons");
 var createPage = await client.GetStringAsync("/Admin/Students/Create");
 string Field(string html, string name) => WebUtility.HtmlDecode(Regex.Match(html,
     "name=\"" + Regex.Escape(name) + "\"[^>]*value=\"([^\"]*)\"").Groups[1].Value);
@@ -397,7 +397,7 @@ static class ReadOnlyStudentChecks
             (await client.GetAsync(staleLogin.Headers.Location)).Headers.Location?.ToString() == "/Account/Dashboard",
             "An old Login tab after signing in returns the authenticated user to their dashboard");
         var index = WebUtility.HtmlDecode(await client.GetStringAsync("/Admin/Students"));
-        Check(index.Contains("Thêm sinh viên") && index.Contains("Import Excel"), "Admin proactively creates or imports students");
+        Check(index.Contains("Thêm sinh viên") && index.Contains("Nhập từ Excel"), "Admin proactively creates or imports students");
         var create = await client.GetStringAsync("/Admin/Students/Create");
         var token = WebUtility.HtmlDecode(Regex.Match(create,
             "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value);

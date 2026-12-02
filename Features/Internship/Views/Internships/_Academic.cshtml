@@ -1,9 +1,11 @@
-@model DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment
-<section class="alert @(Model.CanRegister ? "alert-success" : "alert-warning")" aria-label="Điều kiện học vụ thực tập của bạn">
-    <h3>Điều kiện học vụ thực tập của bạn</h3>
-    <dl><dt>GPA / 4</dt><dd>@(Model.Gpa?.ToString("0.00") ?? "Chưa có") — @(Model.GpaPassed ? "Đạt điều kiện GPA" : "Chưa đạt điều kiện GPA")</dd>
-    <dt>Danh sách học phần chính thức</dt><dd>@Model.EnrollmentStatus</dd><dt>Khóa đào tạo</dt><dd>@Model.Cohort</dd><dt>Kết luận</dt><dd>@Model.OfficialStatus</dd></dl>
-    <p>@Model.Reason</p>
-    <p>Chương trình: @(Model.ProgramLabel ?? "Chưa được đối chiếu"); tín chỉ thực tập: @(Model.InternshipCredits?.ToString("0.##") ?? "Chưa có nguồn chính thức").</p>
-    <p>Không yêu cầu tín chỉ tích lũy tối thiểu. Mở đợt và nhận thông báo không đồng nghĩa đã được xác nhận đủ điều kiện đăng ký.</p>
+﻿@using DoAnTotNghiep.Features.Shared.Services
+@model CourseEligibilityAssessment
+@{ var enrolled = Model.EnrollmentState == CourseEnrollmentState.Enrolled; }
+<section class="ia-academic" aria-label="Điều kiện học vụ thực tập của bạn">
+<div class="ia-section-heading"><div><span class="ia-eyebrow">HỌC VỤ · ĐỢT THỰC TẬP</span><h3>Điều kiện học vụ thực tập của bạn</h3></div><span class="ia-badge @(Model.CanRegister ? "ia-badge-good" : "ia-badge-wait")">@Model.OfficialStatus</span></div>
+<div class="ia-academic-grid"><article><span class="ia-card-label"><i class="fa fa-line-chart" aria-hidden="true"></i> GPA / 4</span><p class="ia-gpa">@(Model.Gpa?.ToString("0.00") ?? "Chưa có") <small>/ 4</small></p><p class="@(Model.GpaPassed ? "ia-good" : "ia-muted")"><i class="fa @(Model.GpaPassed ? "fa-check-circle" : "fa-info-circle")" aria-hidden="true"></i> @(Model.GpaPassed ? "Đạt điều kiện GPA" : "Chưa đạt điều kiện GPA")</p></article>
+<article><span class="ia-card-label"><i class="fa fa-list-alt" aria-hidden="true"></i> Danh sách học phần</span><h4>@(enrolled ? "Đã tiếp nhận" : "Cần đối chiếu")</h4><p>@Model.EnrollmentStatus</p></article>
+<article><span class="ia-card-label"><i class="fa fa-graduation-cap" aria-hidden="true"></i> Khóa và chương trình</span><h4>@Model.Cohort</h4><p>@(Model.ProgramLabel ?? "Chưa có chương trình từ đăng ký học phần của đợt này")</p><p>Tín chỉ thực tập: <strong>@(Model.InternshipCredits?.ToString("0.##") ?? "Chưa có nguồn chính thức")</strong></p></article></div>
+<div class="ia-message @(Model.CanRegister ? "ia-message-good" : "ia-message-wait")"><i class="fa @(Model.CanRegister ? "fa-check-circle" : "fa-info-circle")" aria-hidden="true"></i><div><strong>@(Model.CanRegister ? "Đã đáp ứng điều kiện học vụ cá nhân" : "Cần hoàn tất đối chiếu học vụ")</strong><p>@Model.Reason</p></div></div>
+<p class="ia-help">Không yêu cầu tín chỉ tích lũy tối thiểu. Mở đợt và nhận thông báo không đồng nghĩa đã được xác nhận đủ điều kiện đăng ký.</p>
 </section>

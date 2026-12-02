@@ -15,6 +15,11 @@ public sealed class CourseEnrollmentsController(CourseEnrollmentPreparationServi
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(string module = "Internship", int roundId = 0) => await Form(new() { Module = module, RoundId = roundId });
+    [HttpGet("Scopes")]
+    public async Task<IActionResult> Scopes(string module,int roundId)=>Json(await preparation.ScopesAsync(module,roundId,User.UserId()));
+    [HttpGet("Candidates")]
+    public async Task<IActionResult> Candidates([Bind(Prefix="Selection.Filter")]ExistingStudentFilter filter,string module,int roundId,int scopeId,int page=1)=>
+        PartialView("~/Areas/Admin/Views/Shared/_ExistingStudentRows.cshtml",await preparation.CandidatesAsync(filter,page,User.UserId(),module,roundId,scopeId));
     private async Task<IActionResult> Form(CourseEnrollmentPreparationForm form)
     { await preparation.PopulateAsync(form, User.UserId()); return View("Index", form); }
     [HttpPost("Preview"), RequestSizeLimit(11 * 1024 * 1024)]
@@ -40,10 +45,13 @@ public sealed class CourseEnrollmentsController(CourseEnrollmentPreparationServi
     public async Task<IActionResult> Export(Guid token) => File(await preparation.ExportAsync(token, User.UserId()),
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "danh-sach-xem-truoc.xlsx");
     [HttpPost("Confirm/{token:guid}")]
-    public Task<IActionResult> Confirm(Guid token)
+    public Task<IActionResult> Confirm(Guid token,bool confirm=false)
     {
         CourseEnrollmentReceipt? receipt=null;
-        return Commit(async()=> {receipt=await official.ConfirmAsync(token,User.UserId());return receipt.BatchId;},
+        return Commit(async()=> {
+            var preview=await preparation.PageAsync(token,User.UserId(),null,null,1);
+            if(preview.Snapshot.InputKind=="Existing")InternshipSupport.Require(confirm,"Cần xác nhận nguồn và toàn bộ danh sách đã chọn trước khi tiếp nhận.");
+            receipt=await official.ConfirmAsync(token,User.UserId());return receipt.BatchId;},
             async()=>View("Preview",await preparation.PageAsync(token,User.UserId(),null,null,1)),
             _=>"/Admin/CourseEnrollments/List?module="+receipt!.Module+"&roundId="+receipt.RoundId);
     }

@@ -16,6 +16,7 @@ internal static partial class Entry
     private static async Task AutomaticMatching(Checks parent)
     {
         using var app = new TestApp(); app.UseAcceptedThesisEnrollments = true;
+        app.AdditionalConfiguration["Stage3:Enabled"] = "false"; // This nested factory is SQLite RAM, independent of local main configuration.
         app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumGpa"] = "2.5";
         app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumCredits"] = "90";
         await app.SeedAsync();

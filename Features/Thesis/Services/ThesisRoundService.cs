@@ -4,6 +4,7 @@ using DoAnTotNghiep.Areas.Admin.Services;
 using DoAnTotNghiep.Features.Shared.Services;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using System.Text.Json;
 using DoAnTotNghiep.Data;
 using DoAnTotNghiep.Models.Entities;
 using DoAnTotNghiep.Security;
@@ -66,11 +67,13 @@ public sealed class ThesisRoundService(DoAnDbContext db, TimeProvider clock, The
         var revisions = ids.Length == 0 ? new Dictionary<string, long>() : await db.AuditLogs
             .Where(l => l.EntityName == "ThesisRound" && ids.Contains(l.EntityId!)).GroupBy(l => l.EntityId!)
             .Select(g => new { Id = g.Key, Revision = g.Max(l => l.LogId) }).ToDictionaryAsync(x => x.Id, x => x.Revision);
-        return new(rows.Select(x => new ThesisRoundRow(x.Round.ThesisRoundId, x.Round.RoundName, x.Department, x.Term,
+        return new(rows.Select(x => { var canOpen = x.Round.Status == "Draft" && x.Round.DefenseDate != null && now >= x.Round.RegistrationStart && now < x.Round.RegistrationEnd &&
+                eligibility.ForRound(x.Round.ThesisRoundId).Configured && readyTopicRounds.Contains(x.Round.ThesisRoundId);
+            return new ThesisRoundRow(x.Round.ThesisRoundId, x.Round.RoundName, x.Department, x.Term,
             x.Round.MaxGroupSize, x.Round.TopicProposalEnd, x.Round.RegistrationStart, x.Round.RegistrationEnd,
             x.Round.DefenseDate, x.Round.Status, Version(x.Round, revisions.GetValueOrDefault(x.Round.ThesisRoundId.ToString(System.Globalization.CultureInfo.InvariantCulture))),
-            x.Round.Status == "Draft" && x.Round.DefenseDate != null && now >= x.Round.RegistrationStart && now < x.Round.RegistrationEnd &&
-                eligibility.ForRound(x.Round.ThesisRoundId).Configured && readyTopicRounds.Contains(x.Round.ThesisRoundId))).ToArray(), total, page, search, status);
+            canOpen) { Transition = ThesisRoundTransition.Preview(x.Round.Status, canOpen, x.Round.RegistrationEnd, x.Round.DefenseDate, now) };
+        }).ToArray(), total, page, search, status);
     }
 
     public async Task PopulateAsync(ThesisRoundForm form, ThesisRoundActor actor)
@@ -176,6 +179,42 @@ public sealed class ThesisRoundService(DoAnDbContext db, TimeProvider clock, The
         Log(actor.UserId, "Thesis.RoundStatus", id, before + " -> " + form.Decision);
         return id;
     });
+
+    public async Task<ThesisRoundScheduleForm> ScheduleFormAsync(int id, ThesisRoundActor actor)
+    {
+        await AuthorizeAsync(actor);
+        var r = await db.ThesisRounds.AsNoTracking().SingleOrDefaultAsync(r => r.ThesisRoundId == id);
+        Require(r is not null, "Không tìm thấy đợt khóa luận.", 404);
+        Require(r!.Status != "Closed", "Đợt đã đóng, không được điều chỉnh lịch.", 409);
+        return new() { Version = Version(r, await RevisionAsync(id)), TopicProposalEnd = Local(r.TopicProposalEnd),
+            RegistrationStart = Local(r.RegistrationStart), RegistrationEnd = Local(r.RegistrationEnd), DefenseDate = r.DefenseDate,
+            Current = Snapshot(r) };
+    }
+
+    public Task<int> AdjustScheduleAsync(int id, ThesisRoundScheduleForm form, ThesisRoundActor actor) => WriteAsync(actor, async () =>
+    {
+        Validate(form);
+        if (db.Database.IsSqlServer())
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT ThesisRoundId FROM dbo.ThesisRounds WITH (UPDLOCK, HOLDLOCK) WHERE ThesisRoundId={id}");
+        var r = await db.ThesisRounds.SingleOrDefaultAsync(r => r.ThesisRoundId == id);
+        Require(r is not null, "Không tìm thấy đợt khóa luận.", 404);
+        Current(Version(r!, await RevisionAsync(id)), form.Version);
+        Require(r!.Status != "Closed", "Đợt đã đóng, không được điều chỉnh lịch.", 409);
+        Schedule(form.TopicProposalEnd!.Value, form.RegistrationStart!.Value, form.RegistrationEnd!.Value, form.DefenseDate);
+        Require(r.Status == "Draft" || form.DefenseDate is not null, "Đợt đã mở phải giữ ngày bảo vệ hợp lệ.", field: nameof(form.DefenseDate));
+        var proposal = Utc(form.TopicProposalEnd.Value); var start = Utc(form.RegistrationStart.Value); var end = Utc(form.RegistrationEnd.Value);
+        Require(r.TopicProposalEnd != proposal || r.RegistrationStart != start || r.RegistrationEnd != end || r.DefenseDate != form.DefenseDate,
+            "Lịch mới chưa có thay đổi so với lịch hiện tại.");
+        var before = Snapshot(r);
+        r.TopicProposalEnd = proposal; r.RegistrationStart = start; r.RegistrationEnd = end; r.DefenseDate = form.DefenseDate;
+        Log(actor.UserId, "Thesis.RoundScheduleAdjusted", id, JsonSerializer.Serialize(new {
+            Reason = form.Reason.Trim(), TimeZone = "UTC+7", Before = before, After = Snapshot(r)
+        }));
+        return id;
+    });
+
+    private static ThesisRoundScheduleSnapshot Snapshot(ThesisRound r) => new(r.ThesisRoundId, r.RoundName, r.Status,
+        Local(r.TopicProposalEnd), Local(r.RegistrationStart), Local(r.RegistrationEnd), r.DefenseDate);
 
     private void Log(int actor, string action, int id, string detail) => db.AuditLogs.Add(new AuditLog
     {

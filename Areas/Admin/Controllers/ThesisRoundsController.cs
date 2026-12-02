@@ -82,6 +82,37 @@ public sealed class ThesisRoundsController(ThesisRoundService rounds, TimeProvid
         catch (ThesisRoundRuleException e) { return RuleError(e); }
     }
 
+    [HttpGet]
+    public async Task<IActionResult> AdjustSchedule(int id)
+    {
+        if (id <= 0) return NotFound();
+        try { return View(await rounds.ScheduleFormAsync(id, Actor)); }
+        catch (ThesisRoundRuleException e) { return RuleError(e); }
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> AdjustSchedule(int id, ThesisRoundScheduleForm form)
+    {
+        if (id <= 0) return NotFound();
+        if (ModelState.IsValid)
+        {
+            try
+            {
+                await rounds.AdjustScheduleAsync(id, form, Actor);
+                TempData["ThesisRoundSuccess"] = "Đã điều chỉnh thời gian và lưu lịch cũ, lịch mới cùng lý do. Trạng thái đợt được giữ nguyên.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (ThesisRoundRuleException e) when (e.Status is 409 or 422)
+            { Response.StatusCode = e.Status; ModelState.AddModelError(e.Field ?? "", e.Message); }
+            catch (ThesisRoundRuleException e) { return RuleError(e); }
+            catch (Exception e) when (e is DbUpdateException or DbException)
+            { Response.StatusCode = 409; ModelState.AddModelError("", "Chưa lưu được lịch. Hãy tải lại biểu mẫu và đối chiếu trước khi thử lại."); }
+        }
+        else Response.StatusCode = 422;
+        try { form.Current = (await rounds.ScheduleFormAsync(id, Actor)).Current; return View(form); }
+        catch (ThesisRoundRuleException e) { return RuleError(e); }
+    }
+
     private async Task<IActionResult> Form(ThesisRoundForm form)
     {
         try { await rounds.PopulateAsync(form, Actor); return View("Form", form); }

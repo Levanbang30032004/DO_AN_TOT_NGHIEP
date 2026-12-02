@@ -52,7 +52,7 @@ public sealed record ReportPage(ReportFilter Filter, IReadOnlyList<ReportChoice>
 }
 public static class ReportText
 {
-    public const string DataNotice = "Dữ liệu hiện có trong hệ thống, có thể bao gồm bản ghi kiểm thử. Chưa xác nhận là số liệu chính thức của nhà trường.";
+    public const string DataNotice = "Số liệu được tổng hợp từ dữ liệu đang quản lý trong hệ thống, theo phạm vi và quyền truy cập của bạn.";
     public const string ScopeNotice = "Thẻ tổng hợp theo khoa, ngành và đợt đã chọn; loại báo cáo, học phần và trạng thái lọc danh sách/Excel. Chọn doanh nghiệp giới hạn phạm vi về thực tập. Nhóm khóa luận có thành viên hoạt động thuộc ngành được tính một lần; phiếu cá nhân lọc đúng ngành của sinh viên được chấm. Danh mục đợt/đề tài và giảng viên chỉ có quan hệ khoa; doanh nghiệp không gắn khoa/ngành nên đếm toàn hệ thống nếu chưa chọn riêng doanh nghiệp.";
     public static readonly string[] Kinds = ["Placements", "Groups", "Progress", "Evaluations"];
     public static string Kind(string kind) => kind switch { "Placements" => "Phân công thực tập", "Groups" => "Nhóm và đề tài khóa luận", "Progress" => "Tiến độ khóa luận theo mốc", _ => "Điểm đánh giá thành phần" };

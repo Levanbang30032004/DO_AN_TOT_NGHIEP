@@ -1,32 +1,67 @@
-@using DoAnTotNghiep.Areas.Admin.ViewModels
+﻿@using DoAnTotNghiep.Features.Thesis.ViewModels
 @model RoundReadinessViewModel
-@{ ViewData["Title"] = "Kiểm tra sẵn sàng của đợt"; var rows = Model.Module == "Thesis" ? Model.AcademicRows : Model.InternshipAcademicRows; }
-<h1>Kiểm tra sẵn sàng của đợt</h1>
-<section class="x_panel"><div class="x_content">
-<h2>@Model.Name</h2><p>Trạng thái hiện tại: <strong>@Model.Status</strong></p>
-<p>@Model.Eligibility</p><p>Nguồn quy định: <span style="overflow-wrap:anywhere">@Model.ConfigurationPath</span>.</p>
-<h3>Điều kiện mở đợt</h3>
-@if (Model.CanOpen) { <p class="alert alert-success">Các điều kiện kỹ thuật mở đợt hiện đã đáp ứng. Mở đợt không xác nhận học vụ cho từng sinh viên; đăng ký vẫn phải qua kiểm tra riêng.</p> }
-else { <div class="alert alert-warning"><ul>@foreach (var item in Model.Blockers) { <li>@item</li> }</ul></div> }
-@foreach (var warning in Model.Warnings) { <p class="help-block">@warning</p> }
-<h3>Xem trước chất lượng dữ liệu học vụ</h3>
-<p>Danh sách tài khoản Student và danh sách đăng ký học phần chính thức là hai danh sách riêng. Không mặc định sinh viên đã có đăng ký học phần từ tài khoản, lớp hoặc GPA.</p>
-<dl><dt>Hồ sơ sinh viên trong khoa</dt><dd>@Model.Students</dd><dt>GPA thiếu hoặc ngoài thang 4</dt><dd>@Model.MissingGpa</dd><dt>GPA dưới 2.0</dt><dd>@Model.BelowGpa</dd><dt>Đạt GPA từ 2.0 đến 4.0</dt><dd>@Model.GpaPassed</dd><dt>Có tên trong danh sách học phần đã tiếp nhận</dt><dd>@Model.EnrolledStudents</dd><dt>Không có tên trong danh sách học phần</dt><dd>@Model.MissingEnrollment</dd><dt>Chưa tích hợp nguồn danh sách</dt><dd>@Model.EnrollmentUnavailable</dd><dt>Đủ điều kiện học vụ</dt><dd>@Model.OfficiallyEligible</dd><dt>Không đủ hoặc chưa có đủ căn cứ</dt><dd>@Model.Ineligible</dd></dl>
-<form method="get" class="form-inline">
-<input type="hidden" name="module" value="@Model.Module" /><input type="hidden" name="id" value="@Model.Id" />
-<div class="form-group"><label for="academicSearch">Tìm mã sinh viên, họ tên hoặc lớp</label> <input id="academicSearch" name="search" value="@Model.AcademicSearch" maxlength="150" class="form-control" /></div>
-<div class="form-group"><label for="academic">Lọc học vụ</label> <select id="academic" name="academic" class="form-control"><option value="">Tất cả</option>
-@foreach (var choice in new[] { ("GpaPassed", "Đạt điều kiện GPA"), ("Below", "GPA dưới 2.0"), ("Invalid", "GPA thiếu hoặc không hợp lệ"), ("Enrolled", "Có tên trong danh sách học phần"), ("NotEnrolled", "Không có tên trong danh sách học phần"), ("Unavailable", "Chưa tích hợp nguồn danh sách"), ("InvalidEnrollment", "Bản ghi học phần chưa hợp lệ"), ("Withdrawn", "Đã rút đăng ký học phần"), ("Eligible", "Đủ điều kiện học vụ"), ("Ineligible", "Không đủ hoặc chưa có đủ căn cứ") }) { <option value="@choice.Item1" selected="@(Model.AcademicFilter == choice.Item1)">@choice.Item2</option> }
-</select></div> <button class="btn btn-default" type="submit">Tìm và lọc</button></form>
-<div class="table-responsive"><table class="table"><caption>Điều kiện từng sinh viên theo học phần và đợt — chỉ đọc</caption><thead><tr><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th><th scope="col">Lớp</th><th scope="col">Khóa đào tạo</th><th scope="col">GPA / 4</th><th scope="col">Danh sách học phần chính thức</th><th scope="col">Kết quả kiểm tra</th><th scope="col">Lý do</th></tr></thead><tbody>
-@if (rows.Count == 0) { <tr><td colspan="8">Chưa có sinh viên phù hợp bộ lọc.</td></tr> }
-@foreach (var row in rows) { <tr><td>@row.StudentCode</td><td>@row.Name</td><td>@row.ClassName</td><td>@row.Assessment.Cohort</td><td>@(row.Assessment.Gpa?.ToString("0.00") ?? "Chưa có")</td><td>@row.Assessment.EnrollmentStatus</td><td>@row.Assessment.OfficialStatus</td><td>@row.Assessment.Reason</td></tr> }
-</tbody></table></div>
-<nav aria-label="Phân trang học vụ"><p>@Model.AcademicTotal sinh viên · Trang @Model.AcademicPage</p>
-@if (Model.AcademicPage > 1) { <a class="btn btn-default" asp-route-module="@Model.Module" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-search="@Model.AcademicSearch" asp-route-page="@(Model.AcademicPage - 1)">Trang trước</a> }
-@if (Model.AcademicPage * 20 < Model.AcademicTotal) { <a class="btn btn-default" asp-route-module="@Model.Module" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-search="@Model.AcademicSearch" asp-route-page="@(Model.AcademicPage + 1)">Trang sau</a> }</nav>
-<p>Nhà trường xét duyệt danh sách học phần → Admin đối chiếu mã sinh viên, khoa, khóa và phạm vi đợt → xem trước lỗi/trùng/GPA → xác nhận tiếp nhận sau khi schema được duyệt. Trang này chưa nhập hoặc xác nhận danh sách.</p>
-<h3>Dữ liệu cần bảo toàn khi xử lý đợt</h3><ul>@foreach (var item in Model.Impact) { <li>@item</li> }</ul>
-<p>Gia hạn, hủy, thay thế hoặc phục hồi đợt đang chờ phê duyệt quy trình; không mở quyền quay ngược trạng thái.</p>
-<a class="btn btn-default" href="@Model.BackUrl">Quay lại danh sách đợt</a>
+@{
+    ViewData["Title"] = "Kiểm tra sẵn sàng của đợt";
+    var thesis = Model.Module == "Thesis";
+    var rows = thesis ? Model.AcademicRows : Model.InternshipAcademicRows;
+    var draft = Model.Status == "Draft";
+    var stages = thesis ? new[] { "Draft", "Open", "InProgress", "Defense", "Closed" } : new[] { "Draft", "Open", "InProgress", "Closed" };
+    var currentStage = Array.IndexOf(stages, Model.Status);
+}
+@section Styles { <link rel="stylesheet" href="~/css/round-readiness.css" asp-append-version="true" /> }
+<div class="round-readiness">
+<header class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ ĐỢT · @(thesis ? "ĐỒ ÁN TỐT NGHIỆP" : "THỰC TẬP")</p><h1>Kiểm tra sẵn sàng của đợt</h1><p>Đối chiếu lịch, điều kiện mở đợt và học vụ trong cùng một nơi.</p></div><a class="btn btn-default" href="@Model.BackUrl"><i class="fa fa-arrow-left" aria-hidden="true"></i> Danh sách đợt</a></header>
+<section class="rr-panel rr-overview">
+<div class="rr-round-heading"><div><span class="rr-overline">ĐỢT ĐANG KIỂM TRA</span><h2>@Model.Name</h2></div><span class="rr-badge">@UiText.RoundStatus(Model.Module, Model.Status)</span></div>
+<ol class="rr-stages" aria-label="Giai đoạn của đợt">@for (var i = 0; i < stages.Length; i++) { <li class="@(i == currentStage ? "is-current" : i < currentStage ? "is-complete" : "")" aria-current="@(i == currentStage ? "step" : null)"><span>@(i + 1)</span>@UiText.RoundStatus(Model.Module, stages[i])</li> }</ol>
+<div class="rr-schedule"><div><span>Bắt đầu đăng ký</span><strong>@ThesisRoundText.Local(Model.RegistrationStartUtc)</strong></div><div><span>Kết thúc đăng ký</span><strong>@ThesisRoundText.Local(Model.RegistrationEndUtc)</strong></div>@if (thesis) { <div><span>Ngày bảo vệ</span><strong>@(Model.DefenseDate?.ToString("dd/MM/yyyy") ?? "Chưa ấn định")</strong></div> }</div>
+<p class="rr-timezone"><i class="fa fa-clock-o" aria-hidden="true"></i> Các mốc thời gian hiển thị theo giờ Việt Nam (UTC+7).</p>
+@if (!draft && Model.Transition is not null)
+{
+    <div class="rr-next-step"><i class="fa @(Model.Transition.CanAttempt ? "fa-arrow-circle-right" : "fa-clock-o")" aria-hidden="true"></i><div><h3>Bước tiếp theo</h3><p>@Model.Transition.Hint</p></div></div>
+}
+<div class="rr-actions">
+@if (thesis && Model.Status != "Closed") { <a class="btn rr-primary" href="/Admin/ThesisRounds/AdjustSchedule/@Model.Id"><i class="fa fa-calendar" aria-hidden="true"></i> Điều chỉnh thời gian</a> }
+<a class="btn btn-default" href="/Admin/CourseEnrollments?module=@Model.Module">Chuẩn bị danh sách học phần</a>
 </div></section>
+@if (draft)
+{
+    <section class="rr-panel"><div class="rr-section-heading"><h2>Điều kiện mở đăng ký</h2><span class="rr-badge @(Model.CanOpen ? "rr-good" : "rr-attention")">@(Model.CanOpen ? "Đã đáp ứng" : "Cần bổ sung")</span></div>
+    @if (Model.CanOpen) { <p>Các điều kiện kỹ thuật mở đợt hiện đã đáp ứng. Mở đợt không xác nhận học vụ cho từng sinh viên; đăng ký vẫn phải qua kiểm tra riêng.</p> }
+    else { <ul class="rr-checklist">@foreach (var item in Model.Blockers) { <li><i class="fa fa-info-circle" aria-hidden="true"></i><span>@item</span></li> }</ul> }
+    </section>
+}
+<section class="rr-panel" aria-labelledby="rr-academic-title">
+<div class="rr-section-heading"><div><span class="rr-overline">HỌC VỤ · CHỈ ĐỌC</span><h2 id="rr-academic-title">Chất lượng dữ liệu sinh viên</h2></div><a class="rr-inline-link" href="#rr-student-list">Xem danh sách <i class="fa fa-arrow-down" aria-hidden="true"></i></a></div>
+<p class="rr-description">Mở đợt độc lập với điều kiện của từng sinh viên. Có tài khoản sinh viên không đồng nghĩa đã đăng ký học phần.</p>
+<div class="rr-metrics">
+<div><span>Hồ sơ trong khoa</span><strong>@Model.Students</strong><small>Tổng hồ sơ được đối chiếu</small></div>
+<div><span>Đã tiếp nhận học phần</span><strong>@Model.EnrolledStudents</strong><small>Có tên trong danh sách chính thức</small></div>
+<div class="rr-metric-good"><span>Đủ điều kiện học vụ</span><strong>@Model.OfficiallyEligible</strong><small>Theo GPA và đăng ký học phần</small></div>
+<div><span>Cần kiểm tra học vụ</span><strong>@Model.Ineligible</strong><small>Không đủ hoặc chưa có đủ căn cứ</small></div>
+</div>
+<details class="rr-details"><summary>Xem chi tiết GPA và nguồn danh sách</summary><dl class="rr-data-breakdown"><div><dt>GPA thiếu hoặc ngoài thang 4</dt><dd>@Model.MissingGpa</dd></div><div><dt>GPA dưới 2.0</dt><dd>@Model.BelowGpa</dd></div><div><dt>Đạt GPA từ 2.0 đến 4.0</dt><dd>@Model.GpaPassed</dd></div><div><dt>Không có tên trong danh sách học phần</dt><dd>@Model.MissingEnrollment</dd></div><div><dt>Chưa tích hợp nguồn danh sách</dt><dd>@Model.EnrollmentUnavailable</dd></div></dl></details>
+</section>
+<section class="rr-panel" id="rr-student-list">
+<div class="rr-section-heading"><div><h2>Đối chiếu từng sinh viên</h2><p>@Model.AcademicTotal kết quả phù hợp bộ lọc</p></div><span class="rr-badge">Chỉ đọc</span></div>
+<form method="get" class="rr-filters">
+<input type="hidden" name="module" value="@Model.Module" /><input type="hidden" name="id" value="@Model.Id" />
+<div><label for="academicSearch">Mã sinh viên, họ tên hoặc lớp</label><input id="academicSearch" name="search" value="@Model.AcademicSearch" maxlength="150" class="form-control" placeholder="Nhập thông tin cần tìm" /></div>
+<div><label for="academic">Lọc học vụ</label><select id="academic" name="academic" class="form-control"><option value="">Tất cả</option>
+@foreach (var choice in new[] { ("GpaPassed", "Đạt điều kiện GPA"), ("Below", "GPA dưới 2.0"), ("Invalid", "GPA thiếu hoặc không hợp lệ"), ("Enrolled", "Có tên trong danh sách học phần"), ("NotEnrolled", "Không có tên trong danh sách học phần"), ("Unavailable", "Chưa tích hợp nguồn danh sách"), ("InvalidEnrollment", "Bản ghi học phần chưa hợp lệ"), ("Withdrawn", "Đã rút đăng ký học phần"), ("Eligible", "Đủ điều kiện học vụ"), ("Ineligible", "Không đủ hoặc chưa có đủ căn cứ") }) { <option value="@choice.Item1" selected="@(Model.AcademicFilter == choice.Item1)">@choice.Item2</option> }
+</select></div><button class="btn rr-primary" type="submit"><i class="fa fa-search" aria-hidden="true"></i> Tìm và lọc</button><a class="btn btn-default" href="/Admin/RoundReadiness?module=@Model.Module&amp;id=@Model.Id">Bỏ lọc</a>
+</form>
+<p class="rr-table-help">Bảng có thể kéo ngang để xem đầy đủ thông tin trên màn hình nhỏ.</p>
+<div class="rr-table-wrap" role="region" aria-label="Đối chiếu học vụ từng sinh viên" tabindex="0"><table class="table rr-table"><caption class="sr-only">Điều kiện từng sinh viên theo học phần và đợt — chỉ đọc</caption><thead><tr><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th><th scope="col">Lớp</th><th scope="col">Khóa đào tạo</th><th scope="col">GPA / 4</th><th scope="col">Danh sách học phần chính thức</th><th scope="col">Kết quả kiểm tra</th><th scope="col">Lý do</th></tr></thead><tbody>
+@if (rows.Count == 0) { <tr><td colspan="8"><div class="rr-empty"><i class="fa fa-search" aria-hidden="true"></i><h3>Chưa có sinh viên phù hợp</h3><p>Thử thay đổi từ khóa hoặc bộ lọc học vụ để đối chiếu lại.</p></div></td></tr> }
+@foreach (var row in rows) { <tr><td><strong>@row.StudentCode</strong></td><td>@row.Name</td><td>@row.ClassName</td><td>@row.Assessment.Cohort</td><td>@(row.Assessment.Gpa?.ToString("0.00") ?? "Chưa có")</td><td>@row.Assessment.EnrollmentStatus</td><td>@row.Assessment.OfficialStatus</td><td>@row.Assessment.Reason</td></tr> }
+</tbody></table></div>
+<nav class="rr-pagination" aria-label="Phân trang học vụ"><span>@Model.AcademicTotal sinh viên · Trang @Model.AcademicPage</span><div>
+@if (Model.AcademicPage > 1) { <a class="btn btn-default" asp-route-module="@Model.Module" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-search="@Model.AcademicSearch" asp-route-page="@(Model.AcademicPage - 1)">Trang trước</a> }
+@if (Model.AcademicPage * 20 < Model.AcademicTotal) { <a class="btn btn-default" asp-route-module="@Model.Module" asp-route-id="@Model.Id" asp-route-academic="@Model.AcademicFilter" asp-route-search="@Model.AcademicSearch" asp-route-page="@(Model.AcademicPage + 1)">Trang sau</a> }
+</div></nav></section>
+<section class="rr-panel rr-reference"><h2>Quy định và thông tin đối chiếu</h2>
+<details class="rr-details"><summary>Điều kiện học vụ và nguồn quy định</summary><p>@Model.Eligibility</p><p>Nguồn quy định: @Model.ConfigurationPath.</p><p>Nhà trường xét duyệt danh sách học phần → Admin đối chiếu mã sinh viên, khoa, khóa và phạm vi đợt → xem trước lỗi/trùng/GPA → xác nhận tiếp nhận. Trang này chỉ đối chiếu, chưa nhập hoặc xác nhận danh sách.</p></details>
+@if (!draft) { <details class="rr-details"><summary>Đối chiếu điều kiện mở đăng ký ban đầu</summary><p>Đợt hiện ở trạng thái @UiText.RoundStatus(Model.Module, Model.Status). Các mục dưới đây phục vụ đối chiếu điều kiện mở bản nháp, không phải kết luận về bước chuyển tiếp theo.</p><ul>@foreach (var item in Model.Blockers) { <li>@item</li> }</ul></details> }
+<details class="rr-details"><summary>Lưu ý và dữ liệu cần bảo toàn</summary><ul>@foreach (var item in Model.Warnings) { <li>@item</li> }@foreach (var item in Model.Impact) { <li>@item</li> }</ul><p>Điều chỉnh thời gian của đợt khóa luận cần lý do và xác nhận riêng; không tự chuyển hoặc quay ngược trạng thái, không mở lại đợt đã đóng.</p></details>
+</section></div>

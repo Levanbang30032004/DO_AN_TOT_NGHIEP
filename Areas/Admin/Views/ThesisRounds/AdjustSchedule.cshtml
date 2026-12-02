@@ -1,0 +1,26 @@
+@model ThesisRoundScheduleForm
+@{ ViewData["Title"] = "Điều chỉnh thời gian đợt"; var current = Model.Current!; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-rounds.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/thesis-rounds.js" asp-append-version="true"></script> }
+<div class="thesis-rounds tr-schedule-page">
+<header class="admin-page-heading"><div><p class="page-eyebrow">ĐỢT KHÓA LUẬN · ĐIỀU CHỈNH LỊCH</p><h1>Điều chỉnh thời gian</h1><p>@current.Name</p></div><a class="btn btn-default" asp-action="Index">Quay lại danh sách</a></header>
+<div class="tr-notice tr-notice-info"><i class="fa fa-info-circle" aria-hidden="true"></i><div><strong>Trạng thái hiện tại: @ThesisRoundText.Status(current.Status)</strong><p>Lịch mới áp dụng sau khi lưu. Trạng thái đợt, đăng ký, nhóm, phiếu và kết quả đã có được giữ nguyên. Lịch bảo vệ từng nhóm và hạn báo cáo được quản lý riêng, không tự dời theo ngày của đợt.</p></div></div>
+<form method="post" asp-action="AdjustSchedule" asp-route-id="@current.Id" data-thesis-submit>
+<input asp-for="Version" type="hidden" />
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="tr-notice tr-notice-error thesis-error-summary" id="thesis-errors" tabindex="-1" role="alert"><i class="fa fa-exclamation-circle" aria-hidden="true"></i><div><h2>Kiểm tra lại lịch điều chỉnh</h2><div asp-validation-summary="All"></div><a asp-action="AdjustSchedule" asp-route-id="@current.Id">Tải lại lịch và biểu mẫu mới nhất</a></div></div>
+}
+<section class="tr-panel"><div class="tr-section-heading"><div><h2>Đối chiếu và nhập lịch mới</h2><p>Các mốc ngày giờ dưới đây sử dụng giờ Việt Nam (UTC+7).</p></div></div>
+<div class="thesis-grid">
+<div class="form-group"><label asp-for="TopicProposalEnd"></label><p class="tr-current-time">Hiện tại: @current.TopicProposalEnd.ToString("dd/MM/yyyy HH:mm")</p><input asp-for="TopicProposalEnd" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required aria-describedby="TopicProposalEnd-error" /><span id="TopicProposalEnd-error" asp-validation-for="TopicProposalEnd" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="RegistrationStart"></label><p class="tr-current-time">Hiện tại: @current.RegistrationStart.ToString("dd/MM/yyyy HH:mm")</p><input asp-for="RegistrationStart" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required aria-describedby="RegistrationStart-error" /><span id="RegistrationStart-error" asp-validation-for="RegistrationStart" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="RegistrationEnd"></label><p class="tr-current-time">Hiện tại: @current.RegistrationEnd.ToString("dd/MM/yyyy HH:mm")</p><input asp-for="RegistrationEnd" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required aria-describedby="RegistrationEnd-error" /><span id="RegistrationEnd-error" asp-validation-for="RegistrationEnd" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="DefenseDate"></label><p class="tr-current-time">Hiện tại: @(current.DefenseDate?.ToString("dd/MM/yyyy") ?? "Chưa ấn định")</p><input asp-for="DefenseDate" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" required="@(current.Status != "Draft")" aria-describedby="DefenseDate-error" /><span id="DefenseDate-error" asp-validation-for="DefenseDate" class="text-danger"></span></div>
+</div><p class="tr-secondary">Hạn đề xuất không sau lúc bắt đầu đăng ký; kết thúc đăng ký phải muộn hơn lúc bắt đầu. Ngày bảo vệ phải sau ngày kết thúc đăng ký.</p>
+</section>
+<section class="tr-panel"><h2>Căn cứ điều chỉnh</h2><p class="tr-secondary">Lý do, người thực hiện, thời điểm và lịch trước/sau được lưu để đối chiếu.</p>
+<div class="form-group"><label asp-for="Reason"></label><textarea asp-for="Reason" rows="3" maxlength="500" required class="form-control" aria-describedby="Reason-error" placeholder="Ví dụ: thay đổi kế hoạch theo thông báo của khoa…"></textarea><span id="Reason-error" asp-validation-for="Reason" class="text-danger"></span></div>
+<label class="tr-confirm"><input asp-for="Confirm" required /> <span>Tôi đã đối chiếu lịch mới và xác nhận việc điều chỉnh không tự thay đổi lịch bảo vệ từng nhóm hoặc hạn báo cáo.</span></label><span asp-validation-for="Confirm" class="text-danger"></span>
+<div class="thesis-actions"><button class="btn btn-success" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Xác nhận điều chỉnh thời gian</button><a class="btn btn-default" asp-action="Index">Hủy thay đổi</a></div>
+</section></form></div>

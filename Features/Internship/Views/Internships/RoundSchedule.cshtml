@@ -1,0 +1,20 @@
+@model InternshipRoundScheduleForm
+@{ ViewData["Title"]="Điều chỉnh thời gian thực tập"; var current=Model.Current!; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-rounds.css" asp-append-version="true" /> }
+<div class="thesis-rounds tr-schedule-page">
+<header class="admin-page-heading"><div><p class="page-eyebrow">ĐỢT THỰC TẬP · ĐIỀU CHỈNH LỊCH</p><h1>Điều chỉnh thời gian thực tập</h1><p>Đợt #@current.Id · @current.Name</p></div><a class="btn btn-default" asp-action="Index">Về danh sách đợt</a></header>
+<div class="tr-notice tr-notice-info"><i class="fa fa-info-circle" aria-hidden="true"></i><div><strong>Trạng thái: @InternshipText.Status(current.Status)</strong><p>Điều chỉnh lịch có hiệu lực sau khi xác nhận lưu. Tin tuyển dụng, hạn nhận hồ sơ, phân công, nhật ký, báo cáo và kết quả đã có được quản lý riêng, không tự dời theo lịch đợt.</p><p>Gia hạn không tự mở lại trạng thái đăng ký hoặc xác nhận điều kiện học vụ của sinh viên.</p></div></div>
+<form method="post" asp-action="AdjustSchedule" asp-route-id="@current.Id">
+<input asp-for="Version" type="hidden" />
+@if(!ViewData.ModelState.IsValid){<div class="tr-notice tr-notice-error" role="alert"><div><h2>Kiểm tra lại lịch điều chỉnh</h2><div asp-validation-summary="All"></div><a asp-action="AdjustSchedule" asp-route-id="@current.Id">Tải lại lịch và biểu mẫu mới nhất</a></div></div>}
+<section class="tr-panel"><div class="tr-section-heading"><div><h2>Đối chiếu lịch hiện tại và lịch mới</h2><p>Các mốc đăng ký sử dụng giờ Việt Nam (UTC+7).</p></div></div>
+<div class="thesis-grid">
+<div class="form-group"><label asp-for="RegistrationStart"></label><p class="tr-current-time">Hiện tại: @current.RegistrationStart.ToString("dd/MM/yyyy HH:mm")</p><input asp-for="RegistrationStart" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required /><span asp-validation-for="RegistrationStart" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="RegistrationEnd"></label><p class="tr-current-time">Hiện tại: @current.RegistrationEnd.ToString("dd/MM/yyyy HH:mm")</p><input asp-for="RegistrationEnd" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" required /><span asp-validation-for="RegistrationEnd" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="Start"></label><p class="tr-current-time">Hiện tại: @current.Start.ToString("dd/MM/yyyy")</p><input asp-for="Start" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" required /><span asp-validation-for="Start" class="text-danger"></span></div>
+<div class="form-group"><label asp-for="End"></label><p class="tr-current-time">Hiện tại: @current.End.ToString("dd/MM/yyyy")</p><input asp-for="End" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" required /><span asp-validation-for="End" class="text-danger"></span></div>
+</div><p class="tr-secondary">Kết thúc đăng ký không trước lúc bắt đầu; kết thúc thực tập không trước ngày bắt đầu và không trước hạn đăng ký. Tên đợt, khoa, học kỳ và trạng thái được giữ nguyên.</p></section>
+<section class="tr-panel"><h2>Căn cứ điều chỉnh</h2><p class="tr-secondary">Lưu người thực hiện, thời điểm, lý do và lịch trước/sau để đối chiếu.</p><div class="form-group"><label asp-for="Reason"></label><textarea asp-for="Reason" rows="3" maxlength="500" required class="form-control"></textarea><span asp-validation-for="Reason" class="text-danger"></span></div>
+<label class="tr-confirm"><input asp-for="Confirm" required /><span>Tôi đã đối chiếu lịch mới và xác nhận phạm vi điều chỉnh, không tự thay hạn nhận hồ sơ của các tin tuyển dụng.</span></label><span asp-validation-for="Confirm" class="text-danger"></span>
+<div class="thesis-actions"><button class="btn btn-success" type="submit"><i class="fa fa-check" aria-hidden="true"></i> Xác nhận điều chỉnh thời gian</button><a class="btn btn-default" asp-action="Index">Hủy thay đổi</a></div></section>
+</form></div>

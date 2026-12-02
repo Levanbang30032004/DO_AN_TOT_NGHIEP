@@ -1,5 +1,529 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- startup-sql-timeout-20261202:start -->
+## SQL timeout khi khởi động — chẩn đoán 02/12/2026
+
+Lỗi SQL -2 tại `Stage3SchemaVerifier.VerifyAsync` xảy ra khi RAM khả dụng
+0,74 GiB; SQL Server vẫn Running, mở kết nối được nhưng truy vấn đọc cũng
+timeout. Sau khi chủ dự án giải phóng RAM lên 1,59 GiB, `SELECT 1` đạt 10 ms;
+đúng MetadataSql của verifier đạt 1.040 ms, fingerprint main
+`C99C1C31328874D9A16DA0AC46C4881DB8A0BF4EA45695FEFCBD10634B4927F6`.
+Giữ nguyên timeout 30 giây, hai baseline và toàn bộ cơ chế bảo vệ.
+Không sửa cấu hình SQL Server, tắt Stage3, build lại hoặc ghi dữ liệu SQL.
+
+Phiên main PID 2292 vẫn giữ cổng 5107; trang đăng nhập trả HTTP 200. Mở
+`http://localhost:5107/Account/Login`, không chạy thêm một phiên cùng cổng.
+Nếu muốn tự khởi động lại, Ctrl+C trong đúng terminal của phiên cũ trước.
+Ứng dụng kiểm schema trước khi bind cổng, nên timeout SQL có thể xuất hiện
+trước thông báo trùng cổng. Demo 5117 vẫn đã gỡ.
+C/F khi kiểm: 92,84/45,09 GiB. Chỉ chẩn đoán có phạm vi, không chạy lại suite.
+Log sạch thông tin bí mật và runner metadata lưu tại workspace
+`.qa/system-acceptance-20261202/sql-startup-current.json` và
+`diagnose-startup-schema.ps1`. Không stage/commit/push.
+<!-- startup-sql-timeout-20261202:end -->
+
+<!-- demo-retired-20261202:start -->
+## Đã gỡ website demo riêng — 02/12/2026
+
+Theo yêu cầu chủ dự án, đã dừng host demo 5117 và vô hiệu hóa launcher mở lại.
+Chỉ dùng website chính `http://localhost:5107` với tài khoản/hồ sơ thật.
+Đã xóa 535 binary DLL/PDB/EXE tái tạo được của hai output AcceptanceDemo,
+giải phóng 754,78 MiB. Không dừng main, sửa nghiệp vụ hoặc xóa dữ liệu SQL.
+Kiểm sau dọn: main PID 2292/HTTP 200, cổng 5117 đã đóng; C/F còn
+92,85/45,09 GiB. Không build hoặc chạy lại bộ kiểm thử nghiệp vụ.
+Database kiểm thử dùng chung, fixture, phiếu/biên nhận, tệp, keys, cấu hình,
+tài khoản bàn giao và bằng chứng được giữ để bảo toàn lịch sử.
+
+Các kết quả/đường dẫn demo bên dưới chỉ là lịch sử kiểm thử; cổng 5117 không
+còn hoạt động. Kết quả demo không được tự chuyển thành học phần/điểm thật.
+Căn cứ tiếp nhận danh sách trên main vẫn chờ chủ dự án cung cấp/xác nhận.
+Không stage/commit/push. Manifest dọn và trạng thái gỡ lưu cục bộ trong
+`.qa/system-acceptance-20261202` tại workspace.
+<!-- demo-retired-20261202:end -->
+
+<!-- demo-workflow-20261202:start -->
+## Bộ trình diễn 22 giảng viên / 321 sinh viên — 02/12/2026
+
+Đã tiếp tục theo xác nhận phương án bổ sung tổng hợp trong DB dùng chung;
+các đoạn chờ cấp quyền bổ sung bên dưới là lịch sử. Không tạo/reset DB hoặc
+sao chép dữ liệu thật; main không tiếp nhận danh sách minh họa.
+
+Đã có **22 giảng viên, 321 sinh viên cùng khoa**, 321 đăng ký mỗi học phần,
+**318 đủ GPA được phân công, ba thiếu GPA giữ nguyên**. **22 đề tài đã duyệt,
+84 nhóm/318 thành viên đã ghép**, giữ GVHD học phần và quota nhóm cũ;
+**318 placement Active** qua tuyển dụng/phân bổ và Employer tiếp nhận.
+Nhóm mẫu bốn sinh viên đủ nhật ký/báo cáo/thẩm định, phiếu hai học phần riêng,
+hội đồng/biên bản, công bố và tổng hợp theo tín chỉ đúng chương trình.
+Các nhóm khác còn trạng thái thực hiện; không khẳng định tất cả đã hoàn tất.
+Trọng số khóa luận 30/20/50 mang nhãn **KIỂM THỬ**, không phải quy định trường.
+
+Sửa lỗi nhóm có GVHD GV-03 bị chặn nguyện vọng/ghép, giữ đúng phân công và
+không đếm tải nhóm hai lần. Sửa GV08 nhầm dấu phẩy/chấm trong mô tả trọng số
+là nguồn đổi: chỉ giữ nhãn lịch sử khi ReceiptId/Version điểm nguồn còn
+nguyên và được xác minh; kiểm đầy đủ dữ liệu/phiên bản còn lại. Hai biên nhận
+cũ trở lại Published bằng SELECT, không sửa chúng. Thu hồi/thay biên nhận
+nguồn trên mẫu mới vẫn ẩn tổng hợp và buộc đối chiếu, thu hồi, preview, xác
+nhận lại; archive và phiếu gốc giữ nguyên.
+
+Build cuối 0 lỗi/cảnh báo; cache **8/8**, ghép tự động SQLite/TestServer
+**63/63**, bất biến native SQL **12/12**; schema verifier và hash **40 bảng
+fixture cũ** đạt sau từng giai đoạn. Một SELECT timeout đã tiếp tục thành
+công từ dữ liệu lưu, không đổi SQL Server/timeout/reset.
+Sửa N+1 của danh sách chấm thực tập: đọc chung slot/phiếu/chính sách/thẩm định,
+giữ công thức, fingerprint và kiểm biên nhận. Kiểm đọc native **18/18** đạt:
+bốn hồ sơ công bố và một chưa hoàn tất khớp đầy đủ cách tính đơn; lọc/phân
+trang giữ số liệu; bốn điểm khóa luận và tổng hợp giữ công bố hiện hành.
+Danh sách 318 dòng tải 4.68 giây trong lượt đo, trước sửa
+Chrome timeout 120 giây. Không đổi schema hoặc dữ liệu để cải thiện tốc độ.
+MainReadOnly cuối **22/22** đạt sau sửa service đọc; chỉ SELECT, không thêm
+audit/học phần minh họa. Main giữ **40 bảng nghiệp vụ, 369 cột, 22 trigger,
+một sequence và sysdiagrams**. Không chạy lại MainApply.
+Chrome host demo bản cuối **76/76**, bốn vai trò/quyền/CSRF và mobile đạt, không lỗi JS.
+Chrome bổ sung danh sách điểm khóa luận **5/5** đạt. Trang 318 thành viên trả HTTP200, 20 dòng/trang; lượt đo 44.55 giây, vẫn còn tải chậm ở bước đối chiếu hồ sơ. Đã lưu chín ảnh giao diện thật, kiểm nội dung và nhãn TEST.
+
+Host riêng trước khi gỡ dùng `http://localhost:5117/_demo`; tài khoản lịch sử ở
+Git root `.qa/test-results/acceptance-demo-20261202/TAI_KHOAN_KIEM_THU_RIENG.xlsx`,
+ngoài Git. Cookie/keys/tệp/DevMail riêng, chỉ TimeProvider đổi mốc; giữ main
+5107 và đồng hồ máy. Binary demo mới ở artifacts; không tự restart main.
+RAM trước các lượt chạy hợp lệ 1,21–2,30 GiB; RAM đo gần nhất 2,07 GiB.
+C/F đầu 92,97/44,36 GiB; sau build hồi quy 92,90/43,44; đã dọn đúng **935,35 MiB**
+binary tạm của Stage1/ThesisWorkflow AcceptanceDemo theo manifest, giữ
+source/config/keys/tệp/log và output host demo; C/F sau dọn **92,91/44,35 GiB**.
+C/F đo cuối **92.86/44.35 GiB**.
+Không stage/commit/push hoặc chạy lại 456 hồi quy; chủ dự án tự nghiệm thu.
+[Chi tiết dữ liệu, file, kiểm tra và tiếp tục](docs/demo-workflow-20261202.md).
+[Hướng dẫn trải nghiệm bốn vai trò](docs/demo-user-guide-20261202.md).
+<!-- demo-workflow-20261202:end -->
+
+<!-- port-diagnostic-20261202:start -->
+## Chạy website và lỗi trùng cổng — kiểm trực tiếp 02/12/2026
+
+Thông báo `address already in use` / `SocketException (10048)` khi chạy
+`dotnet run --no-build` do phiên website cũ đang giữ cổng 5107, không phải
+lỗi build. Đã kiểm chỉ đọc: main PID 2292, `/Account/Login` HTTP 200;
+demo PID 2672, `http://localhost:5117/_demo` HTTP 200. Các PID chỉ phản ánh
+thời điểm kiểm, không dùng để tự dừng phiên ở lần sau.
+
+Mở main tại `http://localhost:5107`; trải nghiệm dữ liệu tổng hợp ở 5117.
+Không cần chạy thêm phiên khi website vẫn hoạt động. Nếu chủ dự án muốn
+khởi động lại, dừng bằng Ctrl+C trong đúng terminal của phiên cũ trước khi
+chạy lại. Lượt này không dừng tiến trình, sửa cấu hình/mã nguồn hoặc ghi SQL.
+Các mục lịch sử bên dưới nói cổng trống/website đã dừng không phải trạng thái mới nhất.
+<!-- port-diagnostic-20261202:end -->
+
+<!-- system-acceptance-20261202:start -->
+## Kiểm hiện trạng toàn hệ thống và sửa bộ chọn theo chương trình — 02/12/2026
+
+Main đã kiểm chỉ đọc: **40 bảng nghiệp vụ, 369 cột, 22 trigger, một sequence
++ sysdiagrams**. 321 K63 thuộc chương trình #1 (0001/K63), 318 đạt GPA; ba
+trường hợp GPA chưa đạt vẫn giữ trong tập đối chiếu. 16 K62 và hai TEST giữ
+nguyên, không chọn vào danh sách đợt này. Chương trình #1 đã Approved, có
+căn cứ, **4 tín chỉ thực tập + 8 tín chỉ khóa luận**. Chưa tiếp nhận học phần.
+
+Đã sửa bộ chọn sinh viên học phần: ràng buộc server vào đúng ProgramVersionId
+của scope/học phần/đợt đã duyệt; AllMatching áp dụng cùng giới hạn trên toàn
+bộ các trang. Không chọn scope thì không hiện sinh viên; đổi round/scope hủy
+request/xóa lựa chọn cũ, tải lại. Không lọc bỏ GPA thấp hoặc sửa nghiệp vụ
+Excel/Manual. Mapping hàng loạt vẫn dùng phạm vi riêng, không ghi đè ánh xạ.
+
+Web/Gv08 build **0 lỗi, 0 cảnh báo**; Native picker **13/13**, scope **13/13**;
+Chrome fixture cũ **30/30** đạt, không xác nhận học phần/không lỗi JS, host đã
+đóng. Kiểm website thật **87 mục đạt**: đăng nhập bốn vai trò, các trang menu,
+quyền Admin và dashboard mobile; không lỗi JS. Đây là kiểm đọc/UI, chưa phải
+nghiệm thu toàn bộ thao tác có ghi. Dùng lại tài khoản cục bộ được phép mang
+nhãn TEST hiện hữu, không tạo fixture/tài khoản main mới.
+
+Đã lập bảng 10 giai đoạn và đề nghị thay đổi theo xác nhận chủ dự án: khóa
+luận #2 giữ Draft/4 thành viên, hạn đề xuất 03/12 12:00, đăng ký 03/12 14:00
+đến 05/12 23:59, bảo vệ 17/12/2026 (UTC+7): **đã lưu qua Chrome biểu mẫu Admin
+theo phê duyệt**. Đã thêm hai scope chương trình #1: thực tập #5 → **#9**,
+khóa luận #2 → **#10**, giữ nguyên #8. Kiểm hash trước/sau đạt: sinh viên/GPA,
+khóa/chương trình, đợt thực tập, các scope cũ, khóa luận #1 và 0 đăng ký/batch
+giữ nguyên; có snapshot/bản sao mã hóa bản ghi liên quan trước ghi.
+
+Hai Excel preview đã kiểm đủ **321 mã riêng biệt, 0 lỗi ánh xạ, 318 đạt GPA,
+ba thiếu GPA** mỗi học phần. Lưu ngoài Git tại workspace
+`.qa/system-acceptance-20261202/K63_321_XEM_TRUOC_*_CHUA_TIEP_NHAN.xlsx`.
+Chưa tiếp nhận học phần; chờ chủ dự án xem và xác nhận căn cứ danh sách.
+
+Đã bổ sung chức năng Admin điều chỉnh lịch thực tập chưa đóng, có phiên bản
+kèm revision audit, lý do/xác nhận và lịch trước/sau. Giữ trạng thái, tin,
+hồ sơ, phân công và kết quả. **35/35** kiểm TestServer đạt (quyền/CSRF,
+rollback audit, token cũ kể cả đổi rồi khôi phục lịch); build 0 lỗi/cảnh báo.
+Chrome thao tác lưu/lỗi/token cũ/mobile/bốn vai trò trên host RAM **15/15**,
+không lỗi JS; host đã đóng, không ghi lịch main. Ảnh có tiền tố TEST.
+Đã kiểm riêng CV còn dang dở **33/33** trên SQLite RAM. MainReadOnly mới
+**22/22**, full schema fingerprint/SELECT guard/quyền bốn vai trò đạt.
+Baseline số tài khoản cập nhật đúng việc chủ dự án đã duyệt xóa một giảng
+viên trùng (366 users, 22 lecturers), không hạ kiểm schema.
+
+Chrome đọc/preview mới **19/19**, không lỗi JS, xác nhận đúng scope #9/#10
+và 321 K63. Sau đó chủ dự án đã xác nhận và **đã lưu gia hạn #5 đến
+05/12/2026 23:59** qua UI; năm kiểm UI và hash bảo toàn đạt, thêm đúng một
+audit. Tin tuyển/ứng tuyển/phân công/nhật ký/báo cáo/phiếu và các mốc khác
+không đổi. Lịch phục vụ kiểm thử, chưa phải lịch chính thức nhà trường.
+
+Căn cứ danh sách mới nhất chủ dự án cung cấp chỉ cho **kiểm thử/trình diễn
+trên môi trường kiểm thử**, nên **không tiếp nhận hai danh sách trên main**.
+Đã soạn đủ 22 đề tài minh họa: mô tả/mục tiêu/yêu cầu/công nghệ, JSON giới
+hạn trường đạt, chưa gán giảng viên/đợt hoặc ghi quota/đề tài main. Phân biệt
+20 sinh viên với định mức nhóm; đề xuất tối đa năm nhóm, bốn sinh viên/nhóm.
+DB tổng hợp chỉ có 14 giảng viên/235 sinh viên nhiều khoa, chưa đủ 22/321;
+chờ chủ dự án chọn giữ mẫu sẵn hay cho bổ sung tài khoản/đợt tổng hợp. Không
+tự tạo tài khoản hoặc chuyển hồ sơ thật sang fixture. [22 đề tài và quy tắc định mức](docs/demo-thesis-topics-20261202.md).
+
+GV08 Chrome dùng lại fixture cũ **chưa đạt**: dừng ở kiểm đầu do hai kết quả
+tổng hợp cần đối chiếu nguồn/phiên bản; chẩn đoán chỉ đọc mở được hai trang,
+hai điểm học phần vẫn có biên nhận. Chưa reset/sửa/thu hồi/công bố lại để làm
+kiểm đạt. Công cụ `--source-diff` thêm mới để tìm trường khác biệt: lỗi tham
+chiếu hằng private trong build đầu đã sửa; **chưa build/chạy lại bản công cụ
+sửa** do RAM 0,76–0,79 GiB, dưới guard 1,2. Binary web đang chạy là bản đã
+build/kiểm trước đó; không khẳng định đã nghiệm thu GV08 toàn luồng lượt này.
+
+RAM đầu 0,64–1,14 GiB từng chặn; sau 2,16 GiB đã build/kiểm. C/F khi build
+93,22/45,28 GiB; Chrome live 93,21/45,28 GiB. Giữ guard RAM 1,2 GiB và dự trù
+ổ đĩa; cuối C/F 93,21/45,28 GiB, RAM 1,99 GiB trước MainReadOnly. Website
+5107 đã chạy DLL artifacts đúng content root khi cổng trống; không dừng ứng
+dụng người dùng. Ảnh thực tế trong `ANH_BAO_CAO/Nghiem_Thu_20261202`
+(workspace), phân biệt ảnh đề xuất chưa lưu và tài khoản TEST được phép hiện
+hữu; không dùng chúng thay bằng chứng 321 K63 đã đăng ký. Chưa nghiệm thu toàn
+bộ luồng có ghi; chờ định mức giảng viên/đề tài/hội đồng và căn cứ nguồn. Không
+đổi SQL/đồng hồ, không tạo/reset DB, không chạy lại 456 hồi quy, không stage/
+commit/push. [Bảng từng giai đoạn, đề nghị và phần còn chờ](docs/system-acceptance-20261202.md).
+<!-- system-acceptance-20261202:end -->
+<!-- course-program-audit-20261202:start -->
+## Kiểm chỉ đọc lỗi chương trình/khóa ngoài phạm vi — 02/12/2026
+
+Kiểm main lúc 14:49: **321/321 K63 có TrainingProgramVersionId=1**, khóa
+0001/K63; 18 chưa ánh xạ (16 K62 + 2 TEST). Chương trình #2 có 0 sinh viên,
+thuộc khóa KDT001. Hai chương trình cùng CT001 v1/tên/tín chỉ nhưng khác ID.
+Đợt thực tập #5 hiện có **phạm vi #8 gắn chương trình #2**, nên cả 321 K63 bị
+WrongProgram và WrongCohort. Scope #1/#8 khớp 0; scope #2/#3 khớp 321 nhưng
+thuộc đợt đã đóng. CourseEnrollments=0. Đã kiểm đủ 1.356 cặp sinh viên/scope.
+
+Rà mã: bộ chọn lọc sáu thuộc tính sinh viên, chưa nhận ScopeId/ProgramVersionId;
+AllMatching chọn mọi trang theo bộ lọc này, chưa chọn theo chương trình scope.
+Đổi scope chưa lọc lại/xóa lựa chọn sinh viên. Validator vẫn chặn dữ liệu lệch.
+Chỉ báo cáo, không sửa code ứng dụng/dữ liệu/GPA/schema hoặc xác nhận học phần.
+Hash trước/sau dữ liệu mục tiêu đồng nhất; không build/Chrome hoặc chạy kiểm
+có ghi, không stage/commit/push. [Báo cáo và thống kê chi tiết](docs/course-program-audit-20261202.md).
+<!-- course-program-audit-20261202:end -->
+
+<!-- course-preview-ui-20261202:start -->
+## Làm lại giao diện xem trước học phần — 02/12/2026
+
+Đã tách thông tin đợt/nguồn/thời điểm, quy trình ba bước và bốn thẻ thống kê
+toàn nguồn: tổng dòng, không có lỗi dòng, cần xử lý, đạt GPA. Bảng gộp thông
+tin sinh viên, giữ đầy đủ lỗi/cảnh báo; mobile chuyển thẻ. Phần tiếp nhận
+riêng, giữ CanConfirm/ModelState, POST/CSRF và checkbox hiện hành. Giải thích
+rõ xuất Excel preview chưa phải danh sách chính thức, không thay nghiệp vụ.
+Chỉ sửa Preview.cshtml và thêm course-enrollment-preview.css có phạm vi.
+
+Build web/Gv08 0 lỗi/cảnh báo; Chrome bản cuối **31 ca đạt**, tám ảnh đã tồn
+tại/kiểm trực tiếp. Kiểm hợp lệ/lỗi/rỗng, lọc/phân trang/xuất/checkbox/quyền và
+1440/768/390px, không lỗi JS/CSS. Dùng DB tổng hợp/fixture cũ; không xác nhận
+học phần hoặc ghi main, không tạo/reset DB hay chạy Native có ghi/toàn bộ hồi
+quy. Host/Chrome/cổng kiểm đã đóng, giữ artifacts chung. Đã sửa dấu bước navy
+và cách trình bày mobile, giữ đủ cảnh báo và không lấy đạt GPA thay hợp lệ dữ liệu.
+
+RAM đầu 0,76 GiB, lúc build 1,24, cuối 1,35 GiB; C/F đầu 90,46/45,28 GiB,
+cuối 93,25/45,28 GiB. Phiên website do chủ dự án tự khởi động lại; cần tạo
+preview mới sau restart. Không sửa SQL/đóng ứng dụng người dùng, stage/commit/push.
+[Chi tiết](docs/course-preview-ui-20261202.md).
+<!-- course-preview-ui-20261202:end -->
+
+<!-- course-scope-options-20261202:start -->
+## Sửa phạm vi chương trình trùng tên đợt — 02/12/2026
+
+Đã xác minh lựa chọn trong ảnh thuộc đợt #5 đang mở, còn phạm vi K63 cùng tên
+thuộc đợt #2 đã đóng. UI cũ liệt kê toàn bộ phạm vi học phần gây nhầm. Đã sửa
+lọc theo đúng mã đợt, tải lại/xóa lựa chọn cũ khi đổi đợt, bỏ phản hồi cũ, nêu
+ID và hướng dẫn đợt chưa có phạm vi. Link thiết lập giữ đúng đợt; server vẫn
+chặn cặp sai và không tự gán/phê duyệt. Không sửa schema hoặc dữ liệu main.
+
+Build 0 lỗi/cảnh báo; Native có phạm vi **13/13**, Chrome **20/20**, hai ảnh
+desktop/mobile đã kiểm, bốn vai trò và chế độ tắt JavaScript đạt. JS/diff đạt;
+host kiểm thử/cổng đã đóng. Binary mới ở artifacts, chủ dự án tự khởi động
+lại 5107 như đã chọn; chưa tự thay phiên web. Main kiểm chỉ đọc vẫn 339 hồ sơ,
+321 K63 ánh xạ, 0 đăng ký học phần. Đợt #5 chưa có phạm vi riêng, cần căn cứ
+hợp lệ để Admin thiết lập, không dùng phạm vi của đợt #2 đã đóng.
+
+C/F khi build 90,08/45,28 GiB, RAM 1,55 GiB; cuối 90,19/45,28 GiB, RAM 1,38
+GiB. Dùng DB/fixture/artifacts chung, không tạo/reset/seed hoặc chạy toàn bộ
+hồi quy; không đổi SQL/đóng ứng dụng người dùng. Không
+stage/commit/push. [Chi tiết và bước tiếp tục](docs/course-scope-options-20261202.md).
+<!-- course-scope-options-20261202:end -->
+
+<!-- supervision-pdf-lookup-20261202:start -->
+## Kiểm tra tra cứu phân công PDF — 02/12/2026
+
+Đã đọc PDF cục bộ bốn trang; sinh viên được tra cứu có trong trang 3. Hash
+khớp nguồn 177 sinh viên đã đối chiếu trước đó. Khi nhập, một giảng viên có
+hai tài khoản trùng tên nên nguồn được giữ chờ liên kết LecturerId; biên nhận
+ghi 11 dòng chưa liên kết, không tự suy tài khoản theo tên. Xóa tài khoản phụ
+không ghi lại bản phân công PDF bất biến. Bộ lọc họ tên và LecturerId kết hợp
+AND nên chọn tài khoản GV hiện hành có thể không trả các dòng chờ liên kết.
+Tạm chọn Giảng viên=Tất cả để tìm sinh viên trong đợt PDF; liên kết nguồn PDF
+với tài khoản cần được đối chiếu riêng trước phân công chính thức. Sinh viên
+và giảng viên hiện hành đều còn trong main; sinh viên chưa có đăng ký học phần.
+Lượt tra cứu chỉ đọc, không thay file phân công, nguồn, schema hoặc dữ liệu;
+không build/chạy lại hồi quy, không stage/commit/push. Không đưa PII của PDF
+vào tài liệu bàn giao.
+<!-- supervision-pdf-lookup-20261202:end -->
+
+<!-- inactive-lecturer-removal-20261202:start -->
+## Yêu cầu xóa tài khoản giảng viên phụ — 02/12/2026
+
+Chủ dự án đã xác nhận rõ phạm vi xóa kèm bản ghi phụ sau lần kiểm duyệt đầu.
+Đã kiểm 30 khóa ngoại, lưu/kiểm bản khôi phục mã hóa DPAPI và xóa đúng tài
+khoản chưa hoạt động cùng một hồ sơ giảng viên, một liên kết vai trò, năm
+thông báo cá nhân và một cấu hình chỉ tiêu chưa gắn đợt trong Serializable.
+Không có phân công/nhóm/điểm liên quan. Tài khoản đang hoạt động giữ nguyên;
+đối chiếu 41 bảng và toàn bộ metadata đạt, giữ nguyên dữ liệu khác và audit
+lịch sử, thêm một audit xóa. Kiểm lại bằng kết nối chỉ đọc đạt: tài khoản phụ
+không còn, tài khoản cần giữ vẫn hoạt động, đủ 339 sinh viên. Tác vụ/bản khôi
+phục được giữ riêng tại workspace `.qa/remove-inactive-lecturer-20261202`,
+không đưa dữ liệu cá nhân hoặc mật khẩu vào README/Git. RAM trước 1,50 GiB,
+C/F 97,27/45,28 GiB; không build hoặc tạo thêm DB.
+Không sửa mã ứng dụng/schema, không chạy hồi quy, stage/commit/push.
+<!-- inactive-lecturer-removal-20261202:end -->
+
+<!-- bulk-existing-students-20261202:start -->
+## Đối chiếu chương trình và chọn sinh viên hàng loạt — 02/12/2026
+
+Đã bổ sung mã cho `/Admin/Training/BulkMapping` và nguồn thứ ba “Chọn sinh
+viên có trên hệ thống” tại `/Admin/CourseEnrollments`: sáu bộ lọc, chọn từng
+sinh viên/trang/toàn bộ bộ lọc qua mọi trang, đếm và bỏ chọn, preview, căn cứ
+và xác nhận Admin. Tái sử dụng ba service hiện có; không tự ghi đè ánh xạ,
+không coi toàn bộ tài khoản là danh sách học phần. GPA thấp/thiếu không thành
+điểm giả và vẫn được giữ trong nguồn đăng ký hợp lệ; thực tập/khóa luận riêng.
+
+**Đã hoàn tất ánh xạ K63 trên main theo xác nhận của chủ dự án:** 318 ánh xạ
+mới + 3 giữ nguyên = **321 K63 thành công**. **18 chưa đối chiếu:** 16 K62 chưa
+có chương trình phù hợp đã duyệt, 2 hồ sơ nhãn TEST giữ nguyên và không đưa
+vào danh sách học phần. Giữ đủ 339 sinh viên; không sửa GPA, mã, lớp, ngành,
+tín chỉ, tài khoản hoặc dữ liệu lịch sử. Dùng TrainingCatalogService với
+preview/kiểm lại/giao dịch và ghi 319 audit mới; đối chiếu digest 41 bảng đạt.
+
+Build web/Gv08/tác vụ vận hành 0 lỗi/cảnh báo; Native SQL **26/26**, Chrome
+**35 kiểm tra**, bốn vai trò, tám ảnh desktop/mobile đạt. JS/diff đạt, host
+kiểm thử đã đóng. Tái sử dụng DB/fixture/artifacts; không reset/tạo DB hoặc chạy
+toàn bộ hồi quy. Schema verifier đạt trước/sau; giữ 40 bảng nghiệp vụ +
+sysdiagrams, 22 trigger, một sequence. Không DDL, stage/commit/push.
+
+**Chưa xác nhận đăng ký học phần:** main vẫn 0 thực tập / 0 khóa luận. Hai đợt
+khóa luận chưa có phạm vi chương trình; Admin cần căn cứ phù hợp trước preview
+và chủ dự án xác nhận riêng trước tiếp nhận. Đối chiếu chương trình không tự
+đồng nghĩa đủ điều kiện tham gia; giữ GPA ≥ 2,0 và phân công đúng phạm vi.
+Phiên 5107 đang chạy binary cũ; chủ dự án tự khởi động lại để nạp bộ chọn mới
+như đã chọn trước đó. Ánh xạ main đã lưu, không cần chạy lại tác vụ đối chiếu.
+
+RAM đầu 0,39 GiB, đủ kiểm 1,36–1,45 GiB, cuối 1,60 GiB. C/F đầu 97,54/45,70,
+cuối 97,26/45,28 GiB; giữ artifacts chung, không đổi SQL/đóng ứng dụng người dùng.
+[Chi tiết file, các bước còn chờ và runner tiếp tục](docs/bulk-existing-students-20261202.md).
+<!-- bulk-existing-students-20261202:end -->
+
+<!-- thesis-round-scope-20261201:start -->
+## Sửa học vụ khi chưa chọn đợt — 01/12/2026
+
+Đã sửa nguyên nhân trang Tất cả đợt truyền roundId0 vào đánh giá rồi báo
+Chưa đủ điều kiện/chưa đối chiếu. Nay bộ chọn đợt nằm đầu trang; chưa chọn
+chỉ hướng dẫn chọn, chọn đợt hợp lệ mới hiển thị học vụ tương ứng. IDngoài
+phạm vi bị chặn404; thiếu đăng ký thật vẫn giữ nguyên kết quả chưa đủ căn cứ.
+Không tự gán chương trình/tín chỉ, sửa GPA, danh sách hoặc dữ liệu chính.
+
+Build0warning/error. Kiểm có phạm vi15/0/0 trên SQLiteRAM/TestServer;
+Chrome6cặp đại diện/thành viên/trang,12ảnh desktop/mobile đạt, có720px.
+Đã hoàn tất phần form/CSSmobile còn chờRAM ở lượt trước. Không POST nghiệp
+vụ hoặc lặp456hồi quy; host dừng/cổng đóng. RAMcuối1,99GiB,C/F88,77/46,17GiB.
+Giữ artifacts chung; chủ dự án tự khởi động lại5107 để nạp bản mới.
+[Chi tiết nguyên nhân, file và bằng chứng](docs/thesis-round-scope-fix-20261201.md).
+Không stage/commit/push. Các mục chờRAM bên dưới là lịch sử.
+<!-- thesis-round-scope-20261201:end -->
+
+<!-- thesis-preferences-ui-20261201:start -->
+## Giao diện Nguyện vọng đề tài — 01/12/2026
+
+Đã làm lại trang Nguyện vọng: thông tin nhóm/đợt, ba thẻ học vụ, ba mức ưu
+tiên đề tài, nguyện vọng đã lưu và hướng dẫn thu gọn. Giữ CanSave, quyền,
+Version/CSRF, điều kiện và dữ liệu server; không sửa database chính/schema.
+Partial học vụ mới cũng áp dụng ở Student/Thesis; giữ navy/mint/MVC.
+
+Build web/Gv08/ThesisWorkflow và phụ thuộc đạt0warning/error. Chrome6cặp
+vai trò/trang,12ảnh desktop/mobile trên fixture SQL dùng chung đạt; không POST
+nghiệp vụ, không reset/tạoDB, host dừng/cổng đóng. Nhãn nguồn dữ liệu mới ở
+Dashboard/báo cáo của lượt trước nay đã build và kiểm hiển thị đạt.
+
+Còn chờ RAM: Chrome form đại diện/thành viên trên runner SQLite RAM,720px;
+tinh chỉnh CSS mobile cuối sau khi xem ảnh chưa chụp lại. RAM đầu0,86GiB,
+đủ chạy1,36GiB rồi giảm0,74GiB; guard1,2GiB chặn trước host/Chrome. C/F
+đầu88,60/46,91GiB, sau88,72/46,17GiB. Chỉ giữ output artifacts dùng chung.
+Chủ dự án tự khởi động lại5107; không tự dừng web, stage/commit/push.
+[Chi tiết và lệnh tiếp tục](docs/thesis-preferences-ui-20261201.md).
+Ảnh/gallery tại workspace `.qa/thesis-preferences-20261201/index.html`.
+Các trạng thái chưa build ở mục operational-data bên dưới là lịch sử.
+<!-- thesis-preferences-ui-20261201:end -->
+
+<!-- operational-data-20261201:start -->
+## Chủ dự án xác nhận dữ liệu chính đang vận hành — 01/12/2026
+
+Chủ dự án xác nhận website đã đưa vào hoạt động với dữ liệu chính trên
+DO_AN_TOT_NGHIEP. Đã sửa ReportText.DataNotice dùng chung cho Tổng quan,
+báo cáo và Excel: “Số liệu được tổng hợp từ dữ liệu đang quản lý trong hệ
+thống, theo phạm vi và quyền truy cập của bạn.” Cập nhật nhãn kiểm tra liên
+quan, hai AGENTS và business-rules; giữ phân quyền/điều kiện học vụ/công bố.
+Không sửa dữ liệu, cấu hình hoặc schema main; không stage/commit/push.
+
+Kiểm tĩnh nhãn nguồn, cú pháp JS và diff đạt. RAM0,73GiB, C/F88,61/46,91GiB:
+guard chặn trước build nên nhãn mới chưa có trong binary artifacts hoặc
+website đang chạy. Chưa chạy Chrome hoặc hồi quy cho thay đổi nhãn này.
+Cần build lại khi đủ tài nguyên rồi chủ dự án tự khởi động lại website theo
+lựa chọn trước đó; chạy DLL artifacts cũ đơn thuần sẽ chưa có nhãn vừa sửa.
+<!-- operational-data-20261201:end -->
+
+<!-- thesis-round-schedule-20261201:start -->
+## Điều chỉnh thời gian và giao diện đợt khóa luận — 01/12/2026
+
+Đã thêm Admin điều chỉnh thời gian đợt chưa đóng với lý do/xác nhận, kiểm
+version và transaction; AuditLogs lưu đầy đủ lịch cũ/mới, người và thời điểm.
+Không tự chuyển trạng thái hoặc đổi lịch từng nhóm/hạn báo cáo/phiếu/điểm.
+Làm lại danh sách đợt và trang sẵn sàng: các mốc lịch, bước tiếp theo, thống
+kê học vụ theo thẻ; nút chuyển bước giải thích điều kiện thời gian trước khi bấm.
+
+Build0warning/error; ThesisRounds.Checks134/0/0 trên SQLite RAM/TestServer.
+Chrome6trang/12ảnh desktop/mobile trên fixture SQL tổng hợp hiện có đạt,
+không gửi POST nghiệp vụ; host thử đã dừng/cổng đóng. Chưa kiểm ghi nativeSQL.
+Không đổi schema/DbContext hoặc dữ liệu main, không reset/tạo DB hoặc lặp456hồi quy.
+RAM thấp1,03GiB đã chặn trước build; sau giải phóng đủ kiểm. Cuối RAM1,74GiB,
+C/F88,96/46,91GiB (đầu89,08/47,37GiB). Output giữ trong artifacts dùng chung.
+
+Chủ dự án chọn **tự khởi động lại website5107**; phiên cũ PID18980 được giữ
+nguyên. Bản mới đã build trong artifacts, chưa nạp vào phiên5107 trong lượt này.
+[Chi tiết file, kiểm tra, ảnh và lệnh chạy bản mới](docs/thesis-round-schedule-20261201.md).
+Đã cập nhật hai AGENTS, business-rules và hai README; không stage/commit/push.
+<!-- thesis-round-schedule-20261201:end -->
+
+<!-- ui-design-review-20261201:start -->
+## Đề nghị hoàn thiện giao diện bốn vai trò — 01/12/2026
+
+Đã rà Chrome 33 cặp vai trò/URL (Admin13, Student8, Lecturer6, Employer6),
+chụp 66 ảnh desktop1440×1000/mobile390×844 trên fixture DB tổng hợp hiện có.
+33/33 HTTP200, không lỗiJS hoặc tràn ngang document; nhiều bảng vẫn cuộn
+ngang nội bộ. Không gửi form nghiệp vụ, tạo/reset DB, build hoặc lặp hồi quy.
+Host thử đã dừng/cổng đóng; không can thiệp website5107 hoặc ghi database chính.
+
+Đề nghị ưu tiên menu/cỡ chữ dùng chung; khóa/chương trình và danh sách học
+phần; phân công/phân bổ/tiếp nhận; hồ sơ bảo vệ và bảng điểm. Có lỗi nhãn
+phiên bản báo cáo hiển thị nguyên văn `v@r.Version` cần sửa. Đây là lượt đánh
+giá và đề nghị, chưa sửa view/CSS hoặc áp dụng thiết kế mới; giữ thay đổi đang có.
+
+Chi tiết từng vai trò, URL, bằng chứng, ưu tiên và tiêu chí kiểm:
+[Báo cáo rà giao diện](docs/ui-design-review-20261201.md).
+Gallery mở tại workspace `.qa/ui-design-review-20261201/index.html`;
+66 PNG đã kiểm tồn tại/chữ ký/kích thước, tổng6,52MiB.
+RAM1,10GiB bị chặn trước khi mở Chrome; đạt1,37GiB mới chạy; sau đóng1,34GiB.
+C/F trước89,08/47,38GiB, sau89,09/47,37GiB. Không còn lượt chụp bị chặn RAM.
+Hai README cập nhật độc lập; không stage/commit/push. Các mục dưới là lịch sử.
+<!-- ui-design-review-20261201:end -->
+
+<!-- ui-full-review-20261201:start -->
+## Rà nội dung toàn ứng dụng — 01/12/2026
+
+Đã mở rộng rà soát sau yêu cầu sửa chính tả: 384 tệp ứng dụng và 16.109 đoạn
+chuỗi; quét main chỉ đọc 97 cột văn bản/38 bảng/1.826 ô để tìm dấu mã hóa hỏng,
+không xuất thông tin cá nhân hoặc sửa dữ liệu. Sau loại dấu hỏi URL/biểu thức,
+không còn chuỗi mất dấu theo mẫu quét. Không khẳng định đã duyệt thủ công mọi
+câu trong dữ liệu người dùng hoặc tệp đính kèm.
+
+Đã sửa 4 menu mất dấu, Việt hóa hướng dẫn/nút nhập Excel, “Batch”, chương
+trình của sinh viên, trạng thái đợt/hội đồng/lịch và cảnh báo cũ về schema trên
+RoundReadiness. Helper UiText chỉ trình bày; mã trạng thái, URL, tên trường
+Excel, phân quyền, điều kiện nghiệp vụ và database giữ nguyên. Selector ba
+bộ kiểm tra liên quan đã cập nhật, không chạy toàn bộ hồi quy.
+
+Build web/runner đạt 0 warning/error. Chrome DB tổng hợp đã kiểm 92 cặp
+vai trò/URL (74 URL khác nhau): Admin45, Student17, Lecturer16, Employer14;
+HTTP200, không lỗiJS hoặc chuỗi mất dấu đã kiểm; không gửi form nghiệp vụ.
+Host thử đã dừng/cổng đóng. Kiểm tĩnh1.651 guard và git diff --check đạt.
+Sau khi chủ dự án giải phóng RAM còn1,47GiB, build cuối đạt0warning/error;
+kiểm riêng hai trang RoundReadiness của thực tập và đồ án đạt (không lặp90trang).
+MainReadOnly/TestServer đạt17kiểm: fingerprint giữ nguyên, tài khoản/hồ sơ đúng,
+phân quyền bốn vai trò và chỉSELECT, không thêm audit hoặc dữ liệu giả.
+Kiểm tĩnh cuối1.652guard đạt, JS/diff đạt. Không còn kiểm tra bị chặn vì RAM.
+
+Website5107 vẫn là dotnet run/binary cũ trong bin/Debug/net10.0; chưa tự dừng
+phiên của người dùng. Bản mới đã build trong artifacts; cần khởi động lại website bằng bản mới
+để thấy bản sửa. Câu hỏi khởi động lại riêng phiên web còn chờ trả lời rõ ràng. RAM
+lúc đủ chạy2,07GiB, sau đó0,42GiB; C/F85,60/47,37GiB. Không đổi SQL/config,
+schema hoặc dữ liệu main. Không stage/commit/push. Phần ui-text bên dưới là
+trạng thái lượt sửa menu trước, được giữ làm lịch sử.
+
+Chi tiết file sửa, bằng chứng và giới hạn: [Rà nội dung giao diện](docs/ui-text-review-20261201.md).
+Log/checkpoint ngoài Git root: workspace `.qa/ui-audit-20261201`.
+<!-- ui-full-review-20261201:end -->
+
+<!-- ui-text-20261201:start -->
+## Sửa nhãn tiếng Việt trong menu — 01/12/2026
+
+Đã sửa bốn chuỗi mất dấu trong `Views/Shared/_DashboardSidebar.cshtml`:
+Doanh nghiệp đối tác; Phân bổ thực tập; Sinh viên nhà trường giới thiệu;
+Nơi thực tập và tiếp nhận. Partial dùng chung nên thay đổi áp dụng cho các
+trang Admin và menu Student/Lecturer/Employer tương ứng. Rà tĩnh nhãn trong
+Views/Areas/Features/Security và JS/CSS ứng dụng, không phát hiện thêm chuỗi
+mất dấu cùng dạng ngoài bốn chuỗi này; không kết luận đã soát thủ công mọi câu.
+Không đổi route, phân quyền, màu sắc, nghiệp vụ hoặc dữ liệu database.
+
+`verify-handoff.cjs` đạt 1.651 guard tĩnh; `git diff --check` đạt. Không viết
+hoặc chạy lại suite cho thay đổi nội dung nhãn. RAM đo 0,46–0,49 GiB, C/F
+86,10/47,38 GiB: chưa build/Chrome hoặc kiểm runtime. Website5107 là phiên
+`dotnet run` đang chạy trước tác vụ, vẫn giữ binary cũ, không tự đóng/khởi động
+lại phiên của người dùng. Khi đủ RAM cần build lại và khởi động lại website
+để nạp Razor đã sửa; tải lại trang đơn thuần không cập nhật binary cũ.
+Hai README được cập nhật độc lập, giữ các chỉnh sửa trước; không stage/commit/push.
+Các PNG mục3.4.3 đã chụp trước bản sửa vẫn ghi lại giao diện cũ, không chỉnh ảnh.
+<!-- ui-text-20261201:end -->
+
+<!-- report-343-20261201:start -->
+## Ảnh báo cáo mục 3.4.3 — 01/12/2026
+
+Đã chụp giao diện thật của chức năng `/Admin/Students/Import`, đăng nhập Admin
+fixture trên database dùng chung `DO_AN_STAGE1_TEST_STAGE3_20261128`. Website
+`http://localhost:5107` có sẵn (HTTP 200) được giữ nguyên, không khởi chạy lại
+hoặc đăng nhập vào main. Host chụp tạm chỉ bind loopback, dùng binary hiện có
+khớp source; không build, chạy suite hồi quy hoặc kiểm GV-08.
+
+Ba PNG ở workspace `F:\DO_AN_TOT_NGHIEP\ANH_BAO_CAO\Chuong_3\3.4.3`:
+`Hinh_3_20_Nhap_Excel_Sinh_Vien.png`, `Hinh_3_21_Xem_Truoc_Import.png`,
+`Hinh_3_22_Ket_Qua_Import.png`. Đã mở kiểm tra từng ảnh: có menu/tiêu đề,
+nút tải mẫu/chọn tệp/kiểm tra, 5 hợp lệ/0 lỗi với đầy đủ nút xác nhận, kết quả
+đã lưu 5 và nút tải Excel bàn giao. Ảnh vật lý 1920 × 1080, browser zoom 80%
+(CSS viewport 2400 × 1350, device scale 0,8), chụp trực tiếp Chrome CDP;
+không sửa DOM/CSS/nội dung hoặc xử lý ảnh để giả giao diện. Hai nhãn menu bị
+lỗi tiếng Việt đã có trong source được giữ nguyên theo yêu cầu không sửa UI.
+
+Mẫu Excel được tải thật từ hệ thống; giữ đúng 5 cột và dùng lớp fixture G4
+hợp lệ. Dữ liệu gồm tên hư cấu, mã BC343 riêng và email example.invalid,
+điện thoại trống. Có ba lượt nhập 5 sinh viên tổng hợp (15 tổng cộng) do chụp
+lại khi nút xác nhận bị cắt và công cụ tự reset zoom. Bộ ảnh bàn giao là lượt
+cuối thống nhất cùng 5 sinh viên; giữ dữ liệu/lịch sử các lượt trước, không
+reset/xóa. Không nhập GPA/chương trình/enrollment hoặc thay schema. Không tải
+Excel bàn giao chứa mật khẩu; ảnh không chứa mật khẩu, token hoặc connection
+string. Kịch bản, workbook tổng hợp và biên nhận kiểm tra ở workspace
+`.qa/report-343-20261201`, ngoài Git root.
+
+Main chỉ SELECT đối chiếu: trước/sau đều 367 Users, 339 Students, 734 AuditLogs;
+không thực hiện login/import/ghi dữ liệu main. Đây là đối chiếu số đếm và
+phạm vi lệnh của tác vụ, không phải kiểm lại hash mọi bảng. Không tạo DB mới,
+không MainApply hoặc đổi SQL Server. Host chụp đã dừng, cổng đóng; tiến trình
+website 5107 ban đầu vẫn giữ nguyên. Không đóng ứng dụng người dùng.
+
+RAM trước khi được giải phóng 0,40–0,81 GiB, launcher dừng trước SQL/Chrome;
+sau giải phóng 2,04 GiB và chạy tuần tự. C/F đầu 86,07/47,38 GiB, cuối
+86,11/47,38 GiB, đủ dự trữ 20 GiB cộng 1 GiB dự trù. Không thêm output build,
+không sửa mã nguồn, giao diện, schema hay nghiệp vụ; chỉ cập nhật hai README
+bàn giao và tạo ảnh/tệp hỗ trợ ngoài Git. Không stage, commit hoặc push.
+<!-- report-343-20261201:end -->
+
 <!-- gv08-main-20261130:start -->
 <a id="gv08-main"></a>
 ## GV-08 — tổng hợp theo tín chỉ, bàn giao 30/11/2026

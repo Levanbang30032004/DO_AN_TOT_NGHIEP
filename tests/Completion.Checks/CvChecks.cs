@@ -27,7 +27,18 @@ internal static partial class Entry
         foreach(var name in new[]{"cv.exe","cv.txt"})c.That((await Upload(student,url,new(){["Version"]=form.Version},Pdf("A"),name:name)).StatusCode==HttpStatusCode.UnprocessableEntity,"CV rejects non-PDF extension: "+name);
         c.That((await Upload(student,url,new(){["Version"]=form.Version},Encoding.ASCII.GetBytes("not a PDF document"))).StatusCode==HttpStatusCode.UnprocessableEntity,"CV rejects false PDF content");
         c.That((await Upload(student,url,new(){["Version"]=form.Version},new byte[5*1024*1024+1])).StatusCode==HttpStatusCode.UnprocessableEntity,"CV rejects bytes above 5 MiB");
-        var a=Pdf("A");c.That(Checks.Redirect(await Upload(student,url,new(){["Version"]=form.Version},a)),"Student saves a default CV using real multipart form");
+        var positionsBeforeCv=await app.ReadAsync(db=>db.InternshipPositions.Where(p=>p.Title.StartsWith("Completion position")).OrderBy(p=>p.PositionId).Select(p=>p.PositionId).ToArrayAsync());
+        app.UseAcceptedInternshipEnrollments=false;
+        try {
+            var blocked="/Student/Internships/Apply/"+positionsBeforeCv[0];
+            var blockedHtml=await student.GetStringAsync(blocked);
+            c.That(blockedHtml.Contains("<fieldset disabled") && Checks.Decode(blockedHtml).Contains("Lưu CV cá nhân"),"Missing enrollment blocks the application while linking to personal CV preparation");
+            c.That((await Upload(student,blocked,new(),Pdf("blocked"))).StatusCode==HttpStatusCode.UnprocessableEntity,"Direct application POST remains blocked without official enrollment");
+            var aBefore=await app.ReadAsync(db=>db.InternshipApplications.CountAsync());
+            c.That(Checks.Redirect(await Upload(student,url,new(){["Version"]=form.Version},Pdf("A"))),"Student saves a personal CV even without official course enrollment");
+            c.That(await app.ReadAsync(db=>db.InternshipApplications.CountAsync())==aBefore,"Saving a personal CV creates no application for an employer");
+        } finally {app.UseAcceptedInternshipEnrollments=true;}
+        var a=Pdf("A");
         var oldKey=await app.ReadAsync(db=>db.Students.Where(s=>s.StudentId==f.Student).Select(s=>s.DefaultCvUrl).SingleAsync());
         var downloaded=await student.GetAsync(url+"/Download?studentId="+f.Peer);
         c.That((await downloaded.Content.ReadAsByteArrayAsync()).SequenceEqual(a) && downloaded.Headers.CacheControl?.NoStore==true,"CV download always uses cookie identity, returns exact private bytes and NoStore");

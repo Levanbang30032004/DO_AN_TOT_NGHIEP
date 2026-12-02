@@ -3,7 +3,7 @@
 .thesis-rounds .thesis-filters > div { min-width: 0; }
 .thesis-rounds .form-control { min-height: 42px; max-width: 100%; border-radius: 4px; }
 .thesis-rounds .form-control:focus { border-color: #1abb9c; outline: 2px solid #2a3f54; outline-offset: 2px; }
-.thesis-rounds .btn { min-height: 40px; padding: 10px 14px; white-space: normal; margin-bottom: 0; }
+.thesis-rounds .btn { min-height: 44px; padding: 11px 14px; white-space: normal; margin-bottom: 0; }
 .thesis-rounds a:focus-visible, .thesis-rounds button:focus-visible { outline: 2px solid #2a3f54; outline-offset: 2px; }
 .thesis-rounds .thesis-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .thesis-rounds .thesis-actions form { margin: 0; }
@@ -16,9 +16,67 @@
 .thesis-rounds .thesis-error-summary h2 { font-size: 18px; margin-top: 0; }
 .thesis-rounds .thesis-error-summary a { text-decoration: underline; color: inherit; }
 .thesis-rounds .thesis-help { line-height: 1.8; }
+.thesis-rounds.tr-list-page, .thesis-rounds.tr-schedule-page { font-size:14px; line-height:1.65; color:#2a3f54; padding-bottom:24px; }
+.thesis-rounds .tr-panel { background:#fff; border:1px solid #dce5eb; border-radius:12px; padding:24px; margin-bottom:20px; min-width:0; }
+.thesis-rounds .tr-panel h2 { font-size:21px; font-weight:600; margin:0 0 12px; line-height:1.4; }
+.thesis-rounds .tr-section-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.thesis-rounds .tr-section-heading p, .thesis-rounds .tr-secondary { color:#526878; font-size:13px; }
+.thesis-rounds .tr-section-heading p { margin:0; }
+.thesis-rounds .tr-count { font-size:14px; display:inline-block; padding:4px 10px; border-radius:20px; background:#e6f5ef; color:#176751; vertical-align:middle; margin-left:6px; }
+.thesis-rounds .tr-round-name { font-size:17px; font-weight:600; line-height:1.5; margin:0 0 8px; overflow-wrap:anywhere; }
+.thesis-rounds .tr-round-faculty { margin-bottom:6px; }
+.thesis-rounds .tr-meta { display:inline-flex; align-items:center; gap:7px; font-size:12px; color:#526878; padding:6px 9px; background:#f3f6f8; border-radius:6px; }
+.thesis-rounds .tr-dates { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 14px; font-size:13px; margin:0; }
+.thesis-rounds .tr-dates dt { font-weight:400; color:#526878; }
+.thesis-rounds .tr-dates dd { margin:0; font-variant-numeric:tabular-nums; }
+.thesis-rounds .tr-status { display:inline-flex; padding:5px 11px; border:1px solid #dce5eb; border-radius:20px; background:#f1f4f7; font-size:12px; font-weight:600; color:#526878; }
+.thesis-rounds .tr-status-open, .thesis-rounds .tr-status-inprogress { color:#176751; border-color:#cbe7dc; background:#e5f5ef; }
+.thesis-rounds .tr-status-defense { color:#72551f; border-color:#ead8ad; background:#fff7e7; }
+.thesis-rounds .tr-transition-hint { font-size:13px; line-height:1.65; margin:10px 0 0; color:#526878; max-width:390px; }
+.thesis-rounds .tr-round-table { width:100%; table-layout:fixed; }
+.thesis-rounds .tr-round-table th { font-size:12px; font-weight:600; background:#f5f8fa; color:#526878; }
+.thesis-rounds .tr-round-table td, .thesis-rounds .tr-round-table th { padding:20px 14px; border-color:#e5ebef; }
+.thesis-rounds .tr-round-table th:first-child { width:35%; }
+.thesis-rounds .tr-round-table th:nth-child(2) { width:31%; }
+.thesis-rounds .tr-round-table th:nth-child(3) { width:34%; }
+.thesis-rounds .tr-round-actions { gap:8px; align-items:start; }
+.thesis-rounds .tr-round-actions form { width:100%; }
+.thesis-rounds .tr-text-action { display:inline-flex; gap:7px; align-items:center; min-height:44px; padding:8px 0; color:#176751; text-decoration:underline; margin-right:12px; }
+.thesis-rounds .tr-notice { display:flex; align-items:start; gap:14px; border:1px solid #dce5eb; border-left-width:4px; padding:18px 20px; border-radius:9px; margin-bottom:20px; color:#2a3f54; background:#fff; }
+.thesis-rounds .tr-notice > i { font-size:23px; margin-top:3px; }
+.thesis-rounds .tr-notice p, .thesis-rounds .tr-notice ul { margin:6px 0 0; }
+.thesis-rounds .tr-notice h2 { font-size:17px; margin:0 0 8px; font-weight:600; }
+.thesis-rounds .tr-notice-error { border-color:#e4c8c1; border-left-color:#a33e2f; background:#fff9f7; }
+.thesis-rounds .tr-notice-success, .thesis-rounds .tr-notice-info { border-color:#cbe7dc; border-left-color:#176751; background:#f0f8f4; }
+.thesis-rounds .tr-process { padding:4px 8px 10px; }
+.thesis-rounds .tr-process strong { font-size:13px; }
+.thesis-rounds .tr-process p { margin:8px 0 0; }
+.thesis-rounds .tr-process span { padding:0 8px; color:#526878; }
+.thesis-rounds .tr-empty { text-align:center; padding:24px; }
+.thesis-rounds .tr-empty > i { font-size:28px; color:#526878; }
+.thesis-rounds .tr-empty h3 { font-size:18px; }
+.thesis-rounds .tr-current-time { font-size:12px; color:#526878; margin-bottom:8px; }
+.thesis-rounds .tr-confirm { display:flex; gap:12px; align-items:start; padding:14px; background:#f5f8fa; border-radius:6px; font-weight:400; margin:18px 0; }
+.thesis-rounds .tr-confirm input { flex-shrink:0; width:18px; height:18px; margin:3px 0; }
+.thesis-rounds.tr-schedule-page .form-control { font-size:14px; padding:10px 12px; min-height:44px; height:auto; border-color:#aebfc9; }
+.thesis-rounds.tr-list-page .btn-success, .thesis-rounds.tr-schedule-page .btn-success { background:#176d59; border-color:#176d59; }
+.thesis-rounds .btn-success:hover { background:#125744; border-color:#125744; }
+.thesis-rounds :is(a,button,input,select,textarea):focus-visible { outline:3px solid #2a3f54; outline-offset:3px; }
+.thesis-rounds .admin-page-heading p:last-child { font-size:14px; color:#526878; }
+.thesis-rounds .page-eyebrow { font-size:11px; color:#526878; }
 @media (max-width: 767px) {
     .thesis-rounds .thesis-grid { grid-template-columns: minmax(0, 1fr); }
     .thesis-rounds .admin-page-heading { align-items: start; flex-direction: column; }
     .thesis-rounds .thesis-filters > div { flex: 1 1 100%; }
     .thesis-rounds .table-pagination { flex-wrap: wrap; }
+    .thesis-rounds .tr-panel { padding:18px 16px; }
+    .thesis-rounds .tr-round-table, .thesis-rounds .tr-round-table tbody, .thesis-rounds .tr-round-table tr, .thesis-rounds .tr-round-table td { display:block; width:100%; }
+    .thesis-rounds .tr-round-table { table-layout:auto; }
+    .thesis-rounds .tr-round-table thead { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); }
+    .thesis-rounds .tr-round-table tr { border:1px solid #dce5eb; border-radius:9px; margin-bottom:16px; }
+    .thesis-rounds .tr-round-table td { border:0; padding:16px; min-width:0; }
+    .thesis-rounds .tr-round-table td + td { border-top:1px solid #edf1f4; }
+    .thesis-rounds .tr-list-page h1, .thesis-rounds .tr-schedule-page h1 { font-size:26px; }
+    .thesis-rounds .tr-section-heading { align-items:start; flex-direction:column; }
+    .thesis-rounds.tr-schedule-page .form-control { font-size:16px; }
 }

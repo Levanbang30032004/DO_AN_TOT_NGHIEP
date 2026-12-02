@@ -22,7 +22,7 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
     private static string Entity(string module)=>"GV05."+module+"Progress";
     private sealed record Receipt(string Fingerprint,string Reason);
     private static Receipt? ReadReceipt(AuditLog? log){try{return log?.DetailDescription is string json?JsonSerializer.Deserialize<Receipt>(json):null;}catch(JsonException){return null;}}
-    private async Task<List<ExecutionRow>> ReadAsync(int actor,string role,ExecutionFilter f)
+    private async Task<List<ExecutionRow>> ReadAsync(int actor,string role,ExecutionFilter f,IReadOnlyCollection<int>? gradingPlacements=null)
     {
         await Authorize(actor,role);
         Require(f.Module is "All" or "Internship" or "Thesis","Học phần không hợp lệ.");
@@ -32,6 +32,7 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
         if(!db.Stage3Enabled)return [];
         if(enrollmentSource is SqlCourseEnrollmentSource source)source.Invalidate();
         var q=db.CourseEnrollments.AsNoTracking().Where(e=>e.RegistrationStatus=="Enrolled");
+        if(gradingPlacements!=null)q=q.Where(e=>db.InternshipPlacements.Any(p=>gradingPlacements.Contains(p.PlacementId)&&p.StudentId==e.StudentId&&p.InternshipRoundId==e.InternshipRoundId));
         if(role==AppRoles.Student)q=q.Where(e=>e.StudentId==actor);
         if(role==AppRoles.Lecturer)q=q.Where(e=>e.SupervisorLecturerId==actor);
         if(role==AppRoles.Employer)q=q.Where(e=>e.InternshipRoundId!=null&&db.InternshipPlacements.Any(p=>p.StudentId==e.StudentId&&p.InternshipRoundId==e.InternshipRoundId&&(p.Status=="Active"||p.Status=="Completed")&&p.Company!.CompanyNavigation.UserId==actor));
@@ -50,13 +51,23 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
         if(role!=AppRoles.Employer&&!f.CompanyId.HasValue)await ThesisRows(es.Where(e=>e.ThesisRoundId!=null).ToArray(),actor,role,rows);
         return rows;
     }
-    private async Task<ExecutionRow> Finish(ExecutionRow row,object snapshot)
+    private async Task<Dictionary<string,AuditLog>> AppraisalReceipts(string module,IEnumerable<int> ids)
+    {
+        var entity=Entity(module);var result=new Dictionary<string,AuditLog>();
+        foreach(var keys in ids.Where(id=>id>0).Distinct().Select(id=>id.ToString()).Chunk(500)){
+            var logs=await db.AuditLogs.AsNoTracking().Where(l=>l.EntityName==entity&&keys.Contains(l.EntityId!)&&(l.ActionType=="GV05.Appraised"||l.ActionType=="GV05.AppraisalRevoked"))
+                .Where(l=>!db.AuditLogs.Any(n=>n.EntityName==entity&&n.EntityId==l.EntityId&&(n.ActionType=="GV05.Appraised"||n.ActionType=="GV05.AppraisalRevoked")&&n.LogId>l.LogId)).ToArrayAsync();
+            foreach(var log in logs)result.Add(log.EntityId!,log);
+        }
+        return result;
+    }
+    private Task<ExecutionRow> Finish(ExecutionRow row,object snapshot,IReadOnlyDictionary<string,AuditLog> receipts)
     {
         var fingerprint=ManagementSupport.Version(snapshot);lastFingerprints[(row.Module,row.Id)]=fingerprint;var entity=Entity(row.Module);var id=row.Id.ToString();
-        var latest=row.Id==0?null:await db.AuditLogs.AsNoTracking().Where(l=>l.EntityName==entity&&l.EntityId==id&&(l.ActionType=="GV05.Appraised"||l.ActionType=="GV05.AppraisalRevoked")).OrderByDescending(l=>l.LogId).FirstOrDefaultAsync();
+        var latest=receipts.GetValueOrDefault(id);
         var appraised=latest?.ActionType=="GV05.Appraised"&&ReadReceipt(latest)?.Fingerprint==fingerprint&&row.Ready;
         var state=appraised?"Appraised":row.Ready?"Ready":row.Revisions>0?"NeedsRevision":row.Overdue>0?"Overdue":row.Waiting>0?"Waiting":row.Status;
-        return row with{Status=state,Appraised=appraised,Version=ManagementSupport.Version(new{fingerprint,Receipt=latest?.LogId}),Reason=appraised?"Đã thẩm định nội dung thực hiện; chưa xác nhận điểm hoặc kết quả bảo vệ.":row.Reason};
+        return Task.FromResult(row with{Status=state,Appraised=appraised,Version=ManagementSupport.Version(new{fingerprint,Receipt=latest?.LogId}),Reason=appraised?"Đã thẩm định nội dung thực hiện; chưa xác nhận điểm hoặc kết quả bảo vệ.":row.Reason});
     }
     public async Task<ExecutionPage> ListAsync(ExecutionFilter f,int actor,string role,bool all=false)
     {
@@ -74,6 +85,10 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
         var rounds=f.Module=="Internship"?await db.InternshipRounds.OrderByDescending(r=>r.InternshipRoundId).Select(r=>new ExecutionChoice(r.InternshipRoundId,r.RoundName)).ToArrayAsync():f.Module=="Thesis"?await db.ThesisRounds.OrderByDescending(r=>r.ThesisRoundId).Select(r=>new ExecutionChoice(r.ThesisRoundId,r.RoundName)).ToArrayAsync():[];
         return new(f,role,all?selected:selected.Skip((f.Page-1)*20).Take(20).ToArray(),selected.Length,countStudents,rows.Count(r=>r.Status!="NotStarted"),rows.Count(r=>r.Status=="NotStarted"),rows.Sum(r=>r.Waiting),rows.Count(r=>r.Revisions>0),rows.Count(r=>r.Overdue>0),rows.Count(r=>r.Appraised),departments,majors,classes,lecturers,companies,rounds);
     }
+    // A grading list needs the same appraisal snapshots as DetailsAsync, but
+    // loads their enrollment, diaries and reports together rather than per row.
+    internal Task<List<ExecutionRow>> InternshipGradingRowsAsync(int admin,IReadOnlyCollection<int> placements)=>
+        ReadAsync(admin,AppRoles.Admin,new(){Module="Internship"},placements);
     public async Task<ExecutionRow> DetailsAsync(string module,int id,int actor,string role){
         Require(module is "Internship" or "Thesis","Học phần không hợp lệ.");
         var row=(await ReadAsync(actor,role,new(){Module=module})).SingleOrDefault(r=>r.Id==id&&id>0);Require(row!=null,"Không tìm thấy hồ sơ chính thức trong phạm vi được giao.",404);return row!;

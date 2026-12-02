@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DoAnTotNghiep.Features.Internship.Services;
 
-public sealed class InternshipRoundService(DoAnDbContext db, InternshipPolicy policy, TimeProvider clock)
+public sealed partial class InternshipRoundService(DoAnDbContext db, InternshipPolicy policy, TimeProvider clock)
 {
     public async Task<InternshipPage<InternshipRoundRow>> ListAsync(InternshipActor actor, string? search, int page)
     {
@@ -18,9 +18,12 @@ public sealed class InternshipRoundService(DoAnDbContext db, InternshipPolicy po
         if (search is not null) query = query.Where(r => r.RoundName.Contains(search) || r.Department.DepartmentName.Contains(search));
         var total = await query.CountAsync(); page = InternshipSupport.Page(page, total);
         var rows = await query.OrderByDescending(r => r.InternshipRoundId).Skip((page - 1) * 20).Take(20).ToListAsync();
+        var keys=rows.Select(r=>r.InternshipRoundId.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        var revisions=await db.AuditLogs.Where(l=>l.EntityName=="InternshipRound"&&keys.Contains(l.EntityId!))
+            .GroupBy(l=>l.EntityId!).Select(g=>new{Id=g.Key,Revision=g.Max(l=>l.LogId)}).ToDictionaryAsync(x=>x.Id,x=>x.Revision);
         return new(rows.Select(r => new InternshipRoundRow(r.InternshipRoundId, r.RoundName, r.Department.DepartmentName,
             r.Term.TermName, r.RegistrationStart, r.RegistrationEnd, r.InternshipStart, r.InternshipEnd, r.Status,
-            InternshipSupport.Version(r), policy.ForRound(r.InternshipRoundId).Label, policy.ForRound(r.InternshipRoundId).Configured) {
+            RoundVersion(r,revisions.GetValueOrDefault(r.InternshipRoundId.ToString(System.Globalization.CultureInfo.InvariantCulture))), policy.ForRound(r.InternshipRoundId).Label, policy.ForRound(r.InternshipRoundId).Configured) {
                 CanOpen = r.Status == "Draft" && InternshipSupport.ValidSchedule(r) && r.RegistrationEnd >= clock.GetUtcNow().UtcDateTime
             }).ToArray(), total, page, search);
     }
@@ -38,7 +41,7 @@ public sealed class InternshipRoundService(DoAnDbContext db, InternshipPolicy po
         InternshipSupport.Require(r!.Status == "Draft", "Chỉ sửa lịch và phạm vi khi đợt còn là bản nháp.", 409);
         var form = new InternshipRoundForm { Id = id, Name = r.RoundName, TermId = r.TermId, DepartmentId = r.DepartmentId,
             RegistrationStart = InternshipSupport.Local(r.RegistrationStart), RegistrationEnd = InternshipSupport.Local(r.RegistrationEnd),
-            Start = r.InternshipStart, End = r.InternshipEnd, Version = InternshipSupport.Version(r) };
+            Start = r.InternshipStart, End = r.InternshipEnd, Version = RoundVersion(r,await RoundRevisionAsync(id)) };
         await PopulateAsync(form); return form;
     }
     public Task<int> SaveAsync(int id, InternshipRoundForm form, InternshipActor actor) => InternshipSupport.WriteAsync(db, actor, [AppRoles.Admin], async () =>
@@ -53,7 +56,7 @@ public sealed class InternshipRoundService(DoAnDbContext db, InternshipPolicy po
         InternshipSupport.Require(round is not null, "Không tìm thấy đợt.", 404);
         if (id != 0)
         {
-            InternshipSupport.Current(InternshipSupport.Version(round!), form.Version);
+            InternshipSupport.Current(RoundVersion(round!,await RoundRevisionAsync(id)), form.Version);
             InternshipSupport.Require(round!.Status == "Draft", "Chỉ sửa lịch và phạm vi khi đợt còn là bản nháp.", 409);
         }
         round!.RoundName = form.Name.Trim(); round.TermId = form.TermId; round.DepartmentId = form.DepartmentId;
@@ -69,7 +72,7 @@ public sealed class InternshipRoundService(DoAnDbContext db, InternshipPolicy po
         InternshipSupport.Validate(form);
         var round = await db.InternshipRounds.SingleOrDefaultAsync(r => r.InternshipRoundId == id);
         InternshipSupport.Require(round is not null, "Không tìm thấy đợt.", 404);
-        InternshipSupport.Current(InternshipSupport.Version(round!), form.Version);
+        InternshipSupport.Current(RoundVersion(round!,await RoundRevisionAsync(id)), form.Version);
         InternshipSupport.Require((round!.Status, form.Decision) is ("Draft", "Open") or ("Open", "InProgress") or ("Open", "Closed") or ("InProgress", "Closed"), "Chuyển trạng thái đợt không hợp lệ.", 409);
         if (form.Decision == "Open")
         {

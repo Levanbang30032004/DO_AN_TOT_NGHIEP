@@ -47,7 +47,7 @@ const ready = new Promise((resolve, reject) => {
         await student.getByRole('link', { name: 'Chỉ xem chưa đọc' }).click();
         check(await student.locator('.notice-item').count() === 20 && await student.locator('.notice-item:not(.notice-unread)').count() === 0, 'Unread-only filter shows unread items');
         const admin = await login('admin'); await admin.goto(base + '/Admin/Reports');
-        check((await admin.locator('.rp-data-notice').innerText()).includes('Chưa xác nhận là số liệu chính thức'), 'Dashboard identifies unverified existing data');
+        check((await admin.locator('.rp-data-notice').innerText()).includes('Số liệu được tổng hợp từ dữ liệu đang quản lý trong hệ thống'), 'Report identifies the data source and access scope');
         check(await admin.locator('.rp-metric').count() >= 20, 'Dashboard shows live aggregated metrics');
         await responsive(admin, 'Statistics dashboard'); await admin.setViewportSize({ width: 1440, height: 1000 });
         await admin.locator('#Kind').selectOption('Groups');

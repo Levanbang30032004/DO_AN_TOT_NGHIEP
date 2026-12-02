@@ -21,8 +21,10 @@ public sealed partial class CourseEnrollmentPreparationService
                     RoundStatus=s.InternshipRoundId!=null?s.InternshipRound!.Status:s.ThesisRound!.Status,
                     Start=s.InternshipRoundId!=null?s.InternshipRound!.RegistrationStart:s.ThesisRound!.RegistrationStart,
                     End=s.InternshipRoundId!=null?s.InternshipRound!.RegistrationEnd:s.ThesisRound!.RegistrationEnd}).SingleOrDefaultAsync();
-            InternshipSupport.Require(selected!=null&&selected.IsActive&&selected.Status=="Approved"&&selected.DepartmentId==round.DepartmentId&&
-                (module=="Internship"?selected.InternshipRoundId==roundId:selected.ThesisRoundId==roundId),"Chọn phạm vi chương trình đã duyệt đúng học phần và đợt.");
+            InternshipSupport.Require(selected!=null,"Chọn phạm vi chương trình đã duyệt đúng học phần và đợt.");
+            var scopeRound=module=="Internship"?selected!.InternshipRoundId:selected!.ThesisRoundId;
+            InternshipSupport.Require(scopeRound==roundId,$"Phạm vi #{scopeId} không thuộc đợt #{roundId} của học phần đang chọn. Hãy chọn lại phạm vi đúng đợt.");
+            InternshipSupport.Require(selected.IsActive&&selected.Status=="Approved"&&selected.DepartmentId==round.DepartmentId,"Phạm vi cần có chương trình đã duyệt còn hoạt động và cùng khoa với đợt.");
             scope=new(module,roundId,round.DepartmentId,[selected!.CohortCode],true,selected.MajorId,selected.ProgramVersionId);
             scopeVersion=ManagementSupport.Version(selected);
         }
@@ -50,6 +52,10 @@ public sealed partial class CourseEnrollmentPreparationService
     {
         var snapshot=await SnapshotAsync(token,actorId);
         InternshipSupport.Require(db.Stage3Enabled&&snapshot.CanConfirm,"Kết quả chưa đủ dữ liệu để xác nhận tiếp nhận.");
+        if(snapshot.InputKind=="Existing") {
+            var selected=await ExistingStudentQuery.ResolveAsync(db,new(){StudentIds=snapshot.SelectedStudentIds});
+            InternshipSupport.Require(ManagementSupport.Version(selected.OrderBy(s=>s.Id))==snapshot.SelectionFingerprint,"Hồ sơ trong danh sách đã chọn đã thay đổi. Hãy xem trước lại.",409);
+        }
         Evaluation current;
         try {current=await EvaluateAsync(snapshot.Module,snapshot.RoundId,snapshot.ScopeId,snapshot.InputRows);}
         catch(InternshipRuleException e)when(e.Status==422){throw new InternshipRuleException("Phạm vi chương trình đã thay đổi. Hãy xem trước lại.",409);}

@@ -1,5 +1,6 @@
 @model InternshipPositionDetails
 @{ ViewData["Title"] = Model.Position.Title; var role = ViewData["DashboardRole"] as string; }
+@section Styles { <link rel="stylesheet" href="~/css/internship-application.css" asp-append-version="true" /> }
 <partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
 <section class="x_panel"><div class="x_title"><h2>@Model.Position.Company</h2><div class="clearfix"></div></div><div class="x_content internship-copy">
 <p><strong>Đợt:</strong> @Model.Position.Round · <strong>Hạn:</strong> @InternshipText.Local(Model.Position.Deadline) (giờ Việt Nam)</p><p><strong>Địa điểm:</strong> @Model.Position.Location · <strong>Đã nhận/chỉ tiêu:</strong> @Model.Position.Taken / @Model.Position.Quota · @InternshipText.Status(Model.Position.Status)</p>

@@ -112,6 +112,32 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         GradingRules.Require(slot is not null, "Không tìm thấy đối tượng tổng hợp điểm.", 404);
         return await Build(slot!,await Last(module,id),await LoadEvidence([slot!]));
     }
+    private sealed record InternshipReadBatch(
+        IReadOnlyDictionary<int,AppliedGradePolicy?> Policies,
+        IReadOnlyDictionary<int,Features.Shared.ViewModels.ExecutionRow> Appraisals);
+    internal async Task<IReadOnlyDictionary<int,FinalResultCalculation>> CalculateInternshipsAsync(int admin,IReadOnlyCollection<int> ids)
+    {
+        await Admin(admin);
+        var slots=new List<FinalResultSlot>();
+        foreach(var chunk in ids.Distinct().Chunk(500))slots.AddRange(await Slots("Internship").Where(s=>chunk.Contains(s.Id)).ToArrayAsync());
+        GradingRules.Require(slots.Count==ids.Distinct().Count(),"Không tìm thấy đối tượng tổng hợp điểm.",404);
+        var policies=new Dictionary<int,AppliedGradePolicy?>();
+        foreach(var round in slots.Select(s=>s.RoundId).Distinct())policies[round]=roundPolicies==null?null:await roundPolicies.ReadAsync(round);
+        var appraisals=db.Stage3Enabled&&progress!=null&&slots.Count>0
+            ?(await progress.InternshipGradingRowsAsync(admin,ids)).Where(r=>r.Id>0).ToDictionary(r=>r.Id)
+            :new Dictionary<int,Features.Shared.ViewModels.ExecutionRow>();
+        var batch=new InternshipReadBatch(policies,appraisals);
+        var evidence=await LoadEvidence(slots);var logs=await LastMany(slots);
+        var rows=new Dictionary<int,FinalResultCalculation>();
+        foreach(var slot in slots)rows.Add(slot.Id,await Build(slot,logs.GetValueOrDefault(Key(slot.Module,slot.Id)),evidence,batch));
+        return rows;
+    }
+    private Task<Features.Shared.ViewModels.ExecutionRow> InternshipAppraisal(FinalResultSlot slot,InternshipReadBatch? batch)
+    {
+        if(batch==null)return progress!.DetailsAsync("Internship",slot.Id,slot.StudentId,"Student");
+        if(batch.Appraisals.TryGetValue(slot.Id,out var row))return Task.FromResult(row);
+        throw new Features.Internship.Services.InternshipRuleException("Không tìm thấy hồ sơ chính thức trong phạm vi được giao.",404);
+    }
     private async Task<ResultComponent[]> LoadEvidence(IReadOnlyCollection<FinalResultSlot> slots)
     {
         if (slots.Count == 0) return [];
@@ -143,18 +169,18 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         }
         return components;
     }
-    private async Task<FinalResultCalculation> Build(FinalResultSlot s,AuditLog? log,IReadOnlyList<ResultComponent> evidence)
+    private async Task<FinalResultCalculation> Build(FinalResultSlot s,AuditLog? log,IReadOnlyList<ResultComponent> evidence,InternshipReadBatch? batch=null)
     {
         if(db.Stage3Enabled&&s.Module=="Thesis"&&roundPolicies!=null&&await roundPolicies.ReadAsync("Thesis",s.RoundId) is AppliedGradePolicy thesisPolicy)return await BuildThesis(s,log,evidence,thesisPolicy);
         var weights = policy.For(s.Module); var components = SelectComponents(s, evidence, out var reason);
-        var applied=s.Module=="Internship"&&roundPolicies!=null?await roundPolicies.ReadAsync(s.RoundId):null;
+        var applied=s.Module=="Internship"&&roundPolicies!=null?batch!=null?batch.Policies[s.RoundId]:await roundPolicies.ReadAsync(s.RoundId):null;
         if(applied!=null)weights=new(applied.Definition.Parts.Single(p=>p.Type=="Enterprise").Weight,applied.Definition.Parts.Single(p=>p.Type=="InternshipLecturer").Weight);
-        var published=await ParseCurrent(log,s,evidence);string? appraisalVersion=null;
+        var published=await ParseCurrent(log,s,evidence,batch);string? appraisalVersion=null;
         var eligibleForGrading=!db.Stage3Enabled||published!=null;
         if(published!=null){weights=published.Weights;applied=published.Policy;}
         if(db.Stage3Enabled&&s.Module=="Internship"&&published==null){
             if(progress==null)reason="Chưa tích hợp kiểm tra thẩm định GV-05.";
-            else try{var row=await progress.DetailsAsync("Internship",s.Id,s.StudentId,"Student");appraisalVersion=row.Version;
+            else try{var row=await InternshipAppraisal(s,batch);appraisalVersion=row.Version;
                 eligibleForGrading=row.Appraised;
                 if(!row.Appraised)reason="Cần GVHD thẩm định hiện hành GV-05 trước tổng hợp/công bố.";
             }catch(Features.Internship.Services.InternshipRuleException){reason="Chưa đủ enrollment, tiếp nhận hoặc thẩm định chính thức GV-05.";}
@@ -306,7 +332,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         }
         return result;
     }
-    private async Task<Receipt?> ParseCurrent(AuditLog? log,FinalResultSlot slot,IReadOnlyList<ResultComponent> evidence)
+    private async Task<Receipt?> ParseCurrent(AuditLog? log,FinalResultSlot slot,IReadOnlyList<ResultComponent> evidence,InternshipReadBatch? batch=null)
     {
         if(db.Stage3Enabled&&slot.Module=="Thesis"){
             Receipt? candidate=null;try{candidate=JsonSerializer.Deserialize<Receipt>(log?.DetailDescription??"");}catch(JsonException){}
@@ -314,10 +340,10 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         }
         var r=Parse(log,slot,evidence);if(r==null||r.Format==2)return r;
         if(r.Policy==null||!r.Policy.Definition.Valid||r.Policy.RoundId!=slot.RoundId||r.Policy.Definition.Module!=slot.Module||roundPolicies==null)return null;
-        var current=await roundPolicies.ReadAsync(slot.RoundId);
+        var current=batch!=null?batch.Policies[slot.RoundId]:await roundPolicies.ReadAsync(slot.RoundId);
         if(current==null||JsonSerializer.Serialize(current)!=JsonSerializer.Serialize(r.Policy)||r.Weights.First!=r.Policy.Definition.Parts.Single(p=>p.Type=="Enterprise").Weight||r.Weights.Second!=r.Policy.Definition.Parts.Single(p=>p.Type=="InternshipLecturer").Weight)return null;
         if(progress==null)return null;
-        try{var row=await progress.DetailsAsync("Internship",slot.Id,slot.StudentId,"Student");return row.Appraised&&row.Version==r.AppraisalVersion?r:null;}
+        try{var row=await InternshipAppraisal(slot,batch);return row.Appraised&&row.Version==r.AppraisalVersion?r:null;}
         catch(Features.Internship.Services.InternshipRuleException){return null;}
     }
 }

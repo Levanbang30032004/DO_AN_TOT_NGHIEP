@@ -1,45 +1,55 @@
-@model ThesisRoundPage
+﻿@model ThesisRoundPage
 @{ ViewData["Title"] = "Đợt khóa luận"; }
 @section Styles { <link rel="stylesheet" href="~/css/thesis-rounds.css" asp-append-version="true" /> }
 @section Scripts { <script src="~/js/thesis-rounds.js" asp-append-version="true"></script> }
-<div class="thesis-rounds">
-<header class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ KHÓA LUẬN</p><h1>Đợt khóa luận</h1><p>Tổ chức lịch, phạm vi khoa và các giai đoạn của từng đợt.</p></div><a class="btn btn-success" asp-action="Create">Tạo đợt khóa luận</a></header>
-@if (TempData["ThesisRoundSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<div class="thesis-rounds tr-list-page">
+<header class="admin-page-heading"><div><p class="page-eyebrow">ĐÀO TẠO · ĐỒ ÁN TỐT NGHIỆP</p><h1>Đợt khóa luận</h1><p>Quản lý lịch đăng ký, theo dõi giai đoạn và điều chỉnh khi có thay đổi.</p></div><a class="btn btn-success" asp-action="Create"><i class="fa fa-plus" aria-hidden="true"></i> Tạo đợt khóa luận</a></header>
+@if (TempData["ThesisRoundSuccess"] is string success)
+{
+    <div class="tr-notice tr-notice-success" role="status"><i class="fa fa-check-circle" aria-hidden="true"></i><div><strong>Đã lưu thay đổi</strong><p>@success</p></div></div>
+}
 @if (!ViewData.ModelState.IsValid)
 {
-    <div class="alert alert-danger thesis-error-summary" id="thesis-errors" tabindex="-1" role="alert"><h2>Chưa thể thực hiện thao tác</h2><div asp-validation-summary="All"></div><a asp-action="Index" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-page="@Model.Page">Tải lại danh sách</a></div>
+    <div class="tr-notice tr-notice-error thesis-error-summary" id="thesis-errors" tabindex="-1" role="alert"><i class="fa fa-info-circle" aria-hidden="true"></i><div><h2>Chưa thể chuyển trạng thái</h2><div asp-validation-summary="All"></div><a asp-action="Index" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-page="@Model.Page">Tải lại danh sách và đối chiếu lịch</a></div></div>
 }
-<section class="x_panel"><div class="x_content">
+<section class="tr-panel" aria-label="Tìm kiếm đợt khóa luận">
 <form method="get" class="thesis-filters" role="search">
-    <div><label for="search">Tên đợt, khoa hoặc học kỳ</label><input class="form-control" id="search" name="search" value="@Model.Search" maxlength="150" /></div>
-    <div><label for="status">Trạng thái</label><select class="form-control" id="status" name="status"><option value="">Tất cả trạng thái</option>@foreach (var status in ThesisRoundText.Statuses) { <option value="@status" selected="@(Model.Status == status)">@ThesisRoundText.Status(status)</option> }</select></div>
-    <button class="btn btn-default" type="submit">Tìm kiếm</button><a class="btn btn-default" asp-action="Index">Bỏ lọc</a>
-</form>
-<p class="help-block">Thời gian đề xuất và đăng ký hiển thị theo giờ Việt Nam (UTC+7).</p>
-<div class="table-responsive"><table class="table table-striped thesis-table"><caption class="sr-only">Danh sách đợt khóa luận theo bộ lọc</caption><thead><tr><th scope="col">Đợt / khoa / học kỳ</th><th scope="col">Tối đa / nhóm</th><th scope="col">Hạn đề xuất / đăng ký</th><th scope="col">Ngày bảo vệ</th><th scope="col">Trạng thái / thao tác</th></tr></thead><tbody>
-@if (Model.Rows.Count == 0) { <tr><td colspan="5">Chưa có đợt phù hợp. Bạn có thể bỏ lọc hoặc chọn Tạo đợt khóa luận.</td></tr> }
+<div><label for="search">Tìm đợt khóa luận</label><input class="form-control" id="search" name="search" value="@Model.Search" maxlength="150" placeholder="Tên đợt, khoa hoặc học kỳ" /></div>
+<div><label for="status">Trạng thái</label><select class="form-control" id="status" name="status"><option value="">Tất cả trạng thái</option>@foreach (var status in ThesisRoundText.Statuses) { <option value="@status" selected="@(Model.Status == status)">@ThesisRoundText.Status(status)</option> }</select></div>
+<button class="btn btn-success" type="submit"><i class="fa fa-search" aria-hidden="true"></i> Tìm kiếm</button><a class="btn btn-default" asp-action="Index">Bỏ lọc</a>
+</form></section>
+<section class="tr-panel tr-round-list">
+<div class="tr-section-heading"><h2>Danh sách đợt <span class="tr-count">@Model.Total</span></h2><p><i class="fa fa-clock-o" aria-hidden="true"></i> Thời gian Việt Nam · UTC+7</p></div>
+<table class="table thesis-table tr-round-table"><caption class="sr-only">Danh sách đợt khóa luận theo bộ lọc, lịch và điều kiện chuyển giai đoạn</caption><thead><tr><th scope="col">Đợt khóa luận</th><th scope="col">Các mốc thời gian</th><th scope="col">Trạng thái và thao tác</th></tr></thead><tbody>
+@if (Model.Rows.Count == 0)
+{
+    <tr><td colspan="3"><div class="tr-empty"><i class="fa fa-calendar-o" aria-hidden="true"></i><h3>Chưa tìm thấy đợt phù hợp</h3><p>Thử bỏ bộ lọc hoặc tạo một đợt khóa luận mới.</p><a class="btn btn-default" asp-action="Index">Xem tất cả đợt</a></div></td></tr>
+}
 @foreach (var row in Model.Rows)
 {
     var next = ThesisRoundText.Next(row.Status);
-    <tr><td><strong>@row.Name</strong><br />@row.Department<br /><span>@row.Term</span></td><td>@row.MaxGroupSize thành viên</td>
-    <td>Đề xuất: @ThesisRoundText.Local(row.TopicProposalEnd)<br />Đăng ký: @ThesisRoundText.Local(row.RegistrationStart)<br />đến @ThesisRoundText.Local(row.RegistrationEnd)</td><td>@(row.DefenseDate?.ToString("dd/MM/yyyy") ?? "Chưa ấn định")</td>
-    <td><span class="label @(row.Status == "Draft" || row.Status == "Closed" ? "label-default" : "label-success")">@ThesisRoundText.Status(row.Status)</span><div class="thesis-actions">
-    <a class="btn btn-default" href="/Admin/RoundReadiness?module=Thesis&amp;id=@row.Id">Kiểm tra sẵn sàng / học vụ</a>
-    @if (row.Status == "Draft") { <a class="btn btn-default" asp-action="Edit" asp-route-id="@row.Id">Sửa bản nháp</a> }
+    var transition = row.Transition;
+    <tr data-round-id="@row.Id">
+    <td><h3 class="tr-round-name">@row.Name</h3><p class="tr-round-faculty">@row.Department</p><p class="tr-secondary">@row.Term</p><span class="tr-meta"><i class="fa fa-users" aria-hidden="true"></i> Tối đa @row.MaxGroupSize thành viên / nhóm</span></td>
+    <td><dl class="tr-dates"><dt>Hạn đề xuất</dt><dd>@ThesisRoundText.Local(row.TopicProposalEnd)</dd><dt>Đăng ký từ</dt><dd>@ThesisRoundText.Local(row.RegistrationStart)</dd><dt>Kết thúc</dt><dd>@ThesisRoundText.Local(row.RegistrationEnd)</dd><dt>Bảo vệ</dt><dd>@(row.DefenseDate?.ToString("dd/MM/yyyy") ?? "Chưa ấn định")</dd></dl></td>
+    <td><span class="tr-status tr-status-@row.Status.ToLowerInvariant()">@ThesisRoundText.Status(row.Status)</span><p class="tr-transition-hint" id="transition-@row.Id">@transition?.Hint</p><div class="thesis-actions tr-round-actions">
     @if (next is not null)
     {
         <form method="post" asp-action="SetStatus" asp-route-id="@row.Id" data-thesis-submit>
         <input type="hidden" name="Version" value="@row.Version" /><input type="hidden" name="Decision" value="@next" />
         <input type="hidden" name="search" value="@Model.Search" /><input type="hidden" name="status" value="@Model.Status" /><input type="hidden" name="page" value="@Model.Page" />
-        <button class="btn @(next == "Closed" ? "btn-warning" : "btn-success")" type="submit" disabled="@(next == "Open" && !row.CanOpen)" aria-label="@(ThesisRoundText.Action(next) + ": " + row.Name)">@ThesisRoundText.Action(next)</button></form>
+        <button class="btn @(next == "Closed" ? "btn-default" : "btn-success")" type="submit" disabled="@(transition is not null ? !transition.CanAttempt : next == "Open" && !row.CanOpen)" aria-describedby="transition-@row.Id" aria-label="@(ThesisRoundText.Action(next) + ": " + row.Name)">@ThesisRoundText.Action(next) <i class="fa fa-arrow-right" aria-hidden="true"></i></button>
+        </form>
     }
+    <a class="btn btn-default" href="/Admin/RoundReadiness?module=Thesis&amp;id=@row.Id">Kiểm tra sẵn sàng / học vụ</a>
+    @if (row.Status != "Closed") { <a class="tr-text-action" asp-action="AdjustSchedule" asp-route-id="@row.Id"><i class="fa fa-calendar" aria-hidden="true"></i> Điều chỉnh thời gian</a> }
+    @if (row.Status == "Draft") { <a class="tr-text-action" asp-action="Edit" asp-route-id="@row.Id">Sửa bản nháp</a> }
     </div></td></tr>
 }
-</tbody></table></div>
+</tbody></table>
 <nav class="table-pagination" aria-label="Phân trang đợt khóa luận"><span>@Model.Total đợt · Trang @Model.Page / @Model.Pages</span><div>
 @if (Model.Page > 1) { <a class="btn btn-default" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">Trang trước</a> }
 @if (Model.Page < Model.Pages) { <a class="btn btn-default" asp-route-search="@Model.Search" asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Trang sau</a> }
-</div></nav>
-</div></section>
-<p class="thesis-help">Bản nháp → Mở đăng ký → Đang thực hiện → Bảo vệ → Đã đóng. Chỉ sửa khi còn bản nháp; chuyển sang thực hiện sau hạn đăng ký, chuyển sang bảo vệ từ ngày bảo vệ. Đợt đã đóng không mở lại.</p>
+</div></nav></section>
+<aside class="tr-process"><strong>Các giai đoạn của đợt</strong><p>Bản nháp <span aria-hidden="true">→</span> Mở đăng ký <span aria-hidden="true">→</span> Đang thực hiện <span aria-hidden="true">→</span> Bảo vệ <span aria-hidden="true">→</span> Đã đóng</p><p class="tr-secondary">Đổi lịch không tự chuyển giai đoạn. Mọi thao tác chuyển bước đều được kiểm tra lại khi xác nhận.</p></aside>
 </div>

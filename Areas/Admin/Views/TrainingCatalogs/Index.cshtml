@@ -2,9 +2,10 @@
 @model TrainingCatalogPage
 @{ViewData["Title"]="Khóa và chương trình đào tạo";}
 <h1>Khóa và chương trình đào tạo</h1>
+<p><a class="btn btn-success" href="/Admin/Training/BulkMapping">Đối chiếu chương trình hàng loạt</a></p>
 <div class="x_panel"><div class="x_content">
 <p>Mã khóa, chương trình và số tín chỉ lấy từ văn bản được nhà trường xác nhận. Chương trình đã duyệt và phạm vi đợt được giữ nguyên lịch sử.</p>
-<nav aria-label="Danh mục đào tạo"><a class="btn btn-default" href="?category=Cohorts">Khóa đào tạo</a><a class="btn btn-default" href="?category=Programs">Chương trình / tín chỉ</a><a class="btn btn-default" href="?category=Scopes">Phạm vi đợt</a><a class="btn btn-default" href="?category=Mappings">Ánh xạ sinh viên</a><a class="btn btn-default" href="/Admin/CourseEnrollments">Danh sách học phần</a></nav>
+<nav aria-label="Danh mục đào tạo"><a class="btn btn-default" href="?category=Cohorts">Khóa đào tạo</a><a class="btn btn-default" href="?category=Programs">Chương trình / tín chỉ</a><a class="btn btn-default" href="?category=Scopes">Phạm vi đợt</a><a class="btn btn-default" href="?category=Mappings">Chương trình của sinh viên</a><a class="btn btn-default" href="/Admin/CourseEnrollments">Danh sách học phần</a></nav>
 @if(Model.Category=="Cohorts"){<a class="btn btn-success" href="/Admin/Training/Cohort">Thêm khóa đào tạo</a>}
 @if(Model.Category=="Programs"){<a class="btn btn-success" href="/Admin/Training/Program">Thêm phiên bản chương trình</a>}
 @if(Model.Category=="Scopes"){<a class="btn btn-success" href="/Admin/Training/Scope">Phê duyệt phạm vi đợt</a>}

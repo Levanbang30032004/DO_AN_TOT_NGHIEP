@@ -1,13 +1,13 @@
-@using DoAnTotNghiep.Features.Thesis.Services
-@model DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment
-<section class="workflow-panel" aria-label="Điều kiện học vụ cá nhân">
-<h2>Điều kiện học vụ của bạn</h2>
-<dl><dt>GPA hiện tại</dt><dd>@(Model.Gpa?.ToString("0.00") ?? "Chưa có") / 4</dd>
-<dt>Điều kiện GPA ≥ 2.0</dt><dd>@(Model.GpaPassed ? "Đạt điều kiện GPA" : "Chưa đạt điều kiện GPA")</dd>
-<dt>Danh sách học phần chính thức</dt><dd>@Model.EnrollmentStatus</dd>
-<dt>Khóa đào tạo</dt><dd>@Model.Cohort</dd>
-<dt>Xác nhận học vụ</dt><dd>@Model.OfficialStatus</dd></dl>
-<p class="workflow-notice">@Model.Reason</p>
-<p>Chương trình: @(Model.ProgramLabel ?? "Chưa được đối chiếu"); tín chỉ đồ án: @(Model.ThesisCredits?.ToString("0.##") ?? "Chưa có nguồn chính thức").</p>
-<p>Không yêu cầu số tín chỉ tích lũy tối thiểu. Danh sách tài khoản và danh sách đăng ký học phần là hai danh sách riêng.</p>
+﻿@using DoAnTotNghiep.Features.Shared.Services
+@model CourseEligibilityAssessment
+@{ var enrolled = Model.EnrollmentState == CourseEnrollmentState.Enrolled; }
+<section class="workflow-panel wf-academic" aria-label="Điều kiện học vụ cá nhân">
+    <div class="wf-section-heading"><div><span class="wf-eyebrow">HỌC VỤ CÁ NHÂN</span><h2>Điều kiện học vụ của bạn</h2><p>Đối chiếu GPA và đăng ký học phần trong đợt đang xem.</p></div><span class="wf-status @(Model.CanRegister ? "wf-status-good" : "wf-status-waiting")"><i class="fa @(Model.CanRegister ? "fa-check-circle" : "fa-info-circle")" aria-hidden="true"></i> @Model.OfficialStatus</span></div>
+    <div class="wf-eligibility-grid">
+        <article class="wf-eligibility-card"><div class="wf-card-label"><i class="fa fa-line-chart" aria-hidden="true"></i><h3>GPA hiện tại</h3></div><p class="wf-gpa">@(Model.Gpa?.ToString("0.00") ?? "Chưa có") <span>/ 4</span></p><p class="wf-check @(Model.GpaPassed ? "wf-check-good" : "")"><i class="fa @(Model.GpaPassed ? "fa-check-circle" : "fa-info-circle")" aria-hidden="true"></i> @(Model.GpaPassed ? "Đạt điều kiện GPA ≥ 2.0" : "Chưa đạt điều kiện GPA ≥ 2.0")</p></article>
+        <article class="wf-eligibility-card"><div class="wf-card-label"><i class="fa fa-list-alt" aria-hidden="true"></i><h3>Danh sách học phần</h3></div><p class="wf-card-value">@(enrolled ? "Đã tiếp nhận" : "Cần đối chiếu")</p><p class="wf-card-detail">@Model.EnrollmentStatus</p></article>
+        <article class="wf-eligibility-card"><div class="wf-card-label"><i class="fa fa-graduation-cap" aria-hidden="true"></i><h3>Khóa và chương trình theo đợt</h3></div><p class="wf-card-value">@Model.Cohort</p><p class="wf-card-detail">@(Model.ProgramLabel ?? "Chưa có chương trình từ đăng ký học phần của đợt này")</p><p class="wf-credit">Tín chỉ đồ án: <strong>@(Model.ThesisCredits?.ToString("0.##") ?? "Chưa có nguồn chính thức")</strong></p></article>
+    </div>
+    <div class="wf-academic-result @(Model.CanRegister ? "is-good" : "")"><i class="fa @(Model.CanRegister ? "fa-check-circle" : "fa-info-circle")" aria-hidden="true"></i><div><strong>@(Model.CanRegister ? "Đã đáp ứng điều kiện học vụ cá nhân" : "Cần hoàn tất đối chiếu học vụ")</strong><p>@Model.Reason</p>@if (!enrolled) { <p>Liên hệ nhà trường để đối chiếu danh sách học phần và chương trình của bạn trong đợt này.</p> }</div></div>
+    <p class="wf-footnote"><i class="fa fa-info-circle" aria-hidden="true"></i> Không yêu cầu số tín chỉ tích lũy tối thiểu. Danh sách tài khoản và danh sách đăng ký học phần là hai danh sách riêng.</p>
 </section>

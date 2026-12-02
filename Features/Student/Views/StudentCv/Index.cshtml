@@ -1,16 +1,13 @@
-@model StudentCvForm
+﻿@model StudentCvForm
 @{ Layout = "_DashboardLayout"; ViewData["Title"] = "CV cá nhân"; }
-<h1>CV cá nhân</h1>
-<section class="x_panel"><div class="x_content">
-<p>CV mặc định giúp bạn ứng tuyển nhanh hơn. CV đã gửi trong các đơn trước được giữ nguyên khi bạn thay CV mặc định.</p>
-@if (TempData["InternshipSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@section Styles { <link rel="stylesheet" href="~/css/internship-application.css" asp-append-version="true" /> }
+<div class="ia-page ia-cv-page"><header class="admin-page-heading"><div><p class="page-eyebrow">HỒ SƠ CÁ NHÂN · CHUẨN BỊ ỨNG TUYỂN</p><h1>CV cá nhân</h1><p>Lưu CV để sử dụng khi ứng tuyển các vị trí thực tập.</p></div><a class="btn btn-default" href="/Account/Profile"><i class="fa fa-arrow-left" aria-hidden="true"></i> Về hồ sơ</a></header>
+@if (TempData["InternshipSuccess"] is string success) { <div class="ia-message ia-message-good" role="status"><i class="fa fa-check-circle" aria-hidden="true"></i><div><strong>Đã lưu thay đổi</strong><p>@success</p></div></div> }
+<div class="ia-layout"><section class="ia-panel"><div class="ia-section-heading"><div><span class="ia-eyebrow">CV MẶC ĐỊNH</span><h2>@(Model.HasCv ? "Cập nhật CV của bạn" : "Tải CV đầu tiên")</h2><p>CV đã gửi trong các đơn trước được giữ nguyên khi bạn thay CV mặc định.</p></div><span class="ia-badge @(Model.HasCv ? "ia-badge-good" : "")">@(Model.HasCv ? "Đã có CV" : "Chưa có CV")</span></div>
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
-@if (Model.HasCv) { <p><a class="btn btn-default" href="/Student/Cv/Download">Tải CV hiện tại</a></p> }
-else { <p>Chưa có CV mặc định khả dụng. Hãy tải một tệp PDF lên.</p> }
-<form method="post" enctype="multipart/form-data" action="/Student/Cv">
-@Html.AntiForgeryToken()
-<input type="hidden" asp-for="Version" />
-<div class="form-group"><label asp-for="Cv"></label><input asp-for="Cv" type="file" accept=".pdf,application/pdf" class="form-control" required aria-describedby="cv-help" /><p id="cv-help" class="help-block">Chỉ người có quyền xử lý đơn ứng tuyển được xem CV đã gửi.</p></div>
-<button type="submit" class="btn btn-success">Lưu CV mặc định</button>
-<a class="btn btn-default" href="/Account/Profile">Quay lại hồ sơ</a>
-</form></div></section>
+@if (Model.HasCv) { <div class="ia-current-cv"><i class="fa fa-file-pdf-o" aria-hidden="true"></i><div><strong>CV hiện tại</strong><p>Bản PDF đã lưu trong hồ sơ của bạn.</p></div><a class="btn btn-default" href="/Student/Cv/Download">Tải CV hiện tại</a></div> }
+<form method="post" enctype="multipart/form-data" action="/Student/Cv">@Html.AntiForgeryToken()<input type="hidden" asp-for="Version" />
+<div class="ia-upload"><span class="ia-upload-icon"><i class="fa fa-cloud-upload" aria-hidden="true"></i></span><div><label asp-for="Cv"></label><p id="cv-help">Chọn tệp PDF, tối đa 5 MB. Tệp được lưu vào CV cá nhân của bạn.</p><input asp-for="Cv" type="file" accept=".pdf,application/pdf" class="form-control" required aria-describedby="cv-help cv-error" /><span id="cv-error" asp-validation-for="Cv" class="text-danger"></span></div></div>
+<div class="ia-actions"><button type="submit" class="btn ia-primary"><i class="fa fa-check" aria-hidden="true"></i> Lưu CV mặc định</button><a class="btn btn-default" href="/Student/Internships">Tìm vị trí thực tập</a></div>
+</form></section>
+<aside class="ia-sidebar"><section class="ia-panel ia-guide"><h2>Lưu CV và gửi ứng tuyển</h2><div class="ia-message ia-message-good"><i class="fa fa-file-text-o" aria-hidden="true"></i><div><strong>Có thể chuẩn bị CV trước</strong><p>Bạn có thể lưu CV cá nhân khi chưa hoàn tất đăng ký học phần. Lưu tại đây không tự gửi CV cho doanh nghiệp.</p></div></div><p>Khi nộp đơn ứng tuyển, hệ thống kiểm tra học vụ, thời gian và chỉ tiêu của vị trí.</p><p><i class="fa fa-lock" aria-hidden="true"></i> Chỉ người có quyền xử lý đơn ứng tuyển được xem CV đã gửi.</p></section></aside></div></div>

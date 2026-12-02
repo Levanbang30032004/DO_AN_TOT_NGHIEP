@@ -1,8 +1,8 @@
 @using DoAnTotNghiep.Areas.Admin.ViewModels
 @model CourseEnrollmentPreparationForm
 @{ ViewData["Title"] = "Chuẩn bị danh sách học phần"; }
-@section Styles { <link rel="stylesheet" href="~/css/course-enrollments.css" asp-append-version="true" /> }
-@section Scripts { <script src="~/js/course-enrollments.js" asp-append-version="true"></script> }
+@section Styles { <link rel="stylesheet" href="~/css/course-enrollments.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/student-selection.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/course-enrollments.js" asp-append-version="true"></script><script src="~/js/student-selection.js" asp-append-version="true"></script> }
 <div class="course-preparation">
 <header class="admin-page-heading"><div><p class="page-eyebrow">ĐĂNG KÝ HỌC PHẦN</p><h1>Chuẩn bị danh sách học phần</h1><p>Đối chiếu mã sinh viên, hồ sơ và GPA trước khi tiếp nhận danh sách chính thức.</p></div></header>
 @if(Model.OfficialMode){<div class="alert alert-info">Chọn đúng phạm vi chương trình đã duyệt, đối chiếu toàn bộ danh sách rồi xác nhận tiếp nhận. GPA thấp được giữ trong danh sách, chưa được tham gia.</div><p><a href="/Admin/CourseEnrollments/List">Danh sách học phần chính thức</a> · <a href="/Admin/Training">Khóa / chương trình / phạm vi</a></p>}
@@ -13,26 +13,28 @@ else {<div class="alert alert-info"><strong>Chưa xác nhận nhập.</strong> T
 <div asp-validation-summary="All" class="alert alert-danger" role="alert" tabindex="-1" data-preparation-errors></div>
 <form method="get" class="course-preparation-select">
 <label for="selectModule">Học phần</label><select id="selectModule" name="module" class="form-control"><option value="Internship" selected="@(Model.Module == "Internship")">Thực tập</option><option value="Thesis" selected="@(Model.Module == "Thesis")">Khóa luận</option></select>
+<noscript><label for="reloadRound">Đợt để tải phạm vi</label><select id="reloadRound" name="roundId" class="form-control"><option value="">Chọn đợt</option>@foreach(var r in Model.Rounds){<option value="@r.Id" selected="@(Model.RoundId==r.Id)">Đợt #@r.Id · @r.Name</option>}</select></noscript>
 <button type="submit" class="btn btn-default">Tải danh sách đợt</button>
 </form>
 @if (Model.Rounds.Count == 0) { <p>Chưa có đợt của học phần này. Cần tổ chức đợt trước khi đối chiếu danh sách.</p> }
 else {
 <form method="post" enctype="multipart/form-data" asp-action="CreatePreview" class="course-preparation-form" data-course-preparation>
 <input type="hidden" asp-for="Module" />
-<div class="form-group"><label asp-for="RoundId"></label><select asp-for="RoundId" class="form-control" required><option value="">Chọn đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id">@round.Name · @round.Department · @round.Status</option> }</select><span asp-validation-for="RoundId" class="text-danger"></span><p class="help-block">Xem trước không mở lại hoặc thay đổi trạng thái đợt. Cần có phạm vi chương trình chính thức được duyệt trước khi tiếp nhận danh sách.</p></div>
-@if(Model.OfficialMode){<div class="form-group"><label asp-for="ScopeId"></label><select asp-for="ScopeId" class="form-control" required><option value="">Chọn phạm vi đúng đợt và chương trình</option>@foreach(var scope in Model.Scopes){<option value="@scope.Id">@scope.Name</option>}</select><span asp-validation-for="ScopeId" class="text-danger"></span>@if(Model.Scopes.Count==0){<p>Chưa có phạm vi được duyệt. <a href="/Admin/Training/Scope">Thiết lập phạm vi đợt</a> trước khi tiếp nhận.</p>}</div>}
+<div class="form-group"><label asp-for="RoundId"></label><select asp-for="RoundId" class="form-control" required><option value="">Chọn đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id">Đợt #@round.Id · @round.Name · @round.Department · @UiText.RoundStatus(Model.Module, round.Status)</option> }</select><span asp-validation-for="RoundId" class="text-danger"></span><p class="help-block">Các đợt có thể trùng tên; đối chiếu mã đợt và trạng thái. Xem trước không mở lại hoặc thay đổi trạng thái đợt.</p></div>
+@if(Model.OfficialMode){<div class="form-group"><label asp-for="ScopeId"></label><select asp-for="ScopeId" class="form-control" required data-scope-select data-scopes-url="@Url.Action("Scopes")" aria-describedby="scope-help"><option value="">Chọn phạm vi đúng đợt và chương trình</option>@foreach(var scope in Model.Scopes){<option value="@scope.Id">@scope.Name</option>}</select><span asp-validation-for="ScopeId" class="text-danger"></span><p id="scope-help" class="help-block" data-scope-help role="status" aria-live="polite">@(Model.RoundId<=0?"Chọn đợt để tải các phạm vi chương trình đã duyệt.":Model.Scopes.Count==0?$"Đợt #{Model.RoundId} chưa có phạm vi chương trình đã duyệt.":$"Chỉ hiển thị phạm vi thuộc đợt #{Model.RoundId} đang chọn.")</p><p><a href="/Admin/Training/Scope?module=@Model.Module&amp;roundId=@Model.RoundId" data-scope-setup>Thiết lập phạm vi đợt</a> theo căn cứ được xác nhận trước khi tiếp nhận danh sách.</p><noscript><p>JavaScript đang tắt. Chọn đợt và tải lại bằng biểu mẫu học phần phía trên để nạp đúng phạm vi.</p></noscript></div>}
 <div class="form-group"><label asp-for="SourceReference"></label><textarea asp-for="SourceReference" class="form-control" rows="2" maxlength="300" required></textarea><span asp-validation-for="SourceReference" class="text-danger"></span></div>
-<div class="form-group"><label asp-for="InputKind"></label><select asp-for="InputKind" class="form-control"><option value="Excel">Tải Excel theo mẫu kỹ thuật</option><option value="Manual">Nhập mã sinh viên thủ công</option></select></div>
+<div class="form-group"><label asp-for="InputKind"></label><select asp-for="InputKind" class="form-control"><option value="Excel">Tải Excel theo mẫu kỹ thuật</option><option value="Manual">Nhập mã sinh viên thủ công</option>@if(Model.OfficialMode){<option value="Existing">Chọn sinh viên có trên hệ thống</option>}</select></div>
 <fieldset data-input-kind="Excel"><legend>2. Cung cấp tệp Excel</legend>
-<p>Mẫu kỹ thuật có các cột <strong>MaSinhVien, HocPhan, MaDot, KhoaDaoTao</strong> trên worksheet DanhSach. Đây không phải biểu mẫu chính thức của nhà trường. Mã sinh viên cần có định dạng Text; không nhập công thức, GPA hoặc thông tin tài khoản.</p>
+<p>Mẫu kỹ thuật có các cột <strong>MaSinhVien, HocPhan, MaDot, KhoaDaoTao</strong> trên trang tính DanhSach. Đây không phải biểu mẫu chính thức của nhà trường. Mã sinh viên cần có định dạng văn bản (Text); không nhập công thức, GPA hoặc thông tin tài khoản.</p>
 <div class="form-group"><label asp-for="File"></label><input asp-for="File" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="form-control" /><span asp-validation-for="File" class="text-danger"></span></div>
 </fieldset>
 <fieldset data-input-kind="Manual"><legend>2. Cung cấp mã sinh viên</legend><div class="form-group"><label asp-for="ManualCodes"></label><textarea asp-for="ManualCodes" class="form-control" rows="8" maxlength="220000" spellcheck="false"></textarea><span asp-validation-for="ManualCodes" class="text-danger"></span><p class="help-block">Tối đa 10.000 dòng; giữ số 0 đầu. Không nhập tên, mật khẩu hoặc danh sách tài khoản mới.</p></div></fieldset>
+@if(Model.OfficialMode&&Model.Candidates is not null){<fieldset data-input-kind="Existing"><legend>2. Chọn sinh viên hiện có</legend><p>Danh sách chỉ gồm sinh viên đã đối chiếu đúng phiên bản chương trình của phạm vi đang chọn. GPA chưa đạt vẫn được giữ để đối chiếu. Đổi đợt hoặc phạm vi sẽ xóa lựa chọn cũ.</p><p>Tài khoản hiện có không tự thay thế đăng ký học phần; chỉ tiếp nhận sau khi Admin xem trước và xác nhận căn cứ.</p><partial name="~/Areas/Admin/Views/Shared/_ExistingStudentPicker.cshtml" model="Model.Candidates" /></fieldset>}
 <button class="btn btn-success" type="submit">Xem trước đối chiếu</button>
 </form>
 <form method="get" asp-action="Template" class="course-template-form">
 <h2>Tải mẫu kỹ thuật</h2><input type="hidden" name="module" value="@Model.Module" />
-<div class="form-group"><label for="templateRound">Đợt ghi trong hướng dẫn mẫu</label><select id="templateRound" name="roundId" class="form-control" required><option value="">Chọn đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id" selected="@(Model.RoundId == round.Id)">@round.Name · @round.Department</option> }</select></div>
+<div class="form-group"><label for="templateRound">Đợt ghi trong hướng dẫn mẫu</label><select id="templateRound" name="roundId" class="form-control" required><option value="">Chọn đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id" selected="@(Model.RoundId == round.Id)">Đợt #@round.Id · @round.Name · @round.Department</option> }</select></div>
 <button class="btn btn-default" type="submit">Tải mẫu Excel kỹ thuật</button>
 </form>
 }

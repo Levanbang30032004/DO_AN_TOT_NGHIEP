@@ -62,6 +62,7 @@ builder.Services.AddSingleton<CourseEnrollmentPreviewValidator>();
 builder.Services.AddSingleton<CourseEnrollmentPreparationStore>();
 builder.Services.AddScoped<CourseEnrollmentPreparationService>();
 builder.Services.AddScoped<TrainingCatalogService>();
+builder.Services.AddSingleton<BulkTrainingMappingStore>();
 builder.Services.AddScoped<CourseEnrollmentService>();
 builder.Services.AddScoped<SupervisionService>();
 builder.Services.AddSingleton<SupervisionPreviewStore>();

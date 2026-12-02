@@ -18,6 +18,7 @@ public sealed partial class ExecutionProgressService
         var ps=await db.InternshipPlacements.AsNoTracking().Where(p=>students.Contains(p.StudentId)&&roundIds.Contains(p.InternshipRoundId)&&p.Status!="Dropped")
             .Include(p=>p.Company).Include(p=>p.AllocationPosition).Include(p=>p.Application).ThenInclude(a=>a!.Position).ToArrayAsync();
         var ids=ps.Select(p=>p.PlacementId).ToArray();
+        var receipts=await AppraisalReceipts("Internship",ids);
         var diaries=await db.InternshipDiaries.AsNoTracking().Where(d=>ids.Contains(d.PlacementId)).ToArrayAsync();
         var reports=await db.InternshipReports.AsNoTracking().Where(r=>ids.Contains(r.PlacementId)).Include(r=>r.SubmissionFeedbacks).ToArrayAsync();
         var today=DateOnly.FromDateTime(InternshipSupport.Local(Now));
@@ -55,7 +56,7 @@ public sealed partial class ExecutionProgressService
                 p.EmployerDecision,p.EmployerDecisionByUserId,p.EmployerDecisionAt,p.EmployerDecisionReason,
                 p.ExternalCompanyName,p.ExternalCompanyAddress,p.EnterpriseSupervisorName,
                 p.EnterpriseSupervisorEmail,p.EnterpriseSupervisorPhone,p.AcceptanceLetterUrl,p.InternshipPlanUrl});
-            rows.Add(await Finish(row,new{e.EnrollmentId,e.SupervisorLecturerId,Enrollment=Convert.ToHexString(e.RowVersion),assessment.CanRegister,Active=e.Student.StudentNavigation.IsActive,Placement=placementContent,r.InternshipStart,r.InternshipEnd,r.Status,Diaries=d.Select(x=>InternshipSupport.Version(x)),Reports=latest.OrderBy(x=>x.ReportType).Select(x=>new{x.ReportId,x.VersionNumber,x.Status,x.FileUrl,Feedback=x.SubmissionFeedbacks.OrderBy(f=>f.FeedbackId).Select(f=>f.FeedbackId)})}));
+            rows.Add(await Finish(row,new{e.EnrollmentId,e.SupervisorLecturerId,Enrollment=Convert.ToHexString(e.RowVersion),assessment.CanRegister,Active=e.Student.StudentNavigation.IsActive,Placement=placementContent,r.InternshipStart,r.InternshipEnd,r.Status,Diaries=d.Select(x=>InternshipSupport.Version(x)),Reports=latest.OrderBy(x=>x.ReportType).Select(x=>new{x.ReportId,x.VersionNumber,x.Status,x.FileUrl,Feedback=x.SubmissionFeedbacks.OrderBy(f=>f.FeedbackId).Select(f=>f.FeedbackId)})},receipts));
         }
     }
     private async Task ThesisRows(CourseEnrollment[] es,int actor,string role,List<ExecutionRow> rows)
@@ -67,6 +68,7 @@ public sealed partial class ExecutionProgressService
         if(role==AppRoles.Student)q=q.Where(g=>g.ThesisGroupMembers.Any(m=>m.StudentId==actor&&m.MemberStatus=="Active"));
         var groups=await q.Include(g=>g.ThesisRegistrations).Include(g=>g.SupervisorLecturer).ThenInclude(l=>l!.LecturerNavigation).ToArrayAsync();
         var ids=groups.Select(g=>g.GroupId).ToArray();
+        var receipts=await AppraisalReceipts("Thesis",ids);
         var allEnrollments=await db.CourseEnrollments.AsNoTracking().Where(e=>e.ThesisRoundId!=null&&roundIds.Contains(e.ThesisRoundId.Value)&&e.RegistrationStatus=="Enrolled").ToArrayAsync();
         var milestones=await db.ThesisMilestones.AsNoTracking().Where(m=>roundIds.Contains(m.ThesisRoundId)).OrderBy(m=>m.OrderIndex).ToArrayAsync();
         var reports=await db.ThesisSubmissions.AsNoTracking().Where(s=>ids.Contains(s.GroupId)).Include(s=>s.SubmissionFeedbacks).ToArrayAsync();
@@ -86,7 +88,7 @@ public sealed partial class ExecutionProgressService
             var ready=formal&&assigned&&plan.Length>0&&plan.All(m=>latest.Any(s=>s.MilestoneId==m.MilestoneId&&s.Status=="Approved"));
             var row=new ExecutionRow("Thesis",g.GroupId,g.ThesisRoundId,g.ThesisRound.RoundName,members.Select(m=>m.StudentId).ToArray(),string.Join(", ",members.Select(m=>m.Student.StudentCode)),g.GroupName+" · "+string.Join(", ",members.Select(m=>m.Student.StudentNavigation.FullName)),string.Join(", ",members.Select(m=>m.Student.Class.ClassName).Distinct()),g.SupervisorLecturer?.LecturerNavigation.FullName,null,null,null,null,latest.Length==0?"NotStarted":"InProgress",0,latest.Count(s=>s.Status=="Submitted"),latest.Count(s=>s.Status=="NeedsRevision"),overdue,ready,false,!formal?"Cần enrollment và GVHD chính thức cho toàn bộ thành viên hoạt động.":!assigned?"Chưa có đề tài/phân công hợp lệ.":plan.Length==0?"Admin chưa cấu hình mốc tiến độ; không tự coi hoàn thành.":ready?"Các mốc hiện hành đã được GVHD duyệt; chờ thẩm định nội dung.":"Đại diện nộp báo cáo chung, các thành viên cùng theo dõi.","",$"/{role}/Thesis/Reports/{g.GroupId}",tasks);
             if(role==AppRoles.Admin)row=row with{WorkUrl=$"/Admin/ThesisWorkflow/Reports/{g.GroupId}"};
-            rows.Add(await Finish(row,new{g.GroupId,g.Status,g.SupervisorLecturerId,RoundStatus=g.ThesisRound.Status,formal,assigned,Members=members.OrderBy(m=>m.StudentId).Select(m=>new{m.StudentId,m.MemberRole,m.MemberStatus,m.Student.Gpa,Active=m.Student.StudentNavigation.IsActive}),Enrollments=allEnrollments.Where(x=>x.ThesisRoundId==g.ThesisRoundId&&members.Any(m=>m.StudentId==x.StudentId)).OrderBy(x=>x.EnrollmentId).Select(x=>Convert.ToHexString(x.RowVersion)),Plan=plan.Select(m=>new{m.MilestoneId,m.DueDate,m.OrderIndex,m.Description,m.MilestoneName}),Reports=latest.OrderBy(s=>s.MilestoneId).Select(s=>new{s.SubmissionId,s.VersionNumber,s.Status,s.ReportFileUrl,s.SourceCodeUrl,Feedback=s.SubmissionFeedbacks.OrderBy(f=>f.FeedbackId).Select(f=>f.FeedbackId)})}));
+            rows.Add(await Finish(row,new{g.GroupId,g.Status,g.SupervisorLecturerId,RoundStatus=g.ThesisRound.Status,formal,assigned,Members=members.OrderBy(m=>m.StudentId).Select(m=>new{m.StudentId,m.MemberRole,m.MemberStatus,m.Student.Gpa,Active=m.Student.StudentNavigation.IsActive}),Enrollments=allEnrollments.Where(x=>x.ThesisRoundId==g.ThesisRoundId&&members.Any(m=>m.StudentId==x.StudentId)).OrderBy(x=>x.EnrollmentId).Select(x=>Convert.ToHexString(x.RowVersion)),Plan=plan.Select(m=>new{m.MilestoneId,m.DueDate,m.OrderIndex,m.Description,m.MilestoneName}),Reports=latest.OrderBy(s=>s.MilestoneId).Select(s=>new{s.SubmissionId,s.VersionNumber,s.Status,s.ReportFileUrl,s.SourceCodeUrl,Feedback=s.SubmissionFeedbacks.OrderBy(f=>f.FeedbackId).Select(f=>f.FeedbackId)})},receipts));
         }
     }
 }

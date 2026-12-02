@@ -3,11 +3,20 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace DoAnTotNghiep.Features.Internship.Services;
 
-public sealed class InternshipAllocationStore:IDisposable
+public sealed class InternshipAllocationStore(TimeProvider? clock=null):IDisposable
 {
+    private readonly TimeProvider time=clock??TimeProvider.System;
     private readonly MemoryCache cache=new(new MemoryCacheOptions{SizeLimit=100000});
-    public void Save(AllocationPreview preview)=>cache.Set(preview.Token,preview,new MemoryCacheEntryOptions{AbsoluteExpiration=preview.Expires,Size=Math.Max(1,preview.Rows.Count)});
-    public AllocationPreview? Read(Guid token,int actor)=>cache.TryGetValue(token,out AllocationPreview? p)&&p?.Actor==actor?p:null;
+    public void Save(AllocationPreview preview){
+        var lifetime=preview.Expires-time.GetUtcNow();
+        if(lifetime<=TimeSpan.Zero){cache.Remove(preview.Token);return;}
+        cache.Set(preview.Token,preview,new MemoryCacheEntryOptions{AbsoluteExpirationRelativeToNow=lifetime,Size=Math.Max(1,preview.Rows.Count)});
+    }
+    public AllocationPreview? Read(Guid token,int actor){
+        if(!cache.TryGetValue(token,out AllocationPreview? p)||p==null)return null;
+        if(p.Expires<=time.GetUtcNow()){cache.Remove(token);return null;}
+        return p.Actor==actor?p:null;
+    }
     public void Remove(Guid token)=>cache.Remove(token);
     public void Dispose()=>cache.Dispose();
 }

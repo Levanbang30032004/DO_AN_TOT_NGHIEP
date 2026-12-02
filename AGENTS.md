@@ -1,5 +1,123 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## Gỡ website demo riêng — yêu cầu mới nhất 02/12/2026
+
+Chủ dự án yêu cầu xóa bản demo 5117 và muốn tiếp tục trên hồ sơ thật tại
+main 5107. Đã dừng riêng host demo do tác vụ tạo; không tự mở lại 5117 hoặc
+hướng chủ dự án sang tài khoản demo. Giữ mã nguồn chức năng đã hoàn thiện,
+database kiểm thử dùng chung, fixture/biên nhận/tệp/keys và bằng chứng lịch sử.
+Chỉ dọn binary tái tạo được của configuration AcceptanceDemo theo manifest.
+Không xóa/reset DB, chuyển dữ liệu minh họa sang main hoặc coi yêu cầu gỡ demo
+là căn cứ tiếp nhận học phần thật. Căn cứ tiếp nhận main vẫn chờ chủ dự án
+cung cấp/xác nhận riêng. Các mục bên dưới về host demo đang chạy là lịch sử.
+
+## Cho phép bổ sung bộ trình diễn tổng hợp — 02/12/2026
+
+Chủ dự án xác nhận phương án 2: được bổ sung tài khoản/hồ sơ/đợt và nội
+dung tổng hợp cần thiết trong DO_AN_STAGE1_TEST_STAGE3_20261128 để tạo bộ
+trình diễn 22 giảng viên, 321 sinh viên. Tận dụng hồ sơ phù hợp đã có; giữ
+nguyên fixture cũ, không chuyển khoa/sửa GPA/ghi đè ánh xạ để ép đủ quy mô.
+Quy mô này là tập trình diễn cùng khoa, tổng số bản ghi DB có thể lớn hơn
+do giữ các fixture khác. Không tạo DB, reset/initialize/seed lại dữ liệu,
+sao chép thông tin cá nhân thật, ghi học phần main hoặc stage/commit/push.
+
+Được chủ động soạn nội dung minh họa cho các giai đoạn học phần, phân công,
+tuyển dụng/ứng tuyển/tiếp nhận/phân bổ, nhật ký/báo cáo/thẩm định, 22 đề tài,
+nhóm/nguyện vọng/ghép, tiến độ, hội đồng, chấm/công bố/tổng hợp. Dùng các
+service/biểu mẫu và guard hiện hành. Không phải xin từng nội dung nhỏ; chỉ
+làm rõ quyết định nghiệp vụ/nguồn chính thức. Trọng số/chỉ tiêu minh họa
+phải mang nhãn kiểm thử, không áp dụng main hoặc khẳng định quy định trường.
+
+Cung cấp host kiểm thử loopback riêng để chủ dự án trải nghiệm bốn vai trò,
+tài khoản bàn giao cục bộ riêng ngoài Git. Cookie/tệp/keys của test tách khỏi
+main; clock nghiệp vụ kiểm thử qua TimeProvider, không đổi đồng hồ máy.
+Không chạy đồng thời các bộ kiểm; dùng artifacts/checkpoint hiện có và kiểm
+RAM/C/F theo guard. Các câu chờ cấp phép tạo dữ liệu tổng hợp trước đây đã
+được thay bằng xác nhận này; không xin lại hoặc chạy lại các bước đã đạt.
+
+## Dữ liệu trình diễn và căn cứ học phần — xác nhận bổ sung 02/12/2026
+
+Chủ dự án đã xác nhận cho lưu hạn đăng ký thực tập #5 đến 05/12/2026
+23:59 (UTC+7), giữ các mốc khác/trạng thái Open, ghi audit; không tự dời hạn
+tin tuyển. Đã áp dụng qua giao diện và kiểm bảo toàn đạt, xem README/checkpoint.
+Không xin duyệt lại hoặc chạy lặp thao tác gia hạn đã hoàn tất.
+
+Căn cứ chủ dự án vừa cung cấp cho tập 321 K63 chỉ phục vụ kiểm thử/trình
+diễn trên môi trường kiểm thử, không phải văn bản chính thức nhà trường.
+Không dùng căn cứ này tiếp nhận đăng ký học phần chính thức trên main. Giữ
+318 GPA đạt và ba thiếu GPA, không tự điền GPA; main vẫn chỉ xem trước.
+
+Được soạn 22 nội dung đề tài minh họa và định mức trình diễn 20 sinh viên/
+giảng viên/học phần. Định mức sinh viên khác định mức nhóm: MaxThesisQuota
+đếm nhóm/đợt, MaxGroupCount đếm nhóm/đề tài, nhóm tối đa bốn thành viên.
+Đề xuất kiểm thử năm nhóm tối đa để không vượt 20 sinh viên; chưa tự sửa
+định mức/tài khoản/đề tài main. Giữ phân công cũ, chỉ người cùng khoa/đủ học vụ,
+ưu tiên chuyên môn/cân bằng tải, không vượt chỉ tiêu. Nội dung minh họa được
+chủ động soạn cho các bước cần kiểm; chỉ hỏi thêm quyết định/nguồn chính thức.
+
+DB tổng hợp hiện chỉ có 14 giảng viên, 235 sinh viên nhiều khoa, không đủ
+22/321 cùng khoa; không có đợt Draft phù hợp. Chưa được tạo tài khoản mới
+hoặc sao chép hồ sơ thật để bù. Đã hỏi chủ dự án chọn kiểm theo mẫu sẵn có
+hay cho phép bổ sung tài khoản/đợt tổng hợp riêng trong DB dùng chung; chờ
+trả lời trước khi tạo. Không tạo DB mới hoặc reset fixture. Đề tài đang là
+bản thảo trong docs/demo-thesis-topics-20261202, không khẳng định đã nhập UI.
+
+## Điều chỉnh lịch thực tập và chuẩn bị K63 — xác nhận 02/12/2026
+
+Chủ dự án cho phép bổ sung chức năng riêng cho Admin điều chỉnh thời gian
+đợt thực tập chưa đóng, có lý do, xác nhận, kiểm phiên bản trong transaction
+và audit append-only trước/sau. Không đổi tên/khoa/học kỳ/trạng thái, không
+tự dời hạn tin tuyển dụng, hồ sơ, nhật ký, báo cáo, phân công hoặc điểm. Không
+mở lại đợt Closed, không sửa SQL trực tiếp để vượt guard. Token điều chỉnh và
+thao tác quản lý đợt phải hết hiệu lực cả khi lịch đổi rồi trở về giá trị cũ.
+
+Đã được chủ dự án xác nhận cho lưu lịch khóa luận #2 (UTC+7): hạn đề xuất
+03/12/2026 12:00; đăng ký 03/12/2026 14:00–05/12/2026 23:59; bảo vệ 17/12/2026;
+giữ Draft và tối đa bốn thành viên. Được thêm scope chương trình #1 (0001/K63)
+cho thực tập #5 và khóa luận #2 theo căn cứ chương trình đã lưu và xác nhận
+phạm vi của chủ dự án, giữ scope #8. Đây là quyền thực hiện đã có, không xin
+duyệt lại; trạng thái đã áp dụng hay còn chờ phải xem hai README/checkpoint.
+
+Chỉ chuẩn bị xem trước 321 K63 chương trình #1, giữ cả ba trường hợp GPA chưa
+đạt; loại 16 K62 và hai TEST khỏi lựa chọn nhưng giữ hồ sơ. Chưa cho tiếp nhận
+đăng ký học phần chính thức. Gia hạn thực tập #5 đến 05/12/2026 23:59 mới là đề
+xuất: triển khai/kiểm chức năng trước, trình biểu mẫu rồi chờ xác nhận áp dụng
+main riêng. Các lịch đề xuất phục vụ kiểm thử, không khẳng định lịch chính thức
+nhà trường. Các bước tương lai dùng TimeProvider trong môi trường kiểm thử
+được phép; không đổi đồng hồ máy tính hoặc bỏ điều kiện nghiệp vụ.
+
+## Đối chiếu K63 hàng loạt — xác nhận 02/12/2026
+
+Chủ dự án cho phép hoàn tất ánh xạ chương trình của toàn bộ K63 có chương trình
+đã phê duyệt phù hợp, theo căn cứ và hồ sơ hiện có; giữ ánh xạ cũ, không tự ghi
+đè. K62 giữ nguyên, chưa đối chiếu khi thiếu nguồn; hai hồ sơ nhãn TEST giữ
+nguyên nhưng không đưa vào danh sách đăng ký học phần chính thức. Không xóa
+tài khoản/hồ sơ hoặc sửa GPA, mã sinh viên, lớp, ngành, tín chỉ. Quyền này chỉ
+cho đối chiếu chương trình; chưa cho tự xác nhận đăng ký thực tập/khóa luận.
+Giữ GPA ≥ 2,0/4 và đăng ký học phần chính thức, phân công đúng phạm vi.
+Kiểm có ghi vẫn dùng DB tổng hợp; kiểm luồng mới trước khi dùng cập nhật main.
+
+## Xác nhận dữ liệu đang vận hành — 01/12/2026
+
+Chủ dự án xác nhận website đã đưa vào hoạt động với dữ liệu chính trên
+`DO_AN_TOT_NGHIEP`. Không tiếp tục mô tả dữ liệu main là có thể chứa fixture
+hoặc chưa được chủ dự án xác nhận. Dashboard/báo cáo nêu nguồn dữ liệu và
+phạm vi quyền truy cập. Xác nhận này không thay kiểm chứng đăng ký học phần,
+phiếu, biên nhận công bố hoặc căn cứ học vụ. Kiểm thử có ghi vẫn dùng môi
+trường tổng hợp riêng đã được phép, không đưa fixture hoặc tự sửa dữ liệu main.
+
+## Điều chỉnh thời gian đợt khóa luận — 01/12/2026
+
+Chủ dự án yêu cầu cho Admin điều chỉnh thời gian khi kế hoạch thay đổi đột xuất.
+Đợt khóa luận chưa đóng được sửa các mốc đề xuất, bắt đầu/kết thúc đăng ký và
+ngày bảo vệ qua chức năng riêng; lịch phải hợp lệ, có lý do và xác nhận.
+Ghi append-only lịch trước/sau, người thực hiện và thời điểm vào AuditLogs,
+kiểm phiên bản trong transaction như quản lý đợt hiện hành. Không tự đổi trạng
+thái, mở lại đợt đã đóng hoặc sửa tên/khoa/sĩ số qua biểu mẫu điều chỉnh lịch.
+Không tự thay lịch bảo vệ từng nhóm, hạn báo cáo, đăng ký, phiếu hoặc điểm cũ.
+Quy định “chỉ sửa lịch khi còn bản nháp” trong phần lịch sử không thay thế phạm
+vi điều chỉnh thời gian khóa luận riêng này; chưa mở rộng cho đợt thực tập.
+
 ## Phạm vi GV-08 theo yêu cầu mới nhất — 30/11/2026
 
 Chủ dự án xác nhận nghiệm thu kỹ thuật GV-07, yêu cầu tiếp tục từ commit

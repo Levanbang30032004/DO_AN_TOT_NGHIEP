@@ -45,7 +45,7 @@ public sealed class TrainingMappingForm
     public string? Version {get;set;}
     [Display(Name="Mã sinh viên")] public string? StudentCode {get;set;}
     [Range(1,int.MaxValue),Display(Name="Chương trình đã duyệt")] public int ProgramVersionId {get;set;}
-    [Required,StringLength(300),Display(Name="Văn bản xác nhận ánh xạ")] public string SourceReference {get;set;}="";
+    [Required,StringLength(300),Display(Name="Văn bản xác nhận chương trình của sinh viên")] public string SourceReference {get;set;}="";
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public string? StudentName {get;set;}
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public string? CurrentProgram {get;set;}
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public IReadOnlyList<TrainingChoice> Programs {get;set;}=[];

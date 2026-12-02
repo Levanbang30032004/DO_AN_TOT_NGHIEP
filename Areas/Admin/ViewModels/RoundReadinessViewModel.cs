@@ -5,6 +5,10 @@ public sealed record RoundReadinessViewModel(string Module, int Id, string Name,
     string Eligibility, bool Configured, int Students, int MissingGpa, int ZeroCredits, int MeetingThresholds,
     IReadOnlyList<string> Blockers, IReadOnlyList<string> Warnings, IReadOnlyList<string> Impact)
 {
+    public DateTime RegistrationStartUtc { get; init; }
+    public DateTime RegistrationEndUtc { get; init; }
+    public DateOnly? DefenseDate { get; init; }
+    public DoAnTotNghiep.Features.Thesis.ViewModels.ThesisRoundTransition? Transition { get; init; }
     public int BelowGpa { get; init; }
     public int GpaPassed { get; init; }
     public int EnrollmentUnavailable { get; init; }

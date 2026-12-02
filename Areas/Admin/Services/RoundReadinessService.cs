@@ -21,11 +21,13 @@ public sealed class RoundReadinessService(DoAnDbContext db, InternshipPolicy int
         var blockers = new List<string>(); var warnings = new List<string>(); var impact = new List<string>();
         var now = clock.GetUtcNow().UtcDateTime;
         string name, status; int department;
+        DateTime registrationStart, registrationEnd; DateOnly? defenseDate = null;
         if (module == "Internship")
         {
             var round = await db.InternshipRounds.AsNoTracking().SingleOrDefaultAsync(r => r.InternshipRoundId == id);
             InternshipSupport.Require(round is not null, "Không tìm thấy đợt.", 404);
             name = round!.RoundName; status = round.Status; department = round.DepartmentId;
+            registrationStart = round.RegistrationStart; registrationEnd = round.RegistrationEnd;
             if (!InternshipSupport.ValidSchedule(round)) blockers.Add("Lịch đăng ký và thực tập không hợp lệ; cần sửa bản nháp.");
             if (round.RegistrationEnd < now) blockers.Add("Đã hết hạn đăng ký. Chỉ sửa lịch khi còn bản nháp.");
             if (!await db.AcademicTerms.AnyAsync(t => t.TermId == round.TermId) || !await db.Departments.AnyAsync(d => d.DepartmentId == department))
@@ -40,17 +42,18 @@ public sealed class RoundReadinessService(DoAnDbContext db, InternshipPolicy int
             var round = await db.ThesisRounds.AsNoTracking().SingleOrDefaultAsync(r => r.ThesisRoundId == id);
             InternshipSupport.Require(round is not null, "Không tìm thấy đợt.", 404);
             name = round!.RoundName; status = round.Status; department = round.DepartmentId;
+            registrationStart = round.RegistrationStart; registrationEnd = round.RegistrationEnd; defenseDate = round.DefenseDate;
             if (now < round.RegistrationStart) blockers.Add("Chưa đến thời điểm bắt đầu đăng ký khóa luận.");
             if (now >= round.RegistrationEnd) blockers.Add("Đã hết hạn đăng ký khóa luận.");
             if (round.DefenseDate is null) blockers.Add("Chưa có ngày bảo vệ; cần bổ sung trong bản nháp.");
             if (!await ApprovedTopicAsync(db, id)) blockers.Add("Chưa có đề tài được duyệt với giảng viên hoạt động cùng khoa và có chỉ tiêu hướng dẫn.");
-            if (round.TopicProposalEnd < now) warnings.Add("Đã hết hạn đề xuất đề tài. Nếu thiếu đề tài, quy trình phục hồi/gia hạn cần được phê duyệt riêng.");
+            if (round.TopicProposalEnd < now) warnings.Add("Đã hết hạn đề xuất đề tài. Khi kế hoạch thay đổi, Admin có thể điều chỉnh thời gian với lý do và xác nhận riêng; việc đổi lịch không tự chuyển hoặc mở lại trạng thái đợt.");
             impact.Add($"Nhóm hiện có: {await db.ThesisGroups.CountAsync(g => g.ThesisRoundId == id)}.");
             impact.Add($"Nguyện vọng hiện có: {await db.ThesisRegistrations.CountAsync(r => r.ThesisRoundId == id)}.");
             impact.Add($"Mốc báo cáo hiện có: {await db.ThesisMilestones.CountAsync(m => m.ThesisRoundId == id)}.");
         }
         if (status != "Draft") blockers.Add("Đợt không còn là bản nháp; không mở lại hoặc quay ngược trạng thái.");
-        warnings.Add("Mở đợt độc lập điều kiện của từng sinh viên. Chỉ GPA đạt và có tên trong danh sách học phần chính thức đã tiếp nhận đúng phạm vi mới qua bước học vụ. Schema quản lý danh sách đang chờ duyệt; không mặc định tài khoản Student đã đăng ký học phần.");
+        warnings.Add("Mở đợt độc lập với điều kiện của từng sinh viên. Sinh viên cần đạt GPA và có tên trong danh sách học phần chính thức đã tiếp nhận đúng phạm vi để đáp ứng điều kiện học vụ. Có tài khoản sinh viên không đồng nghĩa đã đăng ký học phần.");
         var profiles = await db.Students.AsNoTracking().Where(s => s.Class.Major.DepartmentId == department)
             .Include(s => s.Class).ThenInclude(c => c.Major)
             .Include(s => s.StudentNavigation).ThenInclude(u => u.UserRoles).ThenInclude(r => r.Role)
@@ -71,6 +74,8 @@ public sealed class RoundReadinessService(DoAnDbContext db, InternshipPolicy int
         var selected = filtered.Skip((page - 1) * 20).Take(20).ToArray();
         return new(module, id, name, status, "Quyết định thay thế ngày 28/11/2026: GPA và danh sách học phần chính thức", CourseEnrollmentEligibility.Label,
             true, rows.Length, rows.Count(r => r.Assessment.Gpa is null or < 0 or > 4), 0, rows.Count(r => r.Assessment.GpaPassed), blockers, warnings, impact) {
+            RegistrationStartUtc = registrationStart, RegistrationEndUtc = registrationEnd, DefenseDate = defenseDate,
+            Transition = module == "Thesis" ? DoAnTotNghiep.Features.Thesis.ViewModels.ThesisRoundTransition.Preview(status, blockers.Count == 0, registrationEnd, defenseDate, now) : null,
             BelowGpa = rows.Count(r => r.Assessment.Gpa is >= 0 and < 2m), GpaPassed = rows.Count(r => r.Assessment.GpaPassed),
             EnrolledStudents = rows.Count(r => r.Assessment.EnrollmentState == CourseEnrollmentState.Enrolled),
             MissingEnrollment = rows.Count(r => r.Assessment.EnrollmentState == CourseEnrollmentState.Missing),

@@ -1,0 +1,16 @@
+@model DoAnTotNghiep.Areas.Admin.ViewModels.ExistingStudentPage
+<div class="student-picker" data-student-picker data-endpoint="@Model.Endpoint">
+<input type="hidden" data-initial-selection value="@System.Text.Json.JsonSerializer.Serialize(Model.SelectionState)" />
+<div class="sp-filter-grid">
+<label>Tìm sinh viên<input name="Selection.Filter.Search" value="@Model.Filter.Search" class="form-control" maxlength="150" placeholder="Mã, họ tên hoặc lớp" data-student-filter /></label>
+<label>Khóa trong hồ sơ lớp<select name="Selection.Filter.Cohort" class="form-control" data-student-filter><option value="">Tất cả khóa</option>@foreach(var c in Model.Cohorts){<option value="@c" selected="@(Model.Filter.Cohort==c)">@c</option>}</select></label>
+<label>Khoa<select name="Selection.Filter.DepartmentId" class="form-control" data-student-filter><option value="">Tất cả khoa</option>@foreach(var x in Model.Departments){<option value="@x.Id" selected="@(Model.Filter.DepartmentId==x.Id)">@x.Name</option>}</select></label>
+<label>Ngành<select name="Selection.Filter.MajorId" class="form-control" data-student-filter><option value="">Tất cả ngành</option>@foreach(var x in Model.Majors){<option value="@x.Id" selected="@(Model.Filter.MajorId==x.Id)">@x.Name</option>}</select></label>
+<label>Lớp<select name="Selection.Filter.ClassId" class="form-control" data-student-filter><option value="">Tất cả lớp</option>@foreach(var x in Model.Classes){<option value="@x.Id" selected="@(Model.Filter.ClassId==x.Id)">@x.Name</option>}</select></label>
+<label>Đối chiếu chương trình<select name="Selection.Filter.MappingStatus" class="form-control" data-student-filter><option value="">Tất cả trạng thái</option><option value="Unmapped" selected="@(Model.Filter.MappingStatus=="Unmapped")">Chưa đối chiếu</option><option value="Mapped" selected="@(Model.Filter.MappingStatus=="Mapped")">Đã đối chiếu</option></select></label>
+</div><div class="sp-filter-actions"><button type="button" class="btn btn-default" data-filter-students><i class="fa fa-search" aria-hidden="true"></i> Lọc sinh viên</button><button type="button" class="btn btn-default" data-clear-filter>Bỏ lọc</button></div>
+<div class="sp-selection-bar"><label><input type="checkbox" name="Selection.AllMatching" value="true" data-select-all /> Chọn tất cả <strong data-matching-count>@Model.Total</strong> sinh viên theo bộ lọc trên mọi trang</label><input type="hidden" name="Selection.AllMatching" value="false" /><strong data-selected-count role="status" aria-live="polite">Đã chọn 0 sinh viên</strong><button type="button" class="btn btn-default" data-clear-selection>Bỏ chọn</button></div>
+<p class="sp-feedback" data-selection-feedback role="status"></p><div data-selected-values></div>
+<div data-student-results><partial name="~/Areas/Admin/Views/Shared/_ExistingStudentRows.cshtml" model="Model" /></div>
+<noscript><p>Chọn sinh viên qua nhiều trang cần JavaScript. Bạn vẫn có thể dùng cách nhập Excel hoặc mã sinh viên thủ công của hệ thống.</p></noscript>
+</div>

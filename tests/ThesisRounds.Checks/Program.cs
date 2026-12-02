@@ -8,7 +8,7 @@ using Stage1Checks;
 
 namespace ThesisRoundsChecks;
 
-internal static class Entry
+internal static partial class Entry
 {
     const string Root = "/Admin/ThesisRounds";
     public static async Task Main(string[] args)
@@ -18,11 +18,13 @@ internal static class Entry
         {
             if (args.Length != 0) throw new InvalidOperationException("Only the SQLite RAM/TestServer runner is supported; no SQL connection argument is accepted.");
             using var app = new TestApp();
+            app.AdditionalConfiguration["Stage3:Enabled"] = "false"; // This runner uses SQLite RAM, never a SQL Server schema.
             app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumGpa"]="2.5";
             app.AdditionalConfiguration["Thesis:Eligibility:Default:MinimumCredits"]="90";
             await app.ReadAsync(db => { if (db.Database.ProviderName != "Microsoft.EntityFrameworkCore.Sqlite") throw new InvalidOperationException("SQLite RAM is required before fixture creation."); return Task.FromResult(0); });
             await app.SeedAsync(); c = new Checks(app);
             await Run(app, c);
+            await ScheduleAdjustments(app, c);
             Console.WriteLine($"Passed: {c.Passed}, Failed: 0, Skipped: 0");
             Console.WriteLine("SQLite RAM and TestServer only; no main SQL Server, K63 accounts, migrations, SMTP or TCP website host accessed.");
         }
@@ -48,7 +50,7 @@ internal static class Entry
         }
         using var admin = await c.Login("admin");
         var html = await admin.GetStringAsync(Root);
-        c.That(Checks.Decode(html).Contains("Chưa có đợt phù hợp"), "Empty-state list renders");
+        c.That(Checks.Decode(html).Contains("Chưa tìm thấy đợt phù hợp"), "Empty-state list renders");
         c.That(html.Contains("/Admin/ThesisRounds") && html.Contains("current-page") && html.Contains("custom.min.css"), "Existing Admin menu and Gentelella layout are used");
         c.That((await admin.PostAsync(Root + "/Create", Checks.Form())).StatusCode == HttpStatusCode.BadRequest, "Missing CSRF rejects create");
         var createPage = await admin.GetStringAsync(Root + "/Create");

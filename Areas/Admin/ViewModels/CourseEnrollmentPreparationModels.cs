@@ -10,6 +10,8 @@ public sealed class CourseEnrollmentPreparationForm
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public IReadOnlyList<TrainingChoice> Scopes {get;set;}=[];
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public bool OfficialMode {get;set;}
     [Required, Display(Name = "Cách cung cấp danh sách")] public string InputKind { get; set; } = "Excel";
+    public ExistingStudentSelection Selection { get; set; } = new();
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever] public ExistingStudentPage? Candidates { get; set; }
     [Required, StringLength(300), Display(Name = "Văn bản / nguồn danh sách cần đối chiếu")] public string SourceReference { get; set; } = "";
     [Display(Name = "Tệp .xlsx, tối đa 10 MB")] public IFormFile? File { get; set; }
     [StringLength(220000), Display(Name = "Mã sinh viên, mỗi dòng một mã")] public string? ManualCodes { get; set; }
@@ -25,6 +27,8 @@ public sealed record CoursePreparationSnapshot(Guid Token, string Module, int Ro
     public string? ReferenceFingerprint {get;init;}
     public byte[] SourceHash {get;init;}=[];
     public IReadOnlyList<CourseEnrollmentInput> InputRows {get;init;}=[];
+    public int[] SelectedStudentIds {get;init;}=[];
+    public string? SelectionFingerprint {get;init;}
     public bool CanConfirm=>ScopeId>0&&Errors.Count==0&&Rows.Count>0&&Rows.All(r=>r.Validation.IsValidData);
 }
 public sealed record CoursePreparationPage(CoursePreparationSnapshot Snapshot, IReadOnlyList<CoursePreparationRow> Rows,

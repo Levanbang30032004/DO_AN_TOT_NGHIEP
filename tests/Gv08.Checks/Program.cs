@@ -27,8 +27,12 @@ internal static partial class Entry
     {
         try{
             if(args.SequenceEqual(new[]{"--contracts"})){Contracts08();return 0;}
+            if(args.SequenceEqual(new[]{"--demo-cache-contracts"})){DemoCacheContracts();return 0;}
             if(args.SequenceEqual(new[]{"--main-read-only"})){await MainReadOnly08();return 0;}
-            if(args.Length!=1||args[0] is not ("--native" or "--continue" or "--browser"))throw new Exception("Explicit GV08 mode required");
+            if(args.Length==1&&args[0] is "--demo-prepare" or "--demo-host" or "--demo-stage"){
+                await AcceptanceDemo.Run(args[0]);return 0;
+            }
+            if(args.Length!=1||args[0] is not ("--native" or "--continue" or "--browser" or "--bulk-students" or "--course-scopes" or "--course-picker" or "--source-diff"))throw new Exception("Explicit GV08 mode required");
             var connection=Environment.GetEnvironmentVariable("GV08_SQL_TEST_CONNECTION")??throw new Exception("Guarded shared connection required");
             if(new SqlConnectionStringBuilder(connection).InitialCatalog!="DO_AN_STAGE1_TEST_STAGE3_20261128")throw new Exception("Only approved shared database allowed");
             Directory.CreateDirectory(Folder);await Stage3SchemaVerifier.VerifyAsync(connection);
@@ -37,6 +41,10 @@ internal static partial class Entry
             app.AdditionalConfiguration["Thesis:FileDirectory"]=Path.GetFullPath(".qa/test-results/gv07-20261130/thesis");
             app.AdditionalConfiguration["Supervision:DraftDirectory"]=Path.GetFullPath(".qa/test-results/gv07-20261130/drafts");
             var f=FixtureData();
+            if(args[0]=="--source-diff"){await SourceDifference(app,f);return 0;}
+            if(args[0]=="--course-picker"){await CoursePicker(app,f);Console.WriteLine($"Passed: {passed}, Failed: 0, Skipped: 0");return 0;}
+            if(args[0]=="--course-scopes"){await CourseScopes(app,f);Console.WriteLine($"Passed: {passed}, Failed: 0, Skipped: 0");return 0;}
+            if(args[0]=="--bulk-students"){await BulkStudents(app,f);Console.WriteLine($"Passed: {passed}, Failed: 0, Skipped: 0");return 0;}
             if(args[0]=="--browser"){
                 var logins=await app.ReadAsync(db=>db.Users.Where(u=>new[]{f.Admin,f.Teacher,f.Employer,f.First}.Contains(u.UserId)).ToDictionaryAsync(u=>u.UserId,u=>u.Email));
                 Console.WriteLine("GV08_BROWSER_FIXTURE "+JsonSerializer.Serialize(new{f.First,f.Second,AdminLogin=logins[f.Admin],StudentLogin=logins[f.First],TeacherLogin=logins[f.Teacher],EmployerLogin=logins[f.Employer]}));

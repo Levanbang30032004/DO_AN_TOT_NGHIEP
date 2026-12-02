@@ -16,7 +16,8 @@ internal static partial class Entry
         using var app=new Gv04MainFactory(Directory.GetCurrentDirectory());
         await Stage3SchemaVerifier.VerifyAsync(app.Connection);Check(true,"main full schema fingerprint unchanged");
         using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<DoAnDbContext>();
-        var before=await db.AuditLogs.CountAsync();Check(await db.Users.CountAsync()==367&&await db.Students.CountAsync()==339&&await db.Lecturers.CountAsync()==23,"main account and profile counts preserved");
+        // The owner explicitly approved removing one inactive duplicate lecturer on 02/12.
+        var before=await db.AuditLogs.CountAsync();Check(await db.Users.CountAsync()==366&&await db.Students.CountAsync()==339&&await db.Lecturers.CountAsync()==22,"main account/profile counts match the approved duplicate removal");
         Check(!await db.CourseEnrollments.AnyAsync()&&!await db.AuditLogs.AnyAsync(l=>l.EntityName=="GV08.CombinedResult"),"no artificial official enrollments or combined publications added to main");
         foreach(var role in AppRoles.All){
             var user=await db.Users.Include(u=>u.UserRoles).ThenInclude(r=>r.Role).Include(u=>u.Student).Include(u=>u.Lecturer).Include(u=>u.CompanyCompanyNavigation)
@@ -26,6 +27,7 @@ internal static partial class Entry
             var principal=scope.ServiceProvider.GetRequiredService<AccountService>().Principal(user);
             client.DefaultRequestHeaders.Add("Cookie",cookie.Cookie.Name+"="+cookie.TicketDataFormat.Protect(new AuthenticationTicket(principal,new(){IssuedUtc=DateTimeOffset.UtcNow,ExpiresUtc=DateTimeOffset.UtcNow.AddMinutes(10)},CookieAuthenticationDefaults.AuthenticationScheme)));
             if(role=="Admin")foreach(var url in new[]{"/Admin/CombinedResults","/Admin/CombinedResults/Export","/Admin/CombinedResults/"+await db.Students.OrderBy(s=>s.StudentId).Select(s=>s.StudentId).FirstAsync(),"/Admin/FinalResults","/Admin/ThesisDefense/Grading"})Check((await client.GetAsync(url)).StatusCode==HttpStatusCode.OK,"main Admin authorized read renders");
+            if(role=="Admin")foreach(var url in new[]{"/Admin/InternshipRounds","/Admin/InternshipRounds/AdjustSchedule/5","/Admin/ThesisRounds/AdjustSchedule/2","/Admin/CourseEnrollments?module=Internship&roundId=5","/Admin/CourseEnrollments?module=Thesis&roundId=2"})Check((await client.GetAsync(url)).StatusCode==HttpStatusCode.OK,"main approved rounds and schedule forms render read-only");
             else Check((await client.GetAsync("/Admin/CombinedResults")).StatusCode is HttpStatusCode.Redirect or HttpStatusCode.Forbidden,"main "+role+" cannot administer combined results");
             if(role=="Student"){
                 Check((await client.GetAsync("/Student/Results")).StatusCode==HttpStatusCode.OK,"main Student results integration renders");

@@ -19,7 +19,8 @@ public sealed class InternshipGradingService(DoAnDbContext db,FinalResultService
         if(!string.IsNullOrWhiteSpace(search))q=q.Where(p=>p.Student.StudentCode.Contains(search)||p.Student.StudentNavigation.FullName.Contains(search)||p.Company!.CompanyName.Contains(search));
         var slots=await q.OrderBy(p=>p.Student.StudentCode).Select(p=>new{p.PlacementId,p.Student.Class.ClassName}).Take(5001).ToArrayAsync();
         GradingRules.Require(slots.Length<=5000,"Chọn đợt/bộ lọc hẹp hơn để đối chiếu tối đa 5.000 hồ sơ.");
-        var rows=new List<InternshipGradeRow>();foreach(var s in slots)rows.Add(new(await results.CalculateAsync(admin,"Internship",s.PlacementId),s.ClassName));
+        var calculations=await results.CalculateInternshipsAsync(admin,slots.Select(s=>s.PlacementId).ToArray());
+        var rows=slots.Select(s=>new InternshipGradeRow(calculations[s.PlacementId],s.ClassName)).ToList();
         bool Has(InternshipGradeRow r,string type)=>r.Result.Components.Any(c=>c.Type==type);
         var missingEnterprise=rows.Count(r=>!Has(r,"Enterprise"));var missingLecturer=rows.Count(r=>!Has(r,"InternshipLecturer"));var ready=rows.Count(r=>r.Result.Ready&&!r.Result.RequiresWithdrawal);var published=rows.Count(r=>r.Result.Published);
         IEnumerable<InternshipGradeRow> filtered=rows;

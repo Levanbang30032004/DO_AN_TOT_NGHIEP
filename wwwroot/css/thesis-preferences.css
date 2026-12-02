@@ -1,0 +1,119 @@
+/* Scoped to the preference page and its shared academic summary. */
+.thesis-workflow .wf-round-selection > p { color:#526878; font-size:14px; }
+.thesis-workflow .wf-round-selection .workflow-actions { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; }
+.thesis-workflow .wf-round-selection .form-control { width:100%; min-height:44px; border-radius:7px; border-color:#aebfc9; }
+.thesis-workflow .wf-round-selection label { margin:0; }
+.thesis-workflow .wf-round-prompt { display:flex; align-items:start; gap:14px; border:1px solid #dce5eb; border-radius:9px; padding:16px; margin-top:18px; background:#f5f8fa; }
+.thesis-workflow .wf-round-prompt > i { font-size:22px; color:#176d59; margin-top:3px; }
+.thesis-workflow .wf-round-prompt strong { font-weight:600; font-size:15px; }
+.thesis-workflow .wf-round-prompt p { margin:6px 0 0; font-size:13px; color:#526878; }
+.thesis-preferences { --wf-navy:#2a3f54; --wf-green:#176d59; --wf-muted:#526878; font-size:14px; line-height:1.65; }
+.thesis-preferences .admin-page-heading { margin-bottom:22px; }
+.thesis-preferences .admin-page-heading h1 { font-size:30px; line-height:1.35; }
+.thesis-preferences .admin-page-heading p:last-child { font-size:14px; color:var(--wf-muted); }
+.thesis-preferences .page-eyebrow, .thesis-workflow .wf-eyebrow { font-size:11px; letter-spacing:1px; color:#526878; line-height:1.6; }
+.thesis-workflow .wf-eyebrow { display:block; margin-bottom:7px; }
+.thesis-preferences .btn { padding:11px 16px; gap:8px; border-radius:7px; font-size:14px; line-height:1.5; min-height:44px; }
+.thesis-preferences .btn-success { background:var(--wf-green); border-color:var(--wf-green); }
+.thesis-preferences .btn-success:hover { background:#125744; border-color:#125744; }
+.thesis-preferences .workflow-panel { padding:24px; border-color:#dce5eb; margin-bottom:20px; }
+.thesis-workflow .wf-group-summary { display:flex; align-items:center; gap:16px; padding:20px 24px; background:#fff; border:1px solid #dce5eb; border-left:4px solid #1abb9c; border-radius:12px; margin-bottom:20px; }
+.thesis-workflow .wf-group-icon { flex:0 0 50px; width:50px; height:50px; display:grid; place-items:center; background:#e5f5ef; color:#176d59; border-radius:12px; font-size:22px; }
+.thesis-workflow .wf-group-summary > div { min-width:0; flex:1; }
+.thesis-workflow .wf-group-summary h2 { font-size:19px; margin:0 0 4px; overflow-wrap:anywhere; }
+.thesis-workflow .wf-group-summary p { margin:0; color:#526878; font-size:13px; overflow-wrap:anywhere; }
+.thesis-workflow .wf-status { display:inline-flex; align-items:center; gap:6px; background:#f0f4f7; color:#465e70; border:1px solid #dce5eb; border-radius:20px; padding:6px 11px; font-size:12px; font-weight:600; line-height:1.6; max-width:100%; }
+.thesis-workflow .wf-status-good { background:#e5f5ef; color:#176751; border-color:#cbe7dc; }
+.thesis-workflow .wf-status-waiting { background:#fff7e8; color:#79571d; border-color:#eadbbd; }
+.thesis-workflow .wf-section-heading { display:flex; align-items:start; justify-content:space-between; gap:16px; margin-bottom:20px; }
+.thesis-workflow .wf-section-heading h2 { font-size:20px; line-height:1.4; margin:0 0 7px; font-weight:600; }
+.thesis-workflow .wf-section-heading p { margin:0; color:#526878; font-size:13px; }
+.thesis-workflow .wf-section-heading > div { min-width:0; }
+.thesis-workflow .wf-section-heading > .wf-status { flex-shrink:0; max-width:42%; }
+.thesis-workflow .wf-eligibility-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.thesis-workflow .wf-eligibility-card { padding:18px; border:1px solid #dce5eb; border-radius:10px; background:#fbfcfd; min-width:0; }
+.thesis-workflow .wf-card-label { display:flex; align-items:center; gap:9px; margin-bottom:16px; color:#526878; }
+.thesis-workflow .wf-card-label > i { color:#176d59; font-size:16px; }
+.thesis-workflow .wf-card-label h3 { font-size:13px; line-height:1.5; margin:0; font-weight:600; }
+.thesis-workflow .wf-gpa { margin:0 0 10px; font-size:30px; line-height:1.3; font-weight:600; color:#2a3f54; font-variant-numeric:tabular-nums; }
+.thesis-workflow .wf-gpa > span { font-size:16px; font-weight:400; color:#526878; }
+.thesis-workflow .wf-check { font-size:12px; margin:0; color:#79571d; }
+.thesis-workflow .wf-check-good { color:#176751; }
+.thesis-workflow .wf-card-value { font-size:18px; font-weight:600; line-height:1.5; margin:0 0 8px; }
+.thesis-workflow .wf-card-detail { font-size:13px; color:#526878; margin:0; }
+.thesis-workflow .wf-credit { margin:12px 0 0; font-size:12px; color:#526878; }
+.thesis-workflow .wf-credit strong { font-weight:600; }
+.thesis-workflow .wf-academic-result { display:flex; gap:12px; align-items:start; padding:16px; border-radius:9px; border:1px solid #eadbbd; background:#fffaf0; margin-top:16px; font-size:13px; }
+.thesis-workflow .wf-academic-result > i { color:#79571d; font-size:19px; margin-top:3px; flex-shrink:0; }
+.thesis-workflow .wf-academic-result strong { font-size:14px; font-weight:600; }
+.thesis-workflow .wf-academic-result p { margin:6px 0 0; }
+.thesis-workflow .wf-academic-result.is-good { background:#f0f8f4; border-color:#cbe7dc; }
+.thesis-workflow .wf-academic-result.is-good > i { color:#176751; }
+.thesis-workflow .wf-footnote { color:#526878; font-size:12px; line-height:1.75; margin:14px 0 0; }
+.thesis-workflow .wf-footnote > i { margin-right:5px; }
+.thesis-preferences .wf-preference-layout { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr); gap:20px; align-items:start; }
+.thesis-preferences .wf-preference-main, .thesis-preferences .wf-preference-sidebar { min-width:0; }
+.thesis-preferences .workflow-form { max-width:none; margin:0; }
+.thesis-preferences .wf-choice { display:flex; align-items:start; gap:14px; padding:18px 0; border-top:1px solid #e5ebef; }
+.thesis-preferences .wf-choice-number { display:grid; place-items:center; flex:0 0 34px; height:34px; background:#edf5f2; color:#176751; font-size:15px; font-weight:600; border-radius:9px; }
+.thesis-preferences .wf-choice:first-of-type .wf-choice-number { background:#176d59; color:#fff; }
+.thesis-preferences .wf-choice > div { min-width:0; flex:1; }
+.thesis-preferences .wf-choice-heading { display:flex; justify-content:space-between; gap:10px; align-items:baseline; margin-bottom:6px; }
+.thesis-preferences .wf-choice-heading label { font-size:15px; font-weight:600; margin:0; }
+.thesis-preferences .wf-choice-heading > span { font-size:12px; color:#526878; }
+.thesis-preferences .wf-choice p { color:#526878; font-size:13px; margin:0 0 12px; }
+.thesis-preferences .form-control { min-height:46px; height:auto; border:1px solid #aebfc9; border-radius:7px; padding:11px 12px; font-size:14px; width:100%; color:#2a3f54; }
+.thesis-preferences .wf-save-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:20px; padding-top:20px; border-top:1px solid #e5ebef; }
+.thesis-preferences .wf-save-actions > span { font-size:12px; color:#526878; max-width:220px; }
+.thesis-preferences .wf-registration-blocked { padding:24px 20px; border:1px dashed #c8d6df; border-radius:10px; text-align:center; background:#f8fafb; }
+.thesis-preferences .wf-blocked-icon { display:grid; place-items:center; width:48px; height:48px; margin:0 auto 14px; border:1px solid #dce5eb; background:#fff; color:#526878; border-radius:50%; font-size:20px; }
+.thesis-preferences .wf-registration-blocked h3 { font-size:17px; font-weight:600; margin:0 0 12px; line-height:1.5; }
+.thesis-preferences .wf-registration-blocked p { font-size:13px; margin:0 auto 12px; max-width:560px; }
+.thesis-preferences .wf-blocked-next { color:#526878; }
+.thesis-preferences .wf-registration-blocked .btn { margin-top:4px; }
+.thesis-preferences .wf-wishes-empty { text-align:center; padding:8px 4px; }
+.thesis-preferences .wf-wishes-empty > i { font-size:26px; margin:4px 0 14px; color:#526878; }
+.thesis-preferences .wf-wishes-empty h3 { font-size:15px; font-weight:600; margin:0 0 10px; }
+.thesis-preferences .wf-wishes-empty p { font-size:13px; color:#526878; margin:0; }
+.thesis-preferences .wf-wish-list { padding:0; margin:0; list-style:none; }
+.thesis-preferences .wf-wish-list li { display:flex; align-items:start; gap:12px; padding:14px 0; border-top:1px solid #e5ebef; }
+.thesis-preferences .wf-wish-list li:first-child { padding-top:0; border-top:0; }
+.thesis-preferences .wf-wish-list li:last-child { padding-bottom:0; }
+.thesis-preferences .wf-wish-priority { display:grid; place-items:center; flex:0 0 29px; height:29px; border-radius:8px; background:#e5f5ef; color:#176751; font-weight:600; }
+.thesis-preferences .wf-wish-list h3 { font-size:14px; font-weight:600; line-height:1.6; margin:0 0 8px; }
+.thesis-preferences .wf-preference-guide h2 { font-size:17px; line-height:1.5; }
+.thesis-preferences .wf-preference-guide h2 > i { color:#176751; margin-right:7px; }
+.thesis-preferences .wf-preference-guide ul { padding-left:18px; margin:14px 0 0; font-size:13px; }
+.thesis-preferences .wf-preference-guide li { margin-bottom:10px; padding-left:3px; }
+.thesis-preferences details { padding:0; margin-top:18px; border-top:1px solid #e5ebef; }
+.thesis-preferences details > summary { min-height:44px; padding:14px 0 0; line-height:1.7; color:#176751; font-size:13px; }
+.thesis-preferences details > p { font-size:13px; margin-top:12px; }
+.thesis-preferences .wf-topic-catalog > summary > span { display:inline-block; border-radius:12px; padding:0 8px; background:#e5f5ef; font-size:12px; margin-left:5px; }
+.thesis-preferences .wf-topic-catalog article { border-top:1px solid #e5ebef; padding:14px 0; }
+.thesis-preferences .wf-topic-catalog h3 { font-size:14px; font-weight:600; line-height:1.6; margin:0 0 6px; }
+.thesis-preferences .wf-topic-catalog p { font-size:12px; margin:0; color:#526878; }
+.thesis-preferences :is(a,button,input,select,textarea,summary):focus-visible { outline:3px solid #2a3f54; outline-offset:3px; }
+@media(max-width:1050px) { .thesis-preferences .wf-preference-layout { grid-template-columns:minmax(0,1fr); } .thesis-preferences .wf-preference-sidebar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; } }
+@media(max-width:767px) {
+ .thesis-workflow .wf-round-selection .workflow-actions { grid-template-columns:minmax(0,1fr); }
+ .thesis-workflow .wf-round-selection .form-control { font-size:16px; }
+ .thesis-preferences .admin-page-heading { align-items:start; flex-direction:column; gap:14px; }
+ .thesis-preferences .admin-page-heading h1 { font-size:26px; }
+ .thesis-workflow .wf-group-summary { padding:16px; gap:12px; flex-wrap:wrap; }
+ .thesis-workflow .wf-group-summary > div { flex:1 1 calc(100% - 62px); }
+ .thesis-workflow .wf-group-summary > .wf-status { margin-left:62px; }
+ .thesis-workflow .wf-section-heading { flex-direction:column; gap:12px; }
+ .thesis-workflow .wf-section-heading > .wf-status { max-width:100%; }
+ .thesis-workflow .wf-eligibility-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .thesis-workflow .wf-eligibility-card:last-child { grid-column:1 / -1; }
+ .thesis-workflow .wf-eligibility-card { padding:16px; }
+ .thesis-workflow .wf-card-label { margin-bottom:10px; }
+ .thesis-preferences .workflow-panel { padding:18px 16px; }
+ .thesis-preferences .wf-preference-layout { gap:0; }
+ .thesis-preferences .wf-preference-sidebar { display:block; }
+ .thesis-preferences .wf-choice { gap:10px; }
+ .thesis-preferences .wf-choice-number { flex-basis:28px; height:28px; }
+ .thesis-preferences .form-control { font-size:16px; }
+ .thesis-preferences .wf-save-actions .btn { width:100%; }
+}
+@media(max-width:359px) { .thesis-workflow .wf-eligibility-grid { grid-template-columns:minmax(0,1fr); } }

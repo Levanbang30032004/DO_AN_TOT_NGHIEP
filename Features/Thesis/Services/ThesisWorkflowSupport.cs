@@ -20,6 +20,14 @@ public sealed class ThesisWorkflowException(string message, int status = 422, st
 }
 internal static class ThesisWorkflowSupport
 {
+    public static async Task<bool> InitialSupervisorAsync(DoAnDbContext db, ThesisGroup group)
+    {
+        if(!db.Stage3Enabled || group.SupervisorLecturerId is null || group.ReviewerLecturerId is not null ||
+            group.ThesisRegistrations.Any(r=>r.Status=="Approved"))return false;
+        var members=group.ThesisGroupMembers.Where(m=>m.MemberStatus=="Active").Select(m=>m.StudentId).ToArray();
+        return members.Length>0 && await db.CourseEnrollments.CountAsync(e=>e.ThesisRoundId==group.ThesisRoundId &&
+            members.Contains(e.StudentId) && e.RegistrationStatus=="Enrolled" && e.SupervisorLecturerId==group.SupervisorLecturerId)==members.Length;
+    }
     public static void Require(bool condition, string message, int status = 422, string? field = null)
     { if (!condition) throw new ThesisWorkflowException(message, status, field); }
     public static void Validate(object form)

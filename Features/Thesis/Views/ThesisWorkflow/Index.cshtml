@@ -1,14 +1,19 @@
 @model ThesisWorkPage
-@{ ViewData["Title"] = "Theo dõi khóa luận"; var root = (string)ViewData["ThesisRoot"]!; var admin = (string)ViewData["DashboardRole"]! == AppRoles.Admin; }
-@section Styles { <link rel="stylesheet" href="~/css/thesis-workflow.css" asp-append-version="true" /> }
+@{ ViewData["Title"] = "Theo dõi khóa luận"; var root = (string)ViewData["ThesisRoot"]!; var admin = (string)ViewData["DashboardRole"]! == AppRoles.Admin; var student = (string)ViewData["DashboardRole"]! == AppRoles.Student; }
+@section Styles { <link rel="stylesheet" href="~/css/thesis-workflow.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/thesis-preferences.css" asp-append-version="true" /> }
 @section Scripts { <script src="~/js/thesis-workflow.js" asp-append-version="true"></script> }
 <div class="thesis-workflow">
     <header class="admin-page-heading"><div><p class="page-eyebrow">KHÓA LUẬN TỐT NGHIỆP</p><h1>@(admin ? "Điều phối khóa luận" : "Theo dõi khóa luận")</h1><p>Nguyện vọng, đề tài chính thức, phân công và báo cáo chung theo nhóm.</p></div></header>
     <partial name="~/Features/Thesis/Views/ThesisWorkflow/_Feedback.cshtml" />
-    @if (Model.Academic is not null) { <partial name="~/Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml" model="Model.Academic" /> }
-    <section class="workflow-panel"><form method="get" action="@root" class="workflow-actions"><label for="roundId">Đợt khóa luận</label><select name="roundId" id="roundId" class="form-control"><option value="">Tất cả đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id" selected="@(round.Id == Model.RoundId)">@round.Label</option> }</select><button class="btn btn-default" type="submit">Lọc</button></form>
+    <section class="workflow-panel wf-round-selection"><h2>Chọn đợt khóa luận</h2><p>Thông tin học vụ được kiểm tra riêng theo từng đợt. Chọn một đợt để xem đăng ký học phần và chương trình tương ứng.</p><form method="get" action="@root" class="workflow-actions"><label for="roundId">Đợt khóa luận</label><select name="roundId" id="roundId" class="form-control" aria-describedby="wf-round-help"><option value="">Tất cả đợt</option>@foreach (var round in Model.Rounds) { <option value="@round.Id" selected="@(round.Id == Model.RoundId)">@round.Label</option> }</select><button class="btn btn-success" type="submit">Xem đợt</button></form>
+        @if (student && !Model.RoundId.HasValue)
+        {
+            <div class="wf-round-prompt" id="wf-round-help" role="status"><i class="fa fa-calendar" aria-hidden="true"></i><div><strong>@(Model.Rounds.Count > 0 ? "Chọn đợt để xem điều kiện học vụ" : "Chưa có đợt từ nhóm bạn tham gia")</strong><p>@(Model.Rounds.Count > 0 ? "Bạn đang xem tất cả đợt, nên chưa có kết luận học vụ cho một đợt cụ thể. Chọn đợt phía trên hoặc mở Nguyện vọng của nhóm để xem đúng thông tin." : "Các đợt sẽ xuất hiện khi bạn tham gia nhóm khóa luận. Bạn có thể xem thông tin tại mục Nhóm khóa luận.")</p></div></div>
+        }
+        else { <p class="wf-footnote" id="wf-round-help">@(student ? "Kết quả học vụ bên dưới chỉ áp dụng cho đợt đã chọn." : "Danh sách được giới hạn theo đợt đã chọn và quyền truy cập của bạn.")</p> }
         @if (admin && Model.RoundId is int roundId) { <div class="workflow-actions"><a class="btn btn-success" href="@root/Matching/@roundId">Ghép tự động</a><a class="btn btn-default" href="@root/Milestones/@roundId">Quản lý mốc</a><a class="btn btn-default" href="@root/Progress/@roundId">Tổng hợp tiến độ</a></div> }
     </section>
+    @if (Model.Academic is not null) { <partial name="~/Features/Thesis/Views/ThesisWorkflow/_Academic.cshtml" model="Model.Academic" /> }
     @if (Model.Rows.Count == 0) { <section class="workflow-panel"><h2>Chưa có nhóm phù hợp</h2><p>@(admin ? "Chọn đợt để quản lý các mốc, hoặc bỏ lọc để xem tất cả nhóm." : "Nhóm bạn tham gia hoặc được phân công sẽ xuất hiện tại đây.")</p></section> }
     @foreach (var group in Model.Rows)
     {

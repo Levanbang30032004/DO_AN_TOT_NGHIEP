@@ -1,0 +1,12 @@
+@model DoAnTotNghiep.Areas.Admin.ViewModels.BulkTrainingMappingForm
+@{ViewData["Title"]="Đối chiếu chương trình hàng loạt";}
+@section Styles {<link rel="stylesheet" href="~/css/student-selection.css" asp-append-version="true" />}
+@section Scripts {<script src="~/js/student-selection.js" asp-append-version="true"></script>}
+<div class="bulk-students"><header class="admin-page-heading"><div><p class="page-eyebrow">ĐÀO TẠO · SINH VIÊN HIỆN CÓ</p><h1>Đối chiếu chương trình hàng loạt</h1><p>Lọc sinh viên, chọn chương trình và xem trước trước khi xác nhận.</p></div><a class="btn btn-default" href="/Admin/Training?category=Mappings">Về danh mục</a></header>
+<div class="bs-notice">Lựa chọn sinh viên chưa tạo ánh xạ hoặc đăng ký học phần. Ánh xạ đã có được giữ nguyên; trường hợp khác chương trình sẽ cần xử lý riêng.</div>
+<form method="post" action="/Admin/Training/BulkMapping/Preview"><div asp-validation-summary="All" class="text-danger" role="alert"></div>@Html.AntiForgeryToken()
+<section class="bs-panel"><h2>1. Chọn sinh viên cần đối chiếu</h2>@if(Model.Candidates is not null){<partial name="~/Areas/Admin/Views/Shared/_ExistingStudentPicker.cshtml" model="Model.Candidates" />}</section>
+<section class="bs-panel"><h2>2. Chọn chương trình và căn cứ</h2><div class="form-group"><label for="ProgramVersionId">Chương trình đã được phê duyệt</label><select asp-for="ProgramVersionId" class="form-control" required><option value="">Chọn chương trình đúng khóa và ngành</option>@foreach(var p in Model.Programs){<option value="@p.Id">@p.Name</option>}</select></div>
+<p>Khóa trong hồ sơ lớp phải khớp chính xác mã hoặc tên khóa của chương trình; không suy từ mã sinh viên. Admin cần đối chiếu với nguồn được xác nhận.</p>
+<div class="form-group"><label for="SourceReference">Căn cứ xác nhận chương trình cho danh sách sinh viên</label><textarea asp-for="SourceReference" rows="3" maxlength="300" required class="form-control"></textarea></div><button class="btn btn-success" type="submit">Xem trước đối chiếu chương trình</button></section>
+</form></div>

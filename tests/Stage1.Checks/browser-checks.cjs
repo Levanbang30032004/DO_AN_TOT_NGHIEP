@@ -69,7 +69,7 @@ const ready = new Promise((resolve, reject) => {
     const previewId = await page.locator('[name="previewId"]').inputValue();
     const previewCsrf = await page.locator('[name="__RequestVerificationToken"]').first().inputValue();
     await Promise.all([page.waitForResponse(response => response.url().endsWith('/Admin/Students/ConfirmImport')),
-      page.getByRole('button', { name: 'Xác nhận import các dòng hợp lệ', exact: true }).click()]);
+      page.getByRole('button', { name: 'Xác nhận nhập các dòng hợp lệ', exact: true }).click()]);
     check((await page.locator('body').innerText()).includes('Đã lưu 1 sinh viên'), 'Browser confirmation saves the valid row');
     const token = await page.locator('[name="token"]').inputValue();
     const csrf = await page.locator('[name="__RequestVerificationToken"]').first().inputValue();

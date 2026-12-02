@@ -21,6 +21,10 @@ public sealed class InternshipRoundsController(InternshipRoundService rounds, In
     [HttpGet] public async Task<IActionResult> Edit(int id) => Page("RoundForm", await rounds.EditAsync(id, Actor), Actor.Role, Root);
     [HttpPost] public Task<IActionResult> Create(InternshipRoundForm form) => Commit(() => rounds.SaveAsync(0, form, Actor), () => RoundForm(form), _ => Root);
     [HttpPost] public Task<IActionResult> Edit(int id, InternshipRoundForm form) => Commit(() => rounds.SaveAsync(id, form, Actor), () => RoundForm(form), _ => Root);
+    [HttpGet] public async Task<IActionResult> AdjustSchedule(int id)=>Page("RoundSchedule",await rounds.ScheduleAsync(id,Actor),Actor.Role,Root);
+    [HttpPost] public Task<IActionResult> AdjustSchedule(int id,InternshipRoundScheduleForm form)=>Commit(()=>rounds.AdjustScheduleAsync(id,form,Actor),async()=>{
+        form.Current=(await rounds.ScheduleAsync(id,Actor)).Current;return Page("RoundSchedule",form,Actor.Role,Root);
+    },_=>Root);
     private async Task<IActionResult> RoundForm(InternshipRoundForm form) { await rounds.PopulateAsync(form); return Page("RoundForm", form, Actor.Role, Root); }
     [HttpPost] public Task<IActionResult> SetStatus(int id, InternshipDecisionForm form) => Commit(() => rounds.SetStatusAsync(id, form, Actor), () => Index(null), _ => Root);
     [HttpGet] public async Task<IActionResult> Positions(string? search, int? roundId, int page = 1) => Page("Positions", await recruitment.ListAsync(Actor, search, roundId, page), Actor.Role, Root);

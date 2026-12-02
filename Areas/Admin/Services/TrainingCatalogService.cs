@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DoAnTotNghiep.Areas.Admin.Services;
 
-public sealed class TrainingCatalogService(DoAnDbContext db,TimeProvider clock)
+public sealed partial class TrainingCatalogService(DoAnDbContext db,TimeProvider clock,BulkTrainingMappingStore? bulkStore=null)
 {
     public async Task AuthorizeAsync(int actor) {
         await InternshipSupport.AuthorizeAsync(db,new(actor,AppRoles.Admin),AppRoles.Admin);

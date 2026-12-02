@@ -95,7 +95,7 @@ internal static partial class Entry
         foreach(var filter in filters) {
             var report = await Use<AdminReportingService,ReportPage>(app,s => s.PageAsync(f.Admin,filter));
             var response = await admin.GetAsync(filter.Url("/Admin/Reports")); var html = await response.Content.ReadAsStringAsync();
-            c.That(response.IsSuccessStatusCode && Checks.Decode(html).Contains(ReportText.DataNotice), "Report renders with explicit non-official data scope: " + filter.Kind);
+            c.That(response.IsSuccessStatusCode && Checks.Decode(html).Contains(ReportText.DataNotice), "Report renders with explicit data source and access scope: " + filter.Kind);
             var exported = await admin.GetAsync(filter.Url("/Admin/Reports/Export"));
             c.That(exported.IsSuccessStatusCode && exported.Content.Headers.ContentType?.MediaType == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Excel response is authorized and valid: " + filter.Kind);
             using var book = new XLWorkbook(new MemoryStream(await exported.Content.ReadAsByteArrayAsync())); var sheet=book.Worksheet("Du lieu");

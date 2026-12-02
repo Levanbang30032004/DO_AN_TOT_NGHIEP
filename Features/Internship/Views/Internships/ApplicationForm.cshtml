@@ -1,18 +1,31 @@
-@model InternshipApplicationForm
-@{ ViewData["Title"] = "Ứng tuyển: " + Model.Position!.Position.Title; }
+﻿@model InternshipApplicationForm
+@{ ViewData["Title"] = "Ứng tuyển: " + Model.Position!.Position.Title; var position = Model.Position!; }
+@section Styles { <link rel="stylesheet" href="~/css/internship-application.css" asp-append-version="true" /> }
+<div class="ia-page">
 <partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
-<section class="x_panel"><div class="x_content internship-form"><p>Doanh nghiệp: <strong>@Model.Position.Position.Company</strong>. Điều kiện học vụ, hạn đăng ký và chỉ tiêu được kiểm tra lại khi nộp.</p>
-@if (Model.Position.Academic is not null) { <partial name="~/Features/Internship/Views/Internships/_Academic.cshtml" model="Model.Position.Academic" /> }
-<form method="post" enctype="multipart/form-data" asp-action="Apply" asp-route-id="@Model.Position.Position.Id">
-<div asp-validation-summary="All" class="text-danger" role="alert"></div>
-@if (Model.HasDefaultCv) {
-<input type="hidden" asp-for="DefaultCvVersion" />
-<div class="checkbox"><label><input asp-for="UseDefaultCv" /> Dùng CV mặc định trong hồ sơ</label> <a href="/Student/Cv/Download">Tải CV hiện tại</a></div>
-<p class="help-block">Khi dùng CV mặc định, hãy để trống ô tải tệp bên dưới.</p>
-} else { <p><a href="/Student/Cv">Thiết lập CV mặc định</a> hoặc tải CV cho đơn này.</p> }
-<div class="form-group"><label asp-for="Cv"></label><input asp-for="Cv" type="file" accept=".pdf,application/pdf" class="form-control" /><span asp-validation-for="Cv" class="text-danger"></span><p class="help-block">CV chỉ được cung cấp cho người có quyền xử lý hồ sơ và phân công của bạn.</p></div>
-<div class="form-group"><label asp-for="CoverLetter"></label><textarea asp-for="CoverLetter" rows="6" class="form-control"></textarea><span asp-validation-for="CoverLetter" class="text-danger"></span></div>
-@if (Model.Position.CanApply) { <button type="submit" class="btn btn-success">Nộp hồ sơ</button> }
-else { <p class="alert alert-warning">Chưa thể nộp hồ sơ: cần đủ điều kiện học vụ và vị trí còn chỉ tiêu.</p> }
-<a class="btn btn-default" asp-action="Position" asp-route-id="@Model.Position.Position.Id">Quay lại tin</a>
-</form></div></section>
+<section class="ia-position"><span class="ia-icon"><i class="fa fa-briefcase" aria-hidden="true"></i></span><div><span class="ia-eyebrow">HỒ SƠ ỨNG TUYỂN THỰC TẬP</span><h2>@position.Position.Company</h2><p>@position.Position.Round</p></div><span class="ia-badge">@InternshipText.Status(position.Position.Status)</span></section>
+@if (position.Academic is not null) { <partial name="~/Features/Internship/Views/Internships/_Academic.cshtml" model="position.Academic" /> }
+<div class="ia-layout"><section class="ia-panel"><div class="ia-section-heading"><div><span class="ia-eyebrow">CV VÀ THƯ ỨNG TUYỂN</span><h2>Chuẩn bị hồ sơ của bạn</h2><p>Chọn một nguồn CV và giới thiệu ngắn về bản thân.</p></div></div>
+@if (!position.CanApply)
+{
+    <div class="ia-message ia-message-wait" role="status"><i class="fa fa-info-circle" aria-hidden="true"></i><div><strong>Chưa thể gửi hồ sơ ứng tuyển</strong><ul>
+    @if (position.Academic?.CanRegister != true) { <li>@(position.Academic?.Reason ?? "Chưa có đủ thông tin để xác nhận điều kiện học vụ của đợt.")</li> }
+    @if (position.Position.Taken >= position.Position.Quota) { <li>Vị trí đã đủ chỉ tiêu tiếp nhận.</li> }
+    </ul><p>Bạn vẫn có thể lưu CV cá nhân để chuẩn bị. Lưu CV không tự gửi hồ sơ cho doanh nghiệp.</p><a class="btn ia-primary" href="/Student/Cv"><i class="fa fa-file-pdf-o" aria-hidden="true"></i> Lưu CV cá nhân</a></div></div>
+}
+<form method="post" enctype="multipart/form-data" asp-action="Apply" asp-route-id="@position.Position.Id" class="ia-application-form">
+<fieldset disabled="@(!position.CanApply)" aria-describedby="ia-cv-help"><legend class="sr-only">CV và thư ứng tuyển</legend>
+@if (Model.HasDefaultCv)
+{
+    <input type="hidden" asp-for="DefaultCvVersion" />
+    <div class="ia-cv-option"><label><input asp-for="UseDefaultCv" /> <span>Dùng CV mặc định trong hồ sơ</span></label><a href="/Student/Cv/Download">Tải CV hiện tại</a><p>Chọn CV mặc định thì để trống ô tải tệp bên dưới. Chỉ dùng một nguồn CV.</p></div>
+}
+else { <p class="ia-muted">Chưa có CV mặc định. Bạn có thể tải tệp PDF cho đơn này hoặc <a href="/Student/Cv">lưu CV cá nhân</a> trước.</p> }
+<div class="ia-upload"><span class="ia-upload-icon"><i class="fa fa-file-pdf-o" aria-hidden="true"></i></span><div><label asp-for="Cv"></label><p id="ia-cv-help">Chọn CV giới thiệu kinh nghiệm, kỹ năng của bạn. Định dạng PDF, tối đa 5 MB.</p><input asp-for="Cv" type="file" accept=".pdf,application/pdf" class="form-control" aria-describedby="ia-cv-help ia-cv-error" /><span id="ia-cv-error" asp-validation-for="Cv" class="text-danger"></span></div></div>
+<div class="form-group"><label asp-for="CoverLetter"></label><textarea asp-for="CoverLetter" rows="5" maxlength="5000" class="form-control" aria-describedby="ia-letter-help" placeholder="Giới thiệu ngắn về bạn, kỹ năng phù hợp và lý do muốn thực tập tại vị trí này…"></textarea><p id="ia-letter-help" class="ia-help">Tùy chọn · Tối đa 5.000 ký tự.</p><span asp-validation-for="CoverLetter" class="text-danger"></span></div>
+@if (position.CanApply) { <div class="ia-actions"><button type="submit" class="btn ia-primary"><i class="fa fa-paper-plane" aria-hidden="true"></i> Nộp hồ sơ</button><span>Hồ sơ được gửi sau khi hệ thống kiểm tra lại điều kiện.</span></div> }
+</fieldset>
+<a class="btn btn-default" asp-action="Position" asp-route-id="@position.Position.Id"><i class="fa fa-arrow-left" aria-hidden="true"></i> Quay lại tin</a>
+</form></section>
+<aside class="ia-sidebar"><section class="ia-panel"><h2>Thông tin vị trí</h2><dl class="ia-facts"><div><dt>Vị trí</dt><dd>@position.Position.Title</dd></div><div><dt>Địa điểm</dt><dd>@(position.Position.Location ?? "Chưa cập nhật")</dd></div><div><dt>Hạn ứng tuyển</dt><dd>@InternshipText.Local(position.Position.Deadline)<small>Giờ Việt Nam · UTC+7</small></dd></div><div><dt>Đã tiếp nhận / chỉ tiêu</dt><dd>@position.Position.Taken / @position.Position.Quota</dd></div></dl></section>
+<section class="ia-panel ia-guide"><h2><i class="fa fa-lightbulb-o" aria-hidden="true"></i> Trước khi gửi</h2><ul><li>Kiểm tra thông tin liên hệ trong CV.</li><li>Dùng tệp PDF rõ ràng, dễ đọc.</li><li>Đọc yêu cầu và thời hạn của vị trí.</li></ul><p><i class="fa fa-lock" aria-hidden="true"></i> CV chỉ được cung cấp cho người có quyền xử lý hồ sơ và phân công của bạn.</p><a href="/Student/Cv">Quản lý CV cá nhân</a></section></aside></div></div>

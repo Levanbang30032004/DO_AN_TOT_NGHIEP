@@ -1,0 +1,31 @@
+.bulk-students { color:#2a3f54; font-size:14px; line-height:1.65; }
+.bs-panel { background:#fff; border:1px solid #dce5eb; border-radius:12px; padding:24px; margin-bottom:20px; min-width:0; }
+.bs-panel h2 { font-size:21px; line-height:1.5; font-weight:600; margin:0 0 18px; }
+.bs-notice { border:1px solid #cbe7dc; border-left:4px solid #1abb9c; background:#f0f8f4; padding:16px; border-radius:8px; margin-bottom:20px; }
+.student-picker { color:#2a3f54; font-size:14px; min-width:0; }
+.sp-filter-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.sp-filter-grid label { display:block; font-weight:600; font-size:13px; min-width:0; }
+.sp-filter-grid .form-control { margin-top:7px; min-height:44px; border-color:#aebfc9; border-radius:6px; width:100%; }
+.sp-filter-actions { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 20px; }
+.sp-selection-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; border:1px solid #cbe7dc; border-radius:8px; background:#eff8f3; padding:14px; margin-bottom:12px; }
+.sp-selection-bar > label { display:block; flex:1 1 360px; font-size:13px; margin:0; font-weight:400; }
+.sp-selection-bar input { vertical-align:middle; margin:0 7px 0 0; }
+.sp-selection-bar > strong { font-size:14px; }
+.sp-feedback { font-size:13px; color:#526878; min-height:20px; }
+.sp-table { width:100%; min-width:780px; }
+.sp-table th { background:#f5f8fa; font-size:12px; color:#526878; }
+.sp-table td, .sp-table th { padding:14px 12px!important; vertical-align:top!important; line-height:1.65; }
+.sp-table td { overflow-wrap:anywhere; max-width:280px; }
+.sp-table input[type=checkbox] { width:18px; height:18px; }
+.sp-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:18px 0; }
+.sp-pagination > div { display:flex; gap:10px; }
+.bulk-students .form-control { min-height:44px; font-size:14px; height:auto; padding:10px 12px; border-color:#aebfc9; border-radius:6px; }
+.bulk-students .btn, .student-picker .btn { min-height:44px; padding:11px 15px; margin:0; border-radius:6px; white-space:normal; }
+.bulk-students .btn-success { background:#176d59; border-color:#176d59; }
+.bs-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:20px 0; }
+.bs-metrics > p { margin:0; padding:16px; border:1px solid #dce5eb; border-radius:8px; }
+.bs-metrics strong { display:block; font-size:28px; margin-top:6px; }
+.bs-confirm { display:flex; align-items:baseline; gap:10px; padding:16px; background:#f5f8fa; margin:16px 0; font-weight:400; }
+.bulk-students :is(a,button,input,select,textarea):focus-visible, .student-picker :focus-visible { outline:3px solid #2a3f54; outline-offset:3px; }
+@media(max-width:800px){ .sp-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .bs-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px){ .sp-filter-grid { grid-template-columns:minmax(0,1fr); } .bs-panel { padding:18px 14px; } .bulk-students .admin-page-heading { flex-direction:column; align-items:start; } .bulk-students .form-control,.sp-filter-grid .form-control { font-size:16px; } }

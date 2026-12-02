@@ -22,7 +22,7 @@ public sealed class CourseEnrollmentService(DoAnDbContext db,TrainingCatalogServ
         var snapshot=await preparation.RevalidateAsync(token,actor);
         InternshipSupport.Require(store.Read(actor,token)!=null,"Kết quả xem trước đã hết hạn hoặc được thay thế.",409);
         var now=clock.GetUtcNow().UtcDateTime;
-        var batch=new CourseEnrollmentBatch {ScopeId=snapshot.ScopeId,InputKind=snapshot.InputKind,SourceReference=snapshot.SourceReference,
+        var batch=new CourseEnrollmentBatch {ScopeId=snapshot.ScopeId,InputKind=snapshot.InputKind=="Existing"?"Manual":snapshot.InputKind,SourceReference=snapshot.SourceReference,
             SourceHash=snapshot.SourceHash,ConfirmationKey=token,ReferenceFingerprint=Convert.FromHexString(snapshot.ReferenceFingerprint!),
             ReceivedByUserId=actor,ReceivedAt=snapshot.PreparedAt.UtcDateTime,ConfirmedByUserId=actor,ConfirmedAt=now};
         db.Add(batch); await db.SaveChangesAsync();
@@ -30,7 +30,7 @@ public sealed class CourseEnrollmentService(DoAnDbContext db,TrainingCatalogServ
             BatchId=batch.BatchId,InternshipRoundId=snapshot.Module=="Internship"?snapshot.RoundId:null,ThesisRoundId=snapshot.Module=="Thesis"?snapshot.RoundId:null}));
         await db.SaveChangesAsync();
         ManagementSupport.Log(db,actor,"Stage3.CourseListAccepted","CourseEnrollmentBatch",batch.BatchId,
-            System.Text.Json.JsonSerializer.Serialize(new{snapshot.Module,snapshot.RoundId,snapshot.ScopeId,Rows=snapshot.Rows.Count,SourceHash=Convert.ToHexString(snapshot.SourceHash)}));
+            System.Text.Json.JsonSerializer.Serialize(new{snapshot.Module,snapshot.RoundId,snapshot.ScopeId,Rows=snapshot.Rows.Count,SourceHash=Convert.ToHexString(snapshot.SourceHash),InputOrigin=snapshot.InputKind,snapshot.SelectedStudentIds}));
         await db.SaveChangesAsync();await transaction.CommitAsync();store.Remove(actor,token);source.Invalidate();return new(batch.BatchId,snapshot.Module,snapshot.RoundId);
     }
     private IQueryable<OfficialEnrollmentRow> Query(string module,int roundId,string? search,string? status)

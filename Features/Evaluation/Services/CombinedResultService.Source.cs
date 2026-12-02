@@ -82,6 +82,15 @@ public sealed partial class CombinedResultService
         CombinedContext? context = null;
         if (selected != null) (source, reason, context) = await Source(actor, role, student, selected);
         reason ??= source == null ? "Chưa có đăng ký chính thức cả hai học phần." : null;
+        // Policy is a display label (including localized decimal punctuation). Its business
+        // definition is already bound to the immutable course receipt's Version. Preserve
+        // the aggregate's historical label only for that exact, still-verified receipt.
+        // All source IDs, scores, enrollment/program versions and other fields remain compared.
+        if(receipt!=null && source!=null && receipt.StudentId==student && Snapshot(receipt.Source)==receipt.Version){
+            static VerifiedCoursePublication HistoricalLabel(VerifiedCoursePublication current,VerifiedCoursePublication saved)=>
+                current.ReceiptId==saved.ReceiptId && current.Version==saved.Version ? current with{Policy=saved.Policy}:current;
+            source=source with{Internship=HistoricalLabel(source.Internship,receipt.Source.Internship),Thesis=HistoricalLabel(source.Thesis,receipt.Source.Thesis)};
+        }
         var valid = receipt != null && source != null && receipt.StudentId == student && receipt.Version == Snapshot(source) && Snapshot(receipt.Source) == receipt.Version;
         var pending = log?.ActionType == Published;
         if (pending && !valid) reason = "Công bố tổng hợp cần đối chiếu và thu hồi: " + (reason ?? "Nguồn hoặc phiên bản đã thay đổi.");
