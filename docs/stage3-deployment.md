@@ -1,5 +1,24 @@
 # Giai đoạn 3 — đã triển khai database chính, 29/11/2026
 
+## Bản sửa khóa GV-03 được phê duyệt — 03/12/2026
+
+Chủ dự án đã phê duyệt đối chiếu khóa bằng phiên bản chương trình trong
+TR_GV03_Assignments, thay phép so nhãn lớp với mã khóa. Không đổi các điều
+kiện GPA, tài khoản, khoa, scope, định mức hoặc bảo toàn kết quả lịch sử.
+Giữ các script và biên nhận GV-07 bên dưới làm lịch sử, không chạy lại.
+
+SQL bổ sung `database/deployment/20261203_GV03_CohortIdentity.sql` chạy qua
+`scripts/deploy-gv03-cohort-identity.ps1 -Mode ... -Authorized`. Runner kiểm
+proof Native đúng hash SQL, backup hiện hành, diễn tập và hash toàn bộ bảng,
+tệp/keys; không tự dừng phiên, tạo DB hoặc nới fingerprint. Kết quả đang có:
+11/11 SQL, backup + thực phục hồi/rehearsal + CHECKDB đạt; Shared Apply đạt.
+Main Apply/Verify đã đạt, fingerprint main 513A26E4…6C78FAE; build web/Gv03 và
+MainReadOnly17/17 đạt. Không chạy lại DDL. Đã thực hiện Preview/Confirm qua
+service:318 phân công thực tập #5, gồm158 PDF +160 Auto; ba thiếu GPA chưa
+phân công, khóa luận #2 Draft giữ nguyên. Sau lưu: MainReadOnly17/17,
+Chrome30/30, kiểm metadata/tệp/keys và CHECKDB đạt. Checkpoint workspace
+`.qa/gv03-cohort-fix-20261203`; website5107 đang chạy artifacts tương thích.
+
 ## GV-08 — không đổi schema, chỉ kiểm main, 30/11/2026
 
 Chủ dự án xác nhận nghiệm thu kỹ thuật GV-07 trong yêu cầu GV-08 từ commit

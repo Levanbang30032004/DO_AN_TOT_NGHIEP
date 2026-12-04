@@ -80,6 +80,7 @@ builder.Services.AddScoped<RubricService>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<NotificationRecipientResolver>();
 builder.Services.AddScoped<NotificationBroadcastService>();
+builder.Services.AddScoped<RecruitmentAnnouncementService>();
 builder.Services.AddScoped<DeadlineReminderService>();
 builder.Services.AddHostedService<DeadlineReminderWorker>();
 builder.Services.AddScoped<NotificationCommitFilter>();
@@ -156,6 +157,12 @@ builder.Services.AddDbContext<DoAnDbContext>(options =>
 );
 
 var app = builder.Build();
+if (app.Environment.IsDevelopment())
+{
+    // Safe local diagnostics: no account details, connection strings or keys.
+    app.Logger.LogInformation("Local runtime GC: {GcMode}; logical processors: {ProcessorCount}",
+        System.Runtime.GCSettings.IsServerGC ? "Server" : "Workstation", Environment.ProcessorCount);
+}
 if (builder.Configuration.GetValue<bool>("Stage3:Enabled"))
 {
     await Stage3SchemaVerifier.VerifyAsync(builder.Configuration.GetConnectionString("DefaultConnection") ?? "");
@@ -207,7 +214,7 @@ app.Use(async (context, next) =>
 app.MapHub<DoAnTotNghiep.Features.Notifications.Hubs.NotificationHub>("/hubs/notifications", options => options.CloseOnAuthenticationExpiration = true);
 
 // 5. Phục vụ CSS, JS, hình ảnh của template
-app.MapStaticAssets().AllowAnonymous();
+app.MapStaticAssets().AllowAnonymous().WithMetadata(new PublicStaticAssetEndpoint());
 
 // 6. Cấu hình MVC
 // Area Admin dùng layout Gentelella riêng với các trang công khai Boldo.

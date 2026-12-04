@@ -4,7 +4,7 @@
 @section Scripts { <script src="~/js/student-profile.js" asp-append-version="true"></script> }
 <div class="student-profile-page">
     <nav class="sp-breadcrumb" aria-label="Đường dẫn"><a asp-action="Profile">Hồ sơ cá nhân</a><span aria-hidden="true">/</span><span aria-current="page">Chỉnh sửa thông tin</span></nav>
-    <header class="sp-heading"><div><h1>Chỉnh sửa thông tin<span aria-hidden="true">.</span></h1><p>Cập nhật thông tin liên hệ của bạn trong hệ thống.</p></div><a class="sp-button sp-button-outline" asp-action="Profile"><i class="fa fa-arrow-left" aria-hidden="true"></i>Về hồ sơ cá nhân</a></header>
+    <header class="sp-heading"><div><h1>Chỉnh sửa thông tin<span aria-hidden="true">.</span></h1><p>@(profile.Lecturer is null ? "Cập nhật thông tin liên hệ của bạn trong hệ thống." : "Cập nhật thông tin cá nhân, liên hệ và chuyên môn giảng dạy của bạn.")</p></div><a class="sp-button sp-button-outline" asp-action="Profile"><i class="fa fa-arrow-left" aria-hidden="true"></i>Về hồ sơ cá nhân</a></header>
     <div class="sp-edit-layout">
         <section class="sp-card" aria-labelledby="sp-edit-title">
             <div class="sp-card-heading"><h2 id="sp-edit-title"><i class="fa fa-pencil" aria-hidden="true"></i>Thông tin được phép chỉnh sửa</h2></div>
@@ -14,8 +14,23 @@
                     <div class="sp-error-summary" role="alert" tabindex="-1" data-profile-errors aria-labelledby="sp-error-title">
                         <h3 id="sp-error-title">Vui lòng kiểm tra thông tin sau:</h3>
                         <ul>@foreach (var entry in ViewData.ModelState) { foreach (var error in entry.Value.Errors) {
-                            <li>@if (entry.Key is nameof(Model.PhoneNumber) or nameof(Model.Skills) or nameof(Model.ContactPerson) or nameof(Model.ContactPosition) or nameof(Model.Website) or nameof(Model.Description)) { <a href="#@entry.Key">@error.ErrorMessage</a> } else { @error.ErrorMessage }</li>
+                            <li>@if (entry.Key is nameof(Model.FullName) or nameof(Model.Email) or nameof(Model.AcademicDegree) or nameof(Model.Specialization) or nameof(Model.CurrentPassword) or nameof(Model.PhoneNumber) or nameof(Model.Skills) or nameof(Model.ContactPerson) or nameof(Model.ContactPosition) or nameof(Model.Website) or nameof(Model.Description)) { <a href="#@entry.Key">@error.ErrorMessage</a> } else { @error.ErrorMessage }</li>
                         } }</ul>
+                    </div>
+                }
+                @if (profile.Lecturer is not null)
+                {
+                    <input asp-for="EditVersion" type="hidden" />
+                    <div class="sp-form-field">
+                        <label asp-for="FullName">Họ và tên <span aria-hidden="true">*</span></label>
+                        <input asp-for="FullName" maxlength="100" autocomplete="name" required aria-describedby="sp-name-error" aria-invalid="@(ViewData.ModelState[nameof(Model.FullName)]?.Errors.Count > 0 ? "true" : null)" />
+                        <span asp-validation-for="FullName" id="sp-name-error" class="sp-field-error"></span>
+                    </div>
+                    <div class="sp-form-field">
+                        <label asp-for="Email">Email đăng nhập <span aria-hidden="true">*</span></label>
+                        <input asp-for="Email" type="email" maxlength="150" autocomplete="email" required aria-describedby="sp-email-help sp-email-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Email)]?.Errors.Count > 0 ? "true" : null)" />
+                        <small id="sp-email-help">Khi đổi email, nhập mật khẩu hiện tại bên dưới. Sau khi lưu, bạn đăng nhập lại bằng email mới.</small>
+                        <span asp-validation-for="Email" id="sp-email-error" class="sp-field-error"></span>
                     </div>
                 }
                 <div class="sp-form-field">
@@ -24,6 +39,27 @@
                     <small id="sp-phone-help">Bạn có thể để trống nếu chưa muốn cung cấp số điện thoại.</small>
                     <span asp-validation-for="PhoneNumber" id="sp-phone-error" class="sp-field-error"></span>
                 </div>
+                @if (profile.Lecturer is not null)
+                {
+                    <div class="sp-form-field">
+                        <label asp-for="AcademicDegree">Học vị</label>
+                        <input asp-for="AcademicDegree" maxlength="50" placeholder="Ví dụ: Thạc sĩ, Tiến sĩ" aria-describedby="sp-degree-help sp-degree-error" aria-invalid="@(ViewData.ModelState[nameof(Model.AcademicDegree)]?.Errors.Count > 0 ? "true" : null)" />
+                        <small id="sp-degree-help">Nhập học vị thực tế của bạn, tối đa 50 ký tự.</small>
+                        <span asp-validation-for="AcademicDegree" id="sp-degree-error" class="sp-field-error"></span>
+                    </div>
+                    <div class="sp-form-field">
+                        <label asp-for="Specialization">Chuyên môn</label>
+                        <textarea asp-for="Specialization" maxlength="300" rows="4" placeholder="Các lĩnh vực chuyên môn, hướng nghiên cứu hoặc giảng dạy" aria-describedby="sp-specialization-help sp-specialization-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Specialization)]?.Errors.Count > 0 ? "true" : null)"></textarea>
+                        <small id="sp-specialization-help">Tối đa 300 ký tự. Thông tin này hỗ trợ đối chiếu chuyên môn khi phân công hướng dẫn.</small>
+                        <span asp-validation-for="Specialization" id="sp-specialization-error" class="sp-field-error"></span>
+                    </div>
+                    <div class="sp-form-field">
+                        <label asp-for="CurrentPassword">Mật khẩu hiện tại khi đổi email</label>
+                        <input asp-for="CurrentPassword" type="password" value="" maxlength="128" autocomplete="current-password" aria-describedby="sp-password-help sp-password-error" aria-invalid="@(ViewData.ModelState[nameof(Model.CurrentPassword)]?.Errors.Count > 0 ? "true" : null)" />
+                        <small id="sp-password-help">Để trống nếu giữ nguyên email. Mật khẩu đăng nhập của bạn vẫn được giữ nguyên.</small>
+                        <span asp-validation-for="CurrentPassword" id="sp-password-error" class="sp-field-error"></span>
+                    </div>
+                }
                 @if (profile.Student is not null)
                 {
                 <div class="sp-form-field">
@@ -44,9 +80,10 @@
             </form>
         </section>
         <aside class="sp-card sp-edit-help" aria-labelledby="sp-help-title">
-            <h2 id="sp-help-title"><i class="fa fa-lock" aria-hidden="true"></i>Thông tin được bảo vệ</h2><p>Họ tên, email đăng nhập và vai trò do nhà trường quản lý.</p>
+            <h2 id="sp-help-title"><i class="fa fa-lock" aria-hidden="true"></i>Quản lý hồ sơ</h2>
+            @if (profile.Lecturer is not null) { <p>Bạn được sửa họ tên, email, số điện thoại, học vị và chuyên môn. Các mục có dấu * cần được điền đầy đủ.</p><p>Mã giảng viên, khoa, vai trò và hạn mức hướng dẫn do Admin quản lý để bảo đảm thông tin phân công.</p><p>Đổi email sẽ kết thúc các phiên đăng nhập cũ và vô hiệu hóa liên kết khôi phục mật khẩu đã cấp trước đó.</p> }
+            else { <p>Họ tên, email đăng nhập và vai trò do nhà trường quản lý.</p> }
             @if (profile.Student is not null) { <p>Mã sinh viên, lớp, ngành, khoa, GPA và tín chỉ là thông tin chỉ đọc.</p> }
-            @if (profile.Lecturer is not null) { <p>Mã giảng viên, khoa, học vị, chuyên môn và hạn mức hướng dẫn là thông tin chỉ đọc.</p> }
             @if (profile.Company is not null) { <p>Tên doanh nghiệp, mã số thuế, lĩnh vực, địa chỉ và trạng thái xét duyệt do nhà trường quản lý. Cập nhật liên hệ không thay đổi kết quả xác minh.</p> }
             <p>Bạn có thể thay ảnh đại diện tại trang hồ sơ. Nếu cần điều chỉnh thông tin được bảo vệ, vui lòng liên hệ nhà trường.</p><a class="sp-text-link" asp-action="Profile">Xem thông tin của bạn<i class="fa fa-arrow-right" aria-hidden="true"></i></a>
         </aside>

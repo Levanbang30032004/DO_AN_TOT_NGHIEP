@@ -17,9 +17,10 @@ internal static class Entry
         Checks? checks = null;
         try
         {
-            if (args.Length != 0 && !args.SequenceEqual(new[] { "--browser-host" }))
+            if (args.Length != 0 && !args.SequenceEqual(new[] { "--browser-host" }) && !args.SequenceEqual(new[] { "--lecturer-edit" }))
                 throw new InvalidOperationException("Only SQLite RAM/TestServer is supported.");
             using var app = new TestApp();
+            app.AdditionalConfiguration["Stage3:Enabled"] = "false"; // Explicit SQLite-only runner, never the main SQL schema verifier.
             app.AdditionalConfiguration["Account:AvatarDirectory"] = Path.Combine(app.TempRoot, "avatars");
             await app.ReadAsync(db => db.Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite"
                 ? Task.FromResult(0) : throw new InvalidOperationException("SQLite RAM is required before creating fixtures."));
@@ -33,9 +34,10 @@ internal static class Entry
                 company.Description = "Dữ liệu tổng hợp chỉ trong RAM";
                 await db.SaveChangesAsync(); return 0;
             });
-            if (args.Length != 0) { await BrowserHost.Run(app); return; }
+            if (args.SequenceEqual(new[] { "--browser-host" })) { await BrowserHost.Run(app); return; }
             checks = new Checks(app);
-            await Run(app, checks);
+            if (args.Length == 0) await Run(app, checks);
+            await LecturerEditChecks.Run(app, checks);
             Console.WriteLine($"Passed: {checks.Passed}, Failed: 0, Skipped: 0");
             Console.WriteLine("SQLite RAM/TestServer and owned temporary avatar files only. No main SQL Server accessed.");
         }
@@ -90,7 +92,8 @@ internal static class Entry
             if (role == "employer") c.That(profile.Contains("Fixture company") && profile.Contains("TEST_ONLY") && profile.Contains("Đã xác minh") && profile.Contains("Địa chỉ kiểm thử"), "Employer shows stored identity and verified status");
             var edit = await client.GetStringAsync("/Account/EditProfile");
             var inputNames = Regex.Matches(edit, "name=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToArray();
-            c.That(!inputNames.Intersect(new[] { "UserId", "Email", "FullName", "Roles", "StudentCode", "LecturerCode", "Gpa", "AccumulatedCredits", "MaxInternshipQuota", "MaxThesisQuota", "VerificationStatus", "CompanyName" }).Any(), role + " edit form contains no protected fields");
+            c.That(!inputNames.Intersect(new[] { "UserId", "Roles", "StudentCode", "LecturerCode", "DepartmentId", "Gpa", "AccumulatedCredits", "MaxInternshipQuota", "MaxThesisQuota", "VerificationStatus", "CompanyName" }).Any(), role + " edit form contains no protected school fields");
+            c.That(inputNames.Contains("FullName") == (role == "lecturer") && inputNames.Contains("Email") == (role == "lecturer") && inputNames.Contains("AcademicDegree") == (role == "lecturer"), role + " personal identity/professional edits follow the lecturer permission");
             c.That(inputNames.Contains("Skills") == (role == "student") && inputNames.Contains("Website") == (role == "employer"), role + " receives only its editable section");
             c.That((await client.PostAsync("/Account/EditProfile", Checks.Form(("PhoneNumber", "0900123456")))).StatusCode == HttpStatusCode.BadRequest, role + " profile edit requires CSRF");
             var fields = new Dictionary<string, string> {
@@ -101,6 +104,14 @@ internal static class Entry
                 ["MaxThesisQuota"] = "999", ["MaxInternshipQuota"] = "999", ["CompanyName"] = "Forbidden", ["TaxCode"] = "Forbidden",
                 ["VerificationStatus"] = "Rejected", ["VerifiedByUserId"] = id.ToString(), ["AvatarUrl"] = "../../forbidden.png"
             };
+            if (role == "lecturer")
+            {
+                fields["FullName"] = Checks.Field(edit, "FullName");
+                fields["Email"] = Checks.Field(edit, "Email");
+                fields["EditVersion"] = Checks.Field(edit, "EditVersion");
+                fields["AcademicDegree"] = "Thạc sĩ";
+                fields["Specialization"] = "Công nghệ phần mềm";
+            }
             c.That(Checks.Redirect(await Checks.Post(client, "/Account/EditProfile", "/Account/EditProfile", fields)), role + " can save permitted contact data despite overposted protected fields");
             c.That(await app.ReadAsync(db => db.Users.Where(u => u.UserId == id).Select(u => u.PhoneNumber).SingleAsync()) == "0900123456", role + " saves its own phone");
             c.That(await Protected() == baseline, role + " cannot alter protected account, school or verification data");

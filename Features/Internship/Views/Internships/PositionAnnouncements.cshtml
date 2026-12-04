@@ -1,0 +1,21 @@
+@model RecruitmentNoticePreview
+@{ ViewData["Title"]="Thông báo tuyển dụng bổ sung"; }
+<partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
+<section class="x_panel"><div class="x_content">
+    <h2>@Model.Title</h2><p><strong>@Model.Company</strong> · Hạn nộp @InternshipText.Local(Model.Deadline) (giờ Việt Nam)</p>
+    <p>Chỉ xem trước, chưa gửi thông báo. Dành cho sinh viên có đăng ký học phần chính thức, đạt GPA, đúng khoa/đợt, chưa ứng tuyển và chưa có phân công thực tập trong đợt.</p>
+    @if(Model.BlockReason is not null) { <div class="alert alert-warning" role="status">@Model.BlockReason</div> }
+    else {
+        <dl><dt>Sinh viên hiện đủ điều kiện</dt><dd>@Model.Eligible</dd><dt>Đã nhận thông báo tin này</dt><dd>@Model.AlreadyNotified</dd><dt>Sẽ nhận thông báo bổ sung</dt><dd>@Model.NewRecipients</dd></dl>
+        <p>Không gửi lại cho người đã nhận, kể cả đã đọc. Không gửi tin hết hạn, chưa duyệt, hết chỉ tiêu hoặc ngoài lịch đăng ký. Không thay đổi học phần, GPA hay phân công.</p>
+        @if(Model.NewRecipients>0) {
+            <p>Bản xem trước có hạn đến @InternshipText.Local(Model.ExpiresAt) (giờ Việt Nam). Hệ thống kiểm lại điều kiện ngay khi xác nhận.</p>
+            <form method="post" asp-action="SendPositionAnnouncements" asp-route-id="@Model.PositionId">
+                <input type="hidden" name="Token" value="@Model.Token" />
+                <p><label><input type="checkbox" name="Confirmed" value="true" required /> Tôi xác nhận gửi thông báo cho đúng @Model.NewRecipients sinh viên trong bản xem trước này.</label></p>
+                <button type="submit" class="btn btn-success">Xác nhận gửi thông báo bổ sung</button>
+            </form>
+        } else { <p class="text-muted">Không có người nhận mới. Có thể xem trước lại sau khi học vụ thay đổi và tin vẫn còn hạn.</p> }
+    }
+    <a asp-action="Positions" class="btn btn-default">Quay lại tin tuyển</a>
+</div></section>

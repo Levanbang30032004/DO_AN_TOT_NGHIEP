@@ -63,6 +63,7 @@ public sealed partial class ExecutionProgressService
     {
         if(es.Length==0)return;
         var students=es.Select(e=>e.StudentId).ToArray();var roundIds=es.Select(e=>e.ThesisRoundId!.Value).Distinct().ToArray();
+        var roundLookup=await db.ThesisRounds.AsNoTracking().Where(r=>roundIds.Contains(r.ThesisRoundId)).ToDictionaryAsync(r=>r.ThesisRoundId);
         var q=ThesisGroupRules.Query(db).AsNoTracking().Where(g=>roundIds.Contains(g.ThesisRoundId)&&g.ThesisGroupMembers.Any(m=>m.MemberStatus=="Active"&&students.Contains(m.StudentId)));
         if(role==AppRoles.Lecturer)q=q.Where(g=>g.SupervisorLecturerId==actor);
         if(role==AppRoles.Student)q=q.Where(g=>g.ThesisGroupMembers.Any(m=>m.StudentId==actor&&m.MemberStatus=="Active"));
@@ -75,7 +76,7 @@ public sealed partial class ExecutionProgressService
         var seen=new HashSet<int>();
         foreach(var e in es){
             var g=groups.SingleOrDefault(g=>g.ThesisRoundId==e.ThesisRoundId&&g.ThesisGroupMembers.Any(m=>m.StudentId==e.StudentId&&m.MemberStatus=="Active"));
-            if(g==null){var round=await db.ThesisRounds.AsNoTracking().SingleAsync(r=>r.ThesisRoundId==e.ThesisRoundId);
+            if(g==null){var round=roundLookup[e.ThesisRoundId!.Value];
                 rows.Add(new("Thesis",0,round.ThesisRoundId,round.RoundName,[e.StudentId],e.Student.StudentCode,e.Student.StudentNavigation.FullName,e.Student.Class.ClassName,e.SupervisorLecturer?.LecturerNavigation.FullName,null,null,null,null,"NotStarted",0,0,0,0,false,false,"Chưa có nhóm đề tài được phân công chính thức; cùng GVHD không có nghĩa là cùng nhóm.","",null,[]));continue;}
             if(!seen.Add(g.GroupId))continue;
             var members=g.ThesisGroupMembers.Where(m=>m.MemberStatus=="Active").ToArray();var latest=reports.Where(s=>s.GroupId==g.GroupId).GroupBy(s=>s.MilestoneId).Select(x=>x.MaxBy(s=>s.VersionNumber)!).ToArray();

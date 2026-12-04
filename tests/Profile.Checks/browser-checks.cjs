@@ -3,8 +3,9 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const net = require('node:net');
+const fs = require('node:fs/promises');
 
-const child = spawn('dotnet', [path.join(__dirname, 'bin/Debug/net10.0/Profile.Checks.dll'), '--browser-host'], {
+const child = spawn('dotnet', [path.resolve(__dirname, '../../artifacts/bin/Profile.Checks/debug/Profile.Checks.dll'), '--browser-host'], {
     cwd: path.resolve(__dirname, '../..'), stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true
 });
 let passed = 0, output = '', browser, hostUrl;
@@ -69,6 +70,13 @@ const ready = new Promise((resolve, reject) => {
             await page.getByRole('status').filter({ hasText: 'Đã cập nhật ảnh đại diện' }).waitFor();
             check((await page.locator('.sp-avatar img').getAttribute('src')).startsWith('/Account/Avatar?v='), role + ' browser upload persists and switches to protected avatar');
             await page.getByRole('link', { name: 'Chỉnh sửa thông tin', exact: true }).click();
+            if (role === 'lecturer') {
+                await page.locator('[name="FullName"]').fill('Giảng viên kiểm thử Chrome');
+                await page.locator('[name="AcademicDegree"]').fill('Tiến sĩ');
+                await page.locator('[name="Specialization"]').fill('Kiểm thử phần mềm và ứng dụng web');
+                check(await page.locator('[name="Email"]').isEditable() && await page.locator('[name="CurrentPassword"]').getAttribute('type') === 'password', 'Lecturer can edit email and receives a protected current-password field');
+                check(await page.locator('[name="LecturerCode"], [name="DepartmentId"], [name="MaxThesisQuota"]').count() === 0, 'Lecturer cannot edit school-managed identity or quotas');
+            }
             await page.locator('[name="PhoneNumber"]').fill('0900765432');
             if (role === 'student') await page.locator('[name="Skills"]').fill('Kiểm thử trên Chrome, MVC');
             if (role === 'employer') {
@@ -80,8 +88,30 @@ const ready = new Promise((resolve, reject) => {
                 await page.setViewportSize({ width, height: 1000 });
                 check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), role + ' EditProfile has no horizontal overflow at ' + width + 'px');
             }
+            if (role === 'lecturer' && process.env.PROFILE_CHECKS_SCREENSHOTS) {
+                await fs.mkdir(process.env.PROFILE_CHECKS_SCREENSHOTS, { recursive: true });
+                for (const [label, width, height] of [['Desktop', 1920, 1080], ['Mobile', 390, 844]]) {
+                    await page.setViewportSize({ width, height });
+                    await page.screenshot({ path: path.join(process.env.PROFILE_CHECKS_SCREENSHOTS, 'Lecturer_EditProfile_' + label + '.png'), fullPage: true });
+                }
+            }
             await Promise.all([page.waitForURL('**/Account/Profile'), page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click()]);
             check((await page.locator('.student-profile-page').innerText()).includes('0900765432'), role + ' contact edit persists through browser form');
+            if (role === 'lecturer') {
+                check((await page.locator('.student-profile-page').innerText()).includes('Giảng viên kiểm thử Chrome') && (await page.locator('.student-profile-page').innerText()).includes('Tiến sĩ'), 'Lecturer name and degree persist through the real form');
+                await page.getByRole('link', { name: 'Chỉnh sửa thông tin', exact: true }).click();
+                await page.locator('[name="Email"]').fill('lecturer.chrome@example.invalid');
+                await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
+                await page.locator('[data-profile-errors]').waitFor();
+                check((await page.locator('[data-profile-errors]').innerText()).includes('mật khẩu hiện tại') && await page.locator('[name="CurrentPassword"]').inputValue() === '', 'Email change shows clear feedback when current password is missing');
+                await page.locator('[name="CurrentPassword"]').fill('Stage1_Checks_2026!');
+                await Promise.all([page.waitForURL('**/Account/Login'), page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click()]);
+                await page.locator('[name="Email"]').fill('lecturer.chrome@example.invalid');
+                await page.locator('[name="Password"]').fill('Stage1_Checks_2026!');
+                await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/Account/Login')), page.getByRole('button', { name: /Đăng nhập/ }).click()]);
+                await page.goto(base + '/Account/Profile');
+                check((await page.locator('.student-profile-page').innerText()).includes('lecturer.chrome@example.invalid'), 'Lecturer can sign back in using the new email and unchanged password');
+            }
             check(errors.length === 0 && failedAssets.length === 0, role + ' has no JavaScript errors or failed visual assets');
             await context.close();
         }

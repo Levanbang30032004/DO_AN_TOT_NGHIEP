@@ -61,7 +61,13 @@ public sealed class NotificationRecipientResolver(DoAnDbContext db, InternshipPo
     internal async Task<int[]> EligibleInternshipStudentsAsync(InternshipRound round, InternshipEligibility eligibility, int? positionId, DateTime now)
     {
         if (!InternshipSupport.RegistrationOpen(round, now)) return [];
-        var candidates = await InternshipCandidates(round, positionId).OrderBy(s => s.StudentId).ToListAsync();
+        var rows = await InternshipCandidates(round, positionId).OrderBy(s => s.StudentId).Select(s=>new {
+            s.StudentId,s.Gpa,s.ClassId,s.Class.CohortYear,s.Class.MajorId,s.Class.Major.DepartmentId
+        }).ToArrayAsync();
+        // Policy needs GPA, faculty/cohort and an active Student role, not full Users/password records.
+        var candidates=rows.Select(s=>new Student {StudentId=s.StudentId,Gpa=s.Gpa,ClassId=s.ClassId,
+            Class=new(){ClassId=s.ClassId,CohortYear=s.CohortYear,MajorId=s.MajorId,Major=new(){MajorId=s.MajorId,DepartmentId=s.DepartmentId}},
+            StudentNavigation=new(){UserId=s.StudentId,IsActive=true,UserRoles=[new(){Role=new(){RoleCode=AppRoles.Student}}]}});
         return candidates.Where(s => eligibility.Allows(s, round.DepartmentId)).Select(s => s.StudentId).ToArray();
     }
     // Schedule announcements describe the round, not individual eligibility.
@@ -69,7 +75,6 @@ public sealed class NotificationRecipientResolver(DoAnDbContext db, InternshipPo
     internal async Task<int[]> InternshipAnnouncementStudentsAsync(InternshipRound round, InternshipEligibility eligibility, DateTime now)
     {
         if (round.Status != "Open" || now > round.RegistrationEnd) return [];
-        var candidates = await InternshipCandidates(round, null).OrderBy(s => s.StudentId).ToListAsync();
-        return candidates.Select(s => s.StudentId).ToArray();
+        return await InternshipCandidates(round, null).OrderBy(s => s.StudentId).Select(s=>s.StudentId).ToArrayAsync();
     }
 }

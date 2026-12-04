@@ -26,6 +26,9 @@ internal static partial class Entry
     public static async Task<int> Main(string[] args)
     {
         try{
+            if(args.SequenceEqual(new[]{"--allocation-navigation-read-only"})) { await AllocationNavigationReadOnly();return 0; }
+            if(args.SequenceEqual(new[]{"--recruitment-native"}) || args.SequenceEqual(new[]{"--recruitment-browser"})) { await RecruitmentChecks(args[0]=="--recruitment-browser");return 0; }
+            if(args.SequenceEqual(new[]{"--recruitment-main-read-only"})) { await RecruitmentMainReadOnly();return 0; }
             if(args.SequenceEqual(new[]{"--contracts"})){Contracts08();return 0;}
             if(args.SequenceEqual(new[]{"--demo-cache-contracts"})){DemoCacheContracts();return 0;}
             if(args.SequenceEqual(new[]{"--main-read-only"})){await MainReadOnly08();return 0;}

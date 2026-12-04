@@ -1,5 +1,54 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## Bàn giao quyền chạy website — 03/12/2026
+
+Chủ dự án làm rõ: được chạy website phục vụ công việc/kiểm thử đã được giao,
+nhưng khi hoàn tất phải dừng riêng phiên do tác vụ mở để chủ dự án tự chạy.
+Không để host nền tiếp tục chạy sau bàn giao trừ khi được yêu cầu rõ.
+Trước khi dừng, đối chiếu PID, command line và cổng với manifest tác vụ;
+không dừng phiên do người dùng mở hoặc ứng dụng khác. Nếu cổng đã có phiên
+của người dùng, không khởi động trùng hoặc tự thay thế phiên đó.
+
+## Phê duyệt sửa ràng buộc khóa khi phân công — 03/12/2026
+
+Đã hoàn tất: trigger main đã sửa/Verify, thực tập #5 có 318 phân công chính
+thức (158 PDF + 160 Auto); ba thiếu GPA chưa phân công. Khóa luận #2 Draft
+giữ nguyên. Native 11/11, MainReadOnly sau lưu 17/17 và Chrome 30/30 đều đạt. Không
+chạy lại DDL hoặc xác nhận lại; xem checkpoint `.qa/gv03-cohort-fix-20261203`.
+
+Chủ dự án đã trả lời “phê duyệt” cho bản sửa riêng TR_GV03_Assignments trong
+docs/gv03-cohort-identity-fix-review-20261202.md. Được thay phép so nhãn lớp
+K63 với mã khóa 0001 bằng đối chiếu khóa qua phiên bản chương trình đã ánh
+xạ. Không xin lại phê duyệt này. Kiểm DB tổng hợp hiện có, backup/VERIFYONLY,
+rehearsal trên bản phục hồi hiện có và bảo toàn dữ liệu/tệp/keys trước main;
+cập nhật đúng fingerprint được kiểm chứng, không nới verifier. Không chạy
+lại MainApply GV-07, tạo/reset DB hay sửa GPA/mã lớp/chương trình để lách lỗi.
+Sau triển khai đạt, xác nhận phân công thực tập #5 theo PDF trước rồi tự động
+cho người đủ điều kiện trong 321 K63; giữ ba thiếu GPA chưa phân công, giữ
+khóa luận #2 còn Draft. Các ghi chú “chờ duyệt sửa trigger” cũ là lịch sử.
+
+## Xác nhận tiếp nhận học phần thật và định mức — 02/12/2026
+
+Chủ dự án đã chọn “Toàn bộ 321 K63 theo quyết định của tôi” cho main:
+thực tập #5/phạm vi #9 và khóa luận #2/phạm vi #10, chương trình #1; đồng
+ý áp dụng 20 sinh viên/GV/học phần vào hồ sơ thật. Không cần xin lại xác
+nhận phạm vi/định mức này. Căn cứ ghi đúng quyết định chủ dự án, không giả
+danh văn bản nhà trường. Giữ 3 thiếu GPA trong đăng ký nhưng chưa phân công;
+16 K62/2 TEST giữ ngoài đợt. Phân công PDF trước cho người đủ học vụ, không
+chuyển DemoAuto thành nguồn PDF; phần còn lại tự động theo service/quota.
+Giữ trạng thái/lịch khóa luận #2 còn Draft: chưa được tự mở sớm hoặc bỏ guard
+để phân công. Xem checkpoint/readme trước khi tiếp tục, không tiếp nhận lặp.
+
+## Đã sửa liên kết PDF Võ Đức Quang — 02/12/2026
+
+Chủ dự án yêu cầu sửa 10 dòng PDF đang để LecturerId=NULL do hai tài khoản
+trùng tên trước đây. Đã đối chiếu mã sinh viên/nguồn PDF, liên kết vào tài
+khoản hoạt động #1333 và ghi audit #11096; backup mã hóa/bằng chứng trong
+workspace `.qa/pdf-quang-reconciliation-20261202`. Không áp dụng lại thao
+tác sửa; kiểm checkpoint trước khi tiếp tục. Giữ 329 dòng khác và mọi dữ
+liệu nghiệp vụ SQL. Đây là đối chiếu nguồn dự kiến, chưa tiếp nhận học phần
+hoặc phân công GV03 chính thức; không tự tăng quota/xóa15 dòng bổ sung cũ.
+
 ## Gỡ website demo riêng — yêu cầu mới nhất 02/12/2026
 
 Chủ dự án yêu cầu xóa bản demo 5117 và muốn tiếp tục trên hồ sơ thật tại

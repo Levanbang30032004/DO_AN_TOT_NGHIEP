@@ -12,6 +12,11 @@ public sealed class InternshipAllocationController(InternshipAllocationService s
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(int roundId=0,string? search=null,string? filter=null,int? companyId=null,int? classId=null,int? lecturerId=null,int page=1)=>View(await service.ListAsync(roundId,search,filter,companyId,classId,lecturerId,page,User.UserId()));
+    // A validation response can leave the browser at POST /Preview. Recover old
+    // GET bookmarks without creating or confirming an allocation from a GET.
+    [HttpGet("Preview")]
+    public IActionResult PreviewPage(int roundId=0,string? search=null,string? filter=null,int? companyId=null,int? classId=null,int? lecturerId=null,int page=1)=>
+        RedirectToAction(nameof(Index),new {roundId,search,filter,companyId,classId,lecturerId,page});
     [HttpPost("Preview")]
     public async Task<IActionResult> Preview(AllocationForm form){
         if(ModelState.IsValid)try{return RedirectToAction(nameof(Review),new{token=await service.PreviewAsync(form,User.UserId())});}

@@ -13,7 +13,7 @@ public sealed class SupervisionController(SupervisionService service):Internship
 {
     [HttpGet("")]
     public async Task<IActionResult> Index(string module="Internship",int roundId=0,string? search=null,string? filter=null,int? lecturerId=null,int page=1)=>
-        View(await service.ListAsync(module,roundId,search,filter,lecturerId,page,User.UserId()));
+        View(await service.ListAsync(module,Request.Query.ContainsKey("roundId")?roundId:await service.DefaultRoundAsync(module,User.UserId()),search,filter,lecturerId,page,User.UserId()));
     [HttpPost("Quota")]
     public Task<IActionResult> Quota(SupervisorQuotaForm form)=>Commit(()=>service.SaveQuotaAsync(form,User.UserId()),
         async()=>View("Index",await service.ListAsync(form.Module,form.RoundId,null,null,null,1,User.UserId())),id=>$"/Admin/Supervision?module={form.Module}&roundId={id}");

@@ -13,12 +13,11 @@ public sealed class AccountCookieEvents(DoAnDbContext db) : CookieAuthentication
 {
     public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
     {
-        var path = context.HttpContext.Request.Path;
-        // CSS/JS/template đã công khai không cần đọc tài khoản và audit cho mỗi file.
-        // Các trang và thao tác nghiệp vụ vẫn kiểm tra cookie đầy đủ.
-        if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null &&
-            (path.StartsWithSegments("/css") || path.StartsWithSegments("/js") || path.StartsWithSegments("/template") ||
-             path.StartsWithSegments("/admin-template") || path == "/favicon.svg")) return;
+        // Only endpoints actually registered as public static assets may skip
+        // database validation. A path prefix alone must never exempt a controller.
+        var endpoint = context.HttpContext.GetEndpoint();
+        if (endpoint?.Metadata.GetMetadata<PublicStaticAssetEndpoint>() is not null &&
+            endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null) return;
         var accessRoles = await SessionRolesAsync(context.Principal);
         if (accessRoles is null)
         {
@@ -42,13 +41,32 @@ public sealed class AccountCookieEvents(DoAnDbContext db) : CookieAuthentication
     {
         if (int.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
+            if (!long.TryParse(principal!.FindFirstValue(AccountClaims.SessionStartedAt), out var started) ||
+                started < DateTime.MinValue.Ticks || started > DateTime.MaxValue.Ticks) return null;
+            var issuedAt = new DateTime(started, DateTimeKind.Utc);
+            var id = userId.ToString();
             try
             {
-                var user = await db.Users.AsNoTracking().Include(u => u.UserRoles).ThenInclude(ur => ur.Role)
-                    .Include(u => u.Student).Include(u => u.Lecturer)
-                    .Include(u => u.CompanyCompanyNavigation)
-                    .SingleOrDefaultAsync(u => u.UserId == userId);
-                var accessRoles = user is null ? [] : AccountService.AccessRoles(user);
+                var user = await db.Users.AsNoTracking().Where(u => u.UserId == userId)
+                    .Select(u => new {
+                        u.IsActive, u.PasswordHash,
+                        HasStudent = u.Student != null, HasLecturer = u.Lecturer != null,
+                        EmployerApproved = u.CompanyCompanyNavigation != null && u.CompanyCompanyNavigation.VerificationStatus == "Approved",
+                        AdminRole = u.UserRoles.Any(ur => ur.Role.RoleCode == AppRoles.Admin),
+                        StudentRole = u.UserRoles.Any(ur => ur.Role.RoleCode == AppRoles.Student),
+                        LecturerRole = u.UserRoles.Any(ur => ur.Role.RoleCode == AppRoles.Lecturer),
+                        EmployerRole = u.UserRoles.Any(ur => ur.Role.RoleCode == AppRoles.Employer),
+                        Revoked = db.AuditLogs.Any(l => l.EntityName == "Users" && l.EntityId == id &&
+                            (l.ActionType == "Account.Lock" || l.ActionType == "Account.Update") && l.CreatedAt >= issuedAt)
+                    }).SingleOrDefaultAsync();
+                // One narrow scalar read validates both identity and revocation.
+                // No role collection join/sort and no second audit round-trip per request.
+                var accessRoles = user is not { IsActive: true } ? [] : AppRoles.All.Where(role => role switch {
+                    AppRoles.Admin => user.AdminRole,
+                    AppRoles.Student => user.StudentRole && user.HasStudent,
+                    AppRoles.Lecturer => user.LecturerRole && user.HasLecturer,
+                    AppRoles.Employer => user.EmployerRole && user.EmployerApproved,
+                    _ => false }).ToArray();
                 var cookieRoles = principal!.FindAll(ClaimTypes.Role).Select(c => c.Value).Order().ToArray();
                 var valid = user is { IsActive: true } && accessRoles.Length > 0 &&
                     AccountClaims.Version(user.PasswordHash) == principal.FindFirstValue(AccountClaims.PasswordVersion) &&
@@ -56,18 +74,7 @@ public sealed class AccountCookieEvents(DoAnDbContext db) : CookieAuthentication
                         .SequenceEqual(cookieRoles.Where(role => role != AppRoles.Employer));
                 // Phiên cũ không được sống lại khi Admin khóa rồi mở tài khoản,
                 // hoặc đổi quyền rồi khôi phục quyền trước lần truy cập tiếp theo.
-                if (valid)
-                {
-                    valid = long.TryParse(principal.FindFirstValue(AccountClaims.SessionStartedAt), out var started) &&
-                        started >= DateTime.MinValue.Ticks && started <= DateTime.MaxValue.Ticks;
-                    if (valid)
-                    {
-                        var issuedAt = new DateTime(started, DateTimeKind.Utc);
-                        var id = userId.ToString();
-                        valid = !await db.AuditLogs.AnyAsync(l => l.EntityName == "Users" && l.EntityId == id &&
-                            (l.ActionType == "Account.Lock" || l.ActionType == "Account.Update") && l.CreatedAt >= issuedAt);
-                    }
-                }
+                if (valid) valid = !user!.Revoked;
                 return valid ? accessRoles : null;
             }
             catch (SqlException) { return null; }

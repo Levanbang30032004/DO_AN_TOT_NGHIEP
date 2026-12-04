@@ -13,21 +13,36 @@ public sealed class SqlCourseEnrollmentSource(DoAnDbContext db) : ICourseEnrollm
         if (!db.Stage3Enabled) return new(false,[]);
         if (!rounds.TryGetValue((module,roundId),out var students))
         {
-            var rows=db.CourseEnrollments.AsNoTracking().Where(e=>module=="Internship" ? e.InternshipRoundId==roundId : e.ThesisRoundId==roundId)
+            // Fetch narrow, bounded round data rather than one join across both
+            // student/scope program graphs plus cohort, major and accepted batch.
+            // The original query required an ~8 MiB SQL memory grant on main.
+            var rows=db.CourseEnrollments.AsNoTracking()
+                .Where(e=>module=="Internship" ? e.InternshipRoundId==roundId : e.ThesisRoundId==roundId)
                 .Select(e=>new {e.EnrollmentId,e.StudentId,e.ScopeId,e.BatchId,e.RegistrationStatus,e.RowVersion,
-                    Department=e.Scope.ProgramVersion.Major.DepartmentId,
-                    Cohort=e.Student.TrainingProgramVersion==null?"":e.Student.TrainingProgramVersion.Cohort.CohortCode,
-                    ScopeCohort=e.Scope.ProgramVersion.Cohort.CohortCode,
-                    StudentProgram=e.Student.TrainingProgramVersionId,
-                    ScopeProgram=e.Scope.ProgramVersionId,e.Scope.ProgramVersion.MajorId,e.Scope.ProgramVersion.ProgramCode,
-                    e.Scope.ProgramVersion.VersionNumber,e.Scope.ProgramVersion.InternshipCredits,e.Scope.ProgramVersion.ThesisCredits,
-                    e.Batch.SourceReference,e.Batch.ConfirmedByUserId,e.Batch.ConfirmedAt}).ToArray();
-            students=rows.GroupBy(r=>r.StudentId).ToDictionary(g=>g.Key,g=>g.Select(r=>new OfficialCourseEnrollment(
-                r.EnrollmentId,r.StudentId,module,roundId,r.Department,r.Cohort,[r.ScopeCohort],true,r.BatchId,r.SourceReference,
-                r.ConfirmedByUserId,new DateTimeOffset(DateTime.SpecifyKind(r.ConfirmedAt,DateTimeKind.Utc)),
-                Convert.ToHexString(r.RowVersion)+":"+r.StudentProgram,r.RegistrationStatus) {
-                    Program=new(r.StudentProgram??0,r.ScopeProgram,r.MajorId,r.ProgramCode,r.VersionNumber,r.InternshipCredits??0,r.ThesisCredits??0)
-                }).ToArray());
+                    StudentProgram=e.Student.TrainingProgramVersionId}).ToArray();
+            if(rows.Length==0){students=new();rounds[(module,roundId)]=students;return new(true,[]);}
+            var scopeIds=rows.Select(r=>r.ScopeId).Distinct().ToArray();
+            var scopes=db.RoundTrainingScopes.AsNoTracking().Where(s=>scopeIds.Contains(s.ScopeId))
+                .Select(s=>new{s.ScopeId,s.ProgramVersionId}).ToDictionary(s=>s.ScopeId);
+            var programIds=rows.Where(r=>r.StudentProgram.HasValue).Select(r=>r.StudentProgram!.Value)
+                .Concat(scopes.Values.Select(s=>s.ProgramVersionId)).Distinct().ToArray();
+            var programs=db.TrainingProgramVersions.AsNoTracking()
+                .Where(p=>programIds.Contains(p.ProgramVersionId)).Select(p=>new{
+                    p.ProgramVersionId,p.MajorId,p.ProgramCode,p.VersionNumber,p.InternshipCredits,p.ThesisCredits,
+                    p.Major.DepartmentId,p.Cohort.CohortCode}).ToDictionary(p=>p.ProgramVersionId);
+            var batchIds=rows.Select(r=>r.BatchId).Distinct().ToArray();
+            var batches=db.CourseEnrollmentBatches.AsNoTracking().Where(b=>batchIds.Contains(b.BatchId))
+                .Select(b=>new{b.BatchId,b.SourceReference,b.ConfirmedByUserId,b.ConfirmedAt}).ToDictionary(b=>b.BatchId);
+            students=rows.GroupBy(r=>r.StudentId).ToDictionary(g=>g.Key,g=>g.Select(r=>{
+                var scope=scopes[r.ScopeId];var program=programs[scope.ProgramVersionId];var batch=batches[r.BatchId];
+                var cohort=r.StudentProgram is int studentProgram&&programs.TryGetValue(studentProgram,out var mapped)?mapped.CohortCode:"";
+                return new OfficialCourseEnrollment(
+                    r.EnrollmentId,r.StudentId,module,roundId,program.DepartmentId,cohort,[program.CohortCode],true,r.BatchId,batch.SourceReference,
+                    batch.ConfirmedByUserId,new DateTimeOffset(DateTime.SpecifyKind(batch.ConfirmedAt,DateTimeKind.Utc)),
+                    Convert.ToHexString(r.RowVersion)+":"+r.StudentProgram,r.RegistrationStatus){
+                        Program=new(r.StudentProgram??0,scope.ProgramVersionId,program.MajorId,program.ProgramCode,program.VersionNumber,program.InternshipCredits??0,program.ThesisCredits??0)
+                    };
+            }).ToArray());
             rounds[(module,roundId)]=students;
         }
         return new(true,students.GetValueOrDefault(studentId)??[]);

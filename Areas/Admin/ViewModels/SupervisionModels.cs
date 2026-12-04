@@ -10,7 +10,7 @@ public sealed record SupervisionStudent(int Id,int EnrollmentId,string Code,stri
 public sealed record SupervisionPage(string Module,int RoundId,string? Search,string? Filter,int? LecturerId,int Page,int Total,
     IReadOnlyList<SupervisionRound> Rounds,IReadOnlyList<SupervisorRow> Lecturers,IReadOnlyList<SupervisionStudent> Rows,
     int Assigned,int Eligible,int Unassigned,int DraftCount,string? DemoCourseReference=null)
-{ public int Pages=>Math.Max(1,(Total+19)/20); }
+{ public int Pages=>Math.Max(1,(Total+19)/20); public int OfficialStudents{get;init;} public int PdfStudents{get;init;} public string? RoundStatus{get;init;} }
 public sealed class SupervisorQuotaForm
 {
     public string Module {get;set;}="Internship";

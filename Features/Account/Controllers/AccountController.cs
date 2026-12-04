@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace DoAnTotNghiep.Features.Account.Controllers;
 
@@ -249,27 +250,53 @@ public class AccountController(AccountService accounts, PasswordRecoveryService 
     {
         var profile = await profiles.LoadAsync(User.UserId());
         return View(new ProfileEditForm { Profile = profile, PhoneNumber = profile.PhoneNumber, Skills = profile.Student?.Skills,
+            FullName = profile.Lecturer is null ? null : profile.FullName, Email = profile.Lecturer is null ? null : profile.Email,
+            AcademicDegree = profile.Lecturer?.AcademicDegree, Specialization = profile.Lecturer?.Specialization, EditVersion = profile.EditVersion,
             ContactPerson = profile.Company?.ContactPerson, ContactPosition = profile.Company?.ContactPosition,
             Website = profile.Company?.Website, Description = profile.Company?.Description });
     }
 
-    [HttpPost]
+    [HttpPost, EnableRateLimiting("account-login")]
     public async Task<IActionResult> EditProfile(ProfileEditForm model)
     {
+        IActionResult InvalidForm()
+        {
+            model.CurrentPassword = null;
+            if (ModelState.TryGetValue(nameof(model.CurrentPassword), out var password))
+            { password.RawValue = null; password.AttemptedValue = null; }
+            return View(model);
+        }
         model.Profile = await profiles.LoadAsync(User.UserId());
-        if (!ModelState.IsValid) return View(model);
-        try { await profiles.SaveAsync(User.UserId(), model); }
+        if (!ModelState.IsValid) return InvalidForm();
+        ProfileSaveResult result;
+        try { result = await profiles.SaveAsync(User.UserId(), model); }
         catch (ProfileRuleException ex)
         {
             Response.StatusCode = ex.Status;
             ModelState.AddModelError(ex.Field ?? "", ex.Message);
-            return View(model);
+            return InvalidForm();
         }
         catch (Exception ex) when (ex is DbUpdateException or SqlException)
         {
             Response.StatusCode = StatusCodes.Status409Conflict;
             ModelState.AddModelError("", "Chưa lưu được hồ sơ. Vui lòng tải lại trang và thử lại.");
-            return View(model);
+            return InvalidForm();
+        }
+        if (result.EmailChanged)
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            TempData["Success"] = "Đã cập nhật hồ sơ và email. Bạn hãy đăng nhập lại bằng email mới, mật khẩu giữ nguyên.";
+            return RedirectToAction(nameof(Login));
+        }
+        // Refresh the displayed name without renewing the session's original lifetime/revocation boundary.
+        if (User.Identity?.Name != result.FullName)
+        {
+            var ticket = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            var principal = new ClaimsPrincipal(User.Identities.Select(i => new ClaimsIdentity(i)));
+            var identity = (ClaimsIdentity)principal.Identity!;
+            foreach (var claim in identity.FindAll(ClaimTypes.Name).ToArray()) identity.RemoveClaim(claim);
+            identity.AddClaim(new Claim(ClaimTypes.Name, result.FullName));
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, ticket.Properties);
         }
         TempData["Success"] = "Đã cập nhật thông tin hồ sơ của bạn.";
         return RedirectToAction(nameof(Profile));

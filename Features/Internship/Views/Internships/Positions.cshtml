@@ -1,20 +1,44 @@
 @model InternshipPage<InternshipPositionRow>
+@inject TimeProvider ListingClock
 @{ var role = ViewData["DashboardRole"] as string; ViewData["Title"] = role == AppRoles.Student ? "Tìm vị trí thực tập" : "Tin tuyển thực tập"; }
 <partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
+@if(role==AppRoles.Admin) { <div class="alert alert-info" role="status"><strong>@Model.PendingPositions tin tuyển chờ duyệt</strong> trong phạm vi đợt đang chọn. Tin mới hoặc được sửa chỉ công khai sau khi duyệt.</div> }
+@if(TempData["RecruitmentNoticeResult"] is string noticeResult) { <div class="alert alert-success" role="status">@noticeResult</div> }
+@if(role==AppRoles.Employer) { <p class="management-hint">Chờ duyệt: sinh viên chưa xem được tin. Đã duyệt: chỉ hiển thị khi đợt đang mở đăng ký và tin còn hạn. Sửa tin sẽ gửi duyệt lại; gia hạn đợt không tự gia hạn từng tin.</p> }
+@if(role==AppRoles.Student) {
+    <p class="management-hint">Chỉ hiển thị tin đã duyệt của doanh nghiệp hợp lệ, đúng khoa, đúng đợt đang mở và còn hạn ứng tuyển. Bạn có thể xem tin trước khi đủ học vụ; nộp CV cần đạt đầy đủ điều kiện.</p>
+    @foreach(var round in Model.AcademicRounds) {
+        <section class="internship-feedback" aria-label="Học vụ theo đợt"><strong>@round.Round — @round.Academic.OfficialStatus</strong><p>@round.Academic.Reason</p>
+            @if(!round.Academic.CanRegister) { <p>Liên hệ nhà trường/Admin để đối chiếu GPA và danh sách đăng ký học phần thực tập. Tài khoản hoặc đăng ký khóa luận không thay thế học phần thực tập.</p> }
+        </section>
+    }
+}
 <section class="x_panel"><div class="x_title"><h2>@(role == AppRoles.Student ? "Vị trí đang nhận hồ sơ trong khoa của bạn" : "Danh sách tin tuyển")</h2>
 @if (role == AppRoles.Employer) { <a class="btn btn-success pull-right" asp-action="Create">Đăng tin thực tập</a> }<div class="clearfix"></div></div><div class="x_content">
 <form method="get" class="internship-search"><label for="search">Tìm vị trí, doanh nghiệp hoặc địa điểm</label><div><input class="form-control" id="search" name="search" value="@Model.Search" maxlength="150" /><input type="hidden" name="roundId" value="@Model.RoundId" /><button type="submit" class="btn btn-default">Tìm kiếm</button>@if(Model.RoundId.HasValue) { <a href="?" class="btn btn-default">Bỏ lọc đợt</a> }</div></form>
 <p class="management-hint">Chọn tên đợt trong bảng để lọc. Thời gian hiển thị theo giờ Việt Nam.</p>
 <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Vị trí / doanh nghiệp</th><th>Đợt</th><th>Địa điểm</th><th>Đã nhận / chỉ tiêu</th><th>Hạn ứng tuyển</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
-@if(Model.Rows.Count == 0) { <tr><td colspan="7">Chưa có vị trí phù hợp với bộ lọc và quyền truy cập của bạn.</td></tr> }
-@foreach(var row in Model.Rows) { <tr><td><a asp-action="Position" asp-route-id="@row.Id"><strong>@row.Title</strong></a><br />@row.Company</td><td><a href="?roundId=@row.RoundId">@row.Round</a></td><td>@(row.Location ?? "Chưa cập nhật")</td><td>@row.Taken / @row.Quota</td><td>@InternshipText.Local(row.Deadline)</td><td>@InternshipText.Status(row.Status)</td><td>
+@if(Model.Rows.Count == 0) { <tr><td colspan="7">Chưa có vị trí phù hợp với bộ lọc và quyền truy cập của bạn.@if(role==AppRoles.Student) { <span> Thử bỏ từ khóa hoặc đợt đang lọc. Tin chờ duyệt, đã đóng, hết hạn hoặc thuộc khoa khác sẽ không xuất hiện.</span> }</td></tr> }
+@foreach(var row in Model.Rows) { <tr><td><a asp-action="Position" asp-route-id="@row.Id"><strong>@row.Title</strong></a><br />@row.Company</td><td><a href="?roundId=@row.RoundId">@row.Round</a></td><td>@(row.Location ?? "Chưa cập nhật")</td><td>@row.Taken / @row.Quota</td><td>@InternshipText.Local(row.Deadline)</td><td>
+<strong>@(row.Status=="Pending"?"Chờ duyệt":InternshipText.Status(row.Status))</strong>
+@if(role is AppRoles.Employer or AppRoles.Admin) {
+    @if(row.Status=="Pending") { <p class="management-hint">Chưa công khai với sinh viên.</p> }
+    else if(row.Status=="Approved"&&row.Deadline<ListingClock.GetUtcNow().UtcDateTime) { <p class="management-hint">Đã hết hạn ứng tuyển, không hiển thị bên sinh viên. Doanh nghiệp cần sửa hạn hợp lệ và gửi duyệt lại nếu tiếp tục tuyển.</p> }
+    else if(row.Status=="Rejected") { <p class="management-hint">Không công khai. Xem chi tiết để đọc nhận xét xét duyệt.</p> }
+    else if(row.Status=="Closed") { <p class="management-hint">Tin đã đóng, không nhận hồ sơ mới.</p> }
+}
+</td><td>
 @if(role == AppRoles.Employer) { <a asp-action="Edit" asp-route-id="@row.Id">Sửa và gửi duyệt lại</a> }
-@if(role == AppRoles.Student && row.Taken < row.Quota) { <a class="btn btn-success btn-sm" asp-action="Apply" asp-route-id="@row.Id">Ứng tuyển</a> }
+@if(role == AppRoles.Student) {
+    @if(row.CanApply) { <a class="btn btn-success btn-sm" asp-action="Apply" asp-route-id="@row.Id">Ứng tuyển</a> }
+    else { <p class="management-hint">@row.ApplicationBlockReason</p> }
+}
 @if(role == AppRoles.Admin) {
 <form method="post" asp-action="ReviewPosition" asp-route-id="@row.Id" class="internship-review"><input type="hidden" name="Version" value="@row.Version" />
 @if(row.Status == "Pending") { <label for="note-@row.Id">Lý do nếu từ chối</label><input id="note-@row.Id" name="Note" maxlength="500" class="form-control" /><button class="btn btn-success btn-sm" name="Decision" value="Approved">Duyệt tin</button><button class="btn btn-default btn-sm" name="Decision" value="Rejected">Từ chối</button> }
 @if(row.Status == "Approved") { <button class="btn btn-warning btn-sm" name="Decision" value="Closed">Đóng tin</button> }
 </form> }
+@if(role==AppRoles.Admin && row.Status=="Approved") { <a asp-action="PositionAnnouncements" asp-route-id="@row.Id">Xem trước thông báo bổ sung</a> }
 </td></tr> }
 </tbody></table></div><partial name="~/Features/Internship/Views/Internships/_Pager.cshtml" model="@(new InternshipPaging(Model.Page, Model.Pages, Model.Total, Model.Search, Model.RoundId))" />
 </div></section>

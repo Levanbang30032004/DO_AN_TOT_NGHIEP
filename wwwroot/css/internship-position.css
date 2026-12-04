@@ -1,0 +1,109 @@
+.ipd-page {
+    --ipd-ink: #2a3f54;
+    --ipd-muted: #52677b;
+    --ipd-border: #dce6ed;
+    --ipd-accent: #127763;
+    color: var(--ipd-ink);
+    padding-bottom: 24px;
+}
+.ipd-page *, .ipd-page *::before, .ipd-page *::after { box-sizing: border-box; }
+.ipd-breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; font-size: 14px; color: var(--ipd-muted); }
+.ipd-breadcrumb a { color: var(--ipd-accent); }
+.ipd-hero { background: #fff; border: 1px solid var(--ipd-border); border-top: 4px solid #1abb9c; border-radius: 16px; padding: 28px 32px; }
+.ipd-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ipd-page .ipd-eyebrow { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: var(--ipd-accent); }
+.ipd-hero h1 { margin: 12px 0 16px; font-size: clamp(26px, 2.5vw, 36px); line-height: 1.25; font-weight: 700; color: var(--ipd-ink); overflow-wrap: anywhere; }
+.ipd-status { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 1px solid #dce6ed; border-radius: 30px; font-size: 13px; font-weight: 600; white-space: nowrap; background: #f3f6f9; color: #41566b; }
+.ipd-status.is-approved { background: #edf8f3; border-color: #cdeade; color: #14654d; }
+.ipd-status.is-rejected { background: #fff2f1; border-color: #f1d5d2; color: #a52d27; }
+.ipd-status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ipd-company { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; margin-bottom: 22px; line-height: 1.6; overflow-wrap: anywhere; }
+.ipd-company > .fa { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 11px; background: #edf7f4; color: var(--ipd-accent); font-size: 20px; }
+.ipd-meta { display: flex; flex-wrap: wrap; gap: 12px 26px; padding-top: 18px; border-top: 1px solid #edf1f5; color: var(--ipd-muted); font-size: 14px; }
+.ipd-meta > span { display: inline-flex; align-items: baseline; gap: 9px; }
+.ipd-meta .fa { color: var(--ipd-accent); width: 14px; text-align: center; }
+.ipd-navigation { margin: 18px 0 22px; }
+.ipd-navigation .internship-nav { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ipd-navigation .internship-nav a { padding: 11px 16px; min-height: 44px; font-size: 14px; border: 1px solid transparent; border-radius: 9px; color: var(--ipd-muted); background: transparent; }
+.ipd-navigation .internship-nav a:hover { border-color: #cce8df; color: var(--ipd-accent); background: #eaf6f1; }
+.ipd-navigation .internship-errors:empty { display: none; }
+.ipd-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 350px); gap: 24px; align-items: start; }
+.ipd-main, .ipd-sidebar { min-width: 0; }
+.ipd-card { background: #fff; border: 1px solid var(--ipd-border); border-radius: 14px; }
+.ipd-main > * + * { margin-top: 20px; }
+.ipd-job-content { padding: 28px 30px 12px; }
+.ipd-section-heading { padding-bottom: 24px; }
+.ipd-page h2 { font-size: 21px; line-height: 1.4; font-weight: 700; color: var(--ipd-ink); margin: 0; }
+.ipd-section-heading h2 { margin-top: 7px; }
+.ipd-content-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 16px; border-top: 1px solid #edf1f5; padding: 24px 0; }
+.ipd-content-icon { display: grid; place-items: center; width: 38px; height: 38px; background: #edf7f4; color: var(--ipd-accent); border-radius: 10px; font-size: 18px; }
+.ipd-content-row h3 { font-size: 17px; font-weight: 700; line-height: 1.5; margin: 6px 0 10px; color: var(--ipd-ink); }
+.ipd-copy { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.85; margin: 0; color: #41586c; }
+.ipd-facts { padding: 26px; }
+.ipd-facts h2 { padding-bottom: 21px; border-bottom: 1px solid #edf1f5; font-size: 19px; }
+.ipd-facts dl { margin: 0; }
+.ipd-facts dl > div { padding: 19px 0; border-bottom: 1px solid #edf1f5; }
+.ipd-facts dt { display: flex; align-items: center; gap: 9px; color: var(--ipd-muted); font-weight: 400; font-size: 13px; margin-bottom: 7px; }
+.ipd-facts dt .fa { width: 16px; text-align: center; color: var(--ipd-accent); }
+.ipd-facts dd { margin: 0; font-size: 15px; line-height: 1.7; font-weight: 600; overflow-wrap: anywhere; }
+.ipd-facts dd small { display: block; color: var(--ipd-muted); font-size: 12px; font-weight: 400; }
+.ipd-capacity { padding: 16px 18px; border: 1px solid #d1e9e0; background: #f0f8f4; border-radius: 10px; margin: 22px 0 18px; }
+.ipd-capacity > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: #316554; }
+.ipd-capacity strong { font-size: 28px; line-height: 1.3; color: #12664e; }
+.ipd-capacity strong small { font-size: 16px; font-weight: 400; }
+.ipd-capacity p { font-size: 12px; line-height: 1.6; margin: 9px 0 0; color: #426b5c; }
+.ipd-deadline-note { display: flex; gap: 9px; align-items: baseline; border-radius: 9px; border: 1px solid #eedbbe; background: #fff9ef; color: #805416; font-size: 13px; line-height: 1.65; padding: 12px; margin-bottom: 18px; }
+.ipd-application-note { color: var(--ipd-muted); font-size: 13px; line-height: 1.7; margin-bottom: 16px; }
+.ipd-back, .ipd-apply { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 46px; border-radius: 9px; padding: 12px 14px; font-size: 14px; font-weight: 600; text-align: center; }
+.ipd-back { border: 1px solid var(--ipd-border); color: #34546a; background: #fff; }
+.ipd-back:hover { background: #f4f8fa; color: var(--ipd-ink); }
+.ipd-apply { background: var(--ipd-accent); color: #fff; margin-bottom: 10px; border: 1px solid var(--ipd-accent); }
+.ipd-apply:hover { background: #0b614f; color: #fff; }
+.ipd-review { padding: 24px 28px; }
+.ipd-review h2 { font-size: 18px; margin-bottom: 14px; }
+.ipd-review h2 .fa { color: var(--ipd-accent); margin-right: 10px; }
+.ipd-policy { overflow: hidden; }
+.ipd-policy summary { display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 64px; padding: 20px 26px; color: var(--ipd-ink); font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+.ipd-policy summary::-webkit-details-marker { display: none; }
+.ipd-policy summary > span { display: flex; align-items: center; gap: 12px; }
+.ipd-policy summary .fa { color: var(--ipd-accent); }
+.ipd-policy[open] summary > .fa { transform: rotate(180deg); }
+.ipd-policy-content { padding: 0 26px 22px; color: var(--ipd-muted); font-size: 14px; line-height: 1.85; }
+.ipd-policy-content p { margin: 0; }
+.ipd-page a:focus-visible, .ipd-policy summary:focus-visible { outline: 3px solid #127763; outline-offset: 4px; }
+.ipd-academic .ia-academic { margin: 0; }
+.ipd-academic .ia-academic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ipd-academic .ia-academic-grid > :last-child { grid-column: 1 / -1; }
+@media (max-width: 1199px) {
+    .ipd-layout { grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
+    .ipd-facts { padding: 22px; }
+}
+@media (max-width: 991px) {
+    .ipd-layout { grid-template-columns: minmax(0, 1fr); }
+    .ipd-sidebar { order: -1; }
+    .ipd-facts dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .ipd-capacity { margin-top: 18px; }
+}
+@media (max-width: 575px) {
+    .ipd-breadcrumb { font-size: 12px; gap: 9px; margin-bottom: 16px; }
+    .ipd-hero { padding: 22px 20px; border-radius: 12px; }
+    .ipd-hero-top { gap: 10px; }
+    .ipd-page .ipd-eyebrow { font-size: 10px; letter-spacing: 1px; }
+    .ipd-status { font-size: 12px; padding: 6px 10px; }
+    .ipd-company { font-size: 14px; align-items: flex-start; gap: 10px; }
+    .ipd-meta { display: grid; gap: 12px; font-size: 13px; }
+    .ipd-navigation .internship-nav { gap: 4px; }
+    .ipd-navigation .internship-nav a { padding: 10px; font-size: 13px; }
+    .ipd-job-content { padding: 24px 20px 4px; }
+    .ipd-content-row { gap: 12px; grid-template-columns: 32px minmax(0, 1fr); padding: 22px 0; }
+    .ipd-content-icon { width: 32px; height: 32px; font-size: 16px; }
+    .ipd-content-row h3 { margin-top: 3px; font-size: 16px; }
+    .ipd-facts dl { display: block; }
+    .ipd-review { padding: 22px 20px; }
+    .ipd-policy summary { padding: 18px 20px; font-size: 14px; }
+    .ipd-policy-content { padding: 0 20px 20px; }
+    .ipd-academic .ia-academic-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ipd-page *, .ipd-page *::before, .ipd-page *::after { transition: none !important; animation: none !important; }
+}

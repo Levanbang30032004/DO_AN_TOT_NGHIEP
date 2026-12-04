@@ -1,5 +1,8 @@
 @{ var role = ViewData["DashboardRole"] as string; var root = ViewData["InternshipBase"] as string; }
-<div class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ THỰC TẬP</p><h1>@ViewData["Title"]</h1><p>Theo dõi từ đăng ký đến báo cáo thực tập.</p></div></div>
+@if (ViewData["InternshipCompactHeader"] is not true)
+{
+    <div class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ THỰC TẬP</p><h1>@ViewData["Title"]</h1><p>Theo dõi từ đăng ký đến báo cáo thực tập.</p></div></div>
+}
 <nav class="internship-nav" aria-label="Chức năng thực tập">
     @if (role == AppRoles.Admin) { <a href="@root">Đợt thực tập</a><a href="@root/Positions">Duyệt tin</a> }
     else if (role is AppRoles.Student or AppRoles.Employer) { <a href="@root">@(role == AppRoles.Student ? "Tìm vị trí" : "Tin tuyển của đơn vị")</a> }

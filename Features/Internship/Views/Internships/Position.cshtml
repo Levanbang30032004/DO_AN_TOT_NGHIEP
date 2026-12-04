@@ -1,13 +1,84 @@
 @model InternshipPositionDetails
-@{ ViewData["Title"] = Model.Position.Title; var role = ViewData["DashboardRole"] as string; }
-@section Styles { <link rel="stylesheet" href="~/css/internship-application.css" asp-append-version="true" /> }
-<partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
-<section class="x_panel"><div class="x_title"><h2>@Model.Position.Company</h2><div class="clearfix"></div></div><div class="x_content internship-copy">
-<p><strong>Đợt:</strong> @Model.Position.Round · <strong>Hạn:</strong> @InternshipText.Local(Model.Position.Deadline) (giờ Việt Nam)</p><p><strong>Địa điểm:</strong> @Model.Position.Location · <strong>Đã nhận/chỉ tiêu:</strong> @Model.Position.Taken / @Model.Position.Quota · @InternshipText.Status(Model.Position.Status)</p>
-<p><strong>Điều kiện học vụ:</strong> @Model.Eligibility</p>
-@if (Model.Academic is not null) { <partial name="~/Features/Internship/Views/Internships/_Academic.cshtml" model="Model.Academic" /> }
-@if (!string.IsNullOrWhiteSpace(Model.ReviewNote)) { <div class="internship-feedback"><strong>Nhận xét xét duyệt gần nhất</strong><p class="internship-pre">@Model.ReviewNote</p></div> }
-<h3>Mô tả công việc</h3><p class="internship-pre">@Model.Description</p><h3>Yêu cầu</h3><p class="internship-pre">@Model.Requirements</p><h3>Quyền lợi</h3><p class="internship-pre">@(Model.Benefits ?? "Chưa cập nhật")</p>
-@if(role == AppRoles.Student && Model.CanApply) { <a class="btn btn-success" asp-action="Apply" asp-route-id="@Model.Position.Id">Nộp hồ sơ ứng tuyển</a> }
-<a class="btn btn-default" asp-action="@(role == AppRoles.Admin ? "Positions" : "Index")">Quay lại danh sách</a>
-</div></section>
+@inject TimeProvider PositionClock
+@{
+    ViewData["Title"] = Model.Position.Title;
+    ViewData["InternshipCompactHeader"] = true;
+    var role = ViewData["DashboardRole"] as string;
+    var position = Model.Position;
+    var listAction = role == AppRoles.Admin ? "Positions" : "Index";
+    var remaining = Math.Max(0, position.Quota - position.Taken);
+    var deadlinePassed = position.Deadline < PositionClock.GetUtcNow().UtcDateTime;
+    var statusClass = position.Status == "Approved" ? "is-approved" : position.Status == "Rejected" ? "is-rejected" : "is-pending";
+    string DisplayContent(string? value) => string.IsNullOrWhiteSpace(value) ? "Chưa cập nhật" : value;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/internship-application.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/internship-position.css" asp-append-version="true" />
+}
+<div class="ipd-page">
+    <nav class="ipd-breadcrumb" aria-label="Đường dẫn">
+        <a asp-action="@listAction">Tin tuyển thực tập</a><i class="fa fa-angle-right" aria-hidden="true"></i><span aria-current="page">Chi tiết vị trí</span>
+    </nav>
+    <header class="ipd-hero">
+        <div class="ipd-hero-top"><p class="ipd-eyebrow">CƠ HỘI THỰC TẬP</p><span class="ipd-status @statusClass"><span class="ipd-status-dot" aria-hidden="true"></span>@InternshipText.Status(position.Status)</span></div>
+        <h1>@position.Title</h1>
+        <p class="ipd-company"><i class="fa fa-building-o" aria-hidden="true"></i><span>@position.Company</span></p>
+        <div class="ipd-meta">
+            <span><i class="fa fa-map-marker" aria-hidden="true"></i>@DisplayContent(position.Location)</span>
+            <span><i class="fa fa-users" aria-hidden="true"></i>Chỉ tiêu: @position.Quota sinh viên</span>
+            <span><i class="fa fa-calendar-o" aria-hidden="true"></i>Hạn nộp: @InternshipText.Local(position.Deadline)</span>
+        </div>
+    </header>
+    <div class="ipd-navigation"><partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" /></div>
+    @if(role is AppRoles.Employer or AppRoles.Admin && position.Status=="Pending")
+    {
+        <div class="alert alert-info" role="status">Tin đang chờ Admin xét duyệt, chưa công khai và chưa gửi thông báo tuyển dụng cho sinh viên.</div>
+    }
+    <div class="ipd-layout">
+        <div class="ipd-main">
+            <section class="ipd-card ipd-job-content" aria-labelledby="job-content-title">
+                <div class="ipd-section-heading"><p class="ipd-eyebrow">VỀ VỊ TRÍ NÀY</p><h2 id="job-content-title">Thông tin công việc</h2></div>
+                <div class="ipd-content-row"><span class="ipd-content-icon"><i class="fa fa-file-text-o" aria-hidden="true"></i></span><div><h3>Mô tả công việc</h3><p class="ipd-copy">@DisplayContent(Model.Description)</p></div></div>
+                <div class="ipd-content-row"><span class="ipd-content-icon"><i class="fa fa-check-square-o" aria-hidden="true"></i></span><div><h3>Yêu cầu ứng viên</h3><p class="ipd-copy">@DisplayContent(Model.Requirements)</p></div></div>
+                <div class="ipd-content-row"><span class="ipd-content-icon"><i class="fa fa-gift" aria-hidden="true"></i></span><div><h3>Quyền lợi</h3><p class="ipd-copy">@DisplayContent(Model.Benefits)</p></div></div>
+            </section>
+            @if (Model.Academic is not null)
+            {
+                <div class="ipd-academic"><partial name="~/Features/Internship/Views/Internships/_Academic.cshtml" model="Model.Academic" /></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.ReviewNote))
+            {
+                <section class="ipd-card ipd-review"><h2><i class="fa fa-comment-o" aria-hidden="true"></i>Nhận xét xét duyệt gần nhất</h2><p class="ipd-copy">@Model.ReviewNote</p></section>
+            }
+            <details class="ipd-card ipd-policy">
+                <summary><span><i class="fa fa-graduation-cap" aria-hidden="true"></i>Điều kiện tham gia thực tập</span><i class="fa fa-angle-down" aria-hidden="true"></i></summary>
+                <div class="ipd-policy-content"><p>@Model.Eligibility</p></div>
+            </details>
+        </div>
+        <aside class="ipd-sidebar" aria-label="Thông tin tuyển dụng">
+            <section class="ipd-card ipd-facts">
+                <h2>Thông tin tuyển dụng</h2>
+                <dl>
+                    <div><dt><i class="fa fa-calendar-check-o" aria-hidden="true"></i>Đợt thực tập</dt><dd>@position.Round</dd></div>
+                    <div><dt><i class="fa fa-map-marker" aria-hidden="true"></i>Địa điểm làm việc</dt><dd>@DisplayContent(position.Location)</dd></div>
+                    <div><dt><i class="fa fa-clock-o" aria-hidden="true"></i>Hạn nộp hồ sơ</dt><dd>@InternshipText.Local(position.Deadline)<small>Giờ Việt Nam (UTC+7)</small></dd></div>
+                </dl>
+                <div class="ipd-capacity"><div><span>Đã tiếp nhận</span><strong>@position.Taken <small>/ @position.Quota</small></strong></div><p>Còn @remaining chỗ theo chỉ tiêu tuyển dụng</p></div>
+                @if (deadlinePassed)
+                {
+                    <p class="ipd-deadline-note"><i class="fa fa-info-circle" aria-hidden="true"></i><span>Đã hết hạn nộp hồ sơ của tin tuyển dụng này.</span></p>
+                }
+                @if (role == AppRoles.Student && Model.CanApply)
+                {
+                    <a class="ipd-apply" asp-action="Apply" asp-route-id="@position.Id"><i class="fa fa-paper-plane-o" aria-hidden="true"></i>Nộp hồ sơ ứng tuyển</a>
+                }
+                else if (role == AppRoles.Student)
+                {
+                    <p class="ipd-application-note">@Model.ApplicationBlockReason</p>
+                    @if(Model.Academic?.CanRegister!=true) { <p class="ipd-application-note">Liên hệ nhà trường/Admin để đối chiếu học vụ và danh sách đăng ký học phần thực tập.</p> }
+                }
+                <a class="ipd-back" asp-action="@listAction"><i class="fa fa-arrow-left" aria-hidden="true"></i>Quay lại danh sách</a>
+            </section>
+        </aside>
+    </div>
+</div>

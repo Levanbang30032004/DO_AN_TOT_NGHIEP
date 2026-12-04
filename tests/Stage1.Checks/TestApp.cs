@@ -237,10 +237,19 @@ internal sealed class ChecksClock : TimeProvider, Microsoft.Extensions.Internal.
 internal sealed class CheckCommandCounter : DbCommandInterceptor
 {
     public bool FailAudit {get;set;}
-    private int reads, writes;
+    private int reads, writes, failures, timeouts;
     public int Reads => Volatile.Read(ref reads);
     public int Writes => Volatile.Read(ref writes);
-    public void Reset() { Interlocked.Exchange(ref reads, 0); Interlocked.Exchange(ref writes, 0); }
+    public int Failures => Volatile.Read(ref failures);
+    public int SqlTimeouts => Volatile.Read(ref timeouts);
+    public void Reset() { Interlocked.Exchange(ref reads, 0); Interlocked.Exchange(ref writes, 0); Interlocked.Exchange(ref failures,0); Interlocked.Exchange(ref timeouts,0); }
+    private void Failed(CommandErrorEventData data)
+    {
+        Interlocked.Increment(ref failures);
+        if(data.Exception is SqlException {Number:-2})Interlocked.Increment(ref timeouts);
+    }
+    public override void CommandFailed(DbCommand command,CommandErrorEventData data)=>Failed(data);
+    public override Task CommandFailedAsync(DbCommand command,CommandErrorEventData data,CancellationToken cancellationToken=default){Failed(data);return Task.CompletedTask;}
     private void Count(DbCommand command)
     {
         if (command.CommandText.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase)) Interlocked.Increment(ref reads);

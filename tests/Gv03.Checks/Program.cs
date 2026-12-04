@@ -30,6 +30,10 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--auth-resource-ram"})){await AuthResourceChecks();return;}
+    if(args.SequenceEqual(new[]{"--login-emergency-read-only"})){await LoginEmergencyReadOnly();return;}
+    if(args.SequenceEqual(new[]{"--confirm-main-supervision","--owner-authorized"})){await ConfirmOfficialMain();return;}
+    if(args.SequenceEqual(new[]{"--main-supervision-read-only"})){await MainSupervisionReadOnly();return;}
     if(args.Length==0||args[0]=="--unit") {Unit();return;}
     if(args.SequenceEqual(new[]{"--mvc-contract","--verify-existing-add-gv03"})){Contracts();return;}
     if(args.SequenceEqual(new[]{"--browser-shared","--allow-test-database-writes"})){await Browser();return;}

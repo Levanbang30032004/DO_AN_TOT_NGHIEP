@@ -1,5 +1,31 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+## Phân công chính thức và mã khóa — 03/12/2026
+
+Chủ dự án đã phê duyệt và triển khai sửa ràng buộc GV-03: đối chiếu khóa
+bằng khóa ngoại của phiên bản chương trình đã xác nhận, không so nhãn lớp
+K63 với mã quản trị khóa 0001. Giữ nguyên GPA, đúng scope/chương trình,
+khoa/ngành, trạng thái/thời gian, tài khoản, định mức và bảo toàn lịch sử.
+Thực tập #5 đã xác nhận 318 sinh viên (158 PDF + 160 tự động), ba thiếu GPA
+giữ đăng ký nhưng chưa phân công; khóa luận #2 còn Draft. Không xác nhận
+lại các danh sách/phân công đã lưu. Nguồn đối chiếu roundId=0 vẫn là nguồn
+dự kiến độc lập; trạng thái chính thức lấy từ đăng ký của đúng học phần/đợt.
+
+## Chỉnh sửa hồ sơ giảng viên — 03/12/2026
+
+Theo yêu cầu chủ dự án, giảng viên tự cập nhật họ tên, email đăng nhập, số
+điện thoại, học vị và chuyên môn của chính mình. Mã giảng viên, khoa, vai trò
+và hạn mức vẫn qua Admin; không nhận UserId đích hay các trường học vụ từ
+biểu mẫu tự sửa. Những mô tả cũ khóa toàn bộ học vị/chuyên môn và chỉ sửa
+điện thoại không còn áp dụng cho hồ sơ giảng viên. Vai trò khác giữ nguyên.
+
+Email mới cần hợp lệ, duy nhất, có mật khẩu hiện tại; đổi thành công phải
+đăng nhập lại. Không đổi mật khẩu, tự kích hoạt tài khoản hay đổi quyền.
+Thu hồi phiên cũ và liên kết khôi phục đã cấp trước thay đổi email; kiểm
+token và đổi mật khẩu qua liên kết khôi phục trong cùng transaction.
+Kiểm phiên bản hồ sơ khi lưu để tránh ghi đè cập nhật mới; audit trước/sau
+cho hồ sơ giảng viên, không lưu mật khẩu/hash trong nội dung audit.
+
 ## Cho phép bổ sung bộ trình diễn tổng hợp — 02/12/2026
 
 Chủ dự án xác nhận phương án 2: được bổ sung tài khoản/hồ sơ/đợt và nội

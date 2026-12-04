@@ -128,7 +128,7 @@ internal static class ProvisioningInMemoryChecks
             new ConfiguredEmailSender(new DemoEnvironment(), configuration, new SystemSmtpTransport()));
         var controller = new AccountController(accounts, recovery, db, new RegistrationService(db, hasher),
             new InitialPasswordService(protection, db, accounts, hasher, configuration),
-            new AccountProfileService(db, new PrivateAvatarFiles(new DemoEnvironment(), configuration, NullLogger<PrivateAvatarFiles>.Instance)),
+            new AccountProfileService(db, new PrivateAvatarFiles(new DemoEnvironment(), configuration, NullLogger<PrivateAvatarFiles>.Instance), accounts),
             NullLogger<AccountController>.Instance);
         controller.ControllerContext = new ControllerContext { HttpContext = context,
             RouteData = new Microsoft.AspNetCore.Routing.RouteData(), ActionDescriptor = new ControllerActionDescriptor() };

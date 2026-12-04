@@ -51,6 +51,14 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
         return new(r.Department,r.Status,students,enrollments,lecturers,fingerprint);
     }
     private CourseEligibilityAssessment Assess(Models.Entities.Student s,string module,int round,int dept)=>CourseEnrollmentEligibility.Assess(s,module,round,dept,enrollmentSource,clock);
+    public async Task<int> DefaultRoundAsync(string module,int actor)
+    {
+        await AdminAsync(actor);Require(module is "Internship" or "Thesis","Học phần không hợp lệ.");
+        var enrolled=db.CourseEnrollments.AsNoTracking().Where(e=>e.RegistrationStatus=="Enrolled");
+        return module=="Internship"
+            ?await enrolled.Where(e=>e.InternshipRoundId!=null&&db.InternshipRounds.Any(r=>r.InternshipRoundId==e.InternshipRoundId&&r.Status!="Closed")).Select(e=>e.InternshipRoundId!.Value).Distinct().OrderByDescending(id=>id).FirstOrDefaultAsync()
+            :await enrolled.Where(e=>e.ThesisRoundId!=null&&db.ThesisRounds.Any(r=>r.ThesisRoundId==e.ThesisRoundId&&r.Status!="Closed")).Select(e=>e.ThesisRoundId!.Value).Distinct().OrderByDescending(id=>id).FirstOrDefaultAsync();
+    }
     public async Task<SupervisionPage> ListAsync(string module,int round,string? search,string? filter,int? lecturerId,int page,int actor)
     {
         await AdminAsync(actor);Require(module is "Internship" or "Thesis","Học phần không hợp lệ.");
@@ -59,18 +67,21 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
         var plan=drafts.Read();if(plan?.Modules?.Contains(module)!=true)plan=null;
         var school=plan?.Rows.ToDictionary(x=>x.StudentId)??[];
         var eligibleIds=new HashSet<int>();
-        var rows=new List<SupervisionStudent>();SupervisorRow[] lecturers=[];var assigned=0;var eligible=0;
+        var rows=new List<SupervisionStudent>();SupervisorRow[] lecturers=[];var assigned=0;var eligible=0;var officialStudents=0;var pdfStudents=0;string? roundStatus=null;
         if(round>0) {
-            var snapshot=await ReadAsync(module,round);lecturers=snapshot.Lecturers;
-            foreach(var s in snapshot.Students) {
+            var snapshot=await ReadAsync(module,round);lecturers=snapshot.Lecturers;roundStatus=snapshot.Status;
+            var registered=snapshot.Enrollments.Where(e=>e.RegistrationStatus=="Enrolled").Select(e=>e.StudentId).ToHashSet();
+            officialStudents=registered.Count;pdfStudents=school.Values.Count(r=>r.Source=="School"&&registered.Contains(r.StudentId));
+            foreach(var s in snapshot.Students.Where(s=>registered.Contains(s.StudentId))) {
                 var es=snapshot.Enrollments.Where(e=>e.StudentId==s.StudentId).ToArray();var e=es.Length==1?es[0]:null;
                 var assessment=Assess(s,module,round,snapshot.Department);if(assessment.CanRegister){eligible++;eligibleIds.Add(s.StudentId);}
                 var official=e?.SupervisorLecturerId!=null&&e.RegistrationStatus=="Enrolled";if(official)assigned++;
                 var draft=school.GetValueOrDefault(s.StudentId);
                 var name=official?e!.SupervisorLecturer?.LecturerNavigation.FullName:draft?.LecturerSourceName;
+                var reason=official?"Đã phân công chính thức":!assessment.CanRegister?assessment.Reason:draft?.Issue!=null?"Cần đối chiếu: "+draft.Issue:draft?.Source=="School"?"Giảng viên theo nguồn PDF; chưa xác nhận phân công cho đợt này.":"Chờ phân công giảng viên theo định mức của đợt.";
                 rows.Add(new(s.StudentId,e?.EnrollmentId??0,s.StudentCode,s.StudentNavigation.FullName,s.Class.ClassName,s.Gpa,
                     official?e!.SupervisorLecturerId:draft?.LecturerId,name,official?"Official":draft!=null?"Draft":"Unassigned",
-                    official?"Đã phân công chính thức":draft!=null?DraftReason(draft):assessment.Reason,e==null?"":Convert.ToHexString(e.RowVersion),official?e!.AssignmentSource:draft?.Source));
+                    reason,e==null?"":Convert.ToHexString(e.RowVersion),official?e!.AssignmentSource:draft?.Source));
             }
         } else if(plan!=null) {
             var ids=school.Keys.ToArray();var students=await db.Students.AsNoTracking().Include(s=>s.Class).Include(s=>s.StudentNavigation).Where(s=>ids.Contains(s.StudentId)).OrderBy(s=>s.StudentCode).ToArrayAsync();
@@ -85,11 +96,11 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
         if(filter is "Official" or "Draft" or "Unassigned")query=query.Where(r=>r.Status==filter);
         if(filter=="Eligible")query=query.Where(r=>eligibleIds.Contains(r.Id));
         var result=query.ToArray();page=InternshipSupport.Page(page,result.Length);
-        return new(module,round,search,filter,lecturerId,page,result.Length,rounds,lecturers,result.Skip((page-1)*20).Take(20).ToArray(),assigned,eligible,unassigned,school.Values.Count(r=>r.Source=="School"),plan?.CourseReference);
+        return new(module,round,search,filter,lecturerId,page,result.Length,rounds,lecturers,result.Skip((page-1)*20).Take(20).ToArray(),assigned,eligible,unassigned,school.Values.Count(r=>r.Source=="School"),plan?.CourseReference){OfficialStudents=officialStudents,PdfStudents=pdfStudents,RoundStatus=roundStatus};
     }
     private static string DraftReason(SchoolSupervisionRow d)=>(d.RegistrationStatus=="Reserved"?"Đăng ký giữ chỗ · không chuyển thành đăng ký chính thức. ":"")+
-        (d.Issue!=null?"Cần đối chiếu: "+d.Issue+". ":"")+(d.Source=="School"?"Phân công theo PDF":d.Source=="Existing"?"Giữ giảng viên đã có":"Phân công bổ sung trình diễn")+
-        " · dự kiến cho cả hai học phần; chưa xác nhận GPA và danh sách học phần chính thức. Định mức trình diễn do chủ dự án cấu hình, không phải định mức nhà trường.";
+        (d.Issue!=null?"Cần đối chiếu: "+d.Issue+". ":"")+(d.Source=="School"?"Giảng viên theo nguồn PDF":d.Source=="Existing"?"Giữ thông tin phân công cũ":"Gợi ý phân công đã lưu")+
+        ". Bản đối chiếu nguồn chưa thay phân công chính thức của từng đợt học phần.";
     private async Task LockAsync()
     {
         await ManagementSupport.LockAsync(db);

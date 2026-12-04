@@ -1,5 +1,539 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- login-database-recurrence-20261203:start -->
+## Kiểm lại thông báo chưa kết nối dữ liệu khi đăng nhập — 03/12/2026
+
+Ảnh mới là nhánh catch SqlException của POST Account/Login; chưa thể kết luận
+mật khẩu sai. Lấy mẫu thực tế: RAM 0,37–0,42 GiB, SQL Server service vẫn Running,
+chỉ một host người dùng PID16028 chạy artifacts tại5107; Open SQL timeout mã -2
+sau 7109 ms, trước khi chạy SELECT1. C/F còn 91,28/43,10 GiB. Không dừng host,
+SQL session hoặc sửa cấu hình để vượt lỗi; không build hay mở thêm Chrome.
+Sau khi chủ dự án giải phóng RAM: Windows khả dụng1,55 GiB; Open45ms, SELECT1
+32ms, COUNT Users16ms (366 tài khoản), không request blocking. SQL vẫn báo
+physical memory low ở mẫu này, vì vậy chưa khẳng định tài nguyên đã ổn định lâu dài.
+HTTP tuần tự trên chính host5107: đăng nhập/dashboard Admin147/920ms,
+Student100/232ms, Lecturer97/219ms, Employer96/248ms; các trang profile/phân công/
+doanh nghiệp/thực tập liên quan HTTP200, không timeout trong các phản hồi kiểm.
+Dùng tài khoản được phép lưu cục bộ; không kiểm mật khẩu riêng của chủ dự án,
+không reset mật khẩu, ghi nghiệp vụ, đổi schema/CommandTimeout hoặc chạy lại bộ
+hồi quy. Không sửa mã nguồn trong lượt kiểm lại này. Giữ host người dùng đang chạy.
+Bằng chứng HTTP mới tại workspace
+`.qa/student-dashboard-timeout-20261203/http-before.json` (tên phase của runner
+tái sử dụng; đây là lượt kiểm sau giải phóng RAM mới nhất). C/F sau giải phóng
+91,06/43,10 GiB. Không stage/commit/push.
+<!-- login-database-recurrence-20261203:end -->
+
+<!-- student-dashboard-memory-20261203:start -->
+## Timeout thống kê dashboard Student — 03/12/2026
+
+Stack trace mới xác định `DashboardService.GetAsync` nhánh Student, khi dựng
+bốn thẻ thống kê sau xác thực; không phải thông báo sai mật khẩu. Chưa xác định
+SELECT nào trong năm CountAsync từ dòng42 vì log không kèm câu SQL/thời điểm.
+Đầu lượt RAM0,55GiB, CPU22%, C/F91,28/43,10GiB. SQL lấy mẫu báo available422MiB,
+`Available physical memory is running low`, `process_physical_memory_low=true`.
+Không thấy transaction người dùng dang dở, blocking hoặc memory grant chờ;
+request nền QUERY STORE ASYNC FLUSH/WRITELOG, blocking0, không phải importer.
+Năm SELECT tương đương metric cho hồ sơ chủ dự án chạy12–68ms; SELECT1 43ms.
+Không có bằng chứng cần sửa công thức/đếm hoặc thêm index/schema vào lượt này.
+
+Runtime build web mặc định `System.GC.Server=true`; máy có16 logical CPU và
+11,69GiB RAM, còn các host kiểm trước đặt `DOTNET_gcServer=0`. Đã bổ sung biến
+GC này cho cả profile http/https Development trong Properties/launchSettings.json
+để lệnh dotnet run cục bộ dùng Workstation GC. Program.cs ghi GC mode và số CPU
+ở log Development, không ghi danh tính, mật khẩu/connection string/keys. Đây là
+biện pháp giảm áp lực bộ nhớ cục bộ, chưa phải bằng chứng loại bỏ mọi timeout
+khi Windows tiếp tục thiếu RAM. Không đổi cấu hình SQL Server hoặc CommandTimeout.
+Tham chiếu Microsoft: https://learn.microsoft.com/en-us/dotnet/core/compatibility/deployment/9.0/envvar-precedence
+
+Chủ dự án đã tự dừng host cũ. Build riêng web vào artifacts đạt 0 lỗi/0 cảnh báo
+(16,99 giây). Chạy đúng `dotnet run` với profile http, xóa biến GC kế thừa trong
+runner để kiểm chính cấu hình launchSettings; log xác nhận Workstation GC, 16 CPU.
+Đăng nhập → dashboard HTTP tuần tự trên main: Admin 806/805 ms, Student 105/229 ms,
+Lecturer 76/168 ms, Employer 115/244 ms. Profile và các trang phân công/doanh nghiệp/
+thực tập liên quan trả HTTP200. Một Chrome, bốn vai trò tuần tự đạt 21/21 kiểm:
+đăng nhập, dashboard, tiến độ, chặn truy cập chéo vai trò; không JavaScript error,
+HTTP500 hoặc thao tác ghi nghiệp vụ. Log host cuối: 0 SQL command failure/timeout.
+Đối chiếu SHA256 trước/sau 10 bảng main đạt, gồm Users, Students, Companies,
+InternshipPositions, InternshipRounds, CourseEnrollments, CourseEnrollmentBatches,
+InternshipApplications, InternshipPlacements và Notifications. Không sửa dữ liệu,
+mật khẩu, schema, cấu hình SQL hoặc CommandTimeout. SQL sau kiểm không còn báo
+process_physical_memory_low; đây là kết quả lấy mẫu, không bảo đảm hết timeout
+nếu máy lại thiếu RAM. Working set host sau kiểm khoảng 194,7 MiB; không coi là
+phép đo đối chứng trước/sau. RAM cuối 1,67 GiB; C/F trống 91,28/43,10 GiB.
+Đã đối chiếu manifest và dừng riêng host/launcher tác vụ; cổng5107 trống khi bàn giao.
+Chạy từ `F:\DO_AN_TOT_NGHIEP\source\DoAnTotNghiep`:
+`dotnet run --no-build --no-restore --artifacts-path artifacts --launch-profile http`.
+Mở http://localhost:5107; log phải có `Local runtime GC: Workstation`.
+Checkpoint/diagnosis/runner tại workspace `.qa/student-dashboard-timeout-20261203`,
+build log tại Git root `.qa/test-results/student-dashboard-timeout-20261203/build.log`.
+Không chạy lại toàn bộ bộ kiểm, không reset DB/mật khẩu, không stage/commit/push.
+<!-- student-dashboard-memory-20261203:end -->
+
+<!-- allocation-navigation-20261203:start -->
+## Sửa 404 khi lọc phân bổ sau khi xem trước — 03/12/2026
+
+URL phản ánh: GET `/Admin/InternshipAllocation/Preview?roundId=5&...&lecturerId=1333`.
+Sau POST Preview lỗi nhập liệu, controller hiển thị lại Index tại URL Preview;
+form GET bộ lọc thiếu action nên gửi lại vào endpoint chỉ nhận POST và gặp404.
+Đã đặt `asp-action="Index"` cho form lọc, thêm GET Preview chỉ chuyển về Index
+và giữ các tham số đợt/tìm kiếm/trạng thái/doanh nghiệp/lớp/GV/trang. GET không
+tạo bản xem trước hoặc xác nhận phân bổ; POST giữ CSRF, kiểm quyền và nghiệp vụ.
+Tệp: `Areas/Admin/Controllers/InternshipAllocationController.cs`,
+`Areas/Admin/Views/InternshipAllocation/Index.cshtml`; kiểm riêng tại
+`tests/Gv08.Checks/AllocationNavigationChecks.cs`, mode
+`--allocation-navigation-read-only`, dùng main TestServer với interceptor SELECT-only.
+Đã build artifacts 0 lỗi/0 cảnh báo (31,03 giây), main TestServer SELECT-only
+10/10 đạt; Chrome thực tế22/22 đạt, gồm URL cũ phục hồi200, giữ bộ lọc GV,
+submit bộ lọc đúng Index, POST vẫn giữ CSRF, không tạo/xác nhận phân bổ bằng GET.
+Kiểm kèm phản ánh Admin hiện chữ thô: bảy CSS có version đều HTTP200/text/css,
+font và sidebar navy áp dụng đúng trong Chrome mới và sau reload; đã xem ảnh.
+Không tái hiện mất CSS; request lỗi ban đầu từ trình duyệt người dùng chưa có
+bằng chứng, không khẳng định do cache hoặc sửa static middleware theo suy đoán.
+Host kiểm cuối0 SQL command failure/timeout. Dừng đúng host tác vụ3628 sau
+đối chiếu manifest/PID/command/cổng;5107 trống. RAM cuối1,92GiB, C/F91,56/43,10GiB.
+Chủ dự án chạy `dotnet run --no-build --no-restore --artifacts-path artifacts`
+từ Git root rồi Ctrl+F5 tại `/Admin`; không mở trùng host. Bằng chứng/ảnh tại
+workspace `.qa/allocation-navigation-20261203`, log tại `.qa/test-results/allocation-navigation-20261203`.
+Không thay đối tác/chỉ tiêu/GPA, không tự xác nhận phân bổ hoặc chạy lại bộ hồi quy.
+<!-- allocation-navigation-20261203:end -->
+
+<!-- allocation-preview-review-20261203:start -->
+## Phản ánh xem trước phân bổ nhưng vẫn chưa phân bổ — 03/12/2026
+
+Ảnh người dùng: phương án Demo=true, 0/14 dòng hợp lệ; chế độ trình diễn chỉ
+xem trước/xuất, không tạo bố trí chính thức. Đã kiểm main bằng SELECT nhỏ:
+thực tập #5 có 0 InternshipPlacements còn hiệu lực; vị trí #2/HQC có quota5,
+Approved nhưng AllocationEnabled=false; doanh nghiệp #14 PartnershipStatus=None,
+VerificationStatus=Approved. Các doanh nghiệp #334/#338 cũng chưa thiết lập
+hợp tác. Đây là điều kiện nguồn chưa sẵn sàng, không tự bật hợp tác hoặc quota.
+Nút xem trước/kiểm tra lại không thay bước Confirm; Confirm chính thức tạo
+PendingApproval, sau đó Employer phản hồi tại `/Employer/Allocations`.
+Khi có căn cứ hợp tác/chỉ tiêu, Admin quản lý tại `/Admin/Partners`, bật vị trí
+nhận phân bổ phù hợp đợt; tạo phương án không chọn trình diễn và xác nhận các
+dòng đạt. Không tự tăng5 thành14 hoặc bỏ kiểm học vụ/GVHD. Dòng GVHD chưa liên
+kết trong ảnh dùng nguồn dự kiến của chế độ Demo; phải đối chiếu luồng chính thức.
+Một lần Open SQL timeout khi RAM0,95GiB; SELECT nhỏ sau đó đọc được. Không sửa
+code/schema/data, không build/kiểm ghi hoặc dừng host người dùng29344.
+<!-- allocation-preview-review-20261203:end -->
+
+<!-- login-recheck-20261203:start -->
+## Kiểm lại phản ánh SQL timeout khi đăng nhập — 03/12/2026
+
+Chủ dự án xác nhận lỗi phát sinh khi đăng nhập. Đầu lượt RAM khả dụng 0,66 GiB,
+CPU 16%, C/F 91,65/43,10 GiB. Host người dùng PID14448 đang chạy đúng artifacts
+trên5107; không mở host thứ hai, không dừng/thay phiên người dùng.
+Sau khi giải phóng RAM, HTTP tuần tự đăng nhập → dashboard bốn vai trò đạt:
+Admin 151/255 ms, Student 61/94 ms, Lecturer 77/152 ms, Employer 85/216 ms.
+Profile/phân công/doanh nghiệp liên quan trả HTTP200. Một Chrome, bốn context
+tuần tự đạt 21/21: đăng nhập thật, dashboard, tiến độ, chặn truy cập chéo vai trò;
+không JavaScript error/HTTP500 hoặc POST nghiệp vụ trong lượt này.
+
+Lấy mẫu SQL: SELECT1 69 ms, không có blocking/session người dùng khác,
+transaction chưa hoàn tất hoặc memory grant đang chờ tại thời điểm đo.
+SQL ghi nhận các wait THREADPOOL/RESOURCE_SEMAPHORE/QUERY_COMPILE trong lịch sử;
+các số cộng dồn này không chứng minh truy vấn cụ thể của lần lỗi vừa phản ánh.
+Đoạn log Query10100/-2 thiếu SQL/route/timestamp, nên chưa xác định chính xác
+SELECT gây lỗi đó. Chưa tái hiện lỗi sau khi RAM tăng 1,6–1,8 GiB; thiếu bộ nhớ
+là yếu tố nghi ngờ có cơ sở, không kết luận chỉ từ stack trace.
+
+Không sửa code, build lại, tăng timeout, đổi SQL Server, tắt verifier, reset
+mật khẩu hoặc ghi nghiệp vụ để xử lý phản ánh này. Giữ website5107 cho người
+dùng; chỉ đóng Chrome kiểm của tác vụ. Checkpoint và chẩn đoán private tại
+workspace `.qa/course-list-timeout-20261203` (tên thư mục ban đầu theo trang
+học phần vừa mở; phạm vi đã chuyển đúng sang đăng nhập sau khi người dùng làm
+rõ). Không chạy lại Native/42 Chrome tuyển dụng/11 main read-only đã đạt.
+Cuối lượt RAM 1,72 GiB, C/F 91,73/43,10 GiB; host14448 vẫn giữ cổng5107.
+<!-- login-recheck-20261203:end -->
+
+<!-- recruitment-review-20261203:start -->
+## Tuyển dụng thực tập và thông báo — 03/12/2026
+
+Đã chẩn đoán main bằng SELECT: có hai tin Approved, không có Pending/Rejected/
+Closed. Tin #1 thuộc đợt #1 đã Closed, hết hạn 28/11/2026 23:59 và đủ chỉ tiêu.
+Tin #2 “Kĩ Sư” của HQC (CompanyId/EmployerUserId 14), đợt #5/khoa #1,
+doanh nghiệp hợp lệ nhưng hạn tin 02/12/2026 11:40 đã hết. Đợt #5 vẫn Open,
+có 321 đăng ký chính thức, 318 đạt GPA/đúng phạm vi và ba thiếu GPA; chưa có
+hồ sơ ứng tuyển tin #2. Gia hạn đợt không tự gia hạn từng tin tuyển.
+
+Tin #2 duyệt 01/12/2026 23:46; tiếp nhận học phần 02/12/2026 22:38 (UTC+7),
+sau hạn tin. Vì thế lúc duyệt chưa có người nhận đủ học vụ; luồng cũ chưa gửi
+bổ sung. SQL có thông báo cho Admin/Employer, không có thông báo vị trí cho
+Student. Không sửa số chuông, hạn tin hoặc dữ liệu để vượt điều kiện.
+
+Đã sửa mã: thông báo nêu công ty/vị trí/hạn; Admin đếm Pending; Student thấy
+lý do thiếu học vụ/đã ứng tuyển/đã phân công. Bổ sung Admin xem trước và xác
+nhận gửi thông báo bổ sung, token 15 phút gắn người/tin/phiên bản/tập người nhận,
+kiểm lại Serializable, chống trùng kể cả thông báo đã đọc, chặn tin hết hạn.
+Không tự gửi bù từ GET hoặc bật worker. Không đổi schema, GPA, mật khẩu.
+
+Build cuối web/Gv08.Checks đạt 0 lỗi/0 cảnh báo (23,51 giây). Native tuyển dụng
+27/27 đạt, có kiểm CV riêng tư, tiếp nhận/từ chối và chống trùng. MainReadOnly
+11/11 đạt, interceptor SELECT-only, học vụ 321/318 và số chuông khớp SQL.
+Tin #1/#2 đọc 447/23 ms trong lượt này. Chrome tổng hợp 42 mục đạt qua các
+checkpoint, đủ tạo/duyệt tin, nộp/tải CV, từ chối/tiếp nhận, thông báo kết quả,
+chuông, desktop/mobile và biểu mẫu bị chặn khi đã phân công. Chrome main
+32/32 đạt, chỉ đọc; POST đăng nhập đến trang tuyển dụng Admin 2.991 ms,
+Employer 459 ms, Student 585 ms (mỗi vai trò một lượt, không phải benchmark).
+Host main cuối không có SQL command failure/timeout. SHA256 10 bảng liên quan
+trước/sau giống nhau, gồm cả Users/Students/Companies/Notifications và các bảng
+tin, đợt, học phần, hồ sơ/phân công. Main không có POST nghiệp vụ.
+RAM có lúc 0,65–1,07 GiB nên guard đã chặn; trước build cuối 2,37 GiB,
+sau kiểm 1,90 GiB. C/F cuối 91,83/43,10 GiB. Hai lượt chẩn đoán
+có timeout; tách SELECT nhỏ đo lại 22/46/237 ms (SELECT1/tin/tổng đợt), không
+thấy request/blocking còn chạy tại mẫu sau. Không tăng timeout hoặc đổi SQL.
+
+Chi tiết từng tin, mốc thời gian và hướng dẫn trải nghiệm:
+`source/DoAnTotNghiep/docs/internship-recruitment-review-20261203.md` (workspace)
+hoặc `docs/internship-recruitment-review-20261203.md` (Git root).
+Kiểm riêng: `scripts/check-recruitment.ps1 -Mode Native`, `-Mode MainReadOnly`,
+`-Mode Browser`. Native chỉ dùng DB tổng hợp hiện có, hồ sơ/chương trình tổng
+hợp đã có và checkpoint `.qa/test-results/recruitment-20261203`; không seed/
+reset hoặc tạo DB/tài khoản. Main chỉ đọc. Host kiểm Chrome là loopback tạm,
+chỉ dùng DB tổng hợp và đã dừng; không mở lại demo5117. Host main kiểm ở5107
+cũng đã dừng, cổng trống để chủ dự án tự chạy từ Git root:
+`dotnet run --no-build --no-restore --artifacts-path artifacts`.
+Tin thật #2 vẫn cần doanh nghiệp sửa hạn có căn cứ và Admin duyệt lại nếu
+tiếp tục tuyển; không tự thay hạn/gửi bù. Không stage/commit/push, không chạy
+lại các kiểm toàn hệ thống đã đạt. Chi tiết và giới hạn số đo có trong tài liệu.
+<!-- recruitment-review-20261203:end -->
+
+<!-- internship-position-ui-20261203:start -->
+## Giao diện chi tiết tin tuyển thực tập — 03/12/2026
+
+Thiết kế lại trang Position dùng chung cho Admin/Student/Employer theo màu
+navy–mint hiện có: tiêu đề, doanh nghiệp và trạng thái ở phần đầu; nội dung
+công việc/yêu cầu/quyền lợi tách rõ; đợt, địa điểm, hạn nộp và chỉ tiêu ở cột
+bên. Điều kiện học vụ đầy đủ nằm trong phần mở rộng bằng chuột/bàn phím.
+Hiển thị riêng thông báo tin đã hết hạn; giữ điều kiện ứng tuyển phía server.
+Không sửa nội dung tin, lịch, chỉ tiêu, hồ sơ, schema hoặc dữ liệu nghiệp vụ.
+
+Tệp: `Features/Internship/Views/Internships/Position.cshtml`, `_Nav.cshtml`,
+`wwwroot/css/internship-position.css`. Header gọn chỉ áp dụng trang chi tiết;
+các trang khác giữ header hiện hành. Bố cục co về một cột trên màn hình nhỏ.
+Build web bằng artifacts đạt 0 lỗi/0 cảnh báo (33,52 giây), không chạy lại
+hồi quy toàn hệ thống. C/F trước build 94,80/43,10 GiB; RAM 1,32 GiB.
+Lượt đầu Chrome bị guard RAM chặn; đã tiếp tục trong kiểm tuyển dụng cùng ngày.
+Đã xem ảnh thực tế và kiểm desktop/mobile, không tràn ngang, mở rộng điều kiện
+bằng bàn phím và liên kết quay lại; xem 42 kiểm tổng hợp/32 kiểm main phía trên.
+Đã dừng riêng host kiểm UI của tác vụ, cổng 5107 trống để chủ dự án tự chạy.
+Từ Git root: `dotnet run --no-build --no-restore --artifacts-path artifacts`.
+Checkpoint: workspace `.qa/position-ui-20261203`; tái sử dụng build hiện có.
+<!-- internship-position-ui-20261203:end -->
+
+<!-- login-emergency-20261203:start -->
+## Khắc phục khẩn cấp timeout đăng nhập/dashboard — 03/12/2026
+
+Đã tạm dừng cấp lại mật khẩu, bổ sung dữ liệu và chức năng khác theo yêu cầu
+buổi báo cáo. Dùng main DO_AN_TOT_NGHIEP; không reset/tạo DB, không xóa doanh
+nghiệp, đổi mật khẩu, tăng CommandTimeout, sửa SQL Server hoặc nới verifier.
+
+Chẩn đoán: một host cũ từ bin giữ cổng5107; không có session nhập doanh nghiệp,
+blocking session hoặc transaction dang dở khi lấy mẫu. RAM đầu1,82 GiB, CPU6%,
+C/F94,82/43,11 GiB. SELECT1 61ms, Users theo PK11ms; sau sửa14/7ms. Cached
+plan cho truy vấn tiến độ trên dashboard ghi max25.231ms, memory grant13.344KiB;
+truy vấn đối chiếu học phần max25.038ms, grant8.744KiB. SQL có lịch sử chờ
+RESOURCE_SEMAPHORE/QUERY_COMPILE, phù hợp tình trạng RAM thấp trước đó; không
+có bằng chứng import doanh nghiệp đang giữ khóa. AccountService/login và kiểm
+cookie vẫn kiểm đủ quyền/hồ sơ/thu hồi phiên; plan xác thực không có memory grant,
+thực thi SQL dưới4ms ở lần đo, không sửa cơ chế này để che timeout.
+
+Tái hiện bổ sung bằng Chrome đã xác định chính xác điểm trả lại trang đăng
+nhập: POST login302 thành công, nhưng SELECT kiểm Account.Lock/Account.Update
+trong AccountCookieEvents timeout30–35giây; SQL lúc đó báo
+process_physical_memory_low=true. Các lượt sau cũng có request kiểm phiên nền
+timeout khi RAM sát1GiB. Vì vậy không kết luận chỉ từ HTTP tuần tự hoặc coi
+thông báo đăng nhập thất bại là sai mật khẩu. Không có session import doanh
+nghiệp/transaction treo lúc lấy mẫu; waits lịch sử không chứng minh có khóa hiện hành.
+
+Bản cuối sửa thêm AccountCookieEvents: một projection scalar lấy trạng thái,
+vai trò, hồ sơ và kết quả audit thu hồi trong cùng truy vấn; không tải collection
+vai trò hay toàn bộ hồ sơ, không lượt audit riêng. Chỉ các endpoint static công
+khai đã được đánh dấu bởi MapStaticAssets mới không đọc account/audit SQL;
+ảnh/CSS công khai không tạo bão kiểm phiên. Không miễn kiểm controller theo
+tiền tố đường dẫn, không cache quyền và không cho qua khi SQL lỗi. Program.cs
+và Security/PublicStaticAssetEndpoint.cs bổ sung đúng metadata này.
+
+Đã sửa truy vấn tại ExecutionProgressService: projection đúng trường cần dùng,
+không tải PasswordHash/hồ sơ User đầy đủ, không join collection Role để nhân
+dòng; preload đợt khóa luận một lần thay truy vấn trong vòng lặp mỗi sinh viên.
+Dashboard lấy cùng kết quả thẩm định nhưng bỏ danh mục lọc không hiển thị.
+SqlCourseEnrollmentSource tách truy vấn join rộng thành các tập nhỏ theo đợt,
+giữ snapshot chương trình/tín chỉ/căn cứ và cache trong request. Plan tiến độ
+mới xin4.984KiB (giảm khoảng63%), lần đo26,63ms; không tăng RESOURCE_SEMAPHORE
+trong khoảng kiểm sau sửa. Không dùng cache đăng nhập/điểm để bỏ kiểm nghiệp vụ.
+
+Build web/Gv03 0 lỗi/cảnh báo. **21 kiểm MainReadOnly đạt**, so toàn bộ hợp
+đồng đối chiếu trước/sau, summary/full progress bốn vai trò và hash bản ghi gốc.
+Đăng nhập HTTP thực tế đủ bốn vai trò; lượt ổn định sau khởi động:
+
+| Vai trò | POST đăng nhập | Dashboard |
+|---|---:|---:|
+| Admin |130ms|196ms|
+| Student |129ms|73ms|
+| Lecturer |117ms|50ms|
+| Employer |142ms|113ms|
+
+Các số trên đo HTTP thực tế trên binary cuối sau warm-up. Bản trung gian từng
+có Admin dashboard khởi động đầu6.965ms; không phải số của binary cuối và
+không dùng để cam kết hiệu năng trong mọi điều kiện RAM. **24 GET nghiệp vụ**
+đều200: hồ sơ, phân công, tiến độ, sinh viên, danh sách học phần, đợt khóa luận,
+doanh nghiệp, tuyển dụng/ứng tuyển/tiếp nhận. Log bản mới chưa có failed command
+hoặc timeout SQL trong lượt HTTP cuối. **32 kiểm RAM xác thực/static asset**
+đạt: publicassets0SQL, privateavatar/trang nghiệp vụ vẫn kiểm quyền, khóa tài
+khoản và audit thu hồi vẫn chặn, Employer Pending không được tiếp tục dùng.
+**21 kiểm Chrome cuối đạt**, một browser và bốn vai trò tuần tự; mốc log
+trước/sau không thêm failed SQL command hoặc lỗi JavaScript/request500.
+Giữ các log timeout ở lượt trước làm bằng chứng, không xóa hoặc báo chúng
+chưa từng xảy ra. RAM trước lượt Chrome cuối1,62GiB, cuối1,53GiB; CPU đầu5%,
+C/F94,81/43,10GiB. SELECT1/Users_PK cuối6/4ms. Giữ bộ nhớ khả dụng khi trình
+diễn; lượt Chrome với RAM gần1GiB đã tái hiện lỗi do SQL thiếu bộ nhớ.
+SHA256 tổng hợp trước/sau xác nhận toàn bộ Users (kể cả mật khẩu), Students,
+Companies và CourseEnrollments không đổi; schema giữ nguyên. Không tự dừng SQL
+session, không chạy lại bộ hồi quy toàn hệ thống, không stage/commit/push.
+
+Chủ dự án đã tự dừng host cũ. Bản artifacts đã khởi động và kiểm trên5107;
+sau kiểm đã dừng riêng host tác vụ PID11808 theo lựa chọn chủ dự án; cổng5107
+đã xác minh trống. Chủ dự án chạy từ
+`F:\DO_AN_TOT_NGHIEP\source\DoAnTotNghiep`:
+`dotnet run --no-build --no-restore --artifacts-path artifacts`.
+Không chạy thêm lệnh khi cổng đã có host. Bằng chứng riêng workspace
+`.qa/login-recovery-20261203`; build/log tại Git root
+`.qa/test-results/login-recovery-20261203`. File đổi: ExecutionProgressService.cs,
+ExecutionProgressService.Rows.cs, SqlCourseEnrollmentSource.cs và
+ExecutionProgressViewComponent.cs; kiểm tests/Gv03.Checks/LoginEmergencyReadOnly.cs.
+Kiểm bổ sung tests/Gv03.Checks/AuthResourceChecks.cs; không chạy456 hồi quy.
+<!-- login-emergency-20261203:end -->
+
+## Kiểm tra phản ánh đăng nhập sinh viên — 03/12/2026
+
+Đã kiểm chỉ đọc đúng hồ sơ được yêu cầu: tài khoản đang hoạt động, có hồ sơ
+và quyền Student. Hash toàn bộ giá trị bảng Users khớp backup trước phân
+công, gồm PasswordHash; tác vụ phân công không đổi mật khẩu. Hồ sơ thuộc
+sheet TaiKhoanDaCo trong file bàn giao, ghi “Giữ nguyên mật khẩu hiện tại”,
+không phải mật khẩu mới. Email người dùng cung cấp đã khớp chính xác.
+Chủ dự án đã đồng ý cấp lại mật khẩu riêng qua chức năng Admin; không cần
+xin lại xác nhận. Lượt đối chiếu trước thao tác bị SQL timeout, chưa gửi POST
+cấp lại/chưa có file bàn giao, mật khẩu hiện tại chưa đổi. RAM gần nhất
+0,44 GiB; tiếp tục lệnh có phạm vi khi SQL/tài nguyên ổn định. Checkpoint
+workspace `.qa/gv03-cohort-fix-20261203/student-login-diagnosis.json`, runner
+`.qa/system-acceptance-20261202/reissue-owner-student.ps1 -OwnerAuthorized`.
+Không khởi động/dừng website của người dùng, không đổi cấu hình SQL.
+
+<!-- gv03-cohort-fix-20261203:start -->
+## Triển khai phân công chính thức: sửa ràng buộc khóa — 03/12/2026
+
+Chủ dự án đã phê duyệt bản sửa một predicate trong TR_GV03_Assignments;
+không cần duyệt lại. Thực tập #5 đã lưu **318 phân công chính thức: 158 theo
+PDF và 160 tự động**, trong danh sách 321 K63. Ba thiếu GPA giữ nguyên đăng
+ký, chưa phân công. Đúng cặp sinh viên/giảng viên PDF chủ dự án yêu cầu đã
+được kiểm chứng. 21 GV cùng khoa giữ định mức 20, không vượt quota/ghi đè.
+Khóa luận #2 giữ 321 đăng ký và trạng thái Draft, chưa phân công sớm.
+
+Đã đạt **11/11 kiểm Native SQL** cho lỗi nhãn lớp/mã khóa và các trường hợp
+sai chương trình, thiếu/thấp GPA, khóa tài khoản, vượt quota, thời điểm tương
+lai, xóa phân công. Giữ toàn bộ 40 bảng kiểm thử sau rollback. Đã backup main
+hiện hành COPY_ONLY/CHECKSUM/VERIFYONLY, hash đủ 41 bảng và bảo vệ tệp/keys.
+Đã dùng chính backup mới để phục hồi trên database phục hồi hiện có, kiểm
+CHECKDB và diễn tập bản sửa đạt; không tạo/reset database kiểm thử tổng hợp.
+
+Đã áp dụng riêng trigger trên DB tổng hợp: fingerprint chính xác
+8FE0F0EA…BB1A36F; dữ liệu giữ nguyên. Fingerprint main sau diễn tập là
+513A26E4…6C78FAE. **Main Apply và Verify đã đạt**, giữ đủ 41 bảng, tệp/keys,
+metadata và CHECKDB. Web/Gv03 build 0 lỗi/cảnh báo, MainReadOnly **17/17** đạt.
+Verifier chỉ nhận hai fingerprint mới chính xác; không giữ fallback cũ.
+Lệnh vận hành gọi đúng Preview/Confirm của SupervisionService đã build và
+thực hiện xong, đối chiếu hash từng bản ghi gốc trên toàn bộ 41 bảng; chỉ
+cho thay đổi trường phân công/rowversion, lan truyền phân công hợp lệ và
+thêm audit/thông báo. Không sửa GPA, chương trình, lớp hoặc thông tin cá nhân.
+Sau lưu, MainReadOnly **17/17**, metadata/tệp/keys và CHECKDB tiếp tục đạt.
+Website artifacts đã kiểm tại **http://localhost:5107**, HTTP200. Sau kiểm
+đã dừng riêng host do tác vụ mở (PID3184) để chủ dự án tự chạy. Từ Git root,
+dùng `dotnet run --no-build --no-restore --artifacts-path artifacts` để nạp
+đúng binary đã kiểm. Quy ước bàn giao: tác vụ được chạy web để làm/kiểm thử,
+xong phải dừng phiên do mình mở, không đóng phiên của người dùng. Chrome
+**30/30** đạt: số liệu 321/318/318/3, nhãn Chính thức, cặp PDF, tìm kiếm,
+desktop 1920×1080/mobile 390×844 và quyền Admin của bốn vai trò; không business POST
+trong lượt Chrome. Năm ảnh thực tế được giữ riêng tại thư mục biên nhận.
+RAM trước Chrome 1,63 GiB; C/F trống 94,83/43,11 GiB, giữ dự trù 20 GiB.
+
+SQL `database/deployment/20261203_GV03_CohortIdentity.sql`; runner
+`scripts/deploy-gv03-cohort-identity.ps1`, riêng tác vụ này, không gọi lại
+MainApply GV-07. Checkpoint/backup/biên nhận được bảo vệ tại workspace
+`.qa/gv03-cohort-fix-20261203`; proof kiểm SQL tại Git root
+`.qa/test-results/cohort-fix-20261203`. Không chạy lại Main Apply/backup/rehearsal.
+`scripts/confirm-main-supervision.ps1 -OwnerAuthorized` là lệnh vận hành đã
+thực hiện; không gọi lại để thử. Bản ghi xác nhận từng nguồn và biên nhận
+cuối giữ checkpoint để không lặp tác vụ. Trang vận hành:
+`/Admin/Supervision?module=Internship&roundId=5`. Khung đối chiếu nguồn
+roundId=0 tiếp tục là nguồn dự kiến, không thay cho trạng thái đợt chính thức.
+Giữ ba thiếu GPA và khóa luận #2 Draft. Không tắt trigger hoặc nới verifier.
+Không stage/commit/push. Các ghi chú chờ phê duyệt ở dưới là lịch sử.
+<!-- gv03-cohort-fix-20261203:end -->
+
+<!-- lecturer-profile-edit-20261203:start -->
+## Mở rộng chỉnh sửa hồ sơ giảng viên — 03/12/2026
+
+Theo yêu cầu chủ dự án, `/Account/EditProfile` cho giảng viên cập nhật họ tên,
+email đăng nhập, số điện thoại, học vị và chuyên môn; ảnh đại diện tiếp tục
+dùng chức năng hiện có. Các vai trò khác giữ phạm vi sửa hồ sơ hiện hành.
+Mã giảng viên, khoa, vai trò và hạn mức hướng dẫn tiếp tục do Admin quản lý.
+Không đổi schema, phân công, GPA hoặc dữ liệu hồ sơ main trong lượt này.
+
+Đổi email cần mật khẩu hiện tại và email không trùng; lưu thành công yêu cầu
+đăng nhập lại bằng email mới với mật khẩu cũ. Các phiên đăng nhập và liên kết
+khôi phục đã cấp trước lần đổi email bị thu hồi. Hồ sơ giảng viên kiểm phiên
+bản, lưu trong transaction và ghi audit trước/sau, không ghi mật khẩu/hash.
+
+Đã build web + Profile.Checks vào artifacts: 0 lỗi, 0 cảnh báo. Bộ kiểm hồ sơ
+SQLite RAM/TestServer đạt **192/192**, bao gồm **33** kiểm riêng cho luồng mới.
+Không kết nối/ghi SQL main, không chạy lại 456 hồi quy. Kiểm Chrome đang chờ
+RAM đạt guard 1,2 GiB (lần gần nhất 1,01 GiB); chưa có kết quả Chrome của bản mới.
+Đã đo trước build cuối: RAM 1,27 GiB, ổ C 95,14 GiB, F 44,16 GiB trống;
+kết quả/lệnh/checkpoint và resume-chrome.ps1 tại
+`.qa/test-results/profile-20261203`.
+
+File ứng dụng: AccountController, AccountProfileService, PasswordRecoveryService,
+AccountViewModels, EditProfile.cshtml, _RoleProfile.cshtml trong Features/Account.
+Website 5107 hiện là phiên người dùng từ bin cũ; chủ dự án tự nạp artifacts bằng
+`dotnet run --no-build --no-restore --artifacts-path artifacts` sau khi dừng
+phiên cũ, không chạy hai phiên cùng cổng. Chưa tự stage/commit/push.
+<!-- lecturer-profile-edit-20261203:end -->
+
+<!-- supervision-ui-scope-20261202:start -->
+## Trang phân công ưu tiên đợt chính thức — 02/12/2026
+
+Cập nhật vận hành: đã khởi động lại riêng website 5107 theo yêu cầu chủ dự
+án, dùng binary artifacts hiện có; trang đăng nhập HTTP 200. Không build
+hoặc đổi cấu hình/database. Biên nhận cục bộ `last-owner-restart.json` trong
+workspace `.qa/system-acceptance-20261202`; không chạy thêm phiên trùng cổng.
+
+Đã sửa `/Admin/Supervision`: khi URL không chọn đợt, mở đợt chưa đóng có
+danh sách đã tiếp nhận của đúng học phần (main hiện thực tập #5, khóa luận
+#2). URL chọn rõ roundId=0 vẫn giữ phần đối chiếu PDF, không tự xác nhận
+nguồn hoặc gợi ý thành phân công. Giữ nguyên route/tham số MVC hiện có.
+
+Đợt thật chỉ liệt kê sinh viên trong đăng ký Enrolled của đợt, thay cho mọi
+tài khoản cùng khoa. Thẻ số liệu tính toàn đợt: **321 đã tiếp nhận, 318 đủ
+điều kiện học vụ, 0 đã phân công, 321 chờ phân công**; lọc/tìm không đổi các
+số tổng. Giữ ba thiếu GPA với đúng lý do. Bỏ banner phạm vi trình diễn khỏi
+đợt thật, dùng thẻ trắng/navy/mint và liên kết tới danh sách học phần; đợt
+Draft có hướng dẫn riêng. Phần PDF chỉ hiện thống kê nguồn, không hiện thẻ
+0 chính thức gây nhầm lẫn; giữ nguyên thông tin lịch sử/giảng viên nguồn.
+
+Build web/Gv03 đạt 0 lỗi/cảnh báo. Kiểm MainReadOnly có phạm vi **17/17**
+đạt: số liệu, mặc định đợt, tìm sinh viên, nguồn PDF, thiếu GPA, quyền Admin;
+SQL interceptor chỉ SELECT, không thêm audit. Chrome bản mới **29/29** đạt:
+desktop 1920, mobile 390px không tràn ngang, số liệu/tìm kiếm/PDF/đợt trống
+và quyền bốn vai trò; không lỗi JS hoặc business POST. Kiểm bổ sung đổi học
+phần **6/6**: không gửi mã đợt của học phần trước, tải đúng #5/#2 và giữ số
+liệu. Bốn ảnh desktop/mobile đã mở kiểm nội dung. Website 5107 đã nạp binary artifacts
+mới; chỉ thay phiên do tác vụ tạo, không đóng ứng dụng người dùng/demo.
+
+Không thay trigger, schema verifier, lịch/trạng thái đợt, GPA, định mức hoặc
+dữ liệu học phần. Phân công vẫn 0 do lỗi predicate khóa trong trigger đang
+chờ duyệt riêng; bản giao diện không thay cho sửa nghiệp vụ này. Không
+chạy lại 456 hồi quy, reset DB hoặc stage/commit/push. File đổi: controller,
+SupervisionService, view model, view Index, `supervision.css` và `supervision.js`; kiểm đọc
+`tests/Gv03.Checks/SupervisionReadOnly.cs`, bằng chứng workspace
+`.qa/official-k63-20261202/supervision-ui-*`.
+Kiểm sau cùng: 41 bảng giữ toàn bộ bản ghi gốc; 642 đăng ký/21 quota thực
+tập đã được duyệt giữ nguyên, không thêm dữ liệu nghiệp vụ trong lượt UI.
+Full fingerprint vẫn C99C1C31…B4927F6, 40 bảng nghiệp vụ/369 cột/22 trigger/
+một sequence + sysdiagrams. Main HTTP 200; demo 5117 đóng. RAM cuối 1,40 GiB,
+C/F 95,85/44,63 GiB. Giữ output Debug hiện hành của web/Gv03 trong artifacts
+để có thể chạy tiếp kiểm đọc; không tạo thêm bộ output ngày hoặc bản demo.
+<!-- supervision-ui-scope-20261202:end -->
+
+<!-- official-k63-20261202:start -->
+## Tiếp nhận chính thức 321 K63 trên main — 02/12/2026
+
+Chủ dự án chọn toàn bộ 321 K63 và xác nhận định mức 20 sinh viên/GV/học phần
+cho hồ sơ thật. Đã tiếp nhận qua biểu mẫu chính: thực tập #5/scope #9,
+batch #1; khóa luận #2/scope #10, batch #2, mỗi danh sách 321 người. Tổng
+642 đăng ký, đúng chương trình #1; mỗi học phần 318 GPA hợp lệ, ba thiếu
+GPA giữ tên nhưng chưa được phân công. Không nhập K62/TEST. Căn cứ lưu đúng
+quyết định chủ dự án, không tự tạo số hiệu văn bản của nhà trường.
+
+Đã áp dụng định mức 20 cho đúng 21 giảng viên cùng khoa thực tập #5; một
+giảng viên khác khoa giữ nguyên. Năm khác biệt tên PDF/hồ sơ được chủ dự
+án xác nhận cùng sinh viên theo mã, đã giải quyết Issue nguồn dự kiến và
+lưu audit #11120; họ tên/GPA SQL không đổi, giữ bản gốc mã hóa.
+
+**Phân công chính thức còn bị chặn, chưa có dòng gán GVHD được ghi.**
+Preview PDF ban đầu 153 dòng đạt; Confirm rollback vì trigger
+`TR_GV03_Assignments` so `Classes.CohortYear=K63` với
+`TrainingCohorts.CohortCode=0001`. Cả 321 đã ánh xạ đúng chương trình #1
+thuộc khóa tên K63, nhưng điều kiện chuỗi cũ chặn. Không sửa lớp/mã khóa,
+tắt trigger hoặc bỏ verifier để làm qua. Đã chuẩn bị bản sửa duy nhất
+predicate này sang khóa ngoại chương trình/khóa, **chưa chạy DDL**.
+[Bản thay đổi để duyệt](docs/gv03-cohort-identity-fix-review-20261202.md).
+
+Sau khi sửa guard được duyệt/kiểm chứng, tiếp tục đúng checkpoint: PDF
+158 hồ sơ đủ điều kiện, rồi tự động 160; giữ ba thiếu GPA. Khóa luận #2
+còn Draft nên giữ lịch/trạng thái, chưa đặt quota hoặc phân công sớm.
+Không tiếp nhận lại hai danh sách hoặc tạo thêm chương trình/đợt.
+
+Đã kiểm hash bản ghi gốc của 41 bảng sau thao tác: giữ nguyên; chỉ thêm
+enrollment/batch/quota/audit được phép. Full schema fingerprint vẫn
+C99C1C31…B4927F6, 40 bảng nghiệp vụ/369 cột/22 trigger/1 sequence và
+sysdiagrams. RAM cuối 1,24 GiB; C/F 95,34/45,08 GiB. Không build/reset DB,
+chạy lại suite, mở demo, stage/commit/push. Bằng chứng/checkpoint tại
+workspace `.qa/official-k63-20261202`; các đoạn main=0 bên dưới là lịch sử.
+<!-- official-k63-20261202:end -->
+
+<!-- pdf-supervision-fixed-20261202:start -->
+## Đã sửa 10 liên kết giảng viên theo PDF — 02/12/2026
+
+Theo yêu cầu “sửa cho đúng”, đã đối chiếu đúng mã sinh viên trong PDF
+INF31062 và gắn 10 dòng School có LecturerId=NULL sang tài khoản hoạt động
+Võ Đức Quang #1333, gồm Lê Văn Bằng (225748020110181, dòng 105/trang 3).
+Hash PDF khớp nguồn đã lưu. Không đổi 329 dòng còn lại, Source/Issue/trạng
+thái/metadata của bản phân công; giữ bản gốc mã hóa trước sửa, thay file
+nguyên tử và kiểm round-trip/hashes. Không tự tăng quota hay đổi 15 dòng
+bổ sung cũ, nên bộ lọc thầy Quang hiện có 25 dòng dự kiến, 10 thuộc PDF.
+
+Đã lưu đúng một audit append-only `GV03.PdfLecturerReconciled` #11096.
+Đối chiếu hash toàn bộ 41 bảng: mọi bản ghi gốc/audit cũ giữ nguyên, SQL
+chỉ thêm biên nhận sửa liên kết; không thay GPA, tài khoản, lớp/ngành, nhóm,
+đợt, quota, điểm hoặc đăng ký học phần. Main vẫn 0 CourseEnrollments;
+sửa liên kết nguồn không tự cấp quyền tham gia/phân công chính thức.
+
+Chrome website main đạt **13/13**: bộ lọc đúng giảng viên và tìm mã sinh viên
+hiện Lê Văn Bằng dưới Võ Đức Quang ở cả thực tập và khóa luận, nguồn School
+PDF và trạng thái Dự kiến giữ nguyên; không lỗi JS hoặc business POST.
+Full schema verifier giữ fingerprint C99C1C31…B4927F6, không DDL/giảm guard.
+Website main đã mở lại từ binary artifacts sẵn có khi cổng 5107 trống,
+HTTP 200; demo 5117 không mở lại. Không build hoặc chạy lại suite đã đạt.
+RAM sau kiểm 2,06 GiB; C/F 95,43/45,09 GiB. Backup mã hóa, snapshot,
+biên nhận và hai ảnh thật ở workspace `.qa/pdf-quang-reconciliation-20261202`;
+runner có checkpoint trong `.qa/system-acceptance-20261202`.
+Không stage/commit/push. Mục chẩn đoán bên dưới ghi trạng thái trước sửa.
+<!-- pdf-supervision-fixed-20261202:end -->
+
+<!-- pdf-supervision-diagnostic-20261202:start -->
+## Đối chiếu phân công PDF và bộ lọc Võ Đức Quang — 02/12/2026
+
+Đã đọc đúng PDF INF31062, trang 3/dòng 105: mã 225748020110181 thuộc thầy
+Võ Đức Quang. Hash PDF khớp SourceHash của bản phân công mã hóa đang lưu.
+Bản nguồn có 177 sinh viên: 167 dòng đã liên kết đúng tài khoản giảng viên
+đang hoạt động; 10 dòng của thầy Quang còn LecturerId=NULL, gồm sinh viên
+này (StudentId=115). Khi nhập trước đây có hai tài khoản cùng tên nên hệ
+thống để chờ đối chiếu, không tự chọn. Tài khoản trùng #13 đã được xóa theo
+phê duyệt, tài khoản hoạt động #1333 giữ nguyên, nhưng kho phân công dự kiến
+chưa được cập nhật lại. Không phải PDF thiếu tên hoặc sinh viên bị xóa.
+
+Ảnh đang chọn đợt PDF dự kiến (roundId=0): lọc giảng viên theo LecturerId
+1333 chỉ hiện 15 dòng DemoAuto gắn tài khoản này, bỏ 10 dòng School chưa có
+LecturerId. Main hiện 0 CourseEnrollments/0 phân công GV03 chính thức; tên
+và trạng thái Enrolled trong nguồn PDF không thay biên nhận tiếp nhận học phần.
+Cần đối chiếu riêng 10 liên kết PDF với tài khoản #1333; chưa thực hiện sửa
+kho dự kiến, thêm đăng ký, tự phân công hoặc đổi GPA trong lượt chẩn đoán này.
+167 dòng còn lại đã kiểm tài khoản/hồ sơ/tên nguồn: 0 mất sinh viên, 0 giảng
+viên thiếu/khóa, 0 sai tên. Chỉ đọc SQL và giải mã cục bộ, không mở demo,
+build, reset DB hoặc commit/push. Bằng chứng cục bộ ở workspace
+`.qa/system-acceptance-20261202/pdf-supervision-diagnostic.json`.
+<!-- pdf-supervision-diagnostic-20261202:end -->
+
 <!-- startup-sql-timeout-20261202:start -->
 ## SQL timeout khi khởi động — chẩn đoán 02/12/2026
 

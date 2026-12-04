@@ -60,11 +60,17 @@ public sealed class PasswordRecoveryService
         if (string.IsNullOrWhiteSpace(token) || token.Length > 4096) return null;
         try
         {
-            var bytes = _protector.Unprotect(WebEncoders.Base64UrlDecode(token), out _);
+            var bytes = _protector.Unprotect(WebEncoders.Base64UrlDecode(token), out var expiresAt);
             var payload = JsonSerializer.Deserialize<ResetPayload>(bytes);
             if (payload is null) return null;
-            var user = await _db.Users.SingleOrDefaultAsync(u => u.UserId == payload.UserId && u.IsActive);
-            return user is not null && AccountClaims.Version(user.PasswordHash) == payload.PasswordVersion ? user : null;
+            var user = await _db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.UserId == payload.UserId && u.IsActive);
+            if (user is null || AccountClaims.Version(user.PasswordHash) != payload.PasswordVersion) return null;
+            // Links delivered before an email/account change must not regain control of the account.
+            // Tokens are issued for exactly 30 minutes, including tokens created before this check existed.
+            var issuedAt = expiresAt.UtcDateTime.AddMinutes(-30);
+            var id = user.UserId.ToString();
+            return await _db.AuditLogs.AnyAsync(l => l.EntityName == "Users" && l.EntityId == id &&
+                l.ActionType == "Account.Update" && l.CreatedAt >= issuedAt) ? null : user;
         }
         catch (CryptographicException) { return null; }
         catch (FormatException) { return null; }
@@ -73,7 +79,11 @@ public sealed class PasswordRecoveryService
 
     public async Task<bool> ResetAsync(string token, string password)
     {
+        // Keep token validation and replacement atomic with self-profile email changes.
+        await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         var user = await ValidateAsync(token);
-        return user is not null && await _accounts.ReplacePasswordAsync(user, password);
+        if (user is null || !await _accounts.ReplacePasswordAsync(user, password)) return false;
+        await transaction.CommitAsync();
+        return true;
     }
 }

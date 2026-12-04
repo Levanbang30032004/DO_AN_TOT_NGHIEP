@@ -19,14 +19,21 @@ public static class InternshipText
 public record InternshipPage<T>(IReadOnlyList<T> Rows, int Total, int Page, string? Search, int? RoundId = null)
 {
     public int Pages => Math.Max(1, (Total + 19) / 20);
+    public int PendingPositions { get; init; }
+    public IReadOnlyList<InternshipRoundEligibility> AcademicRounds { get; init; } = [];
 }
+public record InternshipRoundEligibility(int RoundId, string Round, DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment Academic);
 public record InternshipRoundRow(int Id, string Name, string Department, string Term, DateTime RegistrationStart,
     DateTime RegistrationEnd, DateOnly Start, DateOnly End, string Status, string Version, string Eligibility, bool EligibilityConfigured = true)
 {
     public bool CanOpen { get; init; } = true;
 }
 public record InternshipPositionRow(int Id, int RoundId, string Title, string Company, string Round, string? Location,
-    int Quota, int Taken, DateTime Deadline, string Status, string Version);
+    int Quota, int Taken, DateTime Deadline, string Status, string Version)
+{
+    public bool CanApply { get; init; }
+    public string? ApplicationBlockReason { get; init; }
+}
 public record InternshipApplicationRow(int Id, string Student, string StudentCode, decimal? Gpa, int Credits,
     string Title, string Company, string Round, string Status, string? Note, DateTime AppliedAt, string Version, string? CoverLetter)
 {
@@ -55,7 +62,16 @@ public record InternshipPositionDetails(InternshipPositionRow Position, string D
     string? Benefits, string? ReviewNote, string Eligibility, bool EligibilityConfigured = true)
 {
     public DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment? Academic { get; init; }
-    public bool CanApply => Academic?.CanRegister == true && Position.Taken < Position.Quota;
+    public string? ApplicationBlockReason { get; init; }
+    public bool CanApply => Academic?.CanRegister == true && Position.Taken < Position.Quota && ApplicationBlockReason is null;
+}
+public record RecruitmentNoticePreview(int PositionId, string Title, string Company, DateTime Deadline,
+    int Eligible, int AlreadyNotified, int NewRecipients, string? BlockReason, string Token, DateTime ExpiresAt);
+public record RecruitmentNoticeResult(int Count, bool AlreadySent);
+public class RecruitmentNoticeConfirmation
+{
+    [Required, StringLength(15000)] public string Token { get; set; } = "";
+    public bool Confirmed { get; set; }
 }
 
 public class InternshipRoundForm

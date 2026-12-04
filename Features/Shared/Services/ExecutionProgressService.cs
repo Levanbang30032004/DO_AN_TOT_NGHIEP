@@ -42,10 +42,27 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
         if(f.MajorId.HasValue)q=q.Where(e=>e.Student.Class.MajorId==f.MajorId);
         if(f.ClassId.HasValue)q=q.Where(e=>e.Student.ClassId==f.ClassId);
         if(f.LecturerId.HasValue)q=q.Where(e=>e.SupervisorLecturerId==f.LecturerId);
-        var es=await q.Include(e=>e.Student).ThenInclude(s=>s.Class).ThenInclude(c=>c.Major)
-            .Include(e=>e.Student).ThenInclude(s=>s.StudentNavigation).ThenInclude(u=>u.UserRoles).ThenInclude(r=>r.Role)
-            .Include(e=>e.SupervisorLecturer).ThenInclude(l=>l!.LecturerNavigation)
-            .ToArrayAsync();
+        // This read model needs eligibility/name fields only. Loading full Users,
+        // roles and lecturer entities produces a wide collection join and a large
+        // sort/hash memory grant on every dashboard request.
+        var data=await q
+            .Select(e=>new {
+                e.EnrollmentId,e.StudentId,e.InternshipRoundId,e.ThesisRoundId,e.SupervisorLecturerId,e.RowVersion,
+                e.Student.StudentCode,e.Student.Gpa,e.Student.ClassId,e.Student.TrainingProgramVersionId,
+                e.Student.Class.ClassName,e.Student.Class.CohortYear,e.Student.Class.MajorId,e.Student.Class.Major.DepartmentId,
+                e.Student.StudentNavigation.FullName,e.Student.StudentNavigation.IsActive,
+                HasStudentRole=e.Student.StudentNavigation.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Student),
+                LecturerName=e.SupervisorLecturer==null?null:e.SupervisorLecturer.LecturerNavigation.FullName
+            }).ToArrayAsync();
+        var es=data.Select(e=>new CourseEnrollment{
+            EnrollmentId=e.EnrollmentId,StudentId=e.StudentId,InternshipRoundId=e.InternshipRoundId,
+            ThesisRoundId=e.ThesisRoundId,SupervisorLecturerId=e.SupervisorLecturerId,RowVersion=e.RowVersion,
+            Student=new(){StudentId=e.StudentId,StudentCode=e.StudentCode,Gpa=e.Gpa,ClassId=e.ClassId,TrainingProgramVersionId=e.TrainingProgramVersionId,
+                Class=new(){ClassId=e.ClassId,ClassName=e.ClassName,CohortYear=e.CohortYear,MajorId=e.MajorId,Major=new(){MajorId=e.MajorId,DepartmentId=e.DepartmentId}},
+                StudentNavigation=new(){UserId=e.StudentId,FullName=e.FullName,IsActive=e.IsActive,
+                    UserRoles=e.HasStudentRole?[new(){Role=new(){RoleCode=AppRoles.Student}}]:[]}},
+            SupervisorLecturer=e.SupervisorLecturerId is int lecturer?new(){LecturerId=lecturer,LecturerNavigation=new(){FullName=e.LecturerName!}}:null
+        }).ToArray();
         var rows=new List<ExecutionRow>();
         await InternshipRows(es.Where(e=>e.InternshipRoundId!=null).ToArray(),actor,role,f,rows);
         if(role!=AppRoles.Employer&&!f.CompanyId.HasValue)await ThesisRows(es.Where(e=>e.ThesisRoundId!=null).ToArray(),actor,role,rows);
@@ -69,7 +86,7 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
         var state=appraised?"Appraised":row.Ready?"Ready":row.Revisions>0?"NeedsRevision":row.Overdue>0?"Overdue":row.Waiting>0?"Waiting":row.Status;
         return Task.FromResult(row with{Status=state,Appraised=appraised,Version=ManagementSupport.Version(new{fingerprint,Receipt=latest?.LogId}),Reason=appraised?"Đã thẩm định nội dung thực hiện; chưa xác nhận điểm hoặc kết quả bảo vệ.":row.Reason});
     }
-    public async Task<ExecutionPage> ListAsync(ExecutionFilter f,int actor,string role,bool all=false)
+    public async Task<ExecutionPage> ListAsync(ExecutionFilter f,int actor,string role,bool all=false,bool summaryOnly=false)
     {
         var rows=await ReadAsync(actor,role,f);var countStudents=rows.SelectMany(r=>r.Students).Distinct().Count();
         var search=ManagementSupport.Clean(f.Search);if(search?.Length>150)search=search[..150];f.Search=search;
@@ -77,6 +94,9 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
         if(search!=null)result=result.Where(r=>(r.Code+" "+r.Name+" "+r.Company).Contains(search,StringComparison.OrdinalIgnoreCase));
         if(f.Status!=null)result=result.Where(r=>r.Status==f.Status);
         var selected=result.OrderBy(r=>r.Module).ThenBy(r=>r.Code).ToArray();f.Page=Math.Clamp(f.Page,1,Math.Max(1,(selected.Length+19)/20));
+        // Dashboard uses the exact same assessed rows/counters, without loading
+        // filter catalogs and table details that its compact summary never shows.
+        if(summaryOnly)return new(f,role,[],selected.Length,countStudents,rows.Count(r=>r.Status!="NotStarted"),rows.Count(r=>r.Status=="NotStarted"),rows.Sum(r=>r.Waiting),rows.Count(r=>r.Revisions>0),rows.Count(r=>r.Overdue>0),rows.Count(r=>r.Appraised),[],[],[],[],[],[]);
         var departments=await db.Departments.AsNoTracking().OrderBy(d=>d.DepartmentName).Select(d=>new ExecutionChoice(d.DepartmentId,d.DepartmentName)).ToArrayAsync();
         var majors=await db.Majors.AsNoTracking().OrderBy(d=>d.MajorName).Select(d=>new ExecutionChoice(d.MajorId,d.MajorName)).ToArrayAsync();
         var classes=await db.Classes.AsNoTracking().OrderBy(d=>d.ClassName).Select(d=>new ExecutionChoice(d.ClassId,d.ClassName)).ToArrayAsync();

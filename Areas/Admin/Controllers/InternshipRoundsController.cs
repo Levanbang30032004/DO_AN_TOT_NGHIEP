@@ -2,13 +2,14 @@ using DoAnTotNghiep.Features.Internship.Controllers;
 using DoAnTotNghiep.Features.Internship.Services;
 using DoAnTotNghiep.Features.Internship.ViewModels;
 using DoAnTotNghiep.Security;
+using DoAnTotNghiep.Features.Notifications.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DoAnTotNghiep.Areas.Admin.Controllers;
 
 [Area("Admin"), Authorize(Roles = AppRoles.Admin)]
-public sealed class InternshipRoundsController(InternshipRoundService rounds, InternshipRecruitmentService recruitment, InternshipPlacementService placements) : InternshipControllerBase
+public sealed class InternshipRoundsController(InternshipRoundService rounds, InternshipRecruitmentService recruitment, InternshipPlacementService placements, RecruitmentAnnouncementService announcements) : InternshipControllerBase
 {
     private const string Root = "/Admin/InternshipRounds";
     private InternshipActor Actor => new(User.UserId(), AppRoles.Admin);
@@ -29,6 +30,12 @@ public sealed class InternshipRoundsController(InternshipRoundService rounds, In
     [HttpPost] public Task<IActionResult> SetStatus(int id, InternshipDecisionForm form) => Commit(() => rounds.SetStatusAsync(id, form, Actor), () => Index(null), _ => Root);
     [HttpGet] public async Task<IActionResult> Positions(string? search, int? roundId, int page = 1) => Page("Positions", await recruitment.ListAsync(Actor, search, roundId, page), Actor.Role, Root);
     [HttpGet] public async Task<IActionResult> Position(int id) => Page("Position", await recruitment.DetailsAsync(id, Actor), Actor.Role, Root);
+    [HttpGet] public async Task<IActionResult> PositionAnnouncements(int id) => Page("PositionAnnouncements",await announcements.PreviewAsync(Actor.UserId,id),Actor.Role,Root);
+    [HttpPost] public Task<IActionResult> SendPositionAnnouncements(int id,RecruitmentNoticeConfirmation form) => Commit(async()=>{
+        var result=await announcements.SendAsync(Actor.UserId,id,form.Token,form.Confirmed);
+        TempData["RecruitmentNoticeResult"]=(result.AlreadySent?"Lần gửi này đã được lưu trước đó. ":"Đã gửi thông báo bổ sung. ")+result.Count+" người nhận; không gửi trùng.";
+        return id;
+    },()=>PositionAnnouncements(id),_=>Root+"/Positions");
     [HttpPost] public Task<IActionResult> ReviewPosition(int id, InternshipDecisionForm form) => Commit(() => recruitment.ReviewAsync(id, form, Actor), () => Positions(null, null), _ => Root + "/Positions");
     [HttpGet] public async Task<IActionResult> Applications(string? search, int? roundId, int page = 1) => Page("Applications", await recruitment.ApplicationsAsync(Actor, search, roundId, page), Actor.Role, Root);
     [HttpGet] public async Task<IActionResult> Placements(string? search, int? roundId, int page = 1) => Page("Placements", await placements.ListAsync(Actor, search, roundId, page), Actor.Role, Root);

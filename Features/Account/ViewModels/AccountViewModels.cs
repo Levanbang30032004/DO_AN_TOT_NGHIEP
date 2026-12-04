@@ -67,6 +67,7 @@ public sealed record ProfileViewModel(string FullName, string Email, string? Pho
     public StudentProfileDetails? Student { get; init; }
     public LecturerProfileDetails? Lecturer { get; init; }
     public CompanyProfileDetails? Company { get; init; }
+    public string? EditVersion { get; init; }
 }
 public sealed record LecturerProfileDetails(string LecturerCode, string DepartmentName, string? AcademicDegree,
     string? Specialization, int MaxInternshipQuota, int MaxThesisQuota);
@@ -80,6 +81,20 @@ public sealed class ProfileEditForm
 {
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
     public ProfileViewModel? Profile { get; set; }
+    [StringLength(100, ErrorMessage = "Họ tên tối đa 100 ký tự.")]
+    public string? FullName { get; set; }
+    [StringLength(150, ErrorMessage = "Email tối đa 150 ký tự.")]
+    [EmailAddress(ErrorMessage = "Email chưa đúng định dạng.")]
+    public string? Email { get; set; }
+    [StringLength(50, ErrorMessage = "Học vị tối đa 50 ký tự.")]
+    public string? AcademicDegree { get; set; }
+    [StringLength(300, ErrorMessage = "Chuyên môn tối đa 300 ký tự.")]
+    public string? Specialization { get; set; }
+    [StringLength(128, ErrorMessage = "Mật khẩu không được vượt quá 128 ký tự.")]
+    [DataType(DataType.Password)]
+    public string? CurrentPassword { get; set; }
+    [StringLength(64)]
+    public string? EditVersion { get; set; }
     [StringLength(20), RegularExpression(@"[0-9+(). \-]*", ErrorMessage = "Số điện thoại chưa đúng định dạng.")]
     public string? PhoneNumber { get; set; }
     [StringLength(500, ErrorMessage = "Kỹ năng tối đa 500 ký tự.")]

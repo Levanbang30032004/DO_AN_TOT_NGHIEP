@@ -33,10 +33,10 @@
             @if (lecturer is not null)
             {
                 <section class="sp-card" aria-labelledby="sp-professional-title">
-                    <div class="sp-card-heading"><h2 id="sp-professional-title"><i class="fa fa-graduation-cap" aria-hidden="true"></i>Thông tin giảng viên</h2><span class="sp-permission"><i class="fa fa-lock" aria-hidden="true"></i>Nhà trường quản lý</span></div>
+                    <div class="sp-card-heading"><h2 id="sp-professional-title"><i class="fa fa-graduation-cap" aria-hidden="true"></i>Thông tin giảng viên</h2><a class="sp-text-link" asp-action="EditProfile"><i class="fa fa-pencil" aria-hidden="true"></i>Chỉnh sửa chuyên môn</a></div>
                     <dl class="sp-data-list">@foreach (var item in new[] { ("Họ và tên", Model.FullName), ("Mã giảng viên", lecturer.LecturerCode), ("Khoa", lecturer.DepartmentName), ("Học vị", Text(lecturer.AcademicDegree)), ("Chuyên môn", Text(lecturer.Specialization)) }) { <div><dt>@item.Item1</dt><dd>@item.Item2</dd></div> }</dl>
                     <div class="sp-quota-grid"><div><i class="fa fa-briefcase" aria-hidden="true"></i><span>Hạn mức thực tập</span><strong>@lecturer.MaxInternshipQuota</strong></div><div><i class="fa fa-graduation-cap" aria-hidden="true"></i><span>Hạn mức khóa luận</span><strong>@lecturer.MaxThesisQuota</strong></div></div>
-                    <p class="sp-managed-note"><i class="fa fa-info-circle" aria-hidden="true"></i>Thông tin chuyên môn và hạn mức do nhà trường cập nhật.</p>
+                    <p class="sp-managed-note"><i class="fa fa-info-circle" aria-hidden="true"></i>Bạn có thể cập nhật học vị và chuyên môn. Mã giảng viên, khoa và hạn mức do Admin quản lý.</p>
                 </section>
             }
             @if (company is not null)
@@ -53,7 +53,7 @@
             <section class="sp-card" aria-labelledby="sp-contact-title">
                 <div class="sp-card-heading"><h2 id="sp-contact-title"><i class="fa fa-user-o" aria-hidden="true"></i>Thông tin liên hệ</h2><a class="sp-text-link" asp-action="EditProfile"><i class="fa fa-pencil" aria-hidden="true"></i>Chỉnh sửa</a></div>
                 <dl class="sp-data-list sp-contact-list">
-                    <div><dt>Họ và tên <span class="sp-field-permission">Chỉ xem</span></dt><dd>@Model.FullName</dd></div><div><dt>Email đăng nhập <span class="sp-field-permission">Chỉ xem</span></dt><dd>@Model.Email</dd></div><div><dt>Vai trò <span class="sp-field-permission">Chỉ xem</span></dt><dd>@string.Join(", ", Model.Roles.Select(AppRoles.Label))</dd></div>
+                    <div><dt>Họ và tên <span class="sp-field-permission @(lecturer is null ? "" : "sp-editable")">@(lecturer is null ? "Chỉ xem" : "Được sửa")</span></dt><dd>@Model.FullName</dd></div><div><dt>Email đăng nhập <span class="sp-field-permission @(lecturer is null ? "" : "sp-editable")">@(lecturer is null ? "Chỉ xem" : "Được sửa có xác thực")</span></dt><dd>@Model.Email</dd></div><div><dt>Vai trò <span class="sp-field-permission">Chỉ xem</span></dt><dd>@string.Join(", ", Model.Roles.Select(AppRoles.Label))</dd></div>
                     <div><dt>Số điện thoại <span class="sp-field-permission sp-editable">Được sửa</span></dt><dd>@Text(Model.PhoneNumber)</dd></div>
                     @if (company is not null) { <div><dt>Người liên hệ <span class="sp-field-permission sp-editable">Được sửa</span></dt><dd>@Text(company.ContactPerson)</dd></div><div><dt>Chức vụ <span class="sp-field-permission sp-editable">Được sửa</span></dt><dd>@Text(company.ContactPosition)</dd></div> }
                 </dl>

@@ -49,10 +49,8 @@ internal static class NotificationEvents
         var resolver=new NotificationRecipientResolver(db,policy);
         NotificationWriter.Add(db,now,await resolver.ForRoleAsync(await DoAnTotNghiep.Features.Internship.Services.InternshipCapacity.OwnersAsync(db,position.CompanyId),AppRoles.Employer),"Kết quả xét duyệt tin tuyển",
             position.ApprovalStatus=="Approved"?"Tin tuyển đã được nhà trường duyệt.":position.ApprovalStatus=="Rejected"?"Tin tuyển bị từ chối. Vui lòng xem lý do xét duyệt.":"Tin tuyển đã đóng theo quyết định của nhà trường.","/Employer/Internships/Position/"+position.PositionId);
-        if(position.ApprovalStatus=="Approved" && position.Deadline>=now &&
-            await DoAnTotNghiep.Features.Internship.Services.InternshipCapacity.Seats(db).CountAsync(p=>p.PositionId==position.PositionId)<position.Quota)
-            NotificationWriter.Add(db,now,await resolver.EligibleInternshipStudentsAsync(position.InternshipRound,policy.ForRound(position.InternshipRoundId),position.PositionId,now),
-                "Có tin tuyển thực tập mới phù hợp","Một tin tuyển đã được duyệt trong đợt thuộc khoa của bạn đang nhận ứng tuyển. Xem chi tiết trước khi nộp hồ sơ.","/Student/Internships/Position/"+position.PositionId);
+        if(position.ApprovalStatus=="Approved")
+            await RecruitmentAnnouncementService.StageApprovedAsync(db,policy,position,now);
     }
     public static async Task PlacementWorkAsync(DoAnDbContext db, InternshipPlacement placement, DateTime now, string title, string message)
     {

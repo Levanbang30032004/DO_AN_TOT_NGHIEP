@@ -8,6 +8,6 @@ public sealed class ExecutionProgressViewComponent(ExecutionProgressService prog
 {
     public async Task<IViewComponentResult> InvokeAsync(string role){
         if(!AppRoles.All.Contains(role)||!User.IsInRole(role))return Content("");
-        return View("~/Views/Shared/Components/ExecutionProgress/Default.cshtml",await progress.ListAsync(new(),HttpContext.User.UserId(),role));
+        return View("~/Views/Shared/Components/ExecutionProgress/Default.cshtml",await progress.ListAsync(new(),HttpContext.User.UserId(),role,summaryOnly:true));
     }
 }
