@@ -1,5 +1,84 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab03-preview-20261205:start -->
+## FIXLAB-03: điều chuyển trong preview Admin — 05/12/2026
+
+Đã triển khai điều chỉnh phương án tạm trước khi chốt: chọn GV cho từng SV,
+để lại chưa phân công, nhập lý do, kiểm lại cả phương án và cập nhật GPA/tải.
+Đổi chéo khi hết chỗ được kiểm cùng lúc; vượt quota bị từ chối toàn bộ và
+giữ preview đã lưu. Điều chỉnh không kéo dài hạn 15 phút; token cũ hết hiệu
+lực. Dùng khóa SQL/transaction hiện có để tuần tự hóa với chốt và sửa quota.
+Khi chốt, dòng Admin thay gợi ý mang nguồn Manual, dòng giữ gợi ý mang Auto;
+không thay phân công chính thức cũ hoặc cho dòng thiếu GPA vào điều chuyển.
+
+Build 0 lỗi/0 cảnh báo; SQL tổng hợp 32/32. Luồng Chrome thật đã lưu điều
+chuyển và chốt đúng nguồn (2 Manual, 10 Auto), giữ một phân công cũ và ba
+GPA thiếu. Lượt kiểm cuối 30/30 trên fixture đã chốt và bản Review đã ghi để
+kiểm phía client; browser-errors.json rỗng. Không reset để chạy lại; biên
+nhận phân biệt lượt thao tác thật với lượt kiểm client, không gộp số ca.
+Tái sử dụng 15 SV/2 GV, thêm đợt kiểm #210 trong DB tổng hợp dùng chung.
+Main SELECT-only trước/sau: cả 41 bảng giữ hash, 318 phân công #5 giữ nguyên,
+ba GPA thiếu chưa phân công và khóa luận #2 Draft; không đổi schema/dữ liệu.
+
+Phần gửi phương án/phản hồi bền vững dừng riêng theo ràng buộc kế hoạch;
+chưa dùng AuditLogs, Notifications hoặc tệp nguồn PDF làm kho phản hồi.
+Đã trình [hai phương án phạm vi](docs/fixlab03-storage-review.md), chờ chủ dự án
+chọn; không coi lời “tiếp” là duyệt một phương án lưu trữ mới.
+Xem [biên nhận kỹ thuật](docs/fixlab03-handover.md).
+URL khi chủ dự án tự chạy: http://localhost:5107/Admin/Supervision?module=Internship&roundId=5
+Main chỉ còn ba GPA thiếu nên không có dòng đủ điều kiện để điều chuyển;
+ảnh thao tác thật: `.qa/test-results/fixlab03/adjust-*.png` và `adjusted-roster.png`.
+Host kiểm đã dừng theo manifest, không mở5117. C/F đầu 97,36/44,16 GiB, sau
+kiểm 97,35/44,16 GiB; RAM sau kiểm 1,45 GiB. Giữ guard, artifacts chung và
+toàn bộ kết quả FIXLAB-02; không stage/commit/push. Chưa đánh dấu hoàn tất
+toàn bộ FIXLAB-03 hoặc nghiệm thu thay chủ dự án.
+<!-- fixlab03-preview-20261205:end -->
+
+<!-- fixlab02-20261205:start -->
+## FIXLAB-02: phân công cân bằng GPA đã triển khai — 05/12/2026
+
+Tiếp tục từ commit `26edf1e`, theo kế hoạch chủ dự án đã xác nhận. Đã sửa
+`SupervisionService`, bổ sung `SupervisionBalancer` và view model; hoàn thiện
+Admin Index/Review, partial `_Balance`, `wwwroot/css/supervision.css` và
+`wwwroot/js/supervision.js`. Thuật toán GPA-01 sắp GPA giảm dần, chọn tải
+thấp nhất còn định mức, ưu tiên từ khóa chuyên môn trong cùng mức tải rồi
+giảm độ phân tán GPA; hòa thì theo mã/ID. Tính cả tải/GPA chính thức đã có,
+không ghi đè khi Auto; GPA thiếu không thành 0. Đây là thuật toán tham lam
+có thứ tự ưu tiên rõ ràng, không bảo đảm tối ưu toàn cục khi chuyên môn,
+tải cũ và sức chứa giới hạn.
+
+Giao diện có biểu đồ GPA 0–4, số lượng/định mức/chỗ còn, GPA trung bình/min/max,
+khoảng GPA minh họa, danh sách từng GV và lý do lựa chọn. Preview có nhãn
+dự kiến, hạn 15 phút, số phân công giữ nguyên, lý do chặn; xác nhận qua hộp
+thoại. Excel thêm GPA và sheet thống kê toàn đợt. Bộ lọc không đổi thống kê
+toàn đợt. Chưa triển khai gửi phương án/phản hồi bền vững của FIXLAB-03.
+
+Kiểm thực tế: build web + Gv03.Checks đạt 0 lỗi/0 cảnh báo; thuật toán 13/13
+(100 SV/12 GV, mỗi GV 8–9 SV, chênh GPA trung bình 0,1414 trên mẫu 2–4;
+quota khác nhau/thiếu chỗ/GPA thiếu/chuyên môn/phân công cũ/tái lập). SQL có
+phạm vi đạt 10/10 (quyền, preview không ghi, hết hạn, thay đổi quota và đổi
+rồi trả lại). Chrome thật đạt 29/29, kiểm 1440/768/390/320 px, thao tác từ
+preview đến xác nhận, hủy hộp thoại, chống stale/replay/CSRF và xuất Excel.
+Tái sử dụng 103 hồ sơ tổng hợp/12 GV, chỉ thêm đợt kiểm #209 trong DB tổng
+hợp dùng chung; UI xác nhận 99 mới + giữ 1 cũ = 100, ba GPA thiếu chưa phân
+công. Không tạo tài khoản/DB, reset fixture hoặc đổi schema.
+
+Main kiểm SELECT-only trước/sau: schema verifier đạt, hash dữ liệu của cả
+41 bảng (40 nghiệp vụ + sysdiagrams) giữ nguyên; thực tập #5 vẫn 318 phân
+công (158 School + 160 Auto), ba GPA thiếu chưa phân công, khóa luận #2 Draft.
+Không ghi main. URL nghiệm thu khi chủ dự án tự chạy website:
+http://localhost:5107/Admin/Supervision?module=Internship&roundId=5
+
+Bằng chứng/6 ảnh/Excel tổng hợp và manifest host: `.qa/test-results/fixlab02`;
+xem [biên nhận kỹ thuật](docs/fixlab02-handover.md). Host kiểm PID1852/cổng53625
+đã đối chiếu command line/cổng trước khi dừng, cổng đã trả lại; không để host
+nền khi bàn giao. Không mở lại demo5117. C/F đầu 103,13/44,16 GiB, cuối
+97,58/44,16 GiB; RAM cuối 1,70 GiB. Đã chờ khi RAM dưới guard 1,2 GiB, kiểm
+tuần tự, giữ reserve 20 GiB + dự trù 1 GiB; giữ output hiện dùng web/Gv03.Checks
+tại artifacts chung. Không stage/commit/push, không tự đánh dấu nghiệm thu
+thay chủ dự án.
+<!-- fixlab02-20261205:end -->
+
 <!-- fixlab-plan-20261205:start -->
 ## Ràng buộc bắt buộc cho kế hoạch FIXLAB — 05/12/2026
 

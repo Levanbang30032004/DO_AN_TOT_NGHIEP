@@ -28,6 +28,14 @@ public sealed class SupervisionController(SupervisionService service):Internship
     }
     [HttpGet("Review/{token:guid}")]
     public async Task<IActionResult> Review(Guid token)=>View(await service.GetPreviewAsync(token,User.UserId()));
+    [HttpPost("Adjust/{token:guid}"),RequestFormLimits(ValueCountLimit=20010),RequestSizeLimit(2*1024*1024)]
+    public async Task<IActionResult> Adjust(Guid token,SupervisionAdjustmentForm form)
+    {
+        if(ModelState.IsValid)try{return RedirectToAction(nameof(Review),new{token=await service.AdjustAsync(token,form,User.UserId())});}
+        catch(InternshipRuleException e)when(e.Status is 409 or 422){Response.StatusCode=e.Status;ModelState.AddModelError("",e.Message);}
+        else Response.StatusCode=422;
+        return View("Review",await service.GetPreviewAsync(token,User.UserId()));
+    }
     [HttpPost("Confirm/{token:guid}")]
     public async Task<IActionResult> Confirm(Guid token,bool confirmSchoolMapping)
     {

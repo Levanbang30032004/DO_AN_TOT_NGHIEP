@@ -1,9 +1,38 @@
 @model DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionPreview
-@{ViewData["Title"]="Xem trước phân công";var valid=Model.Rows.Count(r=>r.Error==null);}
-<h1>Xem trước phân công giảng viên</h1><p>@Model.Module · đợt @Model.RoundId · @Model.Mode. Đạt: @valid / @Model.Rows.Count. Dòng chưa đạt được giữ nguyên.</p>
-<p>Nguồn: @Model.Reference<br />Lý do: @Model.Reason</p><div asp-validation-summary="All" class="text-danger" role="alert"></div>
-<div class="x_panel"><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Sinh viên</th><th>Giảng viên dự kiến</th><th>Kết quả kiểm tra</th></tr></thead><tbody>@foreach(var r in Model.Rows){<tr><td>@r.StudentCode · @r.StudentName</td><td>@r.LecturerName</td><td>@(r.Error??"Đạt · chờ Admin xác nhận")</td></tr>}</tbody></table></div>
-<form method="post" asp-action="Confirm" asp-route-token="@Model.Token">@Html.AntiForgeryToken()
+@{ViewData["Title"]="Phương án phân công dự kiến";var valid=Model.Rows.Count(r=>r.Error==null);var blocked=Model.Rows.Count-valid;var canAdjust=Model.Mode=="Auto"&&Model.Rows.Any(r=>r.CanAdjust);var changeIndex=0;}
+@section Styles {<link rel="stylesheet" href="~/css/supervision.css" asp-append-version="true" />}
+@section Scripts {<script src="~/js/supervision.js" asp-append-version="true"></script>}
+<div class="supervision-page supervision-preview">
+<a class="supervision-back" href="/Admin/Supervision?module=@Model.Module&amp;roundId=@Model.RoundId"><i class="fa fa-arrow-left" aria-hidden="true"></i> Quay lại phân công</a>
+<ol class="supervision-steps" aria-label="Quy trình phân công"><li><span>1</span> Chọn đợt và kiểm tra tải</li><li class="active"><span>2</span> Xem phương án dự kiến</li><li><span>3</span> Admin xác nhận chính thức</li></ol>
+<section class="supervision-context supervision-preview-banner"><div><span class="supervision-eyebrow">Dự kiến · chưa ghi phân công chính thức</span><h1>Phương án phân công giảng viên</h1><p>@(Model.Module=="Internship"?"Thực tập":"Khóa luận") · đợt #@Model.RoundId · @(Model.Mode=="Auto"?"Tự động cân bằng GPA":Model.Mode=="Manual"?"Admin lựa chọn":"Theo nguồn nhà trường")</p><p>Hết hạn lúc @Model.Expires.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm dd/MM/yyyy") (UTC+7). Dữ liệu hoặc định mức thay đổi sẽ yêu cầu xem trước lại.</p></div><span class="supervision-preview-badge">PHƯƠNG ÁN XEM TRƯỚC</span></section>
+<div asp-validation-summary="All" class="text-danger" role="alert" tabindex="-1"></div>
+<div class="supervision-stats"><div><strong>@valid</strong><span>Sinh viên có thể bổ sung</span></div><div><strong>@blocked</strong><span>Chưa thể phân công</span></div><div><strong>@Model.Preserved</strong><span>Giữ nguyên phân công cũ</span></div><div><strong>@Model.Balance.Sum(l=>Math.Max(0,l.Remaining??0))</strong><span>Chỗ còn sau phương án</span></div></div>
+<section class="supervision-method"><h2>Cơ sở của phương án</h2><p><strong>Nguồn:</strong> @Model.Reference</p><p><strong>Lý do:</strong> @Model.Reason</p>
+@if(Model.Mode=="Auto"){<p><strong>@Model.Policy:</strong> Sắp sinh viên theo GPA giảm dần, mã sinh viên và ID; chọn giảng viên còn định mức có tải thấp nhất, ưu tiên từ khóa chuyên môn, sau đó giảm chênh lệch GPA với các phân công cũ. Nếu vẫn bằng nhau, dùng mã và ID giảng viên. Không thay đổi phân công chính thức.</p>}
+@if(Model.AdjustmentCount>0){<p class="supervision-adjusted"><i class="fa fa-pencil" aria-hidden="true"></i> Admin đã kiểm tra và lưu điều chỉnh @Model.AdjustmentCount lần trong preview tạm. @Model.Rows.Count(r=>r.ManuallyAdjusted&&r.Error==null) lựa chọn khác gợi ý tự động; khi chốt, các dòng này mang nguồn Thủ công.</p>}
+<p>Đây là bước xem trước của Admin. Chức năng gửi phương án và nhận phản hồi bền vững của giảng viên chưa được mở.</p></section>
+<partial name="_Balance" model="new DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionBalancePanel(Model.Balance,true)" />
+<section class="x_panel"><div class="x_title"><h2>Chi tiết các lựa chọn mới <small>@Model.Rows.Count sinh viên</small></h2><div class="clearfix"></div></div><div class="x_content">
+@if(canAdjust){
+<form id="adjust-plan" method="post" asp-action="Adjust" asp-route-token="@Model.Token" class="supervision-adjust-form" data-saved-reason="@Model.Reason" data-supervision-busy>@Html.AntiForgeryToken()
+<div><span class="supervision-eyebrow">Điều chuyển trước khi chốt</span><h3>Điều chỉnh giảng viên trong phương án</h3><p>Chọn giảng viên ở từng dòng bên dưới hoặc để lại chưa phân công. Lưu để kiểm lại toàn bộ định mức và tính lại biểu đồ; phân công chính thức giữ nguyên.</p></div>
+<label>Lý do của phương án sau điều chỉnh <input name="Reason" value="@(ViewData.ModelState["Reason"]?.AttemptedValue??Model.Reason)" required minlength="3" maxlength="500" class="form-control" /></label>
+<button class="btn btn-default" type="submit"><i class="fa fa-check-square-o" aria-hidden="true"></i> Kiểm tra và lưu điều chỉnh</button><span role="status" data-busy-status></span></form>
+<p class="supervision-notice" role="status" data-supervision-unsaved hidden>Có lựa chọn chưa được kiểm tra. Nhấn “Kiểm tra và lưu điều chỉnh” trước khi xác nhận chính thức. Biểu đồ hiện thể hiện phương án đã lưu.</p>
+}
+<div class="table-responsive"><table class="table table-striped supervision-preview-table"><thead><tr><th>Sinh viên</th><th>GPA</th><th>Giảng viên dự kiến</th><th>Cơ sở lựa chọn / việc cần xử lý</th></tr></thead><tbody>
+@foreach(var r in Model.Rows){<tr><td><strong>@r.StudentName</strong><br />@r.StudentCode<br /><small>@r.ClassName</small></td><td>@(r.Gpa?.ToString("0.00")??"Chưa có")</td><td>
+@if(canAdjust&&r.CanAdjust){
+<input form="adjust-plan" type="hidden" name="Changes[@changeIndex].StudentId" value="@r.StudentId" />
+<label class="sr-only" for="move-@r.StudentId">Giảng viên dự kiến của @r.StudentName</label><select id="move-@r.StudentId" form="adjust-plan" name="Changes[@changeIndex].LecturerId" class="form-control supervision-move" data-student="@r.StudentId" data-original="@r.OriginalLecturerId" data-saved="@(r.LecturerId>0?r.LecturerId.ToString():"")"><option value="" selected="@(r.LecturerId==0)">Để lại chưa phân công</option>
+@foreach(var l in Model.Balance.Where(b=>b.Lecturer.Limit.HasValue)){<option value="@l.Lecturer.Id" selected="@(l.Lecturer.Id==r.LecturerId)">@l.Lecturer.Code · @l.Lecturer.Name · @l.Count/@l.Lecturer.Limit SV</option>}</select>
+changeIndex++;
+}else{@(r.Error==null?r.LecturerName:"Chưa thể phân công")}
+<span class="label @(r.Error==null?"label-info":"label-warning")">@(r.Error!=null?"Cần xử lý":r.ManuallyAdjusted?"Admin điều chỉnh":"Dự kiến")</span></td><td>@(r.Error??r.Explanation)</td></tr>}
+</tbody></table></div>
+<form method="post" asp-action="Confirm" asp-route-token="@Model.Token" data-supervision-commit data-supervision-busy data-supervision-confirm="Xác nhận phân công chính thức các dòng đạt điều kiện? Các dòng chưa đạt được giữ nguyên.">@Html.AntiForgeryToken()
 @if(Model.Mode.StartsWith("School")){<p><label><input type="checkbox" name="confirmSchoolMapping" value="true" required /> Tôi xác nhận đúng tài khoản GVHD và phạm vi học phần/đợt của nguồn nhà trường; không nhân đôi học phần kết hợp và không nhận giữ chỗ thành chính thức.</label></p>}
-@if(valid>0){<button class="btn btn-success">Xác nhận @valid dòng đạt điều kiện</button>}
-<a class="btn btn-default" href="/Admin/Supervision?module=@Model.Module&amp;roundId=@Model.RoundId">Quay lại</a></form></div>
+@if(valid>0){<p class="supervision-notice">Chỉ @valid dòng đạt điều kiện được ghi sau khi xác nhận. @blocked dòng chưa đạt và @Model.Preserved phân công cũ giữ nguyên.</p><button class="btn btn-success btn-lg" type="submit">Xác nhận chính thức @valid sinh viên</button>}else{<p class="supervision-notice" role="status">Không có dòng đủ điều kiện để ghi. Xử lý các lý do trong danh sách rồi tạo phương án mới.</p>}
+<a class="btn btn-default" href="/Admin/Supervision?module=@Model.Module&amp;roundId=@Model.RoundId">Quay lại điều chỉnh</a><span role="status" data-busy-status></span></form>
+</div></section></div>

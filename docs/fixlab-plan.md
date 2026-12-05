@@ -4,6 +4,25 @@ Cập nhật ngày 05/12/2026 theo hai tài liệu chủ dự án cung cấp và
 bổ sung giữ nguyên database. Mục tiêu: đơn giản hóa đồ án, làm rõ quy trình
 thực tập/khóa luận và hoàn thiện trải nghiệm trên chức năng hiện có.
 
+## Tiến độ mới nhất: FIXLAB-02 đã triển khai — 05/12/2026
+
+**Tiếp nối FIXLAB-03:** đã bổ sung điều chuyển trong preview tạm của Admin,
+kiểm toàn bộ quota, đổi chéo, khóa chống chạy đua và nguồn Manual/Auto khi
+chốt. SQL 32/32; biên nhận Chrome tách thao tác thật và kiểm lại client,
+xem [bàn giao](fixlab03-handover.md). Gửi/phản hồi bền vững còn dừng riêng,
+chờ quyết định theo [đối chiếu lưu trữ](fixlab03-storage-review.md). Không
+đánh dấu hoàn tất toàn bộ FIXLAB-03 và không tự đổi schema/kho lưu.
+
+Chủ dự án đã xác nhận kế hoạch sau commit `26edf1e` và yêu cầu triển khai
+FIXLAB-02. Đã sửa mã thuật toán, service, view model, giao diện Admin và
+Excel trên schema hiện có. Build 0 lỗi/0 cảnh báo, thuật toán 13/13,
+SQL tổng hợp 10/10, Chrome desktop/mobile 29/29. Main SELECT-only trước/sau
+giữ nguyên cả 40 bảng nghiệp vụ và dữ liệu, gồm 318 phân công thực tập #5.
+Xem [biên nhận FIXLAB-02](fixlab02-handover.md) để đối chiếu file, ảnh,
+giới hạn thuật toán và URL nghiệm thu. Chưa tự đánh dấu nghiệm thu thay
+chủ dự án; FIXLAB-03 và các giai đoạn sau chưa triển khai trong lượt này.
+Ma trận và mục cuối bên dưới ghi nhận trạng thái lịch sử khi bổ sung kế hoạch.
+
 ## Ràng buộc bắt buộc cho mọi giai đoạn
 
 1. Giữ nguyên 40 bảng nghiệp vụ hiện tại.

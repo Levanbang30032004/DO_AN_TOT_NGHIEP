@@ -1,5 +1,23 @@
 # Bản đồ source code
 
+**FIXLAB-03 preview — 05/12/2026:** `SupervisionService.Adjustments.cs` thêm
+điều chuyển nguyên phương án tạm, giữ hạn/token/khóa và phân công cũ;
+`POST /Admin/Supervision/Adjust/{token}` chỉ Admin/CSRF. Review có select theo
+dòng, lý do và cảnh báo chưa lưu; `ConfirmAsync` ghi đúng nguồn Manual/Auto.
+Không lưu workflow phản hồi mới; xem [giới hạn](docs/fixlab03-storage-review.md)
+và [bàn giao](docs/fixlab03-handover.md). Kiểm thêm `FixlabAdjustments.cs`,
+runner Chrome dùng cờ `--adjustments`; tái sử dụng artifacts và DB tổng hợp.
+
+**FIXLAB-02 — 05/12/2026:** `/Admin/Supervision?module=Internship&roundId=5`
+giữ phân công thật; `Areas/Admin/Services/SupervisionBalancer.cs` là thuật
+toán GPA-01 có thể tái lập, được `SupervisionService` dùng trong Auto preview.
+`SupervisionModels` bổ sung số liệu/giải thích; `Views/Supervision/{Index,Review,
+_Balance}.cshtml`, `supervision.css/js` hiển thị GPA/tải/roster và phân biệt
+dự kiến/chính thức. Excel thêm GPA/sheet thống kê. Không thay schema/entity/
+DbContext, không mở phản hồi bền vững. Kiểm có phạm vi trong
+`tests/Gv03.Checks/{FixlabChecks,FixlabShared}.cs`, `fixlab-browser.cjs`;
+[biên nhận](docs/fixlab02-handover.md) ghi kết quả và URL nghiệm thu.
+
 **GV-08 — 30/11/2026:** `/Admin/CombinedResults` (lọc/thống kê/phân trang,
 chọn nguồn, preview, công bố đơn/danh sách, thu hồi, biên nhận lịch sử, Excel);
 `/Student/CombinedResults` (xem/tải đúng công bố của mình), liên kết từ

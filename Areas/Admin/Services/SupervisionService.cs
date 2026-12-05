@@ -16,7 +16,7 @@ using static DoAnTotNghiep.Features.Shared.Services.ManagementSupport;
 
 namespace DoAnTotNghiep.Areas.Admin.Services;
 
-public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource enrollmentSource,SupervisionDraftStore drafts,
+public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource enrollmentSource,SupervisionDraftStore drafts,
     SupervisionPreviewStore previews,TimeProvider clock)
 {
     private sealed record Snapshot(int Department,string Status,Models.Entities.Student[] Students,CourseEnrollment[] Enrollments,SupervisorRow[] Lecturers,string Fingerprint);
@@ -45,7 +45,7 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
             .Select(l=>new{l.LecturerId,l.LecturerCode,l.LecturerNavigation.FullName,l.Department.DepartmentName,l.Specialization}).ToArrayAsync();
         var lecturers=ls.Select(l=>{var q=qs.SingleOrDefault(q=>q.LecturerId==l.LecturerId);return new SupervisorRow(l.LecturerId,l.LecturerCode,l.FullName,l.DepartmentName,l.Specialization,q?.StudentLimit,
             enrollments.Count(e=>e.SupervisorLecturerId==l.LecturerId&&e.RegistrationStatus=="Enrolled"),q==null?"new":Convert.ToHexString(q.RowVersion));}).ToArray();
-        var fingerprint=Version(new{r,Students=students.Select(s=>new{s.StudentId,s.Gpa,s.ClassId,s.Class.CohortYear,s.Class.MajorId,s.Class.Major.DepartmentId,s.TrainingProgramVersionId,
+        var fingerprint=Version(new{r,SchoolSource=drafts.Read(),Students=students.Select(s=>new{s.StudentId,s.StudentCode,s.Gpa,s.Skills,s.ClassId,s.Class.CohortYear,s.Class.MajorId,s.Class.Major.DepartmentId,s.TrainingProgramVersionId,
             s.StudentNavigation.IsActive,Roles=s.StudentNavigation.UserRoles.Select(x=>x.Role.RoleCode).Order().ToArray()}),
             Enrollments=enrollments.OrderBy(e=>e.EnrollmentId).Select(e=>new{e.EnrollmentId,Version=Convert.ToHexString(e.RowVersion)}),Lecturers=lecturers});
         return new(r.Department,r.Status,students,enrollments,lecturers,fingerprint);
@@ -96,7 +96,8 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
         if(filter is "Official" or "Draft" or "Unassigned")query=query.Where(r=>r.Status==filter);
         if(filter=="Eligible")query=query.Where(r=>eligibleIds.Contains(r.Id));
         var result=query.ToArray();page=InternshipSupport.Page(page,result.Length);
-        return new(module,round,search,filter,lecturerId,page,result.Length,rounds,lecturers,result.Skip((page-1)*20).Take(20).ToArray(),assigned,eligible,unassigned,school.Values.Count(r=>r.Source=="School"),plan?.CourseReference){OfficialStudents=officialStudents,PdfStudents=pdfStudents,RoundStatus=roundStatus};
+        return new(module,round,search,filter,lecturerId,page,result.Length,rounds,lecturers,result.Skip((page-1)*20).Take(20).ToArray(),assigned,eligible,unassigned,school.Values.Count(r=>r.Source=="School"),plan?.CourseReference){OfficialStudents=officialStudents,PdfStudents=pdfStudents,RoundStatus=roundStatus,
+            Balance=round>0?SupervisionBalancer.Summarize(lecturers,rows):[]};
     }
     private static string DraftReason(SchoolSupervisionRow d)=>(d.RegistrationStatus=="Reserved"?"Đăng ký giữ chỗ · không chuyển thành đăng ký chính thức. ":"")+
         (d.Issue!=null?"Cần đối chiếu: "+d.Issue+". ":"")+(d.Source=="School"?"Giảng viên theo nguồn PDF":d.Source=="Existing"?"Giữ thông tin phân công cũ":"Gợi ý phân công đã lưu")+
@@ -129,7 +130,7 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
         Log(db,actor,"GV03.QuotaConfigured","Lecturer",form.LecturerId,JsonSerializer.Serialize(new{form.Module,form.RoundId,Old=old,New=form.StudentLimit}));
         await db.SaveChangesAsync();await tx.CommitAsync();return form.RoundId;
     }
-    // Balanced student loads; cryptographic randomness only breaks equal-load ties.
+    // Compatibility helper for existing callers without GPA input. Stable ties.
     public static int? ChooseLecturer(IReadOnlyList<SupervisorRow> lecturers,IReadOnlyDictionary<int,int> loads,string? skills)
     {
         var candidates=lecturers.Where(l=>l.Limit.HasValue&&loads.GetValueOrDefault(l.Id)<l.Limit.Value).ToArray();
@@ -138,7 +139,7 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
             Regex.Split(l.Specialization!,@"[,;/\s]+").Any(t=>t.Length>=3&&skills.Contains(t,StringComparison.OrdinalIgnoreCase))).ToArray();
         if(suitable.Length>0)candidates=suitable;
         var min=candidates.Min(l=>loads.GetValueOrDefault(l.Id));var ties=candidates.Where(l=>loads.GetValueOrDefault(l.Id)==min).ToArray();
-        return ties[RandomNumberGenerator.GetInt32(ties.Length)].Id;
+        return ties.OrderBy(l=>l.Code,StringComparer.Ordinal).ThenBy(l=>l.Id).First().Id;
     }
     public async Task<Guid> PreviewAsync(SupervisionPreviewForm form,int actor)
     {
@@ -147,6 +148,7 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
         Require(form.Reason.Length is >=3 and <=500&&form.Reference.Length is >0 and <=300,"Cần lý do và nguồn hợp lệ.");
         var snapshot=await ReadAsync(form.Module,form.RoundId);Require(snapshot.Status is "Open" or "InProgress" or "Defense","Đợt đã đóng.",409);
         var school=drafts.Read();var candidates=new List<(int Student,int Lecturer,string? Error)>();
+        var explanations=new Dictionary<int,string>();
         if(form.Mode=="School") {
             Require(form.File!=null&&form.File.Length is >0 and <=10*1024*1024,"Chọn Excel tối đa 10 MiB.");
             using var stream=new MemoryStream();await form.File!.CopyToAsync(stream);stream.Position=0;using var wb=new XLWorkbook(stream);var ws=wb.Worksheets.First();
@@ -172,13 +174,18 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
         } else if(form.Mode=="Manual") {
             Require(form.StudentIds.Length is >0 and <=10000,"Chọn sinh viên.");candidates.AddRange(form.StudentIds.Select(id=>(id,form.LecturerId,(string?)null)));
         } else {
-            var loads=snapshot.Lecturers.ToDictionary(l=>l.Id,l=>l.Load);
-            foreach(var s in snapshot.Students.Where(s=>!snapshot.Enrollments.Any(e=>e.StudentId==s.StudentId&&e.SupervisorLecturerId!=null&&e.RegistrationStatus=="Enrolled"))) {
-                var a=Assess(s,form.Module,form.RoundId,snapshot.Department);
+            form.ReplaceExisting=false;
+            var enrolled=snapshot.Enrollments.Where(e=>e.RegistrationStatus=="Enrolled").ToDictionary(e=>e.StudentId);
+            var input=snapshot.Students.Where(s=>enrolled.ContainsKey(s.StudentId)).Select(s=>{
+                var e=enrolled[s.StudentId];var a=Assess(s,form.Module,form.RoundId,snapshot.Department);
                 var pendingSchool=school?.Modules?.Contains(form.Module)==true&&school.Rows.Any(r=>r.StudentId==s.StudentId&&r.Source=="School");
-                var id=a.CanRegister&&!pendingSchool?ChooseLecturer(snapshot.Lecturers,loads,s.Skills):null;
-                candidates.Add((s.StudentId,id??0,!a.CanRegister?a.Reason:pendingSchool?"Giữ nguyên nguồn nhà trường; xác nhận phân công PDF trước.":id==null?"Chưa cấu hình hoặc đã hết định mức.":null));
-                if(id.HasValue)loads[id.Value]++;
+                return new SupervisionBalancer.Student(s.StudentId,s.StudentCode,s.Gpa,s.Skills,e.SupervisorLecturerId,
+                    !a.CanRegister?a.Reason:pendingSchool?"Giữ nguyên nguồn nhà trường; xác nhận phân công PDF trước.":null);
+            }).ToArray();
+            var official=input.Where(s=>s.ExistingLecturerId.HasValue).Select(s=>s.Id).ToHashSet();
+            foreach(var decision in SupervisionBalancer.Allocate(snapshot.Lecturers,input).Where(d=>!official.Contains(d.StudentId))){
+                candidates.Add((decision.StudentId,decision.LecturerId??0,decision.Error));
+                explanations[decision.StudentId]=decision.Explanation;
             }
         }
         var duplicate=candidates.GroupBy(x=>x.Student).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet();
@@ -197,10 +204,15 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
                 else {projected[l.Id]++;if(e?.SupervisorLecturerId is int old&&projected.ContainsKey(old))projected[old]--;}
             }
             choices.Add(new(row.Student,e?.EnrollmentId??0,row.Lecturer,s?.StudentCode??"",s?.StudentNavigation.FullName??"",l?.Name??"Chưa đối chiếu",
-                e==null?"":Convert.ToHexString(e.RowVersion),e?.SupervisorLecturerId,error));
+                e==null?"":Convert.ToHexString(e.RowVersion),e?.SupervisorLecturerId,error){Gpa=s?.Gpa,ClassName=s?.Class.ClassName??"",OriginalLecturerId=row.Lecturer>0?row.Lecturer:null,
+                    CanAdjust=form.Mode=="Auto"&&s!=null&&e?.SupervisorLecturerId==null&&Assess(s,form.Module,form.RoundId,snapshot.Department).CanRegister&&
+                        !(school?.Modules?.Contains(form.Module)==true&&school.Rows.Any(r=>r.StudentId==s.StudentId&&r.Source=="School")),
+                    Explanation=explanations.GetValueOrDefault(row.Student)??(error==null?"Theo lựa chọn và căn cứ của Admin; kiểm định mức trước khi xác nhận.":"")});
         }
         Require(choices.Count>0,"Không có sinh viên cần phân công.");var token=Guid.NewGuid();
-        previews.Save(new(token,actor,form.Module,form.RoundId,form.Mode,form.Reason.Trim(),form.Reference.Trim(),clock.GetUtcNow().AddMinutes(15),snapshot.Fingerprint,form.ReplaceExisting,choices));return token;
+        var officialRows=OfficialRows(snapshot);
+        previews.Save(new(token,actor,form.Module,form.RoundId,form.Mode,form.Reason.Trim(),form.Reference.Trim(),clock.GetUtcNow().AddMinutes(15),snapshot.Fingerprint,form.ReplaceExisting,choices){
+            Balance=SupervisionBalancer.Summarize(snapshot.Lecturers,officialRows,choices),Preserved=officialRows.Count(r=>!choices.Any(c=>c.StudentId==r.Id&&c.Error==null)),Policy=form.Mode=="Auto"?SupervisionBalancer.Policy:"Admin"});return token;
     }
     public async Task<SupervisionPreview> GetPreviewAsync(Guid token,int actor)
     {await AdminAsync(actor);var p=previews.Read(token,actor);Require(p!=null&&p.Expires>clock.GetUtcNow(),"Xem trước đã hết hạn hoặc không thuộc tài khoản này.",404);return p!;}
@@ -213,20 +225,21 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
             var s=await ReadAsync(p.Module,p.RoundId);Require(s.Fingerprint==p.Fingerprint,"Dữ liệu/định mức đã thay đổi; xem trước lại.",409);
             Require(s.Status is "Open" or "InProgress" or "Defense","Đợt đã đóng.",409);
             var valid=p.Rows.Where(r=>r.Error==null).ToArray();Require(valid.Length>0,"Không có dòng đạt điều kiện.");
+            Require(p.Mode!="Auto"||valid.All(r=>r.PreviousLecturerId==null),"Tự động không được thay phân công chính thức.",409);
             foreach(var r in valid) {
                 var student=s.Students.Single(x=>x.StudentId==r.StudentId);Require(Assess(student,p.Module,p.RoundId,s.Department).CanRegister,"Điều kiện học vụ đã thay đổi.",409);
                 var e=s.Enrollments.Single(x=>x.EnrollmentId==r.EnrollmentId);Require(Convert.ToHexString(e.RowVersion)==r.Version&&e.SupervisorLecturerId==r.PreviousLecturerId,"Phân công đã thay đổi.",409);
             }
             var now=clock.GetUtcNow().UtcDateTime;var source=p.Mode.StartsWith("School",StringComparison.Ordinal)?"School":p.Mode;
-            foreach(var group in valid.GroupBy(r=>r.LecturerId)) {
+            foreach(var group in valid.GroupBy(r=>new{r.LecturerId,Source=r.ManuallyAdjusted?"Manual":source})) {
                 var ids=group.Select(r=>r.EnrollmentId).ToArray();
                 var count=await db.CourseEnrollments.Where(e=>ids.Contains(e.EnrollmentId)).ExecuteUpdateAsync(set=>set
-                    .SetProperty(e=>e.SupervisorLecturerId,group.Key).SetProperty(e=>e.AssignedByUserId,actor).SetProperty(e=>e.AssignedAt,now)
-                    .SetProperty(e=>e.AssignmentSource,source).SetProperty(e=>e.AssignmentReason,p.Reason).SetProperty(e=>e.AssignmentReference,p.Reference));
+                    .SetProperty(e=>e.SupervisorLecturerId,group.Key.LecturerId).SetProperty(e=>e.AssignedByUserId,actor).SetProperty(e=>e.AssignedAt,now)
+                    .SetProperty(e=>e.AssignmentSource,group.Key.Source).SetProperty(e=>e.AssignmentReason,p.Reason).SetProperty(e=>e.AssignmentReference,p.Reference));
                 Require(count==ids.Length,"Danh sách đã thay đổi.",409);
             }
             foreach(var r in valid)Log(db,actor,"GV03.SupervisorAssigned","CourseEnrollment",r.EnrollmentId,
-                JsonSerializer.Serialize(new{p.Module,p.RoundId,Previous=r.PreviousLecturerId,New=r.LecturerId,Source=source,p.Reason,p.Reference,Preview=token}));
+                JsonSerializer.Serialize(new{p.Module,p.RoundId,Previous=r.PreviousLecturerId,New=r.LecturerId,Source=r.ManuallyAdjusted?"Manual":source,p.Reason,p.Reference,Preview=token}));
             NotificationWriter.Add(db,now,valid.Select(r=>r.StudentId),"Phân công giảng viên hướng dẫn","Nhà trường đã cập nhật phân công hướng dẫn chính thức. Xem thông tin tại Giảng viên hướng dẫn.","/Student/Supervision");
             await db.SaveChangesAsync();await tx.CommitAsync();previews.Remove(token);return p.RoundId;
         }catch{db.ChangeTracker.Clear();throw;}
@@ -252,9 +265,17 @@ public sealed class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource 
     {
         await AdminAsync(actor);var rows=new List<SupervisionStudent>();var first=await ListAsync(module,round,null,null,lecturer,1,actor);rows.AddRange(first.Rows);
         for(var i=2;i<=first.Pages;i++)rows.AddRange((await ListAsync(module,round,null,null,lecturer,i,actor)).Rows);
-        using var book=new XLWorkbook();var ws=book.AddWorksheet("PhanCong");var headers=new[]{"StudentCode","FullName","Class","Lecturer","Status","Source","Reason"};
+        using var book=new XLWorkbook();var ws=book.AddWorksheet("PhanCong");var headers=new[]{"StudentCode","FullName","Class","Lecturer","Status","Source","Reason","GPA"};
         for(var i=0;i<headers.Length;i++)Text(ws.Cell(1,i+1),headers[i]);
-        for(var i=0;i<rows.Count;i++){var r=rows[i];var v=new[]{r.Code,r.Name,r.ClassName,r.LecturerName??"",r.Status,r.Source??"",r.Reason};for(var j=0;j<v.Length;j++)Text(ws.Cell(i+2,j+1),v[j]);}
+        for(var i=0;i<rows.Count;i++){var r=rows[i];var v=new[]{r.Code,r.Name,r.ClassName,r.LecturerName??"",r.Status,r.Source??"",r.Reason};for(var j=0;j<v.Length;j++)Text(ws.Cell(i+2,j+1),v[j]);if(r.Gpa.HasValue)ws.Cell(i+2,8).Value=r.Gpa.Value;}
+        var summary=book.AddWorksheet("TaiVaGPA_ToanDot");var columns=new[]{"MaGV","GiangVien","DinhMuc","DaPhanCong","ConLai","GpaTrungBinh","GpaThapNhat","GpaCaoNhat","ThieuGpaHopLe"};
+        for(var i=0;i<columns.Length;i++)Text(summary.Cell(1,i+1),columns[i]);
+        var line=2;foreach(var item in first.Balance){Text(summary.Cell(line,1),item.Lecturer.Code);Text(summary.Cell(line,2),item.Lecturer.Name);
+            if(item.Lecturer.Limit.HasValue)summary.Cell(line,3).Value=item.Lecturer.Limit.Value;summary.Cell(line,4).Value=item.Count;
+            if(item.Remaining.HasValue)summary.Cell(line,5).Value=item.Remaining.Value;
+            if(item.Average.HasValue)summary.Cell(line,6).Value=item.Average.Value;if(item.Minimum.HasValue)summary.Cell(line,7).Value=item.Minimum.Value;if(item.Maximum.HasValue)summary.Cell(line,8).Value=item.Maximum.Value;
+            summary.Cell(line,9).Value=item.Missing;line++;}
+        summary.Row(1).Style.Font.Bold=true;summary.SheetView.FreezeRows(1);summary.Columns().Width=22;summary.Columns(6,8).Style.NumberFormat.Format="0.00";
         ws.Row(1).Style.Font.Bold=true;ws.SheetView.FreezeRows(1);ws.Columns().Width=26;using var stream=new MemoryStream();book.SaveAs(stream);return stream.ToArray();
     }
     public static byte[] Template(string module,int round)

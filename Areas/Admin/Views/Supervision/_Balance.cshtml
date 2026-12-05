@@ -1,0 +1,30 @@
+@model DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionBalancePanel
+@using System.Globalization
+@{ var known=Model.Rows.Where(r=>r.Average.HasValue).ToArray();
+   var gap=known.Length==0?(decimal?)null:known.Max(r=>r.Average!.Value)-known.Min(r=>r.Average!.Value);
+   string N(decimal? value)=>value?.ToString("0.00")??"Chưa có";
+   string P(decimal value)=>value.ToString("0.##",CultureInfo.InvariantCulture); }
+<section class="supervision-balance" aria-label="So sánh tải và GPA">
+<div class="supervision-section-heading"><div><span class="supervision-eyebrow">@(Model.Preview?"Chính thức + bổ sung dự kiến":"Phân công chính thức")</span><h2>Phân bố sinh viên và năng lực</h2><p>Toàn đợt · @Model.Rows.Count giảng viên hoạt động · @Model.Rows.Count(r=>r.Lecturer.Limit.HasValue) đã có định mức · @Model.Rows.Sum(r=>Math.Max(0,r.Remaining??0)) chỗ còn lại. Số liệu này không thay đổi theo bộ lọc danh sách.</p></div>
+<div class="supervision-gap"><strong>@N(gap)</strong><span>Chênh GPA trung bình cao nhất – thấp nhất</span></div></div>
+@if(Model.Rows.Count==0){<p class="supervision-empty">Chưa có giảng viên hoạt động trong khoa. Kiểm tra hồ sơ và định mức trước khi phân công.</p>}
+else{
+<div class="supervision-chart-panel"><div class="supervision-chart-heading"><h3>GPA trung bình theo giảng viên</h3><span>Thang 0–4 · chỉ tính GPA hợp lệ 2.0–4.0</span></div>
+<div class="supervision-chart-axis" aria-hidden="true"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div>
+<div class="supervision-chart" role="list" aria-label="Biểu đồ GPA trung bình">
+@foreach(var r in Model.Rows){<div class="supervision-chart-row" role="listitem"><a href="#lecturer-@r.Lecturer.Id">@r.Lecturer.Code <span>@r.Lecturer.Name</span></a><div class="supervision-bar-track" role="img" aria-label="@r.Lecturer.Name: GPA trung bình @N(r.Average), @r.Count sinh viên"><div class="supervision-bar" style="width:@P((r.Average??0m)*25m)%"></div></div><strong>@N(r.Average)</strong><span class="supervision-chart-count">@r.Count SV</span></div>}
+</div><p class="supervision-chart-note">GPA thiếu/không hợp lệ không được đổi thành 0. Mức chênh còn phụ thuộc phân công cũ, chuyên môn và số chỗ thực tế.</p></div>
+<div class="supervision-teacher-grid">
+@foreach(var r in Model.Rows){var usage=r.Lecturer.Limit is >0?Math.Clamp(100m*r.Count/r.Lecturer.Limit.Value,0m,100m):0m;
+<article class="supervision-teacher" id="lecturer-@r.Lecturer.Id"><div class="supervision-teacher-heading"><div><span class="supervision-eyebrow">@r.Lecturer.Code</span><h3>@r.Lecturer.Name</h3></div><span class="supervision-capacity">@(r.Remaining?.ToString()??"?") chỗ còn</span></div>
+<p class="supervision-specialization"><i class="fa fa-graduation-cap" aria-hidden="true"></i> @(r.Lecturer.Specialization??"Chưa khai báo chuyên môn")</p>
+<div class="supervision-load-label"><strong>@r.Count / @(r.Lecturer.Limit?.ToString()??"Chưa đặt") SV</strong><span>@(Model.Preview?$"+{r.Proposed} dự kiến":"Đã phân công")</span></div>
+<div class="supervision-load-track" role="img" aria-label="Tải @r.Count sinh viên, định mức @(r.Lecturer.Limit?.ToString()??"chưa cấu hình")"><div style="width:@P(usage)%"></div></div>
+<dl class="supervision-gpa-metrics"><div><dt>GPA trung bình</dt><dd>@N(r.Average)</dd></div><div><dt>Thấp nhất</dt><dd>@N(r.Minimum)</dd></div><div><dt>Cao nhất</dt><dd>@N(r.Maximum)</dd></div></dl>
+<div class="supervision-bands" aria-label="Khoảng GPA minh họa"><span>2.0–&lt;2.5 <b>@r.Band2</b></span><span>2.5–&lt;3.0 <b>@r.Band25</b></span><span>3.0–&lt;3.5 <b>@r.Band3</b></span><span>3.5–4.0 <b>@r.Band35</b></span></div>
+@if(r.Missing>0){<p class="text-warning">@r.Missing sinh viên chưa có GPA hợp lệ; vẫn giữ tải chính thức.</p>}
+<details class="supervision-roster"><summary>Xem @r.Count sinh viên @(Model.Preview?"và lý do lựa chọn":"được phân công")</summary>
+@if(r.Count==0){<p class="supervision-empty">Chưa có sinh viên được phân công.</p>}else{<ul>@foreach(var s in r.Students){<li><div><strong>@s.Name</strong><span>@s.Code · @s.ClassName</span>@if(s.Proposed){<small class="supervision-proposed">Dự kiến · chưa chính thức</small>}else{<small>Giữ phân công chính thức</small>}</div><b>GPA @N(s.Gpa)</b>@if(s.Explanation!=null){<p>@s.Explanation</p>}</li>}</ul>}
+</details></article>}
+</div><p class="supervision-chart-note">Các khoảng GPA chỉ dùng để so sánh phân bố, không phải quy chế xếp loại của nhà trường.</p>}
+</section>

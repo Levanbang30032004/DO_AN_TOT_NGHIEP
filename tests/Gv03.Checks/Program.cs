@@ -25,11 +25,19 @@ internal static partial class Entry
 public static async Task<int> Main(string[] args)
 {
     try {await Run(args);return 0;}
-    catch(Exception e){Console.Error.WriteLine($"GV03 STOP: {e.GetType().Name}; SQL={(e as SqlException)?.Number??(e.InnerException as SqlException)?.Number}; {e.StackTrace}");if(args.Contains("--native-shared"))Console.Error.WriteLine(e.Message+" "+e.InnerException?.Message);return 1;}
+    catch(Exception e){Console.Error.WriteLine($"GV03 STOP: {e.GetType().Name}; SQL={(e as SqlException)?.Number??(e.InnerException as SqlException)?.Number}; {e.StackTrace}");if(args.Contains("--native-shared")||(args.Any(a=>a.StartsWith("--fixlab",StringComparison.Ordinal))&&e is not SqlException))Console.Error.WriteLine(e.Message);return 1;}
 }
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--fixlab-unit"})){FixlabUnit();return;}
+    if(args.Length==2&&args[0]=="--fixlab-main-read-only"&&args[1] is "before" or "after"){await FixlabMain(args[1]);return;}
+    if(args.SequenceEqual(new[]{"--fixlab-shared-inventory"})){await FixlabInventory();return;}
+    if(args.SequenceEqual(new[]{"--fixlab-shared","--allow-test-database-writes"})){await FixlabShared(false);return;}
+    if(args.SequenceEqual(new[]{"--fixlab-browser-shared","--allow-test-database-writes"})){await FixlabShared(true);return;}
+    if(args.SequenceEqual(new[]{"--fixlab03-shared","--allow-test-database-writes"})){await FixlabShared(false,true);return;}
+    if(args.SequenceEqual(new[]{"--fixlab03-browser-shared","--allow-test-database-writes"})){await FixlabShared(true,true);return;}
+    if(args.Length==2&&args[0]=="--fixlab03-main-read-only"&&args[1] is "before" or "after"){await FixlabMain(args[1],"fixlab03");return;}
     if(args.SequenceEqual(new[]{"--auth-resource-ram"})){await AuthResourceChecks();return;}
     if(args.SequenceEqual(new[]{"--login-emergency-read-only"})){await LoginEmergencyReadOnly();return;}
     if(args.SequenceEqual(new[]{"--confirm-main-supervision","--owner-authorized"})){await ConfirmOfficialMain();return;}

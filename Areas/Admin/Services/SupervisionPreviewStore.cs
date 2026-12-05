@@ -10,7 +10,11 @@ public sealed class SupervisionPreviewStore(TimeProvider? clock=null) : IDisposa
     public void Save(SupervisionPreview preview){
         var lifetime=preview.Expires-time.GetUtcNow();
         if(lifetime<=TimeSpan.Zero){cache.Remove(preview.Token);return;}
-        cache.Set(preview.Token,preview,new MemoryCacheEntryOptions{AbsoluteExpirationRelativeToNow=lifetime,Size=Math.Max(1,preview.Rows.Count)});
+        // Include the preserved roster and lecturer summaries in the cache
+        // budget as well as new candidates; a mostly assigned round can still
+        // have a large preview payload.
+        var size=preview.Rows.Count+preview.Balance.Count+preview.Balance.Sum(b=>b.Students.Count);
+        cache.Set(preview.Token,preview,new MemoryCacheEntryOptions{AbsoluteExpirationRelativeToNow=lifetime,Size=Math.Max(1,size)});
     }
     public SupervisionPreview? Read(Guid id,int owner){
         if(!cache.TryGetValue(id,out SupervisionPreview? p)||p==null)return null;
