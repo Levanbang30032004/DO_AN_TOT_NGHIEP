@@ -1,5 +1,26 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## FIXLAB: giữ nguyên cấu trúc database — 05/12/2026
+
+Giữ nguyên 40 bảng nghiệp vụ hiện tại và `sysdiagrams` đã được duyệt.
+Không tạo thêm bảng, không xóa bảng/cột, không tự thêm cột, khóa ngoại,
+trigger hoặc thay đổi schema dưới bất kỳ hình thức nào, kể cả trên DB kiểm
+thử. Không sinh/chạy migration, DDL, scaffold lại entity/DbContext hay nới
+schema verifier để thực hiện FIXLAB. Các triển khai schema đã hoàn tất
+trong phần lịch sử không cấp quyền DDL cho yêu cầu mới này.
+
+Ưu tiên thuật toán, service, controller, Razor view và tổ chức quy trình;
+tái sử dụng đúng mục đích các bảng/cơ chế lưu trữ hiện có. Không biến
+AuditLogs thành kho nghiệp vụ mới để lưu phương án, phản hồi, nguyện vọng;
+bảo toàn audit và biên nhận hiện hành đã được duyệt.
+
+Nếu cấu trúc hiện tại không đáp ứng đúng nghiệp vụ, báo cáo cụ thể dữ liệu,
+quan hệ, vòng đời còn thiếu và các cách tái sử dụng đã đối chiếu; dừng riêng
+phần đó chờ chủ dự án xác nhận, không tự sửa database. Các phần độc lập
+không cần đổi schema tiếp tục theo [kế hoạch FIXLAB](docs/fixlab-plan.md).
+Giữ yêu cầu giao diện hoàn chỉnh và kiểm Chrome theo từng chức năng;
+không coi build hoặc kiểm thuật toán đạt là đã hoàn tất giai đoạn.
+
 ## Bàn giao quyền chạy website — 03/12/2026
 
 Chủ dự án làm rõ: được chạy website phục vụ công việc/kiểm thử đã được giao,

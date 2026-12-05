@@ -1,0 +1,175 @@
+# Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
+
+Cập nhật ngày 05/12/2026 theo hai tài liệu chủ dự án cung cấp và yêu cầu
+bổ sung giữ nguyên database. Mục tiêu: đơn giản hóa đồ án, làm rõ quy trình
+thực tập/khóa luận và hoàn thiện trải nghiệm trên chức năng hiện có.
+
+## Ràng buộc bắt buộc cho mọi giai đoạn
+
+1. Giữ nguyên 40 bảng nghiệp vụ hiện tại.
+2. Không tạo thêm bảng database.
+3. Không xóa bảng hoặc cột hiện có.
+4. Không tự ý bổ sung cột, khóa ngoại, trigger hoặc thay đổi schema.
+5. Ưu tiên sửa thuật toán, service, controller, view và tổ chức lại quy trình nghiệp vụ.
+6. Tận dụng tối đa các bảng và cơ chế lưu trữ hiện có.
+7. Không sử dụng AuditLogs sai mục đích để thay thế bảng nghiệp vụ.
+8. Nếu có nghiệp vụ không thể triển khai đúng với cấu trúc hiện tại, phải báo cáo cụ thể nguyên nhân và dừng riêng phần đó để chủ dự án xác nhận, không tự thay đổi database.
+9. Tiếp tục triển khai những phần không cần thay đổi cấu trúc database.
+
+Các ràng buộc trên ưu tiên hơn mục 10 của tài liệu góp ý cũ về khả năng bổ
+sung bảng/cột. Không lập hạng mục DDL tự thực hiện, kể cả cho DB kiểm thử;
+không đổi index, constraint, sequence, kiểu dữ liệu, mapping hoặc fingerprint
+để lách giới hạn. Giữ bảng phụ `sysdiagrams` và các trigger hiện hành.
+Không chạy lại những triển khai schema đã hoàn tất.
+
+AuditLogs tiếp tục phục vụ audit và các biên nhận hiện hành đã được duyệt.
+Không thêm một mô hình nghiệp vụ mới trong JSON của AuditLogs, cột ghi chú,
+thông báo hoặc bảng không đúng chức năng chỉ để tránh tạo bảng. Một cache
+xem trước không được coi là lưu trữ bền vững. Không tạo kho dữ liệu song
+song để né việc đối chiếu và báo cáo giới hạn cấu trúc.
+
+## Căn cứ và mức độ kiểm chứng
+
+- Hai tài liệu đính kèm: yêu cầu nghiệp vụ theo góp ý 04/12 và yêu cầu bắt buộc
+  về giao diện/UX. Yêu cầu bổ sung 05/12 là căn cứ quyết định giới hạn database.
+- Đã đọc hai README, hướng dẫn workspace/MVC, bản đồ source và các mã nguồn
+  liên quan liệt kê bên dưới. Các nhận định hiện trạng ở đây dựa trên mã nguồn;
+  lượt cập nhật kế hoạch này không kết nối hoặc kiểm metadata database đang chạy.
+- Con số 40 bảng là baseline được chủ dự án xác nhận và hồ sơ triển khai bàn
+  giao; không phải kết quả đếm SQL mới trong lượt này.
+- Chưa tìm thấy `PHIEN_AM/Fixlab/Fixlab.txt` tại đường dẫn workspace nêu trong
+  README, cũng chưa tìm thấy tệp Fixlab trong danh sách source. Không suy diễn
+  các đoạn nhận dạng chưa chắc chắn thành chính sách đã được giảng viên chốt.
+- Bảo toàn kết quả đã bàn giao: thực tập #5 có 318 phân công chính thức;
+  ba trường hợp thiếu GPA chưa phân công; khóa luận #2 giữ Draft. Không tự
+  tiếp nhận lại, phân công lại hoặc mở đợt để thử thuật toán mới.
+
+## Đối chiếu yêu cầu với chức năng hiện có
+
+| Giai đoạn | Giữ và tận dụng | Phần cần sửa/bổ sung | Phạm vi có thể tiếp tục với schema hiện tại |
+| --- | --- | --- | --- |
+| FIXLAB-01: rà soát quy trình | Chương trình đào tạo, phạm vi đợt, tiếp nhận học phần, điều kiện GPA 2.0–4.0 | Làm rõ luồng chính, bước tiếp theo và lý do chưa đủ điều kiện | Rà soát source và cập nhật kế hoạch đã thực hiện; đối chiếu luồng chạy thực tế còn chờ triển khai/kiểm thử |
+| FIXLAB-02: phân công cân bằng GPA | CourseEnrollments, RoundLecturerQuotas, SupervisionService và màn hình Admin | Tham lam/zíc zắc GPA có thể tái lập; giữ tải cũ, chuyên môn và quota; thống kê GPA theo GV | Có thể sửa thuật toán, view model và giao diện mà không đổi schema; không ghi lại phân công chính thức đã có |
+| FIXLAB-03: phương án và phản hồi | Xem trước Admin, phân công chính thức, thông báo, kho nguồn mã hóa | Phương án bền vững theo học phần/đợt/phiên bản; phản hồi đúng GV và điều chuyển trước chốt | Cần phân tích giới hạn lưu trữ bên dưới; không coi preview hoặc nguồn PDF là phương án phản hồi hoàn chỉnh |
+| FIXLAB-04: đề tài sau phân công | ThesisTopics, ThesisGroups, ThesisGroupMembers, ThesisRegistrations; quy trình đề xuất/duyệt đang có | Hiển thị liên kết GV–nhóm–đề tài và làm rõ luồng thống nhất; đánh giá riêng yêu cầu sửa đề tài sau chốt | Có thể cải thiện màn hình hiện có; luồng mới sau phân công phụ thuộc guard/trạng thái và chính sách duyệt cuối, hạn đổi đề tài chưa rõ |
+| FIXLAB-05: nguyện vọng thực tập | Companies, InternshipPositions và thông tin sức chứa | Nguyện vọng theo thứ tự của từng SV/đợt, được sửa trong hạn; tách hồ sơ ứng tuyển | Có thể chuẩn hóa thông tin cơ sở và sức chứa; chưa mở chức năng ghi nguyện vọng trước khi giải quyết giới hạn lưu trữ |
+| FIXLAB-06: phân bổ theo nguyện vọng | InternshipAllocationService, InternshipPlacements, cơ chế dùng chung chỉ tiêu và tiếp nhận | Xếp theo thứ tự nguyện vọng, giải thích thiếu chỗ, xem trước/điều chỉnh/chốt | Tiếp tục hoàn thiện luồng phân bổ đang có; phần dựa trên nguyện vọng phụ thuộc FIXLAB-05 và quy tắc tranh chỉ tiêu được xác nhận |
+| FIXLAB-07: khu vực tuyển dụng | Companies, InternshipPositions, InternshipApplications và xử lý của Employer | Gom giao diện tuyển dụng riêng, tìm/lọc/chi tiết và đường dẫn rõ ràng | Không cần tạo bộ hồ sơ doanh nghiệp hay schema mới; giữ quyền và hồ sơ cũ |
+| FIXLAB-08: timeline/tiến độ | ExecutionProgressService, InternshipDiaries/Reports, ThesisMilestones/Submissions, SubmissionFeedbacks | Tuần theo lịch thực tế, trạng thái, tiến độ, liên kết nộp đúng mốc | Sửa service/view theo dữ liệu hiện có; không hardcode 10/15 tuần, không phát sinh nghĩa vụ báo cáo |
+| FIXLAB-09: giao diện bốn vai trò | Layout/sidebar, Bootstrap 3/Gentelella và Boldo, các endpoint hiện có | Gom chức năng theo nhiệm vụ, thể hiện trạng thái và bước tiếp theo | Không cần đổi schema; giao diện của từng chức năng phải hoàn thiện ngay trong giai đoạn tương ứng |
+| FIXLAB-10: kiểm thử/bàn giao | DB tổng hợp dùng chung, fixture, runner và artifacts hiện có | Kiểm phần thay đổi và luồng liên quan; Chrome desktop/mobile; ảnh và URL nghiệm thu | Kiểm tuần tự các phần được triển khai; ghi rõ ca phụ thuộc nghiệp vụ chưa triển khai, không đánh dấu đạt thay thế |
+
+Các hàng “có thể” là đánh giá khả năng triển khai, không phải thông báo mã đã
+được sửa hay chức năng đã nghiệm thu.
+
+## Khoảng trống cần xử lý riêng
+
+### Phương án phân công và phản hồi nhiều phiên bản
+
+[SupervisionPreviewStore](../Areas/Admin/Services/SupervisionPreviewStore.cs)
+giữ preview trong MemoryCache; [SupervisionService](../Areas/Admin/Services/SupervisionService.cs)
+tạo hạn 15 phút và ràng buộc chủ sở hữu Admin. Đây chưa đáp ứng yêu cầu gửi
+phương án bền vững cho nhiều GV, trả lời và gửi lại theo phiên bản.
+
+[CourseEnrollment](../Models/Entities/CourseEnrollment.cs) giữ GVHD chính thức
+và căn cứ phân công. Ghi một phương án chưa chốt vào các trường này có thể
+cấp quyền chính thức quá sớm. [SubmissionFeedback](../Models/Entities/SubmissionFeedback.cs)
+phản hồi báo cáo thực tập/bài nộp khóa luận, không phải phản hồi phương án.
+
+[SupervisionDraftStore](../Features/Shared/Services/SupervisionDraftStore.cs)
+có tệp mã hóa `school-plan.dat` nhưng là bằng chứng nguồn nhà trường bất biến,
+không cho ghi đè. Không đổi ý nghĩa hoặc ghi đè nguồn PDF để dùng làm phương án
+mới. Phải đánh giá khả năng tận dụng cơ chế lưu trữ hiện có về phạm vi, phiên
+bản, quyền, đồng thời, khôi phục và tính nhất quán khi chốt SQL trước khi chọn
+giải pháp. Chưa kết luận nghiệp vụ này bắt buộc thêm bảng.
+
+Chưa triển khai thao tác gửi/phản hồi mới khi chưa có cách lưu đúng; thuật
+toán, thống kê và giao diện xem trước trong FIXLAB-02 vẫn là phần độc lập.
+
+### Nguyện vọng cơ sở thực tập theo thứ tự
+
+[InternshipApplication](../Models/Entities/InternshipApplication.cs) là hồ sơ
+ứng tuyển một vị trí có CV, thời điểm gửi, trạng thái và phản hồi Employer;
+không có thứ tự nguyện vọng. Không đổi CoverLetter/EmployerNote thành kho
+nguyện vọng hoặc tạo hồ sơ ứng tuyển khi SV chỉ đăng ký mong muốn.
+
+[ThesisRegistration](../Models/Entities/ThesisRegistration.cs) có PriorityOrder
+nhưng gắn nhóm/đề tài/đợt khóa luận; không tái sử dụng cho vị trí thực tập.
+InternshipPlacements lưu bố trí có hiệu lực, không dùng làm nguyện vọng chưa chốt.
+
+Chưa có cách lưu nguyện vọng đúng mục đích được kiểm chứng trong các cơ chế
+đã rà soát. Chưa triển khai ghi/xếp hạng nguyện vọng và phần phân bổ phụ thuộc;
+tiếp tục các cải tiến độc lập về thông tin doanh nghiệp, chỉ tiêu, tuyển dụng
+và quy trình phân bổ hiện hành. Không tự chọn GPA làm tiêu chí duy nhất khi
+tranh chỉ tiêu, không tự bố trí ngoài nguyện vọng.
+
+### Thống nhất và đổi đề tài sau phân công
+
+[ThesisTopicService](../Features/Thesis/Services/ThesisTopicService.cs) hiện
+giới hạn đề xuất ở Draft/trước hạn và sửa theo trạng thái đề tài. Có thể tận
+dụng nội dung, nhóm, thành viên, đăng ký và audit thay đổi thực tế; audit trước/
+sau của đề tài không thay thế một yêu cầu đổi đề tài đang chờ xử lý.
+
+Chưa tự mở luồng đề xuất đổi sau chốt hoặc bỏ guard khi chưa rõ quyền duyệt
+cuối và thời hạn. Đối chiếu dữ liệu/trạng thái hiện có và nguồn góp ý trước;
+nếu không thể biểu diễn đúng yêu cầu đang chờ và việc duyệt thì báo riêng.
+Giữ luồng nguyện vọng/ghép cũ để bảo toàn lịch sử; không buộc nhóm đã thống nhất
+đăng ký lại khi triển khai luồng mới đã được xác nhận.
+
+## Cách báo cáo và dừng riêng một phần
+
+Trước khi yêu cầu chủ dự án quyết định ngoại lệ hoặc giản lược nghiệp vụ, phải
+hoàn tất phân tích phần đó và cung cấp cùng một báo cáo:
+
+1. Tình huống người dùng, dữ liệu cần lưu, quan hệ, trạng thái và lịch sử bắt buộc.
+2. Bảng/cột/cơ chế hiện có đã đối chiếu và giới hạn cụ thể của từng lựa chọn.
+3. Vì sao cách tái sử dụng không bảo đảm đúng nghiệp vụ, quyền hoặc tính nhất quán.
+4. Phương án đơn giản hơn trong schema hiện tại, kèm phần hành vi phải thay đổi;
+   không tự coi đó là chính sách đã được duyệt.
+5. Chức năng/thao tác dừng, phần phụ thuộc và các phần độc lập vẫn tiếp tục.
+6. Quyết định cụ thể cần chủ dự án xác nhận. Không tự chuẩn bị/chạy DDL như bước tiếp theo.
+
+Việc gặp giới hạn không phải quyền thay đổi database. Không bỏ guard, dùng dữ
+liệu giả, kéo dài cache thành kho chính hoặc lạm dụng AuditLogs để báo hoàn tất.
+Chỉ hỏi khi đã xác định quyết định cần thiết; gom các vấn đề nghiệp vụ chưa
+rõ, không hỏi lại các quyền đã có hoặc từng chi tiết giao diện nhỏ.
+
+## Thứ tự và tiêu chuẩn hoàn thành
+
+Đi theo FIXLAB-01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 09 → 10. Khi một
+phần bị dừng có căn cứ, ghi rõ phụ thuộc và chuyển sang phần độc lập tiếp theo.
+Không chờ nghiệp vụ lưu trữ mới để sửa các màn hình/thuật toán hiện có.
+
+Mỗi chức năng phải có xử lý nghiệp vụ, phân quyền, biểu mẫu và giao diện đồng
+bộ. Giữ navy/mint, nền sáng, thẻ trắng, font/icon và template đang dùng. Có
+trạng thái trống/đang tải/thành công/lỗi, lỗi tiếng Việt có hướng xử lý và xác
+nhận thao tác quan trọng. Danh sách lớn có tìm/lọc/phân trang/xuất Excel.
+Phân công có so sánh tải/GPA và chỗ còn lại; timeline dùng lịch/dữ liệu thực tế.
+Không hiển thị chức năng chưa làm như đã sử dụng được.
+
+Trước khi kết thúc mỗi giai đoạn có chức năng mới: kiểm Chrome đúng vai trò,
+luồng từ đầu đến cuối, desktop/mobile, JavaScript/CSS/tràn nội dung/đường dẫn;
+chụp ảnh thực tế và cung cấp URL. Không đánh dấu hoàn thành chỉ vì build hoặc
+kiểm thuật toán đạt. Ghi riêng kết quả đạt, chưa kiểm và bị dừng.
+
+Kiểm thuật toán gồm 100 SV/12 GV, quota khác nhau/thiếu chỗ, GPA thiếu, tải
+chính thức đã có và khả năng tái lập. Các ca gửi/phản hồi phiên bản, nguyện vọng,
+tranh chỉ tiêu, tiếp nhận, đề tài, timeline, đồng thời/chống trùng và bảo toàn
+đánh giá phải chạy khi phần tương ứng được triển khai; không thay bằng ca giả.
+
+Giữ bốn vai trò; không đổi trọng số hay tính lại điểm đã công bố. Một đại
+diện nhóm nộp báo cáo tiến độ chung. Kiểm có ghi chỉ dùng DB tổng hợp hiện có,
+không tạo/reset/seed DB, không đưa fixture vào main. Kiểm RAM/C/F trước build/
+restore/test, giữ 20 GiB cộng dự trù trên mỗi ổ; dùng một artifacts, chạy tuần
+tự. Dừng riêng host tác vụ sau kiểm bằng PID/command line/cổng đã đối chiếu.
+Cập nhật hai README sau từng giai đoạn; không tự stage/commit/push.
+
+## Trạng thái của lượt cập nhật này
+
+Đã bổ sung chín ràng buộc, đối chiếu source ban đầu và phân tách những phần
+có thể tiếp tục với các khoảng trống cần phân tích. Đã đồng bộ quy tắc vào
+AGENTS workspace, AGENTS MVC và tài liệu nghiệp vụ bàn giao.
+
+Chưa sửa thuật toán/controller/view, chưa build/chạy bộ kiểm hoặc website,
+chưa thay đổi dữ liệu hay schema. Các giai đoạn chức năng FIXLAB-02–10 chưa
+được triển khai/nghiệm thu trong lượt bổ sung kế hoạch này.

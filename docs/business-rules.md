@@ -1,5 +1,22 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+## FIXLAB: giới hạn database và phạm vi tiếp tục — 05/12/2026
+
+Quyết định mới nhất: giữ nguyên 40 bảng nghiệp vụ và cấu trúc database hiện
+có; không tạo bảng, xóa bảng/cột, tự thêm cột/khóa ngoại/trigger hoặc sửa
+schema. Giữ `sysdiagrams`, entity/mapping, ràng buộc và schema verifier hiện
+hành. Quyết định này ưu tiên hơn đoạn dự kiến bổ sung bảng/cột trong tài
+liệu góp ý ngày 04/12 và các quyền DDL lịch sử đã thực hiện xong.
+
+Tận dụng các bảng/cơ chế lưu trữ đúng mục đích; ưu tiên thuật toán, service,
+controller, view và đơn giản hóa quy trình. Không dùng AuditLogs thay bảng
+nghiệp vụ mới. Giữ nguyên audit/biên nhận đã được duyệt và dữ liệu lịch sử.
+
+Nghiệp vụ không thể làm đúng với cấu trúc hiện tại phải có báo cáo nguyên
+nhân cụ thể và dừng riêng để chủ dự án xác nhận. Không tự sửa database;
+tiếp tục các phần độc lập không cần đổi schema. Xem chín ràng buộc, ma trận
+đối chiếu và cách xử lý vướng mắc tại [kế hoạch FIXLAB](fixlab-plan.md).
+
 ## Phân công chính thức và mã khóa — 03/12/2026
 
 Chủ dự án đã phê duyệt và triển khai sửa ràng buộc GV-03: đối chiếu khóa

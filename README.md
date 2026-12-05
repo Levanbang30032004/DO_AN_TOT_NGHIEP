@@ -1,5 +1,45 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab-plan-20261205:start -->
+## Ràng buộc bắt buộc cho kế hoạch FIXLAB — 05/12/2026
+
+Đã lập [kế hoạch FIXLAB](docs/fixlab-plan.md) theo hai tài liệu góp ý và bổ
+sung đủ chín yêu cầu mới: giữ nguyên 40 bảng nghiệp vụ, không thêm bảng/xóa
+bảng-cột/tự đổi schema; ưu tiên thuật toán, service, controller, view và quy
+trình; tận dụng đúng cơ chế lưu trữ, không dùng AuditLogs thay bảng nghiệp
+vụ. Nếu cấu trúc không đáp ứng, báo nguyên nhân và dừng riêng phần đó chờ
+xác nhận; các phần độc lập tiếp tục.
+
+Đã đồng bộ quy tắc vào AGENTS workspace/MVC và docs/business-rules.md, lập
+ma trận FIXLAB-01–10 và ghi rõ giới hạn preview 15 phút, kho nguồn PDF bất
+biến, nguyện vọng doanh nghiệp và luồng đổi đề tài. Đây là đối chiếu source,
+chưa kết luận cần thêm bảng. Chưa tìm thấy Fixlab.txt theo đường dẫn lịch sử
+trong workspace; không tự chốt chính sách từ những đoạn phiên âm chưa rõ.
+
+Lượt này chỉ cập nhật kế hoạch/hướng dẫn; chưa sửa mã chức năng, chạy website,
+build/bộ kiểm hoặc kết nối database. Đã kiểm tra diff, chín ràng buộc và liên
+kết nội bộ; không đổi schema/dữ liệu, không stage/commit/push. FIXLAB-02–10
+chưa được triển khai/nghiệm thu trong lượt bổ sung này. Giữ biên nhận phiên âm
+và các thay đổi README đã có của chủ dự án.
+<!-- fixlab-plan-20261205:end -->
+
+<!-- fixlab-transcription-20261205:start -->
+## Phiên âm Fixlab cục bộ — 05/12/2026
+
+Theo yêu cầu riêng, chỉ phiên âm bản đầy đủ Fixlab.m4a dài 8 phút 18,987 giây;
+không sử dụng hai phần cũ bị trùng. Kết quả UTF-8 có mốc thời gian tại workspace
+`PHIEN_AM/Fixlab/Fixlab.txt`: 155 đoạn, 76 đoạn nhận dạng thiếu chắc chắn và 12
+khoảng chưa có lời được đánh dấu để nghe đối chiếu. Đây là bản tự động, chưa
+xác minh thủ công; không khẳng định chính xác hoàn toàn hoặc đủ mọi lời nói.
+Dùng faster-whisper medium INT8 và small INT8 kiểm khoảng thiếu, CPU tuần tự,
+môi trường công cụ riêng ngoài Git root. Chỉ tải gói/mô hình; tiến trình mở âm
+thanh chặn mạng. UTF-8, thứ tự thời gian và hash nguồn đã kiểm. Không sửa mã
+nguồn ứng dụng, cấu hình, schema, database hoặc chạy website/bộ kiểm đồ án.
+Chỉ cập nhật hai README làm biên nhận công việc; không stage/commit/push.
+RAM đầu 0,65 GiB, sau giải phóng 3,08 GiB, cuối 3,01 GiB; C/F trống đầu
+99,73/44,17 GiB, cuối 99,19/41,99 GiB. Không còn tiến trình phiên âm khi bàn giao.
+<!-- fixlab-transcription-20261205:end -->
+
 <!-- login-database-recurrence-20261203:start -->
 ## Kiểm lại thông báo chưa kết nối dữ liệu khi đăng nhập — 03/12/2026
 
