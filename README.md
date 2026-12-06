@@ -1,5 +1,50 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab02-acceptance-20261206:start -->
+## FIXLAB-02: đang chờ chủ dự án nghiệm thu — 06/12/2026
+
+**Tạm dừng phát triển FIXLAB-03. Chưa nghiệm thu chính thức FIXLAB-02.**
+Đã đối chiếu mã chức năng commit `8e63777`. HEAD hiện `01e8a64` chỉ bổ sung
+công cụ nghiệm thu; production vẫn khớp `8e63777`, không sửa thuật toán/UI
+để thay bản được yêu cầu kiểm. Xem [báo cáo đối chiếu và hướng dẫn từng bước](docs/fixlab02-acceptance-review-20261206.md).
+
+Website đang mở theo yêu cầu trực tiếp nghiệm thu, **chế độ chỉ đọc**:
+
+- Main: http://localhost:5107/Admin/Supervision?module=Internship&roundId=5
+- Fixture đã có: http://localhost:5127/Admin/Supervision?module=Internship&roundId=209
+- Mẫu 100 SV/12 GV trong bộ nhớ: http://localhost:5127/Acceptance/Fixlab02/Simulation?scenario=100
+
+Main dùng Admin của chủ dự án. Tài khoản tổng hợp hiện có được bàn giao riêng
+ngoài Git tại `F:\DO_AN_TOT_NGHIEP\.qa\fixlab02-acceptance-20261206\shared-login.txt`;
+không tạo/reset tài khoản. Mẫu có nhãn rõ, dùng allocator/Razor thật nhưng
+không tạo đăng ký/phân công hoặc lưu database. Gateway và interceptor chặn
+ghi; chỉ xem trước trong cache, xem dữ liệu và tải Excel. Không mở lại5117.
+Host PID26928/5107/5127 được giữ để chủ dự án kiểm tra; manifest trong thư mục
+bằng chứng. Muốn trả cổng để tự chạy: `scripts/stop-fixlab02-acceptance.ps1`
+đối chiếu PID/command line/cổng rồi dừng đúng phiên, không dừng ứng dụng khác.
+
+Kiểm mới: build công cụ 0 lỗi/0 cảnh báo; thuật toán 13/13, Chrome chỉ đọc
+37/37 ở 1440/768/390/320 px, không lỗi JS/tài nguyên. Mẫu chia 4×9 + 8×8,
+chênh GPA trung bình 0,141414…; kiểm thêm quota/thiếu chỗ/GPA thiếu/chuyên môn/
+phân công cũ. Tận dụng SQL 10/10 và Chrome 29/29 đã có, không chạy lại bộ ghi.
+Hash trước/sau main cả 41 bảng và shared cả 40 bảng giữ nguyên: main vẫn
+318 phân công #5 (158 School +160 Auto), ba GPA thiếu chưa phân công, khóa
+luận #2 Draft. Không ghi database, tạo DB mới hoặc đổi schema/40 bảng nghiệp vụ.
+
+**Chưa đạt:** Excel bỏ qua tìm kiếm và lọc trạng thái: màn hình 1/3 dòng
+nhưng tệp vẫn 103 dòng. **Khác đề xuất gốc:** thuật toán là tham lam theo
+tải → chuyên môn → độ phân tán GPA, chưa có lượt thuận/nghịch zíc zắc.
+Preview/roster dài và số lượng trên biểu đồ mobile còn cần cải thiện UX.
+37/37 kiểm kỹ thuật không có nghĩa tất cả yêu cầu đều đạt hoặc đã được nghiệm thu.
+
+Ảnh desktop/mobile, biểu đồ, roster, hai tệp Excel lỗi và biên nhận mới tại
+`.qa/test-results/fixlab02-acceptance-20261206`. C/F đầu 97,34/44,16 GiB,
+sau 96,89/44,16 GiB; RAM sau kiểm 1,85 GiB. Giữ guard, artifacts chung và
+bằng chứng cũ. Lượt chụp bổ sung chi tiết mobile bị giới hạn hạn mức xét duyệt
+tự động; không chạy vòng qua chặn, dùng bộ ảnh thực tế đã có. Không stage/
+commit/push. Chỉ ghi “đã nghiệm thu chính thức” sau khi chủ dự án xác nhận.
+<!-- fixlab02-acceptance-20261206:end -->
+
 <!-- fixlab03-preview-20261205:start -->
 ## FIXLAB-03: điều chuyển trong preview Admin — 05/12/2026
 

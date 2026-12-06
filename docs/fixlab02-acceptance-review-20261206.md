@@ -1,0 +1,279 @@
+# Đối chiếu nghiệm thu FIXLAB-02 — 06/12/2026
+
+**Trạng thái: chờ chủ dự án trực tiếp kiểm tra và xác nhận. Chưa nghiệm thu chính thức.**
+FIXLAB-03 tạm dừng theo yêu cầu mới nhất; không phát triển thêm hoặc chọn cách
+lưu phản hồi bền vững trong lượt này.
+
+## Bản được đối chiếu và phạm vi kiểm tra
+
+Mã chức năng được đối chiếu là commit `8e6377711ca32bd5dc1388da71ea7cd1c4b60047`.
+Trong khi làm việc, HEAD chuyển sang `01e8a644e9b58555ff030b3cba8ee520849e16b7`,
+chỉ thêm/sửa sáu tệp công cụ nghiệm thu. So sánh `Areas`, `Features`, `wwwroot`,
+`Data`, `Models`, `Program.cs`, `DoAnTotNghiep.csproj` với `8e63777` không có
+khác biệt. Không reset hoặc thay thế commit mới. Agent không stage/commit/push.
+
+Lượt này chỉ bổ sung công cụ chạy/đối chiếu chỉ đọc và tài liệu. Không sửa mã
+chức năng FIXLAB-02 để che khác biệt khi nghiệm thu. Không ghi database main
+hoặc database tổng hợp, không tạo database, DDL, migration, seed hoặc reset.
+
+Tận dụng kết quả cũ tại `.qa/test-results/fixlab02`: thuật toán 13/13, SQL
+10/10, Chrome 29/29, fixture #209 đã có 100 phân công. Bảy tệp production
+trong biên nhận hash FIXLAB-03 vẫn khớp; allocator cũng không thay đổi.
+Không chạy lại bộ hồi quy toàn hệ thống hoặc các ca SQL/Chrome có ghi.
+Kết quả mới 13/13 và 37/37 dưới đây được báo riêng, không cộng thành một bộ
+hồi quy đầy đủ hay coi là xác nhận nghiệm thu của chủ dự án.
+
+## Website đang mở để nghiệm thu
+
+Hai địa chỉ loopback dùng chung tiến trình nhiệm vụ PID `26928`:
+
+| Mục đích | URL |
+| --- | --- |
+| Hồ sơ thật: thực tập #5 | http://localhost:5107/Admin/Supervision?module=Internship&roundId=5 |
+| Hồ sơ tổng hợp #209 đã lưu từ lần kiểm trước | http://localhost:5127/Admin/Supervision?module=Internship&roundId=209 |
+| Tính mẫu 100 SV/12 GV trong bộ nhớ | http://localhost:5127/Acceptance/Fixlab02/Simulation?scenario=100 |
+| Quota khác nhau, thiếu chỗ | http://localhost:5127/Acceptance/Fixlab02/Simulation?scenario=capacity |
+| GPA thiếu/ngoài khoảng, chưa đủ học vụ | http://localhost:5127/Acceptance/Fixlab02/Simulation?scenario=missing |
+| Phân công cũ cố định | http://localhost:5127/Acceptance/Fixlab02/Simulation?scenario=existing |
+| Khớp chuyên môn | http://localhost:5127/Acceptance/Fixlab02/Simulation?scenario=expertise |
+
+Đây là phiên **nghiệm thu chỉ đọc**, không phải cấu hình vận hành thông thường.
+Gateway chặn thao tác lưu quota, chốt, điều chuyển và các thao tác ghi khác
+bằng HTTP 409; EF còn có interceptor SELECT-only. Đăng nhập, xem trước trong
+cache, xem danh sách và tải Excel được phép. Không thay đồng hồ hoặc gia hạn
+lịch. Nhắc việc nền bị tắt. Website tổng hợp tách cookie và dùng khóa bảo vệ
+tạm trong bộ nhớ; không chép dữ liệu/tệp/keys main sang môi trường tổng hợp.
+
+Main dùng tài khoản Admin hiện có của chủ dự án. Tài khoản tổng hợp **đã tồn
+tại**, không tạo/reset mật khẩu; thông tin bàn giao riêng ngoài Git tại:
+`F:\DO_AN_TOT_NGHIEP\.qa\fixlab02-acceptance-20261206\shared-login.txt`.
+Không đưa mật khẩu hoặc dữ liệu cá nhân main vào báo cáo/ảnh.
+
+Trang mẫu gọi trực tiếp `SupervisionBalancer` thật và render Razor `Review`
+đã biên dịch của ứng dụng. Banner ghi rõ **MẪU TỔNG HỢP TRONG BỘ NHỚ — KHÔNG
+PHẢI PHÂN CÔNG DATABASE**; không tạo token cache để chốt, không có form chốt,
+không tạo CourseEnrollments. Excel mẫu mang nhãn riêng, không thay thế tệp
+xuất chính thức. Đây là công cụ kiểm thử, chỉ đăng ký trong host tổng hợp.
+
+Giữ host để chủ dự án trực tiếp nghiệm thu theo yêu cầu rõ trong phiên này;
+không mở lại demo 5117. Manifest: `.qa/test-results/fixlab02-acceptance-20261206/host-manifest.json`.
+Khi chủ dự án muốn trả cổng để tự chạy ứng dụng, từ Git root dùng
+`powershell -NoProfile -File .\scripts\stop-fixlab02-acceptance.ps1`.
+Script đối chiếu PID, command line và quyền sở hữu cổng trước khi gửi tín
+hiệu dừng; không cưỡng chế dừng ứng dụng khác. Khởi động lại bằng
+`scripts/start-fixlab02-acceptance-readonly.ps1` sau khi cổng trống và qua
+guard. Script chấp nhận commit hậu duệ chỉ khi production vẫn khớp `8e63777`.
+
+## Hướng dẫn thao tác
+
+1. Mở URL main #5, đăng nhập Admin của anh. Kiểm tra 321 đăng ký, 318 phân
+   công chính thức và ba chờ phân công; xem biểu đồ GPA, tải, quota/chỗ còn.
+2. Nhấn tên GV trên biểu đồ để tới thẻ tương ứng. Mở **Xem … sinh viên** để
+   đối chiếu mã, lớp, GPA và danh sách giữ nguyên. Thử tìm mã SV, lọc trạng
+   thái/GV và phân trang. Thống kê/biểu đồ vẫn tính toàn đợt.
+3. Có thể nhập căn cứ/lý do vào **Phân công tự động · xem trước**. Main không
+   còn sinh viên đủ điều kiện chưa có GV: kết quả đúng là giữ 318, không có
+   bổ sung hợp lệ và ba GPA thiếu bị chặn. Không xóa phân công hoặc sửa GPA.
+4. Mở URL tổng hợp #209, đăng nhập bằng tệp bàn giao riêng. Có 103 đăng ký,
+   100 phân công giữ nguyên và ba thiếu GPA. Đây là fixture có sẵn, không
+   phải kết quả mới được ghi trong lượt nghiệm thu này.
+5. Mở URL **Simulation?scenario=100**. Xem 100 bổ sung dự kiến, 12 GV,
+   20 chỗ còn lại; bốn GV nhận 9, tám GV nhận 8. Cuộn tới biểu đồ/thẻ GV,
+   mở roster để xem GPA và lý do cho từng lựa chọn. Tải lại trang cho cùng
+   dữ liệu để đối chiếu kết quả; token hiển thị trong mẫu không dùng để ghi.
+6. Chọn các nút **Khác quota / thiếu chỗ**, **GPA thiếu**, **Giữ phân công
+   cũ**, **Chuyên môn**. Các số đếm mong đợi có trong bảng kiểm bên dưới.
+7. Thử **Xuất danh sách đang chọn** trên trang #209: tệp có GPA và sheet
+   thống kê toàn đợt, nhưng đang có lỗi bỏ qua search/trạng thái mô tả dưới
+   đây. **Xuất Excel mẫu tổng hợp** ở trang Simulation là tệp riêng trong
+   bộ nhớ; không dùng tệp đó để kết luận lỗi xuất chính thức đã được sửa.
+8. Kiểm tra trên Chrome desktop và chế độ điện thoại 390/320 px; menu thu
+   gọn, các bảng có vùng cuộn riêng. Trên điện thoại, cuộn qua biểu đồ xuống
+   thẻ GV để xem đầy đủ số lượng/định mức. Không thử lưu/chốt: phiên này chặn
+   ghi đúng theo yêu cầu bảo toàn database.
+
+## Thuật toán thực tế GPA-01
+
+Nguồn triển khai: [SupervisionBalancer](../Areas/Admin/Services/SupervisionBalancer.cs),
+[SupervisionService](../Areas/Admin/Services/SupervisionService.cs),
+[view model](../Areas/Admin/ViewModels/SupervisionModels.cs),
+[Index](../Areas/Admin/Views/Supervision/Index.cshtml),
+[Review](../Areas/Admin/Views/Supervision/Review.cshtml),
+[_Balance](../Areas/Admin/Views/Supervision/_Balance.cshtml).
+
+### Đầu vào và ràng buộc
+
+Service chỉ lấy CourseEnrollments `Enrolled` thuộc học phần/đợt được chọn,
+kiểm điều kiện qua `CourseEnrollmentEligibility`, đúng khoa/phạm vi chương
+trình và GPA 2.0–4.0; không thêm điều kiện nợ môn/tín chỉ tích lũy. Nguồn PDF
+chưa chốt được giữ lại để xác nhận trước, không tự chuyển sang nguồn Auto.
+GV phải đang hoạt động, đúng vai trò/khoa, có `RoundLecturerQuotas.StudentLimit`
+của đúng đợt và còn chỗ. Quota NULL hoặc 0 không cấp thêm chỗ.
+
+Phân công chính thức là cố định. Auto ép `ReplaceExisting=false`, tính cả
+tải cũ, không phân công lại kể cả GPA lịch sử hiện thiếu/không hợp lệ. GPA
+thiếu chiếm tải nhưng không tham gia tính trung bình như một điểm 0.
+
+### Thứ tự chọn có thể tái lập
+
+1. Sắp sinh viên theo GPA giảm dần, mã sinh viên `Ordinal`, rồi ID.
+2. Với mỗi sinh viên chưa có GV, loại người không đủ điều kiện; ghi lý do
+   thiếu GPA/học vụ. Nếu không còn GV có chỉ tiêu, để chưa phân công và báo
+   nguyên nhân, không nới quota.
+3. Trong số GV còn chỗ, chỉ xét **tải tuyệt đối thấp nhất**. Tải là tổng số
+   SV cũ và mới của đợt; không chia theo tỷ lệ phần trăm quota.
+4. Trong cùng mức tải, ưu tiên nhiều từ khóa kỹ năng/chuyên môn trùng hơn.
+   Tách từ bằng ký tự ngoài chữ/số/`+ # .`, đổi hoa invariant, bỏ từ dài dưới
+   hai ký tự và đếm giao tập từ. Đây là đối sánh từ khóa; không hiểu đồng nghĩa,
+   không phải điều kiện chuyên môn bắt buộc, không suy diễn năng lực khi thiếu dữ liệu.
+5. Nếu điểm chuyên môn bằng nhau, chọn GV làm tăng ít nhất độ phân tán GPA
+   quanh trung bình mục tiêu. Sau đó hòa thì theo mã GV `Ordinal`, rồi ID.
+6. Tăng tải/tổng GPA/số GPA hợp lệ của GV vừa chọn rồi xét sinh viên tiếp theo.
+   Mỗi quyết định trả lời giải thích chứa GPA-01, tải trước khi nhận, kết quả
+   khớp chuyên môn và quy tắc hòa; không dùng ngẫu nhiên.
+
+Gọi `μ` là trung bình các GPA hợp lệ trong đầu vào: các phân công cũ và các
+sinh viên chưa phân công đủ điều kiện. Khi thiếu chỉ tiêu, mục tiêu này vẫn
+tính cả sinh viên hợp lệ cuối cùng không được xếp chỗ. Với GV `j`, `S_j` là
+tổng GPA đã biết, `n_j` là số GPA hợp lệ (khác tổng tải nếu có GPA thiếu).
+
+```text
+D_j = (S_j − μ × n_j)² / n_j       nếu n_j > 0; D_j = 0 nếu n_j = 0
+Δ_j = (S_j + g − μ × (n_j + 1))² / (n_j + 1) − D_j
+```
+
+Trong nhóm đã hòa về tải và chuyên môn, chọn `Δ_j` nhỏ nhất. Tổng `D_j`
+tương đương tổng bình phương độ lệch trung bình GV có trọng số `n_j`.
+Tính bằng `decimal`; chỉ định dạng hai chữ số trên giao diện, không làm
+tròn GPA trung gian hoặc đổi GPA thiếu thành 0. Thứ tự mã/ID cố định giúp
+kết quả và lời giải thích giữ nguyên khi đảo thứ tự danh sách đầu vào.
+
+**Khác với mô tả đề xuất trong tài liệu gốc:** code không chạy các lượt thuận/
+nghịch kiểu zíc zắc. Đây là tham lam theo thứ tự tải → chuyên môn → mức tăng
+độ phân tán GPA → mã/ID. Cân bằng số lượng là ưu tiên trước GPA; không phải
+tối ưu toàn cục. Chuyên môn/tải cũ/quota khác nhau có thể làm chênh lệch GPA
+lớn hơn mẫu. Không có cam kết một ngưỡng chênh GPA cho mọi dữ liệu. Nếu yêu
+cầu bắt buộc đúng cơ chế zíc zắc, bản `8e63777` chưa đáp ứng chi tiết đó.
+
+### Mẫu 100 sinh viên, 12 giảng viên
+
+Mẫu kiểm độc lập dùng GPA `2 + 2 × (i − 1) / 99`, `i=1..100`; 12 GV mỗi
+người quota 10, chưa có tải cũ và không có từ khóa chuyên môn. Đây là dữ liệu
+minh họa có nhãn, không thay GPA hồ sơ thật hoặc khẳng định là danh sách của thầy.
+
+| GV mẫu | Số SV | GPA trung bình hiển thị |
+| --- | ---: | ---: |
+| 01 | 9 | 3,03 |
+| 02 | 9 | 3,01 |
+| 03 | 9 | 2,99 |
+| 04 | 9 | 2,97 |
+| 05 | 8 | 3,07 |
+| 06 | 8 | 3,05 |
+| 07 | 8 | 3,03 |
+| 08 | 8 | 3,01 |
+| 09 | 8 | 2,99 |
+| 10 | 8 | 2,97 |
+| 11 | 8 | 2,95 |
+| 12 | 8 | 2,93 |
+
+Tổng 100, còn 20/120 chỗ; chênh tải 1 SV. Chênh GPA trung bình chưa làm tròn
+là `0.1414141414141414141414141416`, giao diện `0,14`. Assertion ≤0,15 chỉ là
+tiêu chí của mẫu kiểm này, không phải quy định trường hoặc bảo đảm chung.
+
+## Đối chiếu yêu cầu và kết quả
+
+| Yêu cầu | Đánh giá | Căn cứ |
+| --- | --- | --- |
+| Tận dụng service, CourseEnrollments, RoundLecturerQuotas | Đạt qua source/đối chiếu | Không thêm bảng/cột/kho nghiệp vụ |
+| Cân bằng số lượng, GPA, chuyên môn, định mức | Đạt trong các mẫu đã kiểm, có giới hạn | Thứ tự ưu tiên/công thức phía trên; không tối ưu toàn cục |
+| Đúng lượt thuận/nghịch zíc zắc như đề xuất gốc | Chưa đạt chi tiết cơ chế | Source là tham lam theo score, cần chủ dự án xem xét khác biệt |
+| Tái lập và giải thích | Đạt kiểm thuật toán | Đảo đầu vào vẫn cùng quyết định/lời giải thích; không random |
+| 100 SV/12 GV | Đạt | 4×9 + 8×8; chênh trung bình 0,141414… |
+| Quota 2/5/7/NULL/0, 20 SV | Đạt | 14 xếp chỗ, 6 chưa xếp, không vượt quota |
+| GPA NULL/1,99/4,01 và chưa đủ học vụ | Đạt | Chỉ GPA 2,0 đủ điều kiện được xếp; 4 trường hợp bị chặn |
+| Hai phân công cũ, một GPA thiếu | Đạt | Giữ hai, thêm tám, tải cuối 5/5 |
+| Java/Python cùng mức tải | Đạt trong mẫu từ khóa | Cả hai được ghép đúng chuyên môn |
+| Biểu đồ GPA, thẻ số lượng/quota/chỗ còn/min/max/khoảng/roster | Đạt kiểm hiển thị | Ảnh thật, Chrome 37 kiểm; khoảng GPA có nhãn minh họa |
+| Biểu đồ so sánh số lượng | Một phần | Desktop có số SV cạnh thanh GPA, thẻ có thanh tải; chưa có biểu đồ số lượng riêng. Mobile ẩn số SV cạnh thanh GPA, vẫn xem được trong thẻ |
+| Tìm kiếm, lọc GV/trạng thái, phân trang danh sách chính | Đạt kiểm hiện tại | Mã SV đúng 1 dòng; chưa phân công 3; trang 20 dòng; thống kê toàn đợt không đổi |
+| Preview phân biệt kết quả chính thức | Đạt | Nhãn dự kiến, số giữ nguyên, lý do chặn, chưa cấp quyền phân công |
+| Chốt có xác nhận, guard quyền/stale/hết hạn | Tận dụng bằng chứng đã có, source không đổi | SQL 10/10 và Chrome 29/29 cũ; lượt mới không chốt vì cấm ghi DB |
+| Excel tải được, GPA, thống kê toàn đợt | Đạt cấu trúc, chưa đạt lọc search/trạng thái | Tải thật hai tệp; 103 dòng thay vì 1 hoặc 3 |
+| Desktop/mobile, navy/mint, bố cục không tràn trang | Đạt kiểm kích thước, còn cải thiện UX | 1440/768/390/320 px; ảnh thật, không lỗi JS/tài nguyên |
+| Tìm/lọc/phân trang danh sách lớn trong Review/roster | Cần cải thiện | Bảng preview 100 dòng và roster cuộn dài; chưa có công cụ riêng như bảng Index |
+| Gửi phương án/phản hồi bền vững | Dừng riêng, không thuộc phạm vi nghiệm thu 02 hiện tại | Chưa dùng AuditLogs/Notifications/PDF làm kho; FIXLAB-03 tạm dừng |
+| Bảo toàn dữ liệu/schema | Đạt đối chiếu trước/sau | Hash main 41 bảng và shared 40 bảng giữ nguyên; verifier đạt |
+| Nghiệm thu chính thức | Chưa xác nhận | Chỉ chủ dự án quyết định sau trực tiếp kiểm tra |
+
+### Lỗi Excel cần sửa trước khi coi xuất theo bộ lọc là đạt
+
+`Index.cshtml` tạo link Export chỉ gồm `module`, `roundId`, `lecturerId`.
+Controller/`ExportAsync` không nhận `search`/`filter`; service gọi `ListAsync`
+với hai giá trị NULL. Vì thế tìm mã chính xác chỉ hiện 1 dòng nhưng xuất 103;
+lọc `Unassigned` chỉ hiện 3 dòng nhưng xuất 103. Lọc theo GV có được truyền.
+
+Bằng chứng mới: `export-after-search.xlsx`, `export-after-unassigned.xlsx`,
+`excel-review.json`. Đã đọc trực tiếp XML worksheet trong tệp ZIP để đếm dòng
+dữ liệu, không chỉ dựa vào kích thước tệp/tên link. Cả hai có 103 dòng.
+Đề xuất cải thiện: truyền cùng search/filter qua view/controller/service,
+giữ sheet thống kê toàn đợt có nhãn rõ và kiểm lại hai trường hợp 1/3 dòng.
+Chưa sửa production trong lượt đối chiếu commit này.
+
+Các cải thiện khác: thay `? chỗ còn` bằng **Chưa cấu hình định mức**; tăng
+khả năng đọc chữ phụ trên mobile; có tìm kiếm/phân trang preview/roster và
+biểu đồ số lượng rõ hơn. Ảnh cho thấy bố cục navy/mint, thẻ, biểu đồ và nhãn
+dự kiến nhất quán; đánh giá đẹp/dễ dùng cuối cùng dành cho chủ dự án.
+
+## Bằng chứng kỹ thuật và ảnh thật
+
+Thư mục mới tại Git root: `.qa/test-results/fixlab02-acceptance-20261206`.
+
+- `algorithm.json`: 13/13; chạy lại đúng allocator cần nghiệm thu, không DB.
+- `browser-review.json`: 37/37 kiểm chỉ đọc và các phát hiện Excel báo riêng;
+  **không có nghĩa mọi yêu cầu đều đạt**. `browser-errors.json` là `[]`.
+- `main-before/after-receipt.json`: 40 bảng nghiệp vụ + sysdiagrams, hash
+  trước/sau giữ nguyên; 318 = 158 School + 160 Auto, ba GPA thiếu chưa phân
+  công; khóa luận #2 Draft; DatabaseWrites=0.
+- `shared-before/after-receipt.json`: 40 bảng giữ nguyên; #209 vẫn 103 đăng
+  ký/100 phân công/3 chưa phân công; DatabaseWrites=0.
+- `source-hashes.json`, `prior-evidence-source-comparison.json`,
+  `acceptance-verdict.json`: bản nguồn, đối chiếu bằng chứng cũ và kết luận còn chờ.
+- `shared-desktop.png`, `shared-mobile.png`: trang Admin thật trên fixture sẵn có.
+- `shared-gpa-chart.png`, `lecturer-roster.png`: biểu đồ và danh sách GV thực tế.
+- `actual-preview-desktop.png`: preview thật giữ 100 phân công, chặn ba GPA thiếu.
+- `simulation-desktop.png`, `simulation-mobile.png`, `simulation-gpa-chart.png`,
+  `simulation-roster.png`: ảnh Chrome thật của mẫu trong bộ nhớ, không phải mockup.
+- `simulation-100.xlsx`: 100 dòng mẫu, có nhãn riêng, không phải tệp xuất chính thức.
+
+Đã xem ảnh desktop/mobile, biểu đồ 12 GV và roster để đối chiếu bố cục thực.
+Lượt chụp bổ sung chi tiết mobile bị automatic approval review chặn do hết
+hạn mức xét duyệt; thông báo nói rõ đây là lỗi không hoàn thành xét duyệt,
+không phải kết luận thao tác không an toàn. Không chạy vòng qua chặn. Các
+ảnh desktop/mobile và 37 kiểm hiện có vẫn đủ làm bằng chứng của lượt kiểm
+đã hoàn thành. `review-failure.txt` là lỗi quyền truy cập tệp bàn giao lúc
+đầu, không phải kết quả cuối; được giữ làm lịch sử.
+
+Lệnh đã chạy tuần tự từ Git root, qua guard:
+
+```powershell
+dotnet build tests/Gv03.Checks/Gv03.Checks.csproj --artifacts-path artifacts --no-restore -m:1 -p:UseSharedCompilation=false -v:minimal
+dotnet artifacts/bin/Gv03.Checks/debug/Gv03.Checks.dll --fixlab02-acceptance-unit
+dotnet artifacts/bin/Gv03.Checks/debug/Gv03.Checks.dll --fixlab02-acceptance-main-read-only before
+dotnet artifacts/bin/Gv03.Checks/debug/Gv03.Checks.dll --fixlab02-acceptance-shared-read-only before
+powershell -NoProfile -File .\scripts\start-fixlab02-acceptance-readonly.ps1
+node tests/Gv03.Checks/fixlab02-acceptance-browser.cjs
+dotnet artifacts/bin/Gv03.Checks/debug/Gv03.Checks.dll --fixlab02-acceptance-main-read-only after
+dotnet artifacts/bin/Gv03.Checks/debug/Gv03.Checks.dll --fixlab02-acceptance-shared-read-only after
+```
+
+Build có phạm vi đạt 0 lỗi/0 cảnh báo; chỉ build công cụ cần cho host nghiệm thu,
+không restore/thay dependency. Trước lượt làm việc C/F 97,34/44,16 GiB, RAM
+1,31 GiB; đã chờ chủ dự án giải phóng RAM. Trước Chrome 1,95 GiB; sau kiểm
+C/F 96,89/44,16 GiB, RAM 1,85 GiB. Giữ reserve mỗi ổ 20 GiB + dự trù 1 GiB,
+RAM tối thiểu 1,2 GiB; riêng khởi chạy hai website yêu cầu 1,8 GiB. Không đóng
+ứng dụng người dùng hoặc đổi SQL Server. Dùng artifacts chung, giữ log/ảnh/
+biên nhận tách khỏi binary; không tạo bộ output lớn mới hoặc dọn dữ liệu.
+
+Không đánh dấu FIXLAB-02 đã nghiệm thu trong README hoặc kế hoạch. Chỉ cập
+nhật trạng thái nghiệm thu chính thức sau khi chủ dự án trực tiếp kiểm tra
+và xác nhận; FIXLAB-03 tiếp tục tạm dừng.

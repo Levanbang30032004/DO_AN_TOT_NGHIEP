@@ -1,8 +1,11 @@
 $ErrorActionPreference='Stop'
 $repoRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Set-Location -LiteralPath $repoRoot
-if((git rev-parse HEAD).Trim() -ne '8e6377711ca32bd5dc1388da71ea7cd1c4b60047'){throw 'Expected baseline commit 8e63777.'}
-if(git status --porcelain -- Areas Features wwwroot Data Models Program.cs DoAnTotNghiep.csproj){throw 'Production files differ from the reviewed commit; reconcile before starting.'}
+$baseline='8e6377711ca32bd5dc1388da71ea7cd1c4b60047'
+git merge-base --is-ancestor $baseline HEAD
+if($LASTEXITCODE -ne 0){throw 'Reviewed baseline 8e63777 is not an ancestor of HEAD.'}
+git diff --quiet $baseline -- Areas Features wwwroot Data Models Program.cs DoAnTotNghiep.csproj
+if($LASTEXITCODE -ne 0 -or (git status --porcelain -- Areas Features wwwroot Data Models Program.cs DoAnTotNghiep.csproj)){throw 'Production files differ from the reviewed baseline; reconcile before starting.'}
 foreach($driveName in @('C','F')){if((New-Object IO.DriveInfo("${driveName}:\")).AvailableFreeSpace -lt 21GB){throw 'Requires 20 GiB reserve plus 1 GiB estimate on C/F.'}}
 $ram=(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB
 if($ram -lt 1.8){throw ('Two read-only sites need 1.8 GiB available at startup; actual '+[math]::Round($ram,2)+' GiB.')}

@@ -4,7 +4,33 @@ Cập nhật ngày 05/12/2026 theo hai tài liệu chủ dự án cung cấp và
 bổ sung giữ nguyên database. Mục tiêu: đơn giản hóa đồ án, làm rõ quy trình
 thực tập/khóa luận và hoàn thiện trải nghiệm trên chức năng hiện có.
 
-## Tiến độ mới nhất: FIXLAB-02 đã triển khai — 05/12/2026
+## Tiến độ mới nhất: chờ nghiệm thu FIXLAB-02, tạm dừng FIXLAB-03 — 06/12/2026
+
+Chủ dự án yêu cầu đối chiếu chức năng tại `8e63777` và trực tiếp nghiệm thu
+trước khi tiếp tục FIXLAB-03. Mã production vẫn khớp commit đó; HEAD
+`01e8a64` chỉ bổ sung công cụ kiểm. Không sửa chức năng/database trong lượt
+đối chiếu. Hai README cùng ghi **chưa nghiệm thu chính thức**; chỉ đổi trạng
+thái sau khi chủ dự án trực tiếp kiểm tra và xác nhận rõ.
+
+Đã mở main5107 và tổng hợp5127 ở chế độ chỉ đọc theo yêu cầu nghiệm thu.
+Mẫu 100 SV/12 GV chạy allocator/Razor thật trong bộ nhớ, có nhãn, không xóa
+phân công hoặc sửa GPA để tạo dữ liệu trống. Kiểm mới thuật toán 13/13 và
+Chrome chỉ đọc 37/37; tận dụng kết quả SQL/luồng chốt đã có, không chạy lại
+toàn bộ bộ kiểm. Cả 41 bảng main và 40 bảng shared giữ hash trước/sau; giữ
+318 phân công #5, ba GPA thiếu chưa phân công và khóa luận #2 Draft.
+
+**Nội dung chưa đạt:** xuất Excel chưa mang search/filter trạng thái (1/3
+dòng trên UI nhưng xuất 103); cơ chế thuận/nghịch zíc zắc của đề xuất gốc
+chưa có trong thuật toán tham lam hiện tại. Preview/roster dài, biểu đồ số
+lượng trên mobile và nhãn quota chưa cấu hình còn cần cải thiện. Không coi
+37/37 kiểm chỉ đọc là đạt toàn bộ nghiệp vụ/UX hoặc nghiệm thu chính thức.
+
+Xem [báo cáo đối chiếu, thuật toán chi tiết, URL và hướng dẫn](fixlab02-acceptance-review-20261206.md).
+FIXLAB-03 cùng phần lưu phản hồi bền vững tiếp tục tạm dừng; không phát triển
+thêm hoặc yêu cầu chọn giải pháp lưu trữ trong lượt nghiệm thu này. Các kết
+quả ngày05/12 bên dưới được giữ làm lịch sử, không thay yêu cầu dừng mới.
+
+## Ghi nhận triển khai ngày 05/12/2026 — lịch sử
 
 **Tiếp nối FIXLAB-03:** đã bổ sung điều chuyển trong preview tạm của Admin,
 kiểm toàn bộ quota, đổi chéo, khóa chống chạy đua và nguồn Manual/Auto khi
