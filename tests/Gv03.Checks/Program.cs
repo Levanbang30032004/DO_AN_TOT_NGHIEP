@@ -30,6 +30,10 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--fixlab02-acceptance-host","--keep-running-read-only"})){await Fixlab02Acceptance.Run();return;}
+    if(args.SequenceEqual(new[]{"--fixlab02-acceptance-unit"})){FixlabUnit("fixlab02-acceptance-20261206");return;}
+    if(args.Length==2&&args[0]=="--fixlab02-acceptance-main-read-only"&&args[1] is "before" or "after"){await FixlabMain(args[1],"fixlab02-acceptance-20261206");return;}
+    if(args.Length==2&&args[0]=="--fixlab02-acceptance-shared-read-only"&&args[1] is "before" or "after"){await FixlabAcceptanceSharedRead(args[1]);return;}
     if(args.SequenceEqual(new[]{"--fixlab-unit"})){FixlabUnit();return;}
     if(args.Length==2&&args[0]=="--fixlab-main-read-only"&&args[1] is "before" or "after"){await FixlabMain(args[1]);return;}
     if(args.SequenceEqual(new[]{"--fixlab-shared-inventory"})){await FixlabInventory();return;}

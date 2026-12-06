@@ -10,7 +10,7 @@ using Stage1Checks;
 namespace Gv03Checks;
 internal static partial class Entry
 {
-    private static void FixlabUnit()
+    private static void FixlabUnit(string checkpoint="fixlab02")
     {
         var passed=0;void Check(bool ok,string label){if(!ok)throw new InvalidOperationException(label);passed++;Console.WriteLine("PASS FIXLAB02 "+label);}
         SupervisorRow Teacher(int id,int? quota,int load=0,string? skill=null)=>new(id,$"GV{id:00}",$"Giảng viên tổng hợp {id}","Khoa kiểm thử",skill,quota,load,"");
@@ -42,7 +42,7 @@ internal static partial class Entry
         Check(summary[0].Count==2&&summary[0].Average==3.5m&&summary[0].Missing==1&&summary[0].Proposed==1&&summary[0].Remaining==3,"summary separates official / proposed counts and omits unknown GPA from mean");
         var ties=SupervisionBalancer.Allocate(teachers,students.Select(s=>s with{Gpa=3m}).ToArray());
         Check(ties.GroupBy(d=>d.LecturerId).All(g=>g.Count() is 8 or 9),"equal GPA remains deterministic and balanced");
-        var folder=Path.GetFullPath(".qa/test-results/fixlab02");Directory.CreateDirectory(folder);
+        var folder=Path.GetFullPath(".qa/test-results/"+checkpoint);Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder,"algorithm.json"),JsonSerializer.Serialize(new{Passed=passed,Students=100,Lecturers=12,MinimumLoad=groups.Min(g=>g.Count()),MaximumLoad=groups.Max(g=>g.Count()),GpaMeanSpread=gap,Policy=SupervisionBalancer.Policy},new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine($"Passed: {passed}, Failed: 0; 100/12 GPA spread={gap:0.0000}");
     }
