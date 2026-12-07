@@ -1,0 +1,18 @@
+@model string
+<div class="supervision-list-tools" data-list-tools hidden>
+    <div class="supervision-list-filters">
+        <label>Tìm sinh viên<input type="search" class="form-control" data-list-search placeholder="Mã hoặc họ tên sinh viên" autocomplete="off" /></label>
+        @if(Model=="Review"){
+        <label>Giảng viên<select class="form-control" data-list-teacher><option value="">Tất cả giảng viên</option><option value="0">Chưa chọn giảng viên</option></select></label>
+        <label>Trạng thái<select class="form-control" data-list-state><option value="">Tất cả trạng thái</option><option value="Proposed">Dự kiến</option><option value="Adjusted">Admin đã điều chỉnh</option><option value="Unsaved">Lựa chọn chưa lưu</option><option value="Held">Để lại chưa phân công</option><option value="Blocked">Cần xử lý</option></select></label>
+        }else{
+        <label>Trạng thái<select class="form-control" data-list-state><option value="">Tất cả trạng thái</option><option value="Official">Chính thức giữ nguyên</option><option value="Proposed">Bổ sung dự kiến</option></select></label>
+        }
+        <label>Khoảng GPA<select class="form-control" data-list-gpa><option value="">Tất cả GPA</option><option value="2:2.5">2,0 – dưới 2,5</option><option value="2.5:3">2,5 – dưới 3,0</option><option value="3:3.5">3,0 – dưới 3,5</option><option value="3.5:4.01">3,5 – 4,0</option><option value="missing">Chưa có GPA hợp lệ</option></select></label>
+        <button class="btn btn-default" type="button" data-list-reset>Xóa bộ lọc</button>
+    </div>
+    <div class="supervision-list-footer">
+        <p role="status" aria-atomic="true" data-list-count></p>
+        <div class="supervision-list-pagination" aria-label="Phân trang sinh viên"><button type="button" class="btn btn-default" data-list-prev aria-label="Trang sinh viên trước">Trước</button><span data-list-page></span><button type="button" class="btn btn-default" data-list-next aria-label="Trang sinh viên sau">Sau</button></div>
+    </div>
+</div>

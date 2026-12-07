@@ -1,7 +1,7 @@
 @model DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionPage
 @{ViewData["Title"]="Phân công giảng viên hướng dẫn";var canPrepare=Model.RoundId>0&&Model.RoundStatus is "Open" or "InProgress" or "Defense";}
-@section Styles {<link rel="stylesheet" href="~/css/supervision.css" asp-append-version="true" />}
-@section Scripts {<script src="~/js/supervision.js" asp-append-version="true"></script>}
+@section Styles {<link rel="stylesheet" href="~/css/supervision.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/supervision-details.css" asp-append-version="true" />}
+@section Scripts {<script src="~/js/supervision.js" asp-append-version="true"></script><script src="~/js/supervision-lists.js" asp-append-version="true"></script>}
 <div class="supervision-page">
 <div class="page-title"><div class="title_left"><h1>Phân công giảng viên hướng dẫn</h1></div></div><div class="clearfix"></div>
 <p class="text-muted">Quản lý giảng viên hướng dẫn theo danh sách học phần đã tiếp nhận và từng đợt.</p>
@@ -33,7 +33,7 @@ else{<p class="supervision-notice">Đợt chưa ở trạng thái cho phép phâ
 <label>Trạng thái<select name="filter" class="form-control"><option value="">Tất cả</option><option value="Official" selected="@(Model.Filter=="Official")">Chính thức</option><option value="Draft" selected="@(Model.Filter=="Draft")">Dự kiến</option><option value="Eligible" selected="@(Model.Filter=="Eligible")">Đủ điều kiện học vụ</option><option value="Unassigned" selected="@(Model.Filter=="Unassigned")">Chưa phân công</option></select></label>
 <label>Giảng viên<select name="lecturerId" class="form-control"><option value="">Tất cả</option>@foreach(var l in Model.Lecturers){<option value="@l.Id" selected="@(Model.LecturerId==l.Id)">@l.Code · @l.Name</option>}</select></label>
 <button class="btn btn-success" type="submit">Áp dụng</button></form>
-<a class="btn btn-default" href="@Url.Action("Export",new{module=Model.Module,roundId=Model.RoundId,lecturerId=Model.LecturerId})"><i class="fa fa-download" aria-hidden="true"></i> Xuất danh sách đang chọn</a>
+<a class="btn btn-default" href="@Url.Action("Export",new{module=Model.Module,roundId=Model.RoundId,lecturerId=Model.LecturerId,search=Model.Search,filter=Model.Filter})"><i class="fa fa-download" aria-hidden="true"></i> Xuất danh sách đang chọn</a>
 </div></div>
 @if(Model.RoundId>0||Model.DemoCourseReference!=null){
 <details class="x_panel"><summary>Định mức @(Model.RoundId==0?"của bản đối chiếu":"học phần chính thức") · đơn vị sinh viên</summary><p>@(Model.RoundId>0?"Định mức áp dụng riêng cho học phần và đợt đang chọn. Hạn mức nhóm khóa luận được quản lý riêng.":"Định mức gợi ý cũ không tự áp dụng cho đợt học phần chính thức.")</p><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Giảng viên / khoa</th><th>Chuyên môn</th><th>Tải @(Model.RoundId==0?"dự kiến":"chính thức")</th><th>Còn lại</th><th>Định mức sinh viên</th></tr></thead><tbody>

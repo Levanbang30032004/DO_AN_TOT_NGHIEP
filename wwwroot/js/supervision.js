@@ -10,18 +10,23 @@
         form.requestSubmit();
     });
     const adjustment = document.querySelector('#adjust-plan');
+    const isDirty = () => !!adjustment && (Array.from(document.querySelectorAll('.supervision-move')).some(select => select.value !== select.dataset.saved)
+        || adjustment.querySelector('[name="Reason"]').value !== adjustment.dataset.savedReason);
     const markDirty = () => {
         if (!adjustment) return;
-        const dirty = Array.from(document.querySelectorAll('.supervision-move')).some(select => select.value !== select.dataset.saved)
-            || adjustment.querySelector('[name="Reason"]').value !== adjustment.dataset.savedReason;
+        const dirty = isDirty();
         const warning = document.querySelector('[data-supervision-unsaved]');
         if (warning) warning.hidden = !dirty;
         document.querySelectorAll('[data-supervision-commit] button[type="submit"]').forEach(button => button.disabled = dirty);
     };
     document.querySelectorAll('.supervision-move').forEach(select => select.addEventListener('change', markDirty));
     adjustment?.querySelector('[name="Reason"]')?.addEventListener('input', markDirty);
+    document.querySelectorAll('[data-supervision-commit]').forEach(target => target.addEventListener('submit', event => {
+        if (isDirty()) { event.preventDefault(); markDirty(); document.querySelector('[data-supervision-unsaved]')?.focus(); }
+    }));
     document.querySelectorAll('[data-supervision-busy]').forEach(target => {
         target.addEventListener('submit', event => {
+            if (event.defaultPrevented) return;
             if (target.dataset.supervisionConfirm && !window.confirm(target.dataset.supervisionConfirm)) {
                 event.preventDefault(); return;
             }

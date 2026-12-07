@@ -1,5 +1,11 @@
 # Bàn giao kỹ thuật FIXLAB-02 — 05/12/2026
 
+**Cập nhật phương pháp 06/12/2026:** chủ dự án thống nhất giữ tham lam
+GPA-01, không bắt buộc zíc zắc. Xem [đặc tả thuật toán](fixlab02-gpa01.md)
+và [báo cáo hoàn thiện R2](fixlab02-acceptance-review-20261206.md).
+Nội dung dưới là biên nhận triển khai ban đầu; chưa nghiệm thu chính thức,
+không thay kết quả kiểm R2. FIXLAB-03 tiếp tục tạm dừng.
+
 Đã triển khai từ commit `26edf1e` theo kế hoạch chủ dự án xác nhận.
 Chủ dự án trực tiếp nghiệm thu; kết quả kiểm dưới đây là kiểm kỹ thuật.
 

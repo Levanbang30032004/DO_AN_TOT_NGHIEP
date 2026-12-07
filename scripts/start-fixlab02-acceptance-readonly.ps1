@@ -1,11 +1,15 @@
 $ErrorActionPreference='Stop'
 $repoRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Set-Location -LiteralPath $repoRoot
-$baseline='8e6377711ca32bd5dc1388da71ea7cd1c4b60047'
+$baseline='455ba50e14ab43bee72b81189e307e37b9bd96fc'
 git merge-base --is-ancestor $baseline HEAD
-if($LASTEXITCODE -ne 0){throw 'Reviewed baseline 8e63777 is not an ancestor of HEAD.'}
-git diff --quiet $baseline -- Areas Features wwwroot Data Models Program.cs DoAnTotNghiep.csproj
-if($LASTEXITCODE -ne 0 -or (git status --porcelain -- Areas Features wwwroot Data Models Program.cs DoAnTotNghiep.csproj)){throw 'Production files differ from the reviewed baseline; reconcile before starting.'}
+if($LASTEXITCODE -ne 0){throw 'Expected refinement baseline is not an ancestor of HEAD.'}
+git diff --quiet $baseline -- Areas/Admin/Services/SupervisionBalancer.cs Data Models database Program.cs DoAnTotNghiep.csproj
+if($LASTEXITCODE -ne 0){throw 'GPA-01, schema-related files or application startup changed; reconcile before starting.'}
+$folder=Join-Path $repoRoot '.qa/test-results/fixlab02-refinement-20261206'
+$receipt=Get-Content -LiteralPath (Join-Path $folder 'build-receipt.json') -Raw | ConvertFrom-Json
+if($receipt.SourceRevision -ne 'FIXLAB02-R2-20261206'){throw 'Build receipt has an unexpected revision.'}
+foreach($item in $receipt.Files){if((Get-FileHash -LiteralPath (Join-Path $repoRoot $item.File) -Algorithm SHA256).Hash -ne $item.SHA256){throw ('Source/binary differs from scoped build receipt: '+$item.File)}}
 foreach($driveName in @('C','F')){if((New-Object IO.DriveInfo("${driveName}:\")).AvailableFreeSpace -lt 21GB){throw 'Requires 20 GiB reserve plus 1 GiB estimate on C/F.'}}
 $ram=(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB
 if($ram -lt 1.8){throw ('Two read-only sites need 1.8 GiB available at startup; actual '+[math]::Round($ram,2)+' GiB.')}
@@ -24,7 +28,6 @@ foreach($sid in @([Security.Principal.WindowsIdentity]::GetCurrent().User,(New-O
     $security.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($sid,'FullControl',$inherit,'None','Allow')))
 }
 Set-Acl -LiteralPath $privateFolder -AclObject $security
-$folder=Join-Path $repoRoot '.qa/test-results/fixlab02-acceptance-20261206'
 [IO.Directory]::CreateDirectory($folder)|Out-Null
 $logId=[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
 $stdout=Join-Path $folder ('host-'+$logId+'.stdout.log');$stderr=Join-Path $folder ('host-'+$logId+'.stderr.log')

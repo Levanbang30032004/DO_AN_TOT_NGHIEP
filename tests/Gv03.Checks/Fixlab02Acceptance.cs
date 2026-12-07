@@ -32,11 +32,12 @@ using Stage1Checks;
 
 namespace Gv03Checks;
 
-// Acceptance tools only: production MVC sources remain exactly at 8e63777.
+// Acceptance tools only: current UI/Excel refinements, GPA-01 unchanged.
 internal static class Fixlab02Acceptance
 {
-    public const string Commit="8e6377711ca32bd5dc1388da71ea7cd1c4b60047";
-    public static string Folder=>Path.GetFullPath(".qa/test-results/fixlab02-acceptance-20261206");
+    public const string Commit="455ba50e14ab43bee72b81189e307e37b9bd96fc";
+    public const string Revision="FIXLAB02-R2-20261206";
+    public static string Folder=>Path.GetFullPath(".qa/test-results/fixlab02-refinement-20261206");
     public static async Task Run()
     {
         Directory.CreateDirectory(Folder);
@@ -68,13 +69,14 @@ internal static class Fixlab02Acceptance
         await using var proxy=builder.Build();
         proxy.Run(async context=>{
             if(context.Request.Path=="/_acceptance/status"){
-                await context.Response.WriteAsJsonAsync(new{Commit,ReadOnly=true,PendingOwnerAcceptance=true,Main="http://localhost:5107",Shared="http://localhost:5127"});return;
+                await context.Response.WriteAsJsonAsync(new{BaseCommit=Commit,SourceRevision=Revision,WorkingTreeIncludesRefinements=true,ReadOnly=true,PendingOwnerAcceptance=true,Main="http://localhost:5107",Shared="http://localhost:5127"});return;
             }
             var path=context.Request.Path.Value??"/";
             var cookieOnly=path is "/Account/Login" or "/Account/Logout" or "/Account/SwitchRole";
             var preview=path=="/Admin/Supervision/Preview";
+            var inspect=context.Connection.LocalPort==5127&&path=="/Acceptance/Fixlab02/InspectPayload";
             var hub=path.StartsWith("/hubs/",StringComparison.OrdinalIgnoreCase);
-            if(context.Request.Method is not ("GET" or "HEAD")&&!cookieOnly&&!preview&&!hub){
+            if(context.Request.Method is not ("GET" or "HEAD")&&!cookieOnly&&!preview&&!hub&&!inspect){
                 context.Response.StatusCode=409;context.Response.ContentType="text/plain; charset=utf-8";
                 await context.Response.WriteAsync("Phiên nghiệm thu chỉ đọc: thao tác lưu/chốt/điều chỉnh dữ liệu đang bị chặn. Không có dữ liệu được thay đổi. Quay lại trang phân công để tiếp tục xem trước.");return;
             }
@@ -93,7 +95,7 @@ internal static class Fixlab02Acceptance
         });
         var run=Guid.NewGuid().ToString("N");var stop=Path.Combine(Folder,run+".stop");var manifest=Path.Combine(Folder,"host-manifest.json");
         await proxy.StartAsync();
-        await File.WriteAllTextAsync(manifest,JsonSerializer.Serialize(new{Pid=Environment.ProcessId,CommandLine=Environment.CommandLine,Commit,ReadOnly=true,StartedUtc=DateTimeOffset.UtcNow,Main="http://localhost:5107",Shared="http://localhost:5127",StopFile=stop,KeptRunningForOwner=true,Stopped=false},new JsonSerializerOptions{WriteIndented=true}));
+        await File.WriteAllTextAsync(manifest,JsonSerializer.Serialize(new{Pid=Environment.ProcessId,CommandLine=Environment.CommandLine,BaseCommit=Commit,SourceRevision=Revision,ReadOnly=true,StartedUtc=DateTimeOffset.UtcNow,Main="http://localhost:5107",Shared="http://localhost:5127",StopFile=stop,KeptRunningForOwner=true,Stopped=false},new JsonSerializerOptions{WriteIndented=true}));
         Console.WriteLine("FIXLAB02_ACCEPTANCE_READY main=http://localhost:5107 shared=http://localhost:5127 readOnly=true");
         try{while(!File.Exists(stop))await Task.Delay(1000);}
         finally{await proxy.StopAsync();await File.WriteAllTextAsync(Path.Combine(Folder,"host-stopped-"+run+".json"),JsonSerializer.Serialize(new{Pid=Environment.ProcessId,StoppedUtc=DateTimeOffset.UtcNow,Stopped=true}));}
@@ -127,9 +129,9 @@ internal sealed class AcceptanceFactory(string connection,bool shared):WebApplic
 public sealed class Fixlab02AcceptanceController:Controller
 {
     [HttpGet("Simulation")]
-    public async Task<IActionResult> Simulation(string scenario="100")
+    public async Task<IActionResult> Simulation(string scenario="100",bool editor=false)
     {
-        var model=Sample(scenario);ViewData.Model=model;
+        var model=Sample(scenario,editor);ViewData.Model=model;
         RouteData.Values["area"]="Admin";RouteData.Values["controller"]="Supervision";
         var engine=HttpContext.RequestServices.GetRequiredService<ICompositeViewEngine>();
         var result=engine.GetView(null,"/Areas/Admin/Views/Supervision/Review.cshtml",true);
@@ -138,10 +140,10 @@ public sealed class Fixlab02AcceptanceController:Controller
         await result.View.RenderAsync(new ViewContext(ControllerContext,result.View,ViewData,TempData,output,new HtmlHelperOptions()));
         var html=output.ToString();
         var banner="""
-            <section class="supervision-context" aria-label="Mẫu nghiệm thu trong bộ nhớ"><div><strong>MẪU TỔNG HỢP TRONG BỘ NHỚ · KHÔNG PHẢI PHÂN CÔNG DATABASE</strong><p>Dùng đúng thuật toán GPA-01 và Razor Review của commit 8e63777. Tính lại mẫu không xóa hoặc thay phân công đã lưu. Phiên này chặn mọi thao tác ghi.</p><p><a href="/Admin/Supervision?module=Internship&amp;roundId=209">Xem hồ sơ tổng hợp #209 đã lưu</a></p><p><a class="btn btn-default" href="?scenario=100">100 SV / 12 GV</a> <a class="btn btn-default" href="?scenario=capacity">Khác quota / thiếu chỗ</a> <a class="btn btn-default" href="?scenario=missing">GPA thiếu</a> <a class="btn btn-default" href="?scenario=existing">Giữ phân công cũ</a> <a class="btn btn-default" href="?scenario=expertise">Chuyên môn</a></p><a class="btn btn-default" href="/Acceptance/Fixlab02/SimulationExport?scenario=SCENARIO">Xuất Excel mẫu tổng hợp</a></div></section>
+            <section class="supervision-context" aria-label="Mẫu nghiệm thu trong bộ nhớ"><div><strong>MẪU TỔNG HỢP TRONG BỘ NHỚ · KHÔNG PHẢI PHÂN CÔNG DATABASE</strong><p>Dùng GPA-01 không đổi và giao diện FIXLAB02-R2. Tính lại mẫu không xóa hoặc thay phân công đã lưu. Phiên này chặn lưu/chốt database; điều chuyển trên mẫu chỉ để kiểm giao diện, không lưu preview.</p><p><a href="/Admin/Supervision?module=Internship&amp;roundId=209">Xem hồ sơ tổng hợp #209 đã lưu</a></p><p><a class="btn btn-default" href="?scenario=100">100 SV / 12 GV</a> <a class="btn btn-default" href="?scenario=100&amp;editor=true">Thử tìm kiếm và điều chuyển chưa lưu</a> <a class="btn btn-default" href="?scenario=capacity">Khác quota / thiếu chỗ</a> <a class="btn btn-default" href="?scenario=missing">GPA thiếu</a> <a class="btn btn-default" href="?scenario=existing">Giữ phân công cũ</a> <a class="btn btn-default" href="?scenario=expertise">Chuyên môn</a></p><a class="btn btn-default" href="/Acceptance/Fixlab02/SimulationExport?scenario=SCENARIO">Xuất Excel mẫu tổng hợp</a></div></section>
             """.Replace("SCENARIO",Uri.EscapeDataString(scenario));
         html=Regex.Replace(html,@"(<main\b[^>]*>)",m=>m.Value+banner,RegexOptions.IgnoreCase);
-        html=Regex.Replace(html,@"<form\b[^>]*data-supervision-commit\b[\s\S]*?</form>","<p class=\"supervision-notice\">Mẫu tính trong bộ nhớ không có thao tác chốt hoặc lưu database.</p>",RegexOptions.IgnoreCase);
+        if(!editor)html=Regex.Replace(html,@"<form\b[^>]*data-supervision-commit\b[\s\S]*?</form>","<p class=\"supervision-notice\">Mẫu tính trong bộ nhớ không có thao tác chốt hoặc lưu database.</p>",RegexOptions.IgnoreCase);
         html=Regex.Replace(html,@"<p>Hết hạn lúc[\s\S]*?</p>","<p>Mẫu được tính lại khi tải trang; không lưu token hay tạo hồ sơ phân công.</p>");
         html=Regex.Replace(html,@"<p>[^<]*đợt #0[^<]*</p>","<p>Trình diễn tổng hợp độc lập · không gắn vào đợt học phần thật.</p>");
         html=html.Replace("<h1>Phương án phân công giảng viên</h1>","<h1>Trình diễn thuật toán GPA-01</h1>").Replace("Giữ phân công chính thức","Giữ phân công cố định của mẫu");
@@ -157,7 +159,9 @@ public sealed class Fixlab02AcceptanceController:Controller
         line=2;foreach(var row in model.Balance){summary.Cell(line,1).Value=row.Lecturer.Code;summary.Cell(line,2).Value=row.Count;if(row.Average.HasValue)summary.Cell(line,3).Value=row.Average.Value;line++;}
         using var stream=new MemoryStream();book.SaveAs(stream);return File(stream.ToArray(),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","mau-thuat-toan-"+scenario+".xlsx");
     }
-    internal static SupervisionPreview Sample(string scenario)
+    [HttpPost("InspectPayload")]
+    public IActionResult InspectPayload(SupervisionAdjustmentForm form)=>Json(new{Valid=ModelState.IsValid,Count=form.Changes.Length,Changes=form.Changes});
+    internal static SupervisionPreview Sample(string scenario,bool editor=false)
     {
         SupervisorRow Teacher(int id,int? quota,int load=0,string? skill=null)=>new(id,$"MH-GV{id:00}",$"Giảng viên mẫu {id:00}","Mẫu tổng hợp",skill,quota,load,"");
         var teachers=Enumerable.Range(1,12).Select(i=>Teacher(i,10)).ToArray();
@@ -169,8 +173,8 @@ public sealed class Fixlab02AcceptanceController:Controller
         else if(scenario!="100")throw new ArgumentException("Unknown acceptance scenario");
         var decisions=SupervisionBalancer.Allocate(teachers,students);var existing=students.Where(s=>s.ExistingLecturerId.HasValue).ToArray();
         var official=existing.Select(s=>new SupervisionStudent(s.Id,0,s.Code,"Sinh viên mẫu "+s.Code,"Mẫu tổng hợp",s.Gpa,s.ExistingLecturerId,"GV mẫu","Official","Cố định trong mẫu","","Mẫu")).ToArray();
-        var rows=decisions.Where(d=>!existing.Any(s=>s.Id==d.StudentId)).Select(d=>{var s=students.Single(s=>s.Id==d.StudentId);return new SupervisionChoice(s.Id,0,d.LecturerId??0,s.Code,"Sinh viên mẫu "+s.Code,d.LecturerId.HasValue?teachers.Single(l=>l.Id==d.LecturerId).Name:"Chưa phân công","",null,d.Error){Gpa=s.Gpa,ClassName="Mẫu tổng hợp",Explanation=d.Explanation};}).ToArray();
-        return new(Guid.NewGuid(),0,"Internship",0,"Auto","Mẫu tổng hợp độc lập để nghiệm thu thuật toán; không phải đăng ký học phần hoặc phân công đã lưu.","MẪU TRONG BỘ NHỚ · commit 8e63777",DateTimeOffset.UtcNow.AddMinutes(15),"acceptance-memory-only",false,rows){Balance=SupervisionBalancer.Summarize(teachers,official,rows),Preserved=existing.Length,Policy=SupervisionBalancer.Policy};
+        var rows=decisions.Where(d=>!existing.Any(s=>s.Id==d.StudentId)).Select(d=>{var s=students.Single(s=>s.Id==d.StudentId);return new SupervisionChoice(s.Id,0,d.LecturerId??0,s.Code,"Sinh viên mẫu "+s.Code,d.LecturerId.HasValue?teachers.Single(l=>l.Id==d.LecturerId).Name:"Chưa phân công","",null,d.Error){Gpa=s.Gpa,ClassName="Mẫu tổng hợp",Explanation=d.Explanation,CanAdjust=editor&&d.Error==null,OriginalLecturerId=d.LecturerId};}).ToArray();
+        return new(Guid.NewGuid(),0,"Internship",0,"Auto","Mẫu tổng hợp độc lập để nghiệm thu thuật toán; không phải đăng ký học phần hoặc phân công đã lưu.","MẪU TRONG BỘ NHỚ · "+Fixlab02Acceptance.Revision,DateTimeOffset.UtcNow.AddMinutes(15),"acceptance-memory-only",false,rows){Balance=SupervisionBalancer.Summarize(teachers,official,rows),Preserved=existing.Length,Policy=SupervisionBalancer.Policy};
     }
 }
 

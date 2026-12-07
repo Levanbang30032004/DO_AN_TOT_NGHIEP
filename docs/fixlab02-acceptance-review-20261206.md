@@ -1,5 +1,60 @@
 # Đối chiếu nghiệm thu FIXLAB-02 — 06/12/2026
 
+## Bản hoàn thiện R2 từ HEAD 455ba50
+
+**Chờ chủ dự án nghiệm thu chính thức; FIXLAB-03 tiếp tục tạm dừng.**
+Chủ dự án thống nhất giữ **thuật toán tham lam GPA-01**, không bắt buộc zíc
+zắc. Xem [đặc tả phương pháp thực tế](fixlab02-gpa01.md). Xác nhận phương
+pháp không thay thế nghiệm thu chức năng. Không thay đổi file allocator.
+
+Đã sửa mã Excel để truyền module/roundId/lecturerId/search/filter từ View
+đến Controller và Service, dùng chung `ReadListAsync` với danh sách. Xuất
+toàn bộ kết quả trước phân trang; không lặp dựng lại snapshot qua từng trang.
+Sheet `TaiVaGPA_ToanDot` giữ toàn đợt và ghi rõ phạm vi, kèm điều kiện của
+sheet `PhanCong`. Ô GPA giữ kiểu số hoặc trống.
+
+Đã thêm hai biểu đồ riêng số lượng/GPA lấy từ Balance thực tế, vạch quota,
+số lượng, chỗ còn và chênh trung bình. Review có tìm mã/tên, lọc GV/trạng
+thái/khoảng GPA, 20 dòng/trang; roster từng GV có tìm/lọc, 5 dòng/trang, thu/
+mở và bộ chọn GV. Tổng/đang lọc/đang hiển thị/trang được ghi riêng. Bộ lọc
+client chỉ ẩn dòng, giữ input/option trong form; không disable hoặc xóa dữ
+liệu trang khác. Guard xác nhận chặn cả nút và submit khi có lựa chọn/lý do
+chưa lưu. Đây là hoàn thiện UI hiện có, không mở nghiệp vụ FIXLAB-03 mới.
+
+Mobile giữ số SV cạnh thanh GPA và trên biểu đồ số lượng; tăng cỡ chữ phụ,
+vùng chạm và bố cục bộ lọc. Nhãn quota NULL là **Chưa cấu hình định mức**.
+Màu navy/mint được giữ.
+
+Build có phạm vi đã đạt 0 lỗi/0 cảnh báo; allocator 13/13. Kiểm worksheet ở
+service 8/8: tất cả103, chính xác1, chưa phân công3, theo GV9, kết hợp1,
+không kết quả0, từ trang2 vẫn103, xung đột0. Đối chiếu trước/sau kiểm service
+trên main41 bảng/shared40 bảng giữ nguyên hash: 318 phân công #5 (158 School
++160 Auto), ba thiếu GPA chưa phân công, khóa luận #2 Draft; fixture #209
+vẫn103/100. Không có thao tác ghi database.
+**Kiểm Chrome và tệp tải qua View/Controller đang chờ chạy:** RAM đo lần
+cuối 1,47 GiB, dưới guard1,8 GiB để mở hai host. Đã đề nghị chủ dự án giải
+phóng RAM; không tự đóng ứng dụng hoặc giảm guard. Chưa có ảnh R2 và chưa
+ghi các kiểm UI là đạt. Khi chạy Chrome xong sẽ đối chiếu bảo toàn một lần nữa.
+
+Bằng chứng R2 tại Git root `.qa/test-results/fixlab02-refinement-20261206`.
+Host cũ PID26928 đã đối chiếu PID/command line/cổng và dừng đúng phiên trước
+build; không thay thế phiên người dùng. Hiện 5107/5127 chưa mở lại. Host mới chỉ khởi động khi đủ RAM
+và đúng hash nguồn/binary trong `build-receipt.json`, giữ SELECT-only và
+gateway chặn ghi. Không tạo DB/reset/seed/sửa GPA/xóa phân công/đổi schema.
+
+C/F trước build95,95/44,16 GiB, lần đo cuối vẫn95,95/44,16 GiB; artifacts
+chung, không restore hoặc tạo output lớn mới. Script Chrome mới tại
+`tests/Gv03.Checks/fixlab02-refinement-browser.cjs` đã kiểm cú pháp, chưa chạy.
+Nó sẽ tải tám tệp theo bộ lọc, kiểm viewport1440/768/390/320 và gửi FormData
+của mẫu100 vào endpoint kiểm DTO trong bộ nhớ để xác minh MVC nhận đủ các
+trang ẩn. Endpoint này chỉ có trong host tổng hợp và không truy cập database.
+
+## Lượt đối chiếu trước R2 — bằng chứng lịch sử
+
+Phần dưới mô tả bản trước sửa và kết quả đã bàn giao, không phải kết quả R2.
+Các phát hiện Excel/UX là căn cứ cho yêu cầu sửa hiện tại. Chi tiết zíc zắc
+đã được chủ dự án quyết định không bắt buộc; không còn là điều kiện chưa đạt.
+
 **Trạng thái: chờ chủ dự án trực tiếp kiểm tra và xác nhận. Chưa nghiệm thu chính thức.**
 FIXLAB-03 tạm dừng theo yêu cầu mới nhất; không phát triển thêm hoặc chọn cách
 lưu phản hồi bền vững trong lượt này.
@@ -153,7 +208,8 @@ nghịch kiểu zíc zắc. Đây là tham lam theo thứ tự tải → chuyên
 độ phân tán GPA → mã/ID. Cân bằng số lượng là ưu tiên trước GPA; không phải
 tối ưu toàn cục. Chuyên môn/tải cũ/quota khác nhau có thể làm chênh lệch GPA
 lớn hơn mẫu. Không có cam kết một ngưỡng chênh GPA cho mọi dữ liệu. Nếu yêu
-cầu bắt buộc đúng cơ chế zíc zắc, bản `8e63777` chưa đáp ứng chi tiết đó.
+cầu bắt buộc đúng cơ chế zíc zắc, bản `8e63777` không có cơ chế đó. Chủ dự
+án sau đó xác nhận giữ GPA-01, không yêu cầu thay đổi sang zíc zắc.
 
 ### Mẫu 100 sinh viên, 12 giảng viên
 
@@ -186,7 +242,7 @@ tiêu chí của mẫu kiểm này, không phải quy định trường hoặc b
 | --- | --- | --- |
 | Tận dụng service, CourseEnrollments, RoundLecturerQuotas | Đạt qua source/đối chiếu | Không thêm bảng/cột/kho nghiệp vụ |
 | Cân bằng số lượng, GPA, chuyên môn, định mức | Đạt trong các mẫu đã kiểm, có giới hạn | Thứ tự ưu tiên/công thức phía trên; không tối ưu toàn cục |
-| Đúng lượt thuận/nghịch zíc zắc như đề xuất gốc | Chưa đạt chi tiết cơ chế | Source là tham lam theo score, cần chủ dự án xem xét khác biệt |
+| Lượt thuận/nghịch zíc zắc trong đề xuất gốc | Không bắt buộc theo quyết định mới | Chủ dự án đã thống nhất giữ tham lam GPA-01; không coi là thiếu sót nghiệm thu |
 | Tái lập và giải thích | Đạt kiểm thuật toán | Đảo đầu vào vẫn cùng quyết định/lời giải thích; không random |
 | 100 SV/12 GV | Đạt | 4×9 + 8×8; chênh trung bình 0,141414… |
 | Quota 2/5/7/NULL/0, 20 SV | Đạt | 14 xếp chỗ, 6 chưa xếp, không vượt quota |

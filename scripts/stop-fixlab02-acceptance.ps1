@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 $repoRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$folder=Join-Path $repoRoot '.qa/test-results/fixlab02-acceptance-20261206'
+$folder=Join-Path $repoRoot '.qa/test-results/fixlab02-refinement-20261206'
 $state=Get-Content -LiteralPath (Join-Path $folder 'host-manifest.json') -Raw|ConvertFrom-Json
 $owned=Get-CimInstance Win32_Process -Filter "ProcessId=$($state.Pid)"
 if(-not $owned){'Recorded host is already stopped.';return}

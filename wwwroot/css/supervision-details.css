@@ -1,0 +1,63 @@
+.supervision-count-axis{display:flex;justify-content:space-between;margin:10px 266px 8px 190px;color:#526475;font-size:13px}
+.supervision-count-row{display:grid;grid-template-columns:178px minmax(24px,1fr) 62px 180px;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #edf1f4}
+.supervision-count-row>a{font-size:13px;font-weight:700;color:#2a3f54;overflow-wrap:anywhere}
+.supervision-count-row>a span{display:block;font-weight:400;margin-top:3px}
+.supervision-count-row>strong{text-align:right;font-size:15px;font-variant-numeric:tabular-nums;color:#2a3f54}
+.supervision-count-track{position:relative;height:16px;border-radius:4px;background:#edf2f5}
+.supervision-count-bar{height:100%;border-radius:4px;background:#2a3f54}
+.supervision-count-track>i{position:absolute;top:-3px;width:3px;height:22px;background:#14816f;transform:translateX(-3px)}
+.supervision-count-capacity{font-size:13px;line-height:1.6;color:#526475}
+.supervision-roster-heading{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:28px 0 18px}
+.supervision-roster-heading h3{flex:1 1 220px;font-size:20px;color:#2a3f54;margin:0 0 8px}
+.supervision-roster-heading label{flex:0 1 380px;min-width:0}
+.supervision-roster-heading p{flex-basis:100%;margin:0;font-size:13px;color:#526475}
+.supervision-list-tools{border:1px solid #dfe7ec;background:#f7fafb;border-radius:8px;padding:16px;margin:16px 0}
+.supervision-list-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end}
+.supervision-list-filters>label{font-size:13px;color:#2a3f54;min-width:0;margin:0}
+.supervision-list-filters .form-control{margin-top:6px;width:100%;min-width:0}
+.supervision-list-filters>.btn{margin:0;min-height:40px}
+.supervision-list-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
+.supervision-list-footer p{margin:0;font-size:13px;line-height:1.6;color:#526475}
+.supervision-list-pagination{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.supervision-list-pagination>.btn{margin:0;min-height:40px;min-width:54px}
+.supervision-list-help{font-size:14px;color:#526475;line-height:1.7}
+.supervision-page [hidden]{display:none!important}
+.supervision-roster .supervision-list-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.supervision-roster .supervision-list-filters>label:first-child{grid-column:1/-1}
+.supervision-roster .supervision-list-filters>.btn{grid-column:1/-1;justify-self:start}
+.supervision-roster .supervision-list-footer{align-items:flex-start;flex-direction:column}
+.supervision-roster .supervision-empty{padding:14px}
+.supervision-teacher .supervision-capacity{white-space:normal;max-width:180px;line-height:1.5}
+.supervision-teacher-heading>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.supervision-roster li span,.supervision-roster li small{font-size:13px;line-height:1.6}
+.supervision-gpa-metrics dt,.supervision-bands>span{font-size:13px;line-height:1.5}
+.supervision-gpa-chart .supervision-chart-count{display:block;font-size:13px;color:#526475}
+.supervision-chart-heading>span,.supervision-chart-note{font-size:13px;line-height:1.6}
+.supervision-page button:disabled{cursor:not-allowed}
+@media(max-width:1100px){
+ .supervision-count-row{grid-template-columns:150px minmax(24px,1fr) 56px 140px;gap:10px}
+ .supervision-count-axis{margin-left:160px;margin-right:216px}
+}
+@media(max-width:768px){
+ .supervision-count-row{grid-template-columns:80px minmax(24px,1fr) 54px;gap:8px;padding:14px 0}
+ .supervision-count-capacity{grid-column:2/-1;font-size:13px}
+ .supervision-count-row>a{grid-row:span 2}
+ .supervision-count-axis{margin-left:88px;margin-right:62px}
+ .supervision-gpa-chart .supervision-chart-row{grid-template-columns:72px minmax(24px,1fr) 44px 40px;gap:6px;padding:12px 0}
+ .supervision-gpa-chart .supervision-chart-row>a,.supervision-gpa-chart .supervision-chart-row>a span{font-size:12px;overflow-wrap:anywhere}
+ .supervision-gpa-chart .supervision-chart-row>strong{font-size:13px}
+ .supervision-gpa-chart .supervision-chart-count{font-size:12px}
+ .supervision-gpa-chart .supervision-chart-axis{margin-left:78px;margin-right:96px;font-size:12px}
+ .supervision-roster-heading{display:block}.supervision-roster-heading label{display:block;margin:16px 0 10px}
+ .supervision-list-tools{padding:12px}
+ .supervision-list-filters{grid-template-columns:1fr}
+ .supervision-list-filters>label,.supervision-list-footer p,.supervision-list-pagination{font-size:14px}
+ .supervision-list-pagination>.btn,.supervision-list-filters>.btn{min-height:44px}
+ .supervision-list-footer{align-items:flex-start;flex-direction:column}
+ .supervision-teacher .supervision-capacity{max-width:128px;font-size:13px}
+ .supervision-bands{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .supervision-page .supervision-preview-table{min-width:660px}
+ .supervision-roster .supervision-list-filters{grid-template-columns:1fr}
+ .supervision-roster .supervision-list-filters>label:first-child{grid-column:auto}
+ .supervision-roster .supervision-list-filters>.btn{grid-column:auto}
+}

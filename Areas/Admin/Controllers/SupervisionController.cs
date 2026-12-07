@@ -46,7 +46,7 @@ public sealed class SupervisionController(SupervisionService service):Internship
     [HttpGet("Template")]
     public IActionResult Template(string module,int roundId)=>File(SupervisionService.Template(module,roundId),Excel,"mau-phan-cong.xlsx");
     [HttpGet("Export")]
-    public async Task<IActionResult> Export(string module="Internship",int roundId=0,int? lecturerId=null)=>File(await service.ExportAsync(module,roundId,lecturerId,User.UserId()),Excel,"phan-cong-giang-vien.xlsx");
+    public async Task<IActionResult> Export(string module="Internship",int roundId=0,int? lecturerId=null,string? search=null,string? filter=null)=>File(await service.ExportAsync(module,roundId,lecturerId,User.UserId(),search,filter),Excel,"phan-cong-giang-vien.xlsx");
     [HttpGet("History/{id:int}")]
     public async Task<IActionResult> History(int id)=>View(await service.HistoryAsync(id,User.UserId()));
     private const string Excel="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

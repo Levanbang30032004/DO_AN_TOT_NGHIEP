@@ -6,6 +6,16 @@ thực tập/khóa luận và hoàn thiện trải nghiệm trên chức năng h
 
 ## Tiến độ mới nhất: chờ nghiệm thu FIXLAB-02, tạm dừng FIXLAB-03 — 06/12/2026
 
+**Quyết định phương pháp mới nhất:** chủ dự án giữ thuật toán tham lam
+GPA-01 thực tế đã triển khai, không bắt buộc zíc zắc. Xem [đặc tả GPA-01](fixlab02-gpa01.md).
+Đây là xác nhận phương pháp, chưa phải nghiệm thu chính thức FIXLAB-02.
+Lượt hoàn thiện từ `455ba50` sửa Excel theo đầy đủ bộ lọc, hai biểu đồ riêng,
+tìm/lọc/phân trang Review/roster và mobile. Không đổi allocator, database,
+40 bảng nghiệp vụ hoặc tiếp tục FIXLAB-03. Kết quả bản đối chiếu trước sửa
+bên dưới là lịch sử, được thay bằng biên nhận R2 khi kiểm thực tế hoàn tất.
+
+### Lịch sử đối chiếu trước bản hoàn thiện R2
+
 Chủ dự án yêu cầu đối chiếu chức năng tại `8e63777` và trực tiếp nghiệm thu
 trước khi tiếp tục FIXLAB-03. Mã production vẫn khớp commit đó; HEAD
 `01e8a64` chỉ bổ sung công cụ kiểm. Không sửa chức năng/database trong lượt
@@ -19,11 +29,11 @@ Chrome chỉ đọc 37/37; tận dụng kết quả SQL/luồng chốt đã có,
 toàn bộ bộ kiểm. Cả 41 bảng main và 40 bảng shared giữ hash trước/sau; giữ
 318 phân công #5, ba GPA thiếu chưa phân công và khóa luận #2 Draft.
 
-**Nội dung chưa đạt:** xuất Excel chưa mang search/filter trạng thái (1/3
-dòng trên UI nhưng xuất 103); cơ chế thuận/nghịch zíc zắc của đề xuất gốc
-chưa có trong thuật toán tham lam hiện tại. Preview/roster dài, biểu đồ số
-lượng trên mobile và nhãn quota chưa cấu hình còn cần cải thiện. Không coi
-37/37 kiểm chỉ đọc là đạt toàn bộ nghiệp vụ/UX hoặc nghiệm thu chính thức.
+**Các phát hiện của lượt đối chiếu trước sửa:** Excel thiếu search/filter
+trạng thái; preview/roster dài, thiếu biểu đồ số lượng riêng và nhãn quota
+chưa rõ. Đây là phạm vi hoàn thiện R2 theo yêu cầu mới. Cơ chế zíc zắc không
+còn là điều kiện phải sửa sau xác nhận phương pháp của chủ dự án. Không coi
+37/37 kiểm chỉ đọc cũ là bằng chứng bản R2 hoặc nghiệm thu chính thức.
 
 Xem [báo cáo đối chiếu, thuật toán chi tiết, URL và hướng dẫn](fixlab02-acceptance-review-20261206.md).
 FIXLAB-03 cùng phần lưu phản hồi bền vững tiếp tục tạm dừng; không phát triển
@@ -94,7 +104,7 @@ song để né việc đối chiếu và báo cáo giới hạn cấu trúc.
 | Giai đoạn | Giữ và tận dụng | Phần cần sửa/bổ sung | Phạm vi có thể tiếp tục với schema hiện tại |
 | --- | --- | --- | --- |
 | FIXLAB-01: rà soát quy trình | Chương trình đào tạo, phạm vi đợt, tiếp nhận học phần, điều kiện GPA 2.0–4.0 | Làm rõ luồng chính, bước tiếp theo và lý do chưa đủ điều kiện | Rà soát source và cập nhật kế hoạch đã thực hiện; đối chiếu luồng chạy thực tế còn chờ triển khai/kiểm thử |
-| FIXLAB-02: phân công cân bằng GPA | CourseEnrollments, RoundLecturerQuotas, SupervisionService và màn hình Admin | Tham lam/zíc zắc GPA có thể tái lập; giữ tải cũ, chuyên môn và quota; thống kê GPA theo GV | Có thể sửa thuật toán, view model và giao diện mà không đổi schema; không ghi lại phân công chính thức đã có |
+| FIXLAB-02: phân công cân bằng GPA | CourseEnrollments, RoundLecturerQuotas, SupervisionService và màn hình Admin | Tham lam GPA-01 đã được chủ dự án thống nhất; giữ tải cũ, chuyên môn và quota; thống kê GPA/tải theo GV, Excel theo bộ lọc và danh sách dễ dùng | Hoàn thiện service/view/kiểm thử trên schema hiện có; không ghi lại phân công chính thức; chờ chủ dự án nghiệm thu |
 | FIXLAB-03: phương án và phản hồi | Xem trước Admin, phân công chính thức, thông báo, kho nguồn mã hóa | Phương án bền vững theo học phần/đợt/phiên bản; phản hồi đúng GV và điều chuyển trước chốt | Cần phân tích giới hạn lưu trữ bên dưới; không coi preview hoặc nguồn PDF là phương án phản hồi hoàn chỉnh |
 | FIXLAB-04: đề tài sau phân công | ThesisTopics, ThesisGroups, ThesisGroupMembers, ThesisRegistrations; quy trình đề xuất/duyệt đang có | Hiển thị liên kết GV–nhóm–đề tài và làm rõ luồng thống nhất; đánh giá riêng yêu cầu sửa đề tài sau chốt | Có thể cải thiện màn hình hiện có; luồng mới sau phân công phụ thuộc guard/trạng thái và chính sách duyệt cuối, hạn đổi đề tài chưa rõ |
 | FIXLAB-05: nguyện vọng thực tập | Companies, InternshipPositions và thông tin sức chứa | Nguyện vọng theo thứ tự của từng SV/đợt, được sửa trong hạn; tách hồ sơ ứng tuyển | Có thể chuẩn hóa thông tin cơ sở và sức chứa; chưa mở chức năng ghi nguyện vọng trước khi giải quyết giới hạn lưu trữ |

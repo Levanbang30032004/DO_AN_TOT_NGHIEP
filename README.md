@@ -1,5 +1,43 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab02-refinement-20261206:start -->
+## FIXLAB-02 R2: hoàn thiện Excel và giao diện — 06/12/2026
+
+Tiếp tục từ `455ba50` theo yêu cầu chủ dự án. **Giữ tham lam GPA-01, không
+bắt buộc zíc zắc; chưa nghiệm thu chính thức. FIXLAB-03 tiếp tục tạm dừng.**
+Xem [đặc tả thuật toán thực tế](docs/fixlab02-gpa01.md) và
+[báo cáo nghiệm thu R2](docs/fixlab02-acceptance-review-20261206.md).
+
+Đã sửa View/Controller/Service truyền đủ module/round/GV/search/filter,
+xuất toàn bộ kết quả trước phân trang qua cùng luồng đọc/lọc với Index.
+Sheet tải/GPA vẫn toàn đợt và ghi rõ phạm vi. Hai biểu đồ riêng số lượng/GPA
+lấy từ Balance thực tế; quota/chỗ còn/chênh GPA rõ, không hardcode dữ liệu.
+Review tìm mã/tên, lọc GV/trạng thái/khoảng GPA, 20 dòng/trang; roster mỗi
+GV có tìm/lọc, 5 dòng/trang, thu/mở, bộ chọn GV và tổng/đang lọc. Dòng ẩn
+vẫn giữ input để gửi đầy đủ; có lựa chọn/lý do chưa lưu thì không cho chốt.
+Mobile hiện số SV, tăng khả năng đọc/vùng chạm; nhãn quota NULL là **Chưa
+cấu hình định mức**; giữ navy/mint.
+
+Build 0 lỗi/0 cảnh báo, allocator 13/13. Worksheet service 8/8: không lọc103,
+chính xác1, chưa phân công3, GV9, kết hợp1, rỗng0, từ trang2 vẫn103, xung đột0.
+Đã kiểm mã SV, GPA số/trống và sheet thống kê toàn đợt. Đối chiếu trước/sau
+service main41 bảng/shared40 bảng giữ hash, 318 phân công #5 (158 School
++160 Auto), ba thiếu GPA, khóa luận #2 Draft và fixture103/100. **Chrome và
+worksheet tải thật qua View/Controller còn chờ RAM để chạy**;
+không dùng số kiểm cũ thay bằng chứng bản sửa mới.
+
+Host cũ PID26928 đã dừng đúng manifest trước build; 5107/5127 chưa mở lại
+khi RAM dưới guard1,8 GiB. Không khởi chạy trùng cổng, đóng ứng dụng người
+dùng hoặc giảm guard. Công cụ host mới kiểm hash source/binary theo build
+receipt, vẫn chặn SQL ngoài SELECT và thao tác lưu/chốt. Mẫu editor chỉ trong
+bộ nhớ để kiểm bộ lọc và payload, không tạo/sửa đăng ký hoặc phân công.
+Không đổi GPA/schema/40 bảng nghiệp vụ, không tạo DB/reset/seed hoặc tự
+stage/commit/push. Bằng chứng mới: `.qa/test-results/fixlab02-refinement-20261206`;
+artifacts chung. C/F trước build và lần đo cuối95,95/44,16 GiB; RAM cuối
+1,47 GiB. Chưa có ảnh R2, chưa mở lại website; không coi ảnh/kết quả cũ là
+kiểm giao diện mới. Các phần bàn giao cũ phía dưới là lịch sử.
+<!-- fixlab02-refinement-20261206:end -->
+
 <!-- fixlab02-acceptance-20261206:start -->
 ## FIXLAB-02: đang chờ chủ dự án nghiệm thu — 06/12/2026
 

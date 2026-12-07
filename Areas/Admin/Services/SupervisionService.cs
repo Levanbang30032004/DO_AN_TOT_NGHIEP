@@ -59,7 +59,9 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
             ?await enrolled.Where(e=>e.InternshipRoundId!=null&&db.InternshipRounds.Any(r=>r.InternshipRoundId==e.InternshipRoundId&&r.Status!="Closed")).Select(e=>e.InternshipRoundId!.Value).Distinct().OrderByDescending(id=>id).FirstOrDefaultAsync()
             :await enrolled.Where(e=>e.ThesisRoundId!=null&&db.ThesisRounds.Any(r=>r.ThesisRoundId==e.ThesisRoundId&&r.Status!="Closed")).Select(e=>e.ThesisRoundId!.Value).Distinct().OrderByDescending(id=>id).FirstOrDefaultAsync();
     }
-    public async Task<SupervisionPage> ListAsync(string module,int round,string? search,string? filter,int? lecturerId,int page,int actor)
+    public Task<SupervisionPage> ListAsync(string module,int round,string? search,string? filter,int? lecturerId,int page,int actor)=>
+        ReadListAsync(module,round,search,filter,lecturerId,page,actor,false);
+    private async Task<SupervisionPage> ReadListAsync(string module,int round,string? search,string? filter,int? lecturerId,int page,int actor,bool allRows)
     {
         await AdminAsync(actor);Require(module is "Internship" or "Thesis","Học phần không hợp lệ.");
         var rounds=module=="Internship"?await db.InternshipRounds.AsNoTracking().OrderByDescending(r=>r.InternshipRoundId).Select(r=>new SupervisionRound(r.InternshipRoundId,r.RoundName)).ToArrayAsync():
@@ -96,7 +98,7 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
         if(filter is "Official" or "Draft" or "Unassigned")query=query.Where(r=>r.Status==filter);
         if(filter=="Eligible")query=query.Where(r=>eligibleIds.Contains(r.Id));
         var result=query.ToArray();page=InternshipSupport.Page(page,result.Length);
-        return new(module,round,search,filter,lecturerId,page,result.Length,rounds,lecturers,result.Skip((page-1)*20).Take(20).ToArray(),assigned,eligible,unassigned,school.Values.Count(r=>r.Source=="School"),plan?.CourseReference){OfficialStudents=officialStudents,PdfStudents=pdfStudents,RoundStatus=roundStatus,
+        return new(module,round,search,filter,lecturerId,page,result.Length,rounds,lecturers,allRows?result:result.Skip((page-1)*20).Take(20).ToArray(),assigned,eligible,unassigned,school.Values.Count(r=>r.Source=="School"),plan?.CourseReference){OfficialStudents=officialStudents,PdfStudents=pdfStudents,RoundStatus=roundStatus,
             Balance=round>0?SupervisionBalancer.Summarize(lecturers,rows):[]};
     }
     private static string DraftReason(SchoolSupervisionRow d)=>(d.RegistrationStatus=="Reserved"?"Đăng ký giữ chỗ · không chuyển thành đăng ký chính thức. ":"")+
@@ -261,10 +263,11 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
             r.LecturerSourceName,null,null,DraftReason(r),false));
         return rows;
     }
-    public async Task<byte[]> ExportAsync(string module,int round,int? lecturer,int actor)
+    public async Task<byte[]> ExportAsync(string module,int round,int? lecturer,int actor,string? search=null,string? filter=null)
     {
-        await AdminAsync(actor);var rows=new List<SupervisionStudent>();var first=await ListAsync(module,round,null,null,lecturer,1,actor);rows.AddRange(first.Rows);
-        for(var i=2;i<=first.Pages;i++)rows.AddRange((await ListAsync(module,round,null,null,lecturer,i,actor)).Rows);
+        // Read/filter once, before pagination, so Excel and Index share the same
+        // conditions and all exported rows come from one application snapshot.
+        var first=await ReadListAsync(module,round,search,filter,lecturer,1,actor,true);var rows=first.Rows;
         using var book=new XLWorkbook();var ws=book.AddWorksheet("PhanCong");var headers=new[]{"StudentCode","FullName","Class","Lecturer","Status","Source","Reason","GPA"};
         for(var i=0;i<headers.Length;i++)Text(ws.Cell(1,i+1),headers[i]);
         for(var i=0;i<rows.Count;i++){var r=rows[i];var v=new[]{r.Code,r.Name,r.ClassName,r.LecturerName??"",r.Status,r.Source??"",r.Reason};for(var j=0;j<v.Length;j++)Text(ws.Cell(i+2,j+1),v[j]);if(r.Gpa.HasValue)ws.Cell(i+2,8).Value=r.Gpa.Value;}
@@ -275,6 +278,10 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
             if(item.Remaining.HasValue)summary.Cell(line,5).Value=item.Remaining.Value;
             if(item.Average.HasValue)summary.Cell(line,6).Value=item.Average.Value;if(item.Minimum.HasValue)summary.Cell(line,7).Value=item.Minimum.Value;if(item.Maximum.HasValue)summary.Cell(line,8).Value=item.Maximum.Value;
             summary.Cell(line,9).Value=item.Missing;line++;}
+        Text(summary.Cell(line+1,1),$"Phạm vi thống kê: toàn đợt #{round}, học phần {module}; không thay đổi theo bộ lọc danh sách sinh viên.");
+        summary.Range(line+1,1,line+1,9).Merge().Style.Alignment.WrapText=true;summary.Row(line+1).Height=32;
+        Text(summary.Cell(line+2,1),$"Sheet PhanCong: {rows.Count} kết quả; tìm kiếm: {first.Search??"Tất cả"}; trạng thái: {filter??"Tất cả"}; giảng viên: {lecturer?.ToString()??"Tất cả"}.");
+        summary.Range(line+2,1,line+2,9).Merge().Style.Alignment.WrapText=true;summary.Row(line+2).Height=32;
         summary.Row(1).Style.Font.Bold=true;summary.SheetView.FreezeRows(1);summary.Columns().Width=22;summary.Columns(6,8).Style.NumberFormat.Format="0.00";
         ws.Row(1).Style.Font.Bold=true;ws.SheetView.FreezeRows(1);ws.Columns().Width=26;using var stream=new MemoryStream();book.SaveAs(stream);return stream.ToArray();
     }
