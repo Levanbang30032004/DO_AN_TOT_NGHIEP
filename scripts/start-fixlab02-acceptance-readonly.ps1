@@ -27,7 +27,12 @@ $inherit=[Security.AccessControl.InheritanceFlags]'ContainerInherit,ObjectInheri
 foreach($sid in @([Security.Principal.WindowsIdentity]::GetCurrent().User,(New-Object Security.Principal.SecurityIdentifier('S-1-5-18')),(New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')))){
     $security.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($sid,'FullControl',$inherit,'None','Allow')))
 }
-Set-Acl -LiteralPath $privateFolder -AclObject $security
+# Reuse an already protected handover directory. Set only its DACL when
+# needed; Set-Acl may also request audit privileges unavailable in PowerShell 7.
+$currentAcl=Get-Acl -LiteralPath $privateFolder
+$allowedSids=@([Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'S-1-5-18','S-1-5-32-544')
+$extraAllows=@($currentAcl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])|Where-Object {$_.AccessControlType -eq 'Allow' -and $_.IdentityReference.Value -notin $allowedSids})
+if(-not $currentAcl.AreAccessRulesProtected -or $extraAllows.Count){[IO.FileSystemAclExtensions]::SetAccessControl([IO.DirectoryInfo]$privateFolder,$security)}
 [IO.Directory]::CreateDirectory($folder)|Out-Null
 $logId=[DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ')
 $stdout=Join-Path $folder ('host-'+$logId+'.stdout.log');$stderr=Join-Path $folder ('host-'+$logId+'.stderr.log')

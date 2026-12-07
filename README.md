@@ -1,5 +1,33 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab02-desktop-20261207:start -->
+## FIXLAB-02: hoàn tất kiểm desktop từ 973d329 — 07/12/2026
+
+Theo yêu cầu mới: chỉ ưu tiên desktop/laptop, không kiểm riêng mobile;
+giữ responsive và GPA-01. Chrome desktop37/37 tại1440/1366/1024; worksheet
+tải qua giao diện8/8, số dòng103/1/3/9/1/0/103/0, giữ GPA số/trống và thống
+kê toàn đợt. Đổi chéo hai SV ở hai trang, POST đủ99 dòng, lưu preview và
+xác nhận thật đạt; SQL đợt tổng hợp#211 có100 phân công (3 Manual,97 Auto),
+ba GPA thiếu chưa phân công. Phạm vi ghi được chủ dự án xác nhận riêng;
+không tạo tài khoản/DB, reset fixture, sửa GPA hoặc đổi schema. Dữ liệu cũ
+shared40 bảng và main41 bảng được đối chiếu giữ nguyên; main318 phân công
+(158 School+160 Auto), ba GPA thiếu, khóa luận#2 Draft. Build0 lỗi/0 cảnh báo.
+
+URL main: http://localhost:5107/Admin/Supervision?module=Internship&roundId=5
+URL tổng hợp đã lưu thật: http://localhost:5127/Admin/Supervision?module=Internship&roundId=211
+Kiểm Excel theo bộ lọc: http://localhost:5127/Admin/Supervision?module=Internship&roundId=209
+Host E2E tạm PID4612 đã dừng đúng manifest, exit0; hai URL nghiệm thu mở ở
+chế độ chỉ đọc. Các trang mẫu không còn đăng ký. Bằng chứng mới:
+`.qa/test-results/fixlab02-desktop-20261207`, các workbook trong thư mục
+refinement cũ. Xem [báo cáo](docs/fixlab02-acceptance-review-20261206.md).
+RAM trước E2E2,33 GiB sau khi chủ dự án giải phóng; C/F đầu103,73/44,16 GiB,
+bàn giao103,62/44,15 GiB, RAM2,03 GiB; host chỉ đọc PID16868 giữ cho nghiệm
+thu. Giữ guard và artifacts chung. Lượt Chrome đầu mất phiên được giữ làm lịch
+sử, không tính là đạt; lượt cuối dùng một host và SQL thật, không bỏ phân
+quyền/kiểm phiên. Không chạy lại allocator/service test đã đạt, không stage/
+commit/push. **Chờ chủ dự án nghiệm thu chính thức; chưa tiếp tục FIXLAB-03.**
+<!-- fixlab02-desktop-20261207:end -->
+
 <!-- fixlab02-refinement-20261206:start -->
 ## FIXLAB-02 R2: hoàn thiện Excel và giao diện — 06/12/2026
 

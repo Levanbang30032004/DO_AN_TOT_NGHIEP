@@ -1,5 +1,19 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
+**Phạm vi mới nhất 07/12/2026:** ưu tiên desktop/laptop; không phát triển
+hoặc kiểm riêng mobile, giữ responsive sẵn có. FIXLAB-02 R2 từ `973d329`
+cần hoàn tất Chrome desktop, Excel tải thật và luồng điều chuyển nhiều
+trang → lưu preview → xác nhận → đối chiếu SQL trên DB tổng hợp hiện có.
+Không dùng trang mẫu hoặc kiểm payload riêng để thay kết quả end-to-end.
+Giữ GPA-01 và 40 bảng; không tạo DB/schema mới, không đổi 318 phân công
+main. Chỉ tiếp tục FIXLAB-03 sau khi chủ dự án nghiệm thu FIXLAB-02.
+
+Đã kiểm desktop37/37, đọc worksheet tải qua giao diện8/8, lưu đổi chéo qua
+nhiều trang và xác nhận SQL thật đạt. Đợt tổng hợp#211 được thêm đúng phạm
+vi ghi chủ dự án xác nhận,100 phân công/3 GPA thiếu; dữ liệu có trước được
+giữ. Main318 và40 bảng nghiệp vụ giữ nguyên. Xem [biên nhận mới nhất](fixlab02-acceptance-review-20261206.md).
+**FIXLAB-02 chờ chủ dự án nghiệm thu chính thức; FIXLAB-03 chưa tiếp tục.**
+
 Cập nhật ngày 05/12/2026 theo hai tài liệu chủ dự án cung cấp và yêu cầu
 bổ sung giữ nguyên database. Mục tiêu: đơn giản hóa đồ án, làm rõ quy trình
 thực tập/khóa luận và hoàn thiện trải nghiệm trên chức năng hiện có.

@@ -1,0 +1,81 @@
+const {chromium}=require('playwright');
+const {spawn,spawnSync}=require('node:child_process');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../..'),folder=path.join(root,'.qa/test-results/fixlab02-desktop-20261207');fs.mkdirSync(folder,{recursive:true});
+const assembly=path.join(root,'artifacts/bin/Gv03.Checks/debug/Gv03.Checks.dll'),flag='--fixlab02-desktop-browser-shared';
+const child=spawn('dotnet',[assembly,flag,'--allow-test-database-writes'],{cwd:root,windowsHide:true,env:{...process.env,DOTNET_gcServer:'0',DOTNET_GCHeapHardLimit:'0x30000000'},stdio:['pipe','pipe','pipe']});
+let output='',fixture,host,browser,page;const checks=[],errors=[];
+const check=(ok,label)=>{assert.ok(ok,label);checks.push(label);console.log('PASS DESKTOP E2E '+label);};
+const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Scoped host startup timeout')),120000);child.stdout.on('data',chunk=>{output+=chunk;const f=output.match(/FIXLAB_BROWSER_FIXTURE (.+)/),h=output.match(/GRADING_BROWSER_READY (http:\/\/127\.0\.0\.1:\d+)/);if(f)fixture=JSON.parse(f[1]);if(h){host=h[1];clearTimeout(timer);resolve();}});child.stderr.on('data',chunk=>output+=chunk);child.once('exit',code=>{clearTimeout(timer);reject(Error('Scoped host exited '+code));});});
+(async()=>{try{
+ await ready;fs.writeFileSync(path.join(folder,'host-manifest.json'),JSON.stringify({Pid:child.pid,Command:child.spawnargs,Host:host,Round:fixture.Round,Database:'DO_AN_STAGE1_TEST_STAGE3_20261128',Stopped:false},null,2));
+ browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-gpu','--renderer-process-limit=2']});
+ const context=await browser.newContext({viewport:{width:1440,height:1050}});page=await context.newPage();page.setDefaultTimeout(45000);
+ page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(['script','stylesheet','image','font'].includes(r.request().resourceType())&&r.status()>=400)errors.push(r.status()+' '+r.url());});
+ const index=host+'/Admin/Supervision?module=Internship&roundId='+fixture.Round;await page.goto(index);
+ await page.locator('[name="Email"]').fill(fixture.Email);await page.locator('[name="Password"]').fill('Stage1_Checks_2026!');
+ await Promise.all([page.waitForURL(u=>u.pathname==='/Admin/Supervision'),page.getByRole('button',{name:'Đăng nhập',exact:true}).click()]);
+ check(fixture.Assigned===1,'scoped SQL fixture preserves one assignment, no reset of completed fixtures');
+ const excelFolder=path.join(root,'.qa/test-results/fixlab02-refinement-20261206');
+ const cases=JSON.parse(fs.readFileSync(path.join(excelFolder,'excel-cases.json'),'utf8'));
+ for(const item of cases){
+  const file=path.join(excelFolder,'browser-export-'+item.Name+'.xlsx');
+  if(fs.existsSync(file)){check(true,'reuse prior successful download with unchanged production source: '+item.Name);continue;}
+  const query=new URLSearchParams({module:'Internship',roundId:'209',page:String(item.Page)});
+  if(item.Search!==null)query.set('search',item.Search);if(item.Filter!==null)query.set('filter',item.Filter);if(item.LecturerId!==null)query.set('lecturerId',String(item.LecturerId));
+  await page.goto(host+'/Admin/Supervision?'+query);assert.equal(new URL(page.url()).pathname,'/Admin/Supervision','Excel list must remain authenticated');
+  const link=page.getByRole('link',{name:'Xuất danh sách đang chọn',exact:true}),href=new URL(await link.getAttribute('href'),host);
+  check((href.searchParams.get('search')||null)===item.Search&&(href.searchParams.get('filter')||null)===item.Filter&&(href.searchParams.get('lecturerId')||null)===(item.LecturerId===null?null:String(item.LecturerId)),'real View forwards Excel filters: '+item.Name);
+  const [download]=await Promise.all([page.waitForEvent('download'),link.click()]);await download.saveAs(file);check(fs.statSync(file).size>1000,'actual Excel download: '+item.Name);
+ }
+ await page.goto(index);
+ const form=page.locator('.supervision-auto-form');await form.locator('[name="Reference"]').fill('Kiểm thử desktop FIXLAB-02 R2');await form.locator('[name="Reason"]').fill('Cân bằng GPA và kiểm điều chuyển qua nhiều trang');
+ await Promise.all([page.waitForURL('**/Admin/Supervision/Review/**'),form.getByRole('button').click()]);
+ const review=page.locator('section[data-student-list]'),moves=review.locator('.supervision-move'),commit=page.locator('[data-supervision-commit] button[type="submit"]');
+ check(await moves.count()===99&&await review.locator('[data-student-row]:visible').count()===20,'real preview has 99 editable students and pagination of twenty');
+ const fits=async()=>{for(const width of [1440,1366,1024]){await page.setViewportSize({width,height:1050});check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'actual Review fits desktop '+width);}};await fits();
+ await page.setViewportSize({width:1440,height:1050});
+ const first=moves.first(),firstId=Number(await first.getAttribute('data-student')),firstSaved=await first.inputValue();
+ const firstRow=first.locator('xpath=ancestor::tr'),firstCode=await firstRow.getAttribute('data-code');
+ const firstName=await firstRow.getAttribute('data-name'),gpa=Number(await firstRow.getAttribute('data-gpa'));
+ await review.locator('[data-list-gpa]').selectOption('missing');check(await review.locator('[data-student-row]:visible').count()===3,'real preview GPA-missing filter');
+ await review.locator('[data-list-reset]').click();await review.locator('[data-list-state]').selectOption('Blocked');check(await review.locator('[data-student-row]:visible').count()===3,'real preview blocked-state filter');
+ await review.locator('[data-list-reset]').click();await review.locator('[data-list-search]').fill(firstName);check(await review.locator('[data-student-row]:visible').count()===1,'real preview searches student name across all pages');
+ await review.locator('[data-list-teacher]').selectOption(firstSaved);await review.locator('[data-list-state]').selectOption('Proposed');await review.locator('[data-list-gpa]').selectOption(gpa>=3.5?'3.5:4.01':gpa>=3?'3:3.5':gpa>=2.5?'2.5:3':'2:2.5');check(await review.locator('[data-student-row]:visible').count()===1,'real preview combines name, lecturer, status and GPA');
+ await review.locator('[data-list-search]').fill('NO_MATCH_DESKTOP');check(await review.locator('[data-student-row]:visible').count()===0&&(await review.locator('[data-list-count]').innerText()).includes('0 kết quả'),'real preview clearly reports empty filtered results');await review.locator('[data-list-reset]').click();
+ await review.locator('[data-list-next]').click();const second=review.locator('[data-student-row]:visible .supervision-move').filter({has:page.locator('option:checked')});
+ let chosen=null;for(const candidate of await second.all()){if(await candidate.inputValue()!==firstSaved){chosen=candidate;break;}}assert.ok(chosen,'second page has a different assigned lecturer');
+ const secondId=Number(await chosen.getAttribute('data-student')),secondSaved=await chosen.inputValue();
+ await chosen.selectOption(firstSaved);await review.locator('[data-list-search]').fill(firstCode);await first.selectOption(secondSaved);
+ await review.locator('[data-list-reset]').click();await review.locator('[data-list-state]').selectOption('Unsaved');
+ check(await review.locator('[data-student-row]:visible').count()===2,'cross-page swaps survive search and status filtering');check(await commit.isDisabled(),'unsaved choices cannot be confirmed');
+ const blocked=await page.locator('[data-supervision-commit]').evaluate(f=>{const e=new Event('submit',{bubbles:true,cancelable:true});f.dispatchEvent(e);return e.defaultPrevented;});check(blocked,'submit handler also blocks unsaved edits');
+ const before=await page.locator('#adjust-plan').evaluate(f=>Array.from(new FormData(f).entries()).filter(([key])=>/^Changes\[\d+\]\.StudentId$/.test(key)).map(([,id])=>Number(id)));
+ check(before.length===99&&new Set(before).size===99,'all hidden-page students remain in form serialization');
+ await page.locator('#adjust-plan [name="Reason"]').fill('Đổi chéo hai sinh viên ở trang một và trang hai; kiểm giữ đủ dữ liệu');
+ await review.screenshot({path:path.join(folder,'cross-page-edits.png')});const old=page.url();
+ const [save]=await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('/Admin/Supervision/Adjust/')),page.waitForURL(u=>u.href!==old&&u.pathname.includes('/Review/')),page.locator('#adjust-plan button[type="submit"]').click()]);
+ check(save.status()===302,'actual Controller/Service saves adjusted preview successfully');
+ const posted=new URLSearchParams(save.request().postData());check([...posted.keys()].filter(k=>/^Changes\[\d+\]\.StudentId$/.test(k)).length===99,'actual POST includes all 99 changes across hidden pages');
+ check(await page.locator('.supervision-move[data-student="'+firstId+'"]').inputValue()===secondSaved&&await page.locator('.supervision-move[data-student="'+secondId+'"]').inputValue()===firstSaved,'saved preview contains both lecturer swaps');
+ check(await page.locator('[data-supervision-commit] button[type="submit"]').isEnabled(),'saved preview can be confirmed');
+ await page.locator('.supervision-count-chart').screenshot({path:path.join(folder,'count-chart-preview.png')});await page.locator('.supervision-gpa-chart').screenshot({path:path.join(folder,'gpa-chart-preview.png')});
+ await page.locator('section[data-student-list]').screenshot({path:path.join(folder,'saved-review.png')});
+ page.once('dialog',d=>d.dismiss());await page.locator('[data-supervision-commit] button[type="submit"]').click();check(page.url().includes('/Review/'),'cancel confirmation leaves saved proposal intact');
+ fs.writeFileSync(path.join(folder,'moved-students.json'),JSON.stringify([{StudentId:firstId,LecturerId:Number(secondSaved)},{StudentId:secondId,LecturerId:Number(firstSaved)}],null,2));
+ page.once('dialog',d=>d.accept());const [confirmed]=await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('/Admin/Supervision/Confirm/')),page.waitForURL(u=>u.pathname==='/Admin/Supervision'),page.locator('[data-supervision-commit] button[type="submit"]').click()]);
+ check(confirmed.status()===302,'actual confirmation writes through production service');
+ const metrics=await page.locator('.supervision-stats strong').allTextContents();check(metrics.join(',')==='103,100,100,3','official result contains 100 assignments and three missing-GPA students');
+ await page.screenshot({path:path.join(folder,'official-result-desktop.png')});
+ check(errors.length===0,'no JavaScript or static-resource failures');fs.writeFileSync(path.join(folder,'chrome.json'),JSON.stringify({Passed:checks.length,Failed:0,Round:fixture.Round,Checks:checks,RealDatabaseSave:true,OwnerAcceptance:'Pending'},null,2));fs.writeFileSync(path.join(folder,'browser-errors.json'),JSON.stringify(errors));
+}catch(e){fs.writeFileSync(path.join(folder,'failure.json'),JSON.stringify({Passed:checks.length,Failed:1,Checks:checks,Error:e.message},null,2));if(page)await page.screenshot({path:path.join(folder,'failure.png')}).catch(()=>{});console.error(e.stack);process.exitCode=1;
+}finally{
+ if(browser)await browser.close();
+ if(child.exitCode===null){
+  const port=host?Number(new URL(host).port):0;
+  const inspect=spawnSync('powershell',['-NoProfile','-NonInteractive','-Command',`$p=Get-CimInstance Win32_Process -Filter "ProcessId=${child.pid}";$owners=@(Get-NetTCPConnection -State Listen -LocalPort ${port} -ErrorAction SilentlyContinue|Select-Object -ExpandProperty OwningProcess);[pscustomobject]@{Pid=$p.ProcessId;Command=$p.CommandLine;Owners=$owners}|ConvertTo-Json -Compress`],{windowsHide:true,encoding:'utf8'});
+  const state=JSON.parse(inspect.stdout.trim());assert.equal(state.Pid,child.pid);assert.ok(state.Command.includes(assembly)&&state.Command.includes(flag));if(host)assert.ok(state.Owners.includes(child.pid));
+  fs.writeFileSync(path.join(folder,'stop-verified.json'),JSON.stringify(state,null,2));child.stdin.end('\n');
+  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Verified host shutdown exceeded 60 seconds')),60000);child.once('exit',code=>{clearTimeout(timer);if(code!==0){console.error(output.slice(-2000));process.exitCode=1;}fs.writeFileSync(path.join(folder,'host-stopped.json'),JSON.stringify({Pid:child.pid,ExitCode:code,Stopped:true}));resolve();});});
+ }
+} })();

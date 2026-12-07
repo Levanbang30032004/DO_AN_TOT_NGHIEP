@@ -13,7 +13,7 @@ using Stage1Checks;
 namespace Gv03Checks;
 internal static partial class Entry
 {
-    private static async Task FixlabShared(bool browser,bool adjustments=false)
+    private static async Task FixlabShared(bool browser,bool adjustments=false,bool desktop=false)
     {
         using var main=new MainLoginFactory(Directory.GetCurrentDirectory());
         var connection=new SqlConnectionStringBuilder(main.Connection){InitialCatalog="DO_AN_STAGE1_TEST_STAGE3_20261128"}.ConnectionString;
@@ -24,7 +24,7 @@ internal static partial class Entry
         if(browser)app.Services.GetRequiredService<ILoggerFactory>().AddProvider(new FixlabSqlFailureLogger());
         // Reuse synthetic profiles and a confirmed training program. Add only one
         // scoped test round; never reset or replace existing fixtures or accounts.
-        var name=adjustments?"[TEST FIXLAB-03] Dieu chuyen preview 12 SV / 2 GV":"[TEST FIXLAB-02] Can bang GPA 100 SV / 12 GV";
+        var name=desktop?"[TEST FIXLAB-02 R2 DESKTOP] 100 SV / 12 GV":adjustments?"[TEST FIXLAB-03] Dieu chuyen preview 12 SV / 2 GV":"[TEST FIXLAB-02] Can bang GPA 100 SV / 12 GV";
         var validStudents=adjustments?12:100;var teacherCount=adjustments?2:12;var quotaLimit=adjustments?8:10;var label=adjustments?"FIXLAB-03":"FIXLAB-02";
         var existingBefore=await CaptureExistingAsync(connection);
         // On a repeat run, exclude only the task's mutable allocation/quota rows
@@ -83,10 +83,21 @@ internal static partial class Entry
         if(assigned==0){var token=await Use<SupervisionService,Guid>(s=>s.PreviewAsync(new(){Module="Internship",RoundId=id,Mode="Manual",StudentIds=[fixture.Students[0]],LecturerId=fixture.Teachers[0],Reason="Synthetic fixed assignment to preserve",Reference=label+" scoped fixture"},fixture.Admin));
             await Use<SupervisionService,int>(s=>s.ConfirmAsync(token,fixture.Admin,false));assigned=1;
         }
-        var folder=Path.GetFullPath(".qa/test-results/"+(adjustments?"fixlab03":"fixlab02"));Directory.CreateDirectory(folder);
+        var folder=Path.GetFullPath(".qa/test-results/"+(desktop?"fixlab02-desktop-20261207":adjustments?"fixlab03":"fixlab02"));Directory.CreateDirectory(folder);
         if(browser){
             Console.WriteLine("FIXLAB_BROWSER_FIXTURE "+JsonSerializer.Serialize(new{Round=id,fixture.Email,Student=fixture.Students[0],Lecturer=fixture.Teachers[0],Assigned=assigned,Valid=validStudents,Total=validStudents+3,TeacherCount=teacherCount}));
             await GradingChecks.BrowserHost.Run(app);
+            if(desktop){
+                var result=await app.ReadAsync(async db=>new{Round=id,Total=await db.CourseEnrollments.CountAsync(e=>e.InternshipRoundId==id),
+                    Assigned=await db.CourseEnrollments.CountAsync(e=>e.InternshipRoundId==id&&e.SupervisorLecturerId!=null),
+                    MissingGpa=await db.CourseEnrollments.CountAsync(e=>e.InternshipRoundId==id&&e.SupervisorLecturerId==null&&e.Student.Gpa==null),
+                    Manual=await db.CourseEnrollments.CountAsync(e=>e.InternshipRoundId==id&&e.AssignmentSource=="Manual"),
+                    Auto=await db.CourseEnrollments.CountAsync(e=>e.InternshipRoundId==id&&e.AssignmentSource=="Auto")});
+                if(result.Total!=103||result.Assigned!=100||result.MissingGpa!=3||result.Manual!=3||result.Auto!=97)throw new InvalidOperationException("Desktop end-to-end database result differs from two swaps plus preserved fixed assignment");
+                var moved=JsonSerializer.Deserialize<SupervisionOverride[]>(File.ReadAllText(Path.Combine(folder,"moved-students.json")))!;
+                foreach(var row in moved)if(!await app.ReadAsync(db=>db.CourseEnrollments.AnyAsync(e=>e.InternshipRoundId==id&&e.StudentId==row.StudentId&&e.SupervisorLecturerId==row.LecturerId&&e.AssignmentSource=="Manual")))throw new InvalidOperationException("Saved lecturer differs from actual browser selection");
+                File.WriteAllText(Path.Combine(folder,"saved-sql-result.json"),JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true}));
+            }
         }else{
             var passed=0;void Check(bool ok,string assertion){if(!ok)throw new InvalidOperationException(assertion);passed++;Console.WriteLine("PASS "+label+" SQL "+assertion);}
             async Task<SupervisionPreview> Preview(){var token=await Use<SupervisionService,Guid>(s=>s.PreviewAsync(new(){Module="Internship",RoundId=id,Mode="Auto",ReplaceExisting=true,Reason="Synthetic GPA-balanced allocation",Reference="FIXLAB-02 scoped native check"},fixture.Admin));return await Use<SupervisionService,SupervisionPreview>(s=>s.GetPreviewAsync(token,fixture.Admin));}

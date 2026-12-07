@@ -47,7 +47,9 @@ internal static class Fixlab02Acceptance
         await Stage3SchemaVerifier.VerifyAsync(main);await Stage3SchemaVerifier.VerifyAsync(shared);
         using var mainFactory=new AcceptanceFactory(main,false);
         using var sharedFactory=new AcceptanceFactory(shared,true);
-        using var mainClient=mainFactory.CreateClient(new(){AllowAutoRedirect=false,HandleCookies=false});
+        // Keep main protected, but initialize its MVC host only when an owner
+        // actually requests a main page. Shared desktop checks need one host.
+        var mainClient=new Lazy<HttpClient>(()=>mainFactory.CreateClient(new(){AllowAutoRedirect=false,HandleCookies=false}));
         using var sharedClient=sharedFactory.CreateClient(new(){AllowAutoRedirect=false,HandleCookies=false});
         using(var scope=sharedFactory.Services.CreateScope()){
             var db=scope.ServiceProvider.GetRequiredService<DoAnDbContext>();
@@ -86,7 +88,7 @@ internal static class Fixlab02Acceptance
                 if(header.Key.Equals("Content-Length",StringComparison.OrdinalIgnoreCase))continue;
                 if(!request.Headers.TryAddWithoutValidation(header.Key,header.Value.ToArray())&&request.Content!=null)request.Content.Headers.TryAddWithoutValidation(header.Key,header.Value.ToArray());
             }
-            var client=context.Connection.LocalPort==5107?mainClient:sharedClient;
+            var client=context.Connection.LocalPort==5107?mainClient.Value:sharedClient;
             using var response=await client.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,context.RequestAborted);
             context.Response.StatusCode=(int)response.StatusCode;context.Response.Headers["X-Fixlab-Acceptance"]="ReadOnly; owner-confirmation-pending";
             foreach(var header in response.Headers.Concat(response.Content.Headers))
@@ -109,7 +111,7 @@ internal sealed class AcceptanceFactory(string connection,bool shared):WebApplic
         builder.UseEnvironment("Development").UseContentRoot(Directory.GetCurrentDirectory());
         var settings=new Dictionary<string,string?>{["ConnectionStrings:DefaultConnection"]=connection,["Stage3:Enabled"]="true",["Notifications:Reminders:Enabled"]="false",["Email:Provider"]="DevMail"};
         if(shared){settings["Supervision:DraftDirectory"]=Path.Combine(Fixlab02Acceptance.Folder,"unused-private-source");settings["Account:DataProtectionKeyDirectory"]=null;}
-        builder.ConfigureAppConfiguration((_,c)=>c.AddInMemoryCollection(settings));builder.ConfigureLogging(l=>l.ClearProviders());
+        builder.ConfigureAppConfiguration((_,c)=>c.AddInMemoryCollection(settings));builder.ConfigureLogging(l=>{l.ClearProviders();l.AddProvider(new FixlabSqlFailureLogger());});
         builder.ConfigureTestServices(services=>{
             services.RemoveAll<DoAnDbContext>();services.RemoveAll<DbContextOptions<DoAnDbContext>>();services.RemoveAll<IDbContextOptionsConfiguration<DoAnDbContext>>();
             services.RemoveAll<Stage3SchemaState>();services.AddSingleton(new Stage3SchemaState(true));
@@ -119,7 +121,7 @@ internal sealed class AcceptanceFactory(string connection,bool shared):WebApplic
                 services.AddDataProtection().UseEphemeralDataProtectionProvider();
                 services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme,o=>{o.Cookie.Name="DoAn.Fixlab02Acceptance.Session";o.TimeProvider=TimeProvider.System;});
                 services.Configure<Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions>(o=>o.Cookie.Name="DoAn.Fixlab02Acceptance.Antiforgery");
-                services.AddControllersWithViews().AddApplicationPart(typeof(Fixlab02AcceptanceController).Assembly);
+                // Acceptance sites expose production MVC endpoints only.
             }
         });
     }

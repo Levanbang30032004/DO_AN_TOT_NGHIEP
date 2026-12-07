@@ -1,4 +1,94 @@
-# Đối chiếu nghiệm thu FIXLAB-02 — 06/12/2026
+# Đối chiếu nghiệm thu FIXLAB-02 — cập nhật 07/12/2026
+
+## Kết quả desktop mới nhất trên R2, chờ chủ dự án nghiệm thu
+
+Production khớp commit `973d329d19b7b9f81ace8bcab0d70d5f6cbdadf5`; không sửa
+hoặc kiểm lại allocator GPA-01. Chỉ kiểm desktop/laptop 1440/1366/1024 px,
+không kiểm riêng mobile, giữ responsive đã có. FIXLAB-03 chưa tiếp tục.
+
+**Đã đạt kỹ thuật:** Chrome end-to-end 37/37, kiểm worksheet tải qua giao
+diện 8/8; build công cụ 0 lỗi/0 cảnh báo. Đây chưa phải nghiệm thu chính thức.
+
+- Excel thực tế: không lọc103, mã chính xác1, chưa phân công3, theo GV9,
+  kết hợp1, rỗng0, xuất từ trang2 vẫn103, điều kiện xung đột0. Đã mở worksheet
+  bằng ClosedXML, kiểm dòng dữ liệu, GPA số/trống và scope thống kê toàn đợt.
+  Tái sử dụng một tệp đã tải thành công khi production không đổi; tải bảy
+  tệp còn lại qua link View → Controller → Service. Không chạy lại 8 ca service đã đạt.
+- Biểu đồ số lượng/GPA lấy dữ liệu SQL thật; quota, tải, chỗ còn và khoảng
+  chênh GPA có hiển thị. Roster có tìm tên, lọc trạng thái, trang5 dòng;
+  Review trang20 dòng, lọc GPA thiếu/trạng thái/GV, tìm tên, kết hợp điều
+  kiện và trạng thái rỗng. Không tràn toàn trang ở ba kích thước desktop.
+- Luồng thật: tạo preview có99 SV đủ điều chuyển +3 bị chặn, giữ1 phân công
+  có sẵn. Đổi chéo SV ở trang1 và trang2; lọc/tìm vẫn giữ hai lựa chọn. Khi
+  chưa lưu, nút và submit xác nhận đều bị chặn. POST thực tế gửi đủ99 dòng,
+  không chỉ hai dòng đang lọc; Controller/Service lưu thành công và giữ đúng
+  cả hai GV. Hủy hộp thoại không ghi; xác nhận thật lưu đủ100 phân công.
+- SQL sau lưu: đợt tổng hợp **#211**,103 đăng ký/100 phân công/3 thiếu GPA;
+  **3 Manual** (1 cố định +2 đổi chéo), **97 Auto**. Đối chiếu trực tiếp hai
+  StudentId/LecturerId sau lưu trùng lựa chọn trên Chrome. Không lỗi JS/CSS/
+  tài nguyên tĩnh trong lượt đạt. Khoảng chênh trung bình trên dữ liệu SQL
+  này hiển thị0,17; không nhầm với mẫu allocator thuần0,141414 đã kiểm trước.
+
+Phạm vi ghi đã được chủ dự án trả lời rõ **“Cho phép ghi đúng phạm vi tổng
+hợp nêu trên”**: thêm một đợt `[TEST FIXLAB-02 R2 DESKTOP] 100 SV / 12 GV`
+trong DB tổng hợp dùng chung, tái sử dụng103 hồ sơ/12 GV, quota10. Không tạo
+tài khoản, database hoặc schema; không sửa GPA, reset/xóa phân công cũ.
+Đối chiếu hash toàn bộ bản ghi có trước trong40 bảng shared đạt. Main dùng
+SELECT-only trước/sau: cả41 bảng giữ hash,40 bảng nghiệp vụ +sysdiagrams,
+**318 =158 School +160 Auto**, ba GPA thiếu chưa phân công, khóa luận#2 Draft.
+
+Tự động xét duyệt ban đầu chặn bước ghi do yêu cầu cũ; đã chờ xác nhận cụ
+thể của chủ dự án rồi mới thực hiện, không chạy vòng qua chặn. Lượt Chrome
+chỉ đọc đầu bị về đăng nhập khi tải tệp thứ hai; giữ ảnh/log lỗi, không
+ghi toàn lượt đó là đạt. Công cụ sau đó khởi tạo host main khi cần để giảm
+bộ nhớ, giữ nguyên kiểm phiên/phân quyền và SQL SELECT-only. Lượt cuối dùng
+một host kiểm tổng hợp, đăng nhập thật, thao tác thật và lưu SQL thật; không
+dùng Simulation/InspectPayload hoặc HTML replay để thay kiểm end-to-end.
+
+URL nghiệm thu:
+
+1. Main: http://localhost:5107/Admin/Supervision?module=Internship&roundId=5
+2. Kiểm Excel/roster fixture cũ: http://localhost:5127/Admin/Supervision?module=Internship&roundId=209
+3. Kết quả vừa lưu thật: http://localhost:5127/Admin/Supervision?module=Internship&roundId=211
+
+Đăng nhập Admin main bằng tài khoản của chủ dự án; tài khoản tổng hợp có sẵn
+trong tệp riêng ngoài Git `F:\DO_AN_TOT_NGHIEP\.qa\fixlab02-acceptance-20261206\shared-login.txt`.
+Chọn GV ở biểu đồ, mở roster, thử tìm/lọc/phân trang và tải Excel. #211 đã
+chốt100 người nên Auto chỉ còn ba GPA thiếu; không xóa phân công hoặc sửa
+GPA để chạy lại. Dùng ảnh và biên nhận lưu thật dưới đây để đối chiếu bước
+điều chuyển/chốt. Các trang mẫu không còn được đăng ký trên host nghiệm thu.
+Hai URL chủ dự án dùng là phiên chỉ đọc để bảo toàn dữ liệu; chức năng lưu
+đã được kiểm riêng qua đường chạy SQL tổng hợp được phê duyệt.
+
+Bằng chứng ở Git root:
+
+- `.qa/test-results/fixlab02-desktop-20261207/chrome.json`:37/37;
+  `saved-sql-result.json`, `moved-students.json`, `fixture.json`,
+  `host-stopped.json`:SQL và kiểm dừng host tạm PID4612, exit0.
+- Ảnh thật: `cross-page-edits.png`, `saved-review.png`,
+  `official-result-desktop.png`, `count-chart-preview.png`, `gpa-chart-preview.png`
+  trong thư mục desktop trên. Đã xem ảnh điều chuyển và kết quả chính thức.
+- `.qa/test-results/fixlab02-refinement-20261206/excel-browser-worksheets.json`:
+  tám worksheet đạt; `browser-export-*.xlsx` là tệp thật, `main-after-receipt.json`
+  là kiểm bảo toàn main; ảnh count/GPA/roster desktop trong cùng thư mục.
+
+Tài nguyên: đầu lượt RAM1,48 GiB, đã dừng/chờ khi dưới guard; chủ dự án giải
+phóng RAM, trước ca E2E đạt2,33 GiB. Không đóng ứng dụng người dùng, chỉnh
+SQL Server hoặc giảm guard. C đầu103,73 GiB/F44,16 GiB; tài nguyên cuối ghi
+tại `resources-after.json`. Dùng artifacts chung, không restore/output lớn mới.
+Host tạm phục vụ E2E đã dừng sau đối chiếu PID/command line/cổng. Host nghiệm
+thu5107/5127 được mở lại khi đủ tài nguyên và giữ theo yêu cầu trực tiếp nghiệm thu;
+manifest tại thư mục refinement. Không stage/commit/push.
+
+Kiểm bàn giao cuối: host PID16868 khớp command line và cả hai cổng; đăng nhập
+thật, xem209/211 và tải Excel chính xác1 dòng đều đạt; endpoint Simulation404.
+C/F bàn giao103,62/44,15 GiB, RAM2,03 GiB. Xem `handover-smoke.json`,
+`handover-verdict.json`, `resources-handover.json` trong thư mục desktop.
+
+## Ghi nhận ngày 06/12 trước lượt kiểm desktop — lịch sử
+
+Các trạng thái chờ RAM/chưa kiểm ở phần dưới là lịch sử; kết quả mới nhất
+là mục ngày07/12 bên trên. Không lấy số kiểm cũ cộng vào37 kiểm desktop mới.
 
 ## Bản hoàn thiện R2 từ HEAD 455ba50
 

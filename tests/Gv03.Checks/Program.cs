@@ -34,6 +34,7 @@ static async Task Run(string[] args)
     if(args.SequenceEqual(new[]{"--fixlab02-acceptance-unit"})){FixlabUnit("fixlab02-refinement-20261206");return;}
     if(args.SequenceEqual(new[]{"--fixlab02-refinement-excel"})){await FixlabRefinementExcel();return;}
     if(args.SequenceEqual(new[]{"--fixlab02-refinement-excel-files"})){FixlabRefinementExcelFiles();return;}
+    if(args.SequenceEqual(new[]{"--fixlab02-desktop-browser-shared","--allow-test-database-writes"})){await FixlabShared(true,false,true);return;}
     if(args.Length==2&&args[0]=="--fixlab02-acceptance-main-read-only"&&args[1] is "before" or "after"){await FixlabMain(args[1],"fixlab02-refinement-20261206");return;}
     if(args.Length==2&&args[0]=="--fixlab02-acceptance-shared-read-only"&&args[1] is "before" or "after"){await FixlabAcceptanceSharedRead(args[1]);return;}
     if(args.SequenceEqual(new[]{"--fixlab-unit"})){FixlabUnit();return;}
