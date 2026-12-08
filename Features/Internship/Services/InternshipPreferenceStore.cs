@@ -12,6 +12,7 @@ public sealed record PreferenceHistory(PreferenceRevision[] Revisions,string Has
 // A dedicated journal: no SQL business writes, no FIXLAB-03 files or purposes.
 public sealed class InternshipPreferenceStore(InternshipPreferenceDeployment deployment)
 {
+    public const int MaximumEventBytes=1024*1024;
     private sealed record Head(int Version,string Hash);
     private readonly Lazy<IDataProtector> protector=new(()=>{
             var provider=DataProtectionProvider.Create(new DirectoryInfo(deployment.Keys),b=>{
@@ -48,7 +49,7 @@ public sealed class InternshipPreferenceStore(InternshipPreferenceDeployment dep
         try{using(var stream=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None,8192,FileOptions.WriteThrough)){stream.Write(data);stream.Flush(true);}File.Move(temp,target,replace);}
         finally{if(File.Exists(temp))File.Delete(temp);}
     }
-    private static byte[] Bounded(string path){var info=new FileInfo(path);if(info.Length is <=0 or >1048576)throw new IOException("Kích thước journal không hợp lệ.");return File.ReadAllBytes(path);}
+    private static byte[] Bounded(string path){var info=new FileInfo(path);if(info.Length<=0||info.Length>MaximumEventBytes)throw new IOException("Kích thước journal không hợp lệ.");return File.ReadAllBytes(path);}
     // Caller holds the per-student cross-process lock for reads and writes.
     public PreferenceHistory Read(int round,int student)
     {
@@ -61,7 +62,7 @@ public sealed class InternshipPreferenceStore(InternshipPreferenceDeployment dep
             for(var i=0;i<files.Length;i++){
                 if(Path.GetFileName(files[i])!=$"{i+1:D8}.pref")throw new IOException("Thiếu phiên bản journal.");
                 InternshipPreferenceDeployment.SafePath(files[i]);var bytes=Bounded(files[i]);var row=JsonSerializer.Deserialize<PreferenceRevision>(p.Unprotect(bytes))??throw new IOException("Journal rỗng.");
-                if(row.Version!=i+1||row.RoundId!=round||row.StudentId!=student||row.ActorId!=student||row.PreviousHash!=hash||row.RequestId==Guid.Empty||row.Choices.Length is <1 or >3||
+                if(row.Version!=i+1||row.RoundId!=round||row.StudentId!=student||row.ActorId!=student||row.PreviousHash!=hash||row.RequestId==Guid.Empty||row.Choices is not{Length:>0}||row.Choices.Any(c=>c==null||c.PositionId<=0)||
                     !row.Choices.Select(c=>c.Priority).SequenceEqual(Enumerable.Range(1,row.Choices.Length))||row.Choices.Select(c=>c.CompanyId).Distinct().Count()!=row.Choices.Length||row.Choices.Select(c=>c.PositionId).Distinct().Count()!=row.Choices.Length||revisions.Any(x=>x.RequestId==row.RequestId))throw new IOException("Chuỗi journal không hợp lệ.");
                 hash=Hash(bytes);revisions.Add(row);
                 if(head?.Version==row.Version&&head.Hash!=hash)throw new IOException("Checkpoint không khớp journal.");
@@ -77,8 +78,12 @@ public sealed class InternshipPreferenceStore(InternshipPreferenceDeployment dep
         try{
         var folder=Folder(row.RoundId,row.StudentId);var p=Protector;var head=Path.Combine(folder,"head.dat");
         if(history.Revisions.Length>=1000||row.Version!=history.Revisions.Length+1||row.PreviousHash!=history.Hash)throw new InternshipRuleException("Phiên bản nguyện vọng không hợp lệ.",409);
+        var plain=JsonSerializer.SerializeToUtf8Bytes(row);
+        if(plain.Length>MaximumEventBytes)throw new InternshipRuleException("Danh sách vượt giới hạn kỹ thuật 1 MiB của một phiên bản lưu trữ. Không có lựa chọn nào bị cắt hoặc lưu một phần; vui lòng liên hệ quản trị.",413);
+        var bytes=p.Protect(plain);
+        if(bytes.Length>MaximumEventBytes)throw new InternshipRuleException("Phiên bản mã hóa vượt giới hạn kỹ thuật 1 MiB. Danh sách chưa được lưu và không bị cắt; vui lòng liên hệ quản trị.",413);
         Atomic(head,p.Protect(JsonSerializer.SerializeToUtf8Bytes(new Head(history.Revisions.Length,history.Hash))),true);
-        var bytes=p.Protect(JsonSerializer.SerializeToUtf8Bytes(row));Atomic(Path.Combine(folder,$"{row.Version:D8}.pref"),bytes,false);
+        Atomic(Path.Combine(folder,$"{row.Version:D8}.pref"),bytes,false);
         Atomic(head,p.Protect(JsonSerializer.SerializeToUtf8Bytes(new Head(row.Version,Hash(bytes)))),true);return row;
         }catch(Exception e)when(e is IOException or UnauthorizedAccessException or CryptographicException){throw new InternshipRuleException("Chưa xác nhận được việc lưu nguyện vọng. Hãy tải lại để đối chiếu phiên bản đã lưu trước khi thử lại; liên hệ quản trị nếu lỗi tiếp diễn.",409);}
     }

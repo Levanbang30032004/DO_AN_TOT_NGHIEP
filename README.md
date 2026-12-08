@@ -1,7 +1,38 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab05-r2-20261208:start -->
+## FIXLAB-05 R2 — quy tắc 1–N, chờ nghiệm thu
+
+Đã thay quy tắc tối đa3 bằng **1–N nguyện vọng, mỗi doanh nghiệp một lần**,
+N theo nguồn SQL hợp lệ của Student; không đặt trần5/10. Cho thêm/bỏ/sắp xếp,
+đánh số liên tục, giữ bản chưa lưu khi tìm kiếm/chuyển trang danh mục và đối
+chiếu form cũ rõ ràng. Admin thống kê/lọc ưu tiên động, danh sách dài thu gọn;
+Excel và JSON giữ đủ nguyện vọng sau NV3. JSON đầu vào06 chuyển sang v2,
+`MustRevalidateSqlAndPreferences` giữ nguyên; chưa triển khai phân bổ06.
+
+Build0 lỗi/0 cảnh báo; kiểm R2 backend31/31 (lưu4/5/6, đồng thời, lịch sử cũ,
+Excel/JSON), Chrome lưu5 lựa chọn thành phiên bản13; kiểm tiếp18/18 gồm restart,
+NV4/NV5 và desktop1440/1366/1024px; đối chiếu bản nháp5/5. Workbook tải từ
+Chrome đúng5 dòng từNV1–NV5, thống kê và JSON khớp phiên bản/kho. Hash event
+cũ/keys/binding không đổi. Main giữ hash41 bảng và40 bảng nghiệp vụ/369 cột/
+22 trigger/1 sequence;318 phân công,3 thiếu GPA và khóa luận#2 Draft giữ nguyên.
+Không chạy lại FIXLAB-02/03/04 hoặc các suite05 không bị ảnh hưởng.
+
+**Chưa nghiệm thu chính thức FIXLAB-05 R2; chưa bật main; chưa FIXLAB-06.**
+Host tác vụ đã dừng theo AGENTS. Mở lại từ Git root bằng
+`scripts/start-fixlab05-trial.ps1`, rồi vào
+http://localhost:5127/Student/InternshipPreferences/Mine?roundId=211 hoặc
+http://localhost:5127/Admin/InternshipPreferences/Registrations?roundId=211&priority=4.
+Tài khoản riêng: `F:\DO_AN_TOT_NGHIEP\.qa\fixlab05\logins.json`.
+Xem [bàn giao R2, ảnh và tệp Excel/JSON](docs/fixlab05-handover.md).
+Đã cập nhật phê duyệt/quy tắc trong AGENTS, business-rules và thiết kế kho.
+Không đổi schema, reset DB/kho, đổi keys/binding, stage/commit/push.
+Các mô tả1–3 trong R1 bên dưới là lịch sử đã bị quy tắc1–N thay thế.
+<!-- fixlab05-r2-20261208:end -->
+
+
 <!-- fixlab05-20261208:start -->
-## FIXLAB-05 — bàn giao kỹ thuật, chờ nghiệm thu — 08/12/2026
+## Lịch sử FIXLAB-05 R1 — quy tắc1–3 đã được thay thế
 
 Đã triển khai lưu/sửa/sắp xếp **1–3 nguyện vọng, mỗi doanh nghiệp một lần** theo
 phê duyệt riêng của chủ dự án. Kho DataProtection riêng trong InternshipFiles,

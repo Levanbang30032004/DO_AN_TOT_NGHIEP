@@ -1,5 +1,34 @@
 # FIXLAB-05: quyết định thử nghiệm và thiết kế kho nguyện vọng
 
+## FIXLAB-05 R2 — quy tắc hiện hành 1–N (thay 1–3)
+
+Yêu cầu mới từ `eb903a346b6241ec46c38d2c468c8b1381dbb7c3` thay quy tắc tối đa3:
+Student tự chọn từ1 đến số doanh nghiệp có vị trí hợp lệ trong phạm vi của mình,
+mỗi doanh nghiệp một lần, mỗi nguyện vọng một vị trí, thứ tự liên tục1–N. Không
+bắt buộc chọn hết; không có mức trần5/10 thay thế. Các điều kiện học vụ/GVHD/
+ngành/vị trí/thời hạn/sức chứa vẫn giữ nguyên. Chưa phân bổ hoặc bật main.
+
+Định dạng event/purpose/keys/binding cũ không đổi; bản cũ1–3 tiếp tục đọc và
+hash nguyên vẹn. Bản mới chứa trên3 lựa chọn. Admin thống kê `ByPriority` động;
+Excel có sheet `NhuCauTheoThuTu` dạng doanh nghiệp/thứ tự/số lượng, không tạo
+hàng chục cột NV. JSON `FIXLAB06.PreferenceInput.v2` giữ đủ Choices/priority,
+version/fingerprint, `MustRevalidateSqlAndPreferences=true`; chưa có thuật toán06.
+
+Form gửi toàn danh sách bằng một trường JSON để tránh trần collection/form-key
+mặc định biến thành giới hạn nghiệp vụ. Giới hạn kỹ thuật: dữ liệu JSON1 MiB,
+request2 MiB, event mã hóa1 MiB, tối đa1000 phiên bản theo cơ chế kho cũ. Vượt
+mức báo lỗi rõ ràng, không cắt hoặc lưu một phần. Không suy giới hạn số nguyện
+vọng từ các mốc dung lượng này.
+
+Bản chưa lưu giữ trong sessionStorage theo Student/đợt, chỉ chứa mã vị trí và
+metadata form/phiên bản, không lưu hồ sơ/cấu hình bí mật. Đây là bản tạm trong
+thẻ trình duyệt, không phải kho nghiệp vụ hoặc nguyện vọng nhà trường đã nhận.
+Tìm kiếm/chuyển trang danh mục rồi quay lại giữ lựa chọn; lưu thành công xóa
+đúng bản tạm được xác nhận. Nếu bản hệ thống đã đổi, giữ bản tạm và buộc đối
+chiếu phiên bản; không tự ghi đè hoặc bỏ lựa chọn không còn hợp lệ.
+
+Các số liệu/quy tắc1–3 trong phần R1 bên dưới là lịch sử; quy tắc này được ưu tiên.
+
 Từ commit `6b7cff22438798aab90f6a2cfa891b49f5123e54`. **Chủ dự án đã phê
 duyệt thử nghiệm riêng** ngày08/12/2026 theo tài liệu này: kho nguyện vọng
 DataProtection riêng dưới InternshipFiles; kiểm tổng hợp, chưa bật main,

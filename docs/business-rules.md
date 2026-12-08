@@ -1,5 +1,17 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+## FIXLAB-05 R2 — thay quy tắc 1–3 bằng 1–N — 08/12/2026
+
+Yêu cầu mới từ `eb903a346b6241ec46c38d2c468c8b1381dbb7c3`: Student chọn từ1 đến
+số doanh nghiệp có vị trí hợp lệ theo phạm vi của mình, mỗi doanh nghiệp một lần,
+thứ tự liên tục1–N; không bắt buộc chọn hết. Quy tắc tối đa3 cũ đã hết hiệu lực.
+Không thay bằng giới hạn cứng5/10. Giữ điều kiện học vụ/GVHD/vị trí/thời hạn,
+khóa/phiên bản/requestId/fingerprint, Trial/Production và toàn bộ event/keys/binding.
+Không bật main, đổi schema, reset kho/DB hoặc triển khai phân bổ FIXLAB-06.
+Bản chưa gửi chỉ giữ tạm theo Student/đợt trong sessionStorage của thẻ trình duyệt;
+không thay kho mã hóa đã duyệt, không coi bản tạm là đăng ký nhà trường đã nhận.
+
+
 ## FIXLAB: giới hạn database và phạm vi tiếp tục — 05/12/2026
 
 Quyết định mới nhất: giữ nguyên 40 bảng nghiệp vụ và cấu trúc database hiện

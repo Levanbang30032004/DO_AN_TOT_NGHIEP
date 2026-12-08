@@ -31,6 +31,9 @@ public static async Task<int> Main(string[] args)
 static async Task Run(string[] args)
 {
     if(args.SequenceEqual(new[]{"--fixlab05-read-only"})){await PreferenceChecks();return;}
+    if(args.SequenceEqual(new[]{"--fixlab05-r2-prepare","--allow-test-database-writes"})){await PreferenceR2Prepare();return;}
+    if(args.SequenceEqual(new[]{"--fixlab05-r2-native","--allow-private-storage-writes"})){await PreferenceR2Native();return;}
+    if(args.SequenceEqual(new[]{"--fixlab05-r2-verify-read-only"})){await PreferenceR2Verify();return;}
     if(args.Length==2&&args[0]=="--fixlab05-lock-probe"&&int.TryParse(args[1],out var preferenceRound)&&preferenceRound>0){try{using var handle=new FileStream(Path.Combine(PreferenceFolder,"private-files","preferences",preferenceRound.ToString(),"snapshot.lock"),FileMode.Open,FileAccess.ReadWrite,FileShare.None);throw new InvalidOperationException("Expected a held lock");}catch(IOException){Console.WriteLine("LOCK_BLOCKED");return;}}
     if(args.SequenceEqual(new[]{"--fixlab05-storage","--allow-private-storage-writes"})){await PreferenceStorageChecks();return;}
     if(args.SequenceEqual(new[]{"--fixlab05-readiness-main-read-only"})){await PreferenceReadinessChecks();return;}

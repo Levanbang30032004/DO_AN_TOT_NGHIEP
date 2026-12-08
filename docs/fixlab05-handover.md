@@ -1,180 +1,165 @@
-# FIXLAB-05 — bàn giao kỹ thuật ngày 08/12/2026
+# FIXLAB-05 R2 — bàn giao kỹ thuật ngày 08/12/2026
 
-Từ `6b7cff22438798aab90f6a2cfa891b49f5123e54`. Đã lưu và sửa nguyện vọng thực tế
-trên database tổng hợp hiện có. **Chờ chủ dự án nghiệm thu; chưa kích hoạt main,
-chưa triển khai FIXLAB-06.** FIXLAB-02 R2 đã nghiệm thu; kết quả FIXLAB-03/04 giữ nguyên.
+Tiếp tục từ `eb903a346b6241ec46c38d2c468c8b1381dbb7c3`. Đã triển khai và kiểm
+nghiệp vụ thực tế. **Chờ chủ dự án nghiệm thu; chưa bật main; chưa triển khai
+thuật toán phân bổ FIXLAB-06.** Kết quả FIXLAB-02/03/04 giữ nguyên.
 
-## Quyết định và chức năng
+## Quy tắc hiện hành và phạm vi thay đổi
 
-Chủ dự án đã phê duyệt riêng [kho nguyện vọng](fixlab05-storage-review.md) và quy tắc
-**1–3 nguyện vọng, mỗi doanh nghiệp một lần**, thứ tự liên tục 1–N. Không hỏi lại
-quyền thử nghiệm. Dùng DataProtection với key ring/purpose/binding riêng trong
-vùng InternshipFiles hiện có; không dùng kho phương án FIXLAB-03 hoặc school-plan.dat.
+Quy tắc1–3 của FIXLAB-05 R1 đã được chủ dự án **thay bằng1–N**: mỗi nguyện vọng
+chọn một vị trí, mỗi doanh nghiệp một lần, thứ tự liên tục1–N. N phụ thuộc các
+doanh nghiệp có vị trí SQL hợp lệ đối với Student. Sinh viên không phải chọn
+hết, không có mức trần3/5/10. Số6 trong fixture chỉ là quy mô kiểm thử.
 
-- Student: xem đợt/học vụ/GPA/GVHD và liên hệ; tìm, lọc, phân trang, xem cơ sở/vị trí;
-  chọn, bỏ chọn, tăng/giảm ưu tiên và lưu toàn bộ danh sách; xem phiên bản/lịch sử,
-  trạng thái và bước tiếp theo. Có cảnh báo rời trang khi chưa lưu.
-- Admin: xem học phần/GVHD và danh sách nguyện vọng; thống kê người đã/chưa đăng ký,
-  nhu cầu NV1/NV2/NV3, chỉ tiêu và chỗ còn lại; tìm/lọc/phân trang, chi tiết và lịch sử;
-  tải Excel theo bộ lọc và JSON đầu vào có phiên bản cho FIXLAB-06.
-- Employer: giữ chức năng quản lý vị trí hiện có, không được xem toàn bộ nguyện vọng.
-  Lecturer cũng không được cấp quyền này. Admin không sửa thay lựa chọn Student.
+Giữ học phần chính thức, GPA2.0–4.0, GVHD chính thức hợp lệ, ngành/phạm vi,
+doanh nghiệp/vị trí đã duyệt và hoạt động, thời hạn và sức chứa dùng chung.
+Không giữ chỗ, tạo hồ sơ ứng tuyển, phân công hoặc gửi kết quả tiếp nhận khi
+lưu. Không dùng AuditLogs/Notifications/cột ghi chú làm kho nguyện vọng.
 
-Lưu không tạo Applications, Placements, giữ chỗ, thông báo hoặc phân công. Các
-nghiệp vụ ứng tuyển, phân bổ, tiếp nhận và kết quả chính thức vẫn độc lập.
-Không ghi nguyện vọng vào AuditLogs, Notifications, CoverLetter hoặc EmployerNote.
+- Student thêm/bỏ/đổi vị trí, tăng/giảm ưu tiên, xem số đã chọn; danh sách dài
+  cuộn trong khu vực riêng, danh sách đã lưu và lịch sử dễ đối chiếu.
+- Bản đang sửa được giữ tạm theo Student/đợt trong sessionStorage của cùng thẻ;
+  tìm kiếm/chuyển trang danh mục/quay lại không mất lựa chọn. Chỉ chứa ID vị trí
+  và metadata form, không phải đăng ký đã gửi cho nhà trường. Có cảnh báo chưa
+  lưu, xác nhận bỏ bản tạm và xử lý xung đột với bản hệ thống rõ ràng. Chỉ xóa
+  đúng bản tạm của request đã được xác nhận lưu thành công.
+- Admin có số người tham gia/đã đăng ký/chưa đăng ký, tổng nguyện vọng, thống
+  kê theo thứ tự động và theo doanh nghiệp, chỉ tiêu/tải/chỗ còn lại. Bộ lọc lấy
+  ưu tiên thực tế, hỗ trợ NV4 trở lên. Danh sách sinh viên thu gọn, mở chi tiết
+  để xem tất cả lựa chọn, không tạo bảng hàng chục cột NV.
+- Excel giữ mọi lựa chọn của **sinh viên thỏa bộ lọc** trước phân trang; mỗi
+  nguyện vọng một dòng. `NhuCauToanDot` tổng hợp doanh nghiệp/sức chứa;
+  `NhuCauTheoThuTu` dạng doanh nghiệp/thứ tự/số lượng, toàn đợt và không chịu
+  bộ lọc. `PhamVi` ghi rõ phạm vi từng sheet.
+- JSON chuyển sang `FIXLAB06.PreferenceInput.v2`: giữ toàn bộ Choices/priority,
+  phiên bản/fingerprint, thống kê ưu tiên động; giữ
+  `MustRevalidateSqlAndPreferences=true`. Chưa có thuật toán phân bổ.
 
-## Kiểm tra nghiệp vụ và nhất quán
+## Tương thích, khóa và giới hạn kỹ thuật
 
-Server kiểm lại tài khoản/quyền, học phần chính thức đúng phạm vi/chương trình,
-GPA 2.0–4.0, GVHD chính thức hợp lệ, đợt Open và thời hạn, ngành/vị trí/doanh nghiệp
-đã duyệt và hoạt động, Deadline và sức chứa dùng chung `InternshipCapacity`.
-Không yêu cầu tín chỉ tích lũy tối thiểu hoặc kiểm nợ môn. Không đổi GVHD/GPA.
-Người đã có bố trí còn hiệu lực không được đăng ký mới.
+Không đổi định dạng event, keys, purpose, DeploymentId hoặc binding. Đọc cả
+bản cũ1–3 và bản mới trên3; không reset/ghi đè event cũ. Giữ khóa liên tiến
+trình, Serializable/khóa quản trị SQL, expected version, requestId, fingerprint,
+chuỗi hash/checkpoint và cơ chế phục hồi FIXLAB-05 đã kiểm ở R1.
 
-Một lần lưu thay toàn bộ danh sách bằng một event mã hóa, giữ các phiên bản cũ.
-Khóa tệp theo đợt/sinh viên có hiệu lực liên tiến trình; kiểm expected version,
-requestId và fingerprint nguồn SQL dưới transaction Serializable/khóa quản trị
-hiện có. Gửi lại cùng requestId/nội dung không tạo thêm phiên bản. Admin lấy
-snapshot cùng khóa đợt để thống kê và xuất không bị trộn hai lần lưu.
+Form gửi danh sách trong một trường JSON để trần collection/form-key của MVC
+không biến thành giới hạn nghiệp vụ. Server kiểm toàn bộ danh sách từ nguồn
+SQL, không nhận giới hạn hay số lượng do client xác nhận. Giới hạn kỹ thuật:
+payload JSON1 MiB, toàn request2 MiB, event mã hóa1 MiB; giữ giới hạn vận hành
+1000 phiên bản của kho cũ. Vượt mức bị từ chối rõ ràng, không cắt hoặc lưu một
+phần; kích thước event được kiểm trước khi ghi head/event. Đây không phải trần
+số nguyện vọng. Lựa chọn không còn hợp lệ vẫn được giữ để đối chiếu, không tự
+thay cơ sở hoặc xóa lịch sử.
 
-Event ghi temp/write-through/flush/move, nối hash và checkpoint đầu chuỗi. Thiếu
-phiên bản, mất đuôi đã xác nhận, sai key/binding hoặc sửa ciphertext bị chặn.
-Lỗi ghi được báo tiếng Việt, yêu cầu tải lại đối chiếu phiên bản; không báo lưu
-thành công khi chưa xác nhận. Một event bền vững đi trước head do crash được đọc
-đối chiếu, không tự xóa hoặc áp dụng lại.
+Bản nháp cũ không tự cập nhật expected version để ghi đè: giữ lựa chọn và yêu
+cầu người dùng đối chiếu trước. Sau đối chiếu, dùng đúng phiên bản hiện tại;
+chưa tự lưu. Bản tạm cần cùng thẻ trình duyệt, không được cam kết tồn tại khi
+đóng thẻ/xóa dữ liệu trình duyệt. Kho mã hóa mới là nguồn đăng ký bền vững.
 
-SQL không lưu nguyện vọng, nên không có dual-write assignment. SQL có thể thay
-đổi sau khi lưu; mỗi lần xem kiểm lại nguồn/điều kiện/vị trí. Dữ liệu cũ được giữ
-và gắn cảnh báo cần đối chiếu; không tự thay cơ sở hoặc bỏ lịch sử khi rút học phần.
-FIXLAB-06 bắt buộc đọc lại SQL và phiên bản nguyện vọng trước phân bổ; JSON ghi rõ
-`MustRevalidateSqlAndPreferences=true`, không phải kết quả hay cam kết còn chỗ.
+## Kết quả kiểm thử mới
 
-## Cách nghiệm thu
+Kết quả ở Git root `.qa/test-results/fixlab05/r2`:
 
-Theo AGENTS.md, host của tác vụ được dừng sau kiểm thử. Mở lại từ Git root:
+| Phạm vi | Bằng chứng |
+| --- | --- |
+| Build | 0 lỗi,0 cảnh báo; artifacts chung, không restore lại |
+| Backend R2 | `native.json`:31/31, lưu4/5/6, đổi NV1/NV6, xóa giữa, trùng công ty/vị trí, thứ tự sai, vị trí sai, hết hạn, đồng thời, stale/gửi lặp, restart, thống kê/NV4/NV5/NV6, worksheet/JSON, giới hạn dung lượng |
+| Chrome lưu thật | `chrome-save-partial.json`:13 bước đầu đạt, đã lưu5 lựa chọn thành phiên bản13; tiếp tục phần còn lại sau sửa lỗi, không coi lượt bị dừng là suite đạt |
+| Chrome tiếp tục | `chrome-continue.json`:18/18; JSON lỗi/request quá lớn, restart giữ đủ5 lựa chọn, AdminNV4/NV5, Excel/JSON, desktop1440/1366/1024px, không lỗi JS/CSS |
+| Chrome bản nháp xung đột | `chrome-conflict.json`:5/5, giữ đủ lựa chọn sau409, đối chiếu đúng phiên bản mới và không tự lưu |
+| Workbook/JSON/main/event | `verified.json`:9/9; workbook tải thật5 dòngNV1–NV5, thống kê/JSON khớp, hash tệp cũ/main giữ nguyên |
+
+Ca giữ bản chưa lưu đã kiểm qua thao tác thật: tạo5 lựa chọn, sang danh mục,
+tìm kiếm rồi chuyển trang2, quay lại vẫn đủ5 theo đúng thứ tự. Đã thử chọn
+trùng công ty, đưa NV5 lên NV1, bỏ lựa chọn ở giữa và thêm lại trước khi lưu.
+Sau restart phiên bản13 giữ đủ5 lựa chọn. Bộ lọc NV4/NV5 đọc đúng sinh viên và
+Excel tải từ NV4 xuất đủ cả5 lựa chọn. Không chỉ kiểm tải file thành công.
+
+Hai lỗi phát hiện trong R2 đã sửa: JSON chứa phần tử null làm hỏng trang thông
+báo lỗi; bridge không giữ Content-Length làm ca vượt dung lượng trả lỗi chung.
+Đã kiểm lại đúng phần bị ảnh hưởng. Không chạy lại FIXLAB-02/03/04 hoặc toàn
+bộ suite FIXLAB-05 R1. Kết quả quyền/khôi phục R1 không bị thay đổi được tái sử dụng.
+
+Ảnh và tệp thực tế (cục bộ, ngoài Git):
+
+- [Student đã lưu5 lựa chọn,1440](../.qa/test-results/fixlab05/r2/student-five-restart-1440.png).
+- [Student1024](../.qa/test-results/fixlab05/r2/student-five-restart-1024.png).
+- [Admin lọcNV4,1440](../.qa/test-results/fixlab05/r2/admin-nv4-1440.png).
+- [Admin lọcNV4,1024](../.qa/test-results/fixlab05/r2/admin-nv4-1024.png).
+- [Bản nháp được giữ khi xung đột](../.qa/test-results/fixlab05/r2/student-draft-conflict.png).
+- [Excel tải qua UI, đã đọc worksheet](../.qa/test-results/fixlab05/r2/chrome-nv4.xlsx).
+- [JSON tải qua UI, đã đối chiếu](../.qa/test-results/fixlab05/r2/chrome-input.json).
+- [Excel6 lựa chọn kiểm backend](../.qa/test-results/fixlab05/r2/native-nv4.xlsx).
+- [JSON6 lựa chọn kiểm backend](../.qa/test-results/fixlab05/r2/native-input.json).
+
+## Bảo toàn dữ liệu và triển khai
+
+Hash tất cả event trước R2, key ring và environment.dat khớp
+`old-files.json`. Bản gốc1–3 không bị ghi lại. Main giữ hash cả41 bảng,40 bảng
+nghiệp vụ/369 cột/22 trigger/1 sequence;318 phân công,3 thiếu GPA chưa phân
+công, khóa luận#2 Draft và dữ liệu/điểm lịch sử giữ nguyên. Không đổi mapping,
+verifier, schema, migration, reset hoặc tạo database.
+
+Fixture tái sử dụng đợt211 của R1:103 học phần/100 GVHD/3 thiếu GPA. Chỉ thêm
+3 đối tác/tài khoản/vị trí tổng hợp qua service hiện có để đủ6 doanh nghiệp;
+giữ mọi bản ghi SQL trước đó. Trong luồng kiểm nguyện vọng và Chrome, SQL
+không phát sinh Applications/Placements/assignment hoặc thay GPA. Nguồn dự
+kiến của FIXLAB-06 luôn phải kiểm lại SQL/phiên bản trước phân bổ.
+
+Trial/Production giữ [cấu hình hiện có](fixlab05.production.example.json), mặc
+định tắt; main chưa được duyệt bật. Không sao chép dữ liệu tổng hợp lên main.
+Không đổi Internship:FileDirectory đang phục vụ CV/báo cáo chỉ vì đường dẫn
+ví dụ. Dữ liệu, keys và binding phải được giữ khi cập nhật website. Phục hồi
+kho/backupSQL/multi-node vẫn theo giới hạn trong
+[thiết kế kho](fixlab05-storage-review.md); R2 không tuyên bố đã phục hồi toàn
+bộ SQL Server hoặc kiểm network share. Không tạo database phục hồi mới.
+
+## Hướng dẫn nghiệm thu
+
+Host tác vụ đã dừng sau kiểm thử theo AGENTS.md. Mở lại từ Git root:
 
 ```powershell
 Set-Location F:\DO_AN_TOT_NGHIEP\source\DoAnTotNghiep
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-fixlab05-trial.ps1
 ```
 
-Script kiểm RAM tối thiểu 1.8 GiB, C/F ít nhất 20 GiB + dự trù 1 GiB, hash mã/binary,
-cả hai cổng trống và ACL tệp bàn giao. Không build/reset/seed hoặc thay host đang có.
-5127 chỉ cho POST nguyện vọng và đăng nhập; các ghi nghiệp vụ khác bị chặn.
-5107 chỉ đọc, nguyện vọng và workflow mới trên main vẫn tắt.
+Script kiểm hash source/binary, RAM tối thiểu1.8 GiB, C/F ít nhất20 GiB+dự
+trù1 GiB, ACL và cả hai cổng; không thay phiên người dùng. 5127 chỉ cho ghi
+nguyện vọng;5107 chỉ đọc, main vẫn tắt. Dừng đúng phiên bằng
+`scripts/stop-fixlab05-trial.ps1` sau trải nghiệm.
 
-Tài khoản được xác minh từ bàn giao hiện có, không reset mật khẩu. Tệp riêng ngoài Git:
-`F:\DO_AN_TOT_NGHIEP\.qa\fixlab05\logins.json` (Admin, Student, MissingStudent,
-Lecturer, Employer). Không đưa nội dung tệp này vào Git hoặc báo cáo công khai.
+Tài khoản đã có ở `F:\DO_AN_TOT_NGHIEP\.qa\fixlab05\logins.json`, ACL riêng,
+không đổi mật khẩu. Không chép nội dung tệp vào Git/báo cáo.
 
-1. Student vào http://localhost:5127/Student/InternshipPreferences?roundId=211.
-   Đây là fixture cũ `[TEST FIXLAB-02 R2 DESKTOP] 100 SV / 12 GV`, được tái sử dụng.
-   Dùng menu **Nguyện vọng cơ sở thực tập** và chọn đợt tương ứng nếu đi từ dashboard.
-2. Tìm/lọc cơ sở, sang trang tiếp, mở chi tiết và bấm **Thêm vào nguyện vọng của tôi**.
-3. Ở http://localhost:5127/Student/InternshipPreferences/Mine?roundId=211,
-   chọn 1–3 doanh nghiệp khác nhau, dùng ↑/↓ và **Lưu toàn bộ nguyện vọng**.
-   Kiểm danh sách đã lưu và lịch sử. Fixture Student đang giữ phiên bản 5 với 3 lựa chọn;
-   có thể chỉnh tiếp, không cần xóa dữ liệu hoặc đổi GPA.
-4. Đăng nhập Admin, vào
-   http://localhost:5127/Admin/InternshipPreferences/Registrations?roundId=211.
-   Kiểm 103 học phần, 1 người đăng ký/102 chưa đăng ký tại thời điểm bàn giao;
-   lọc trạng thái/cơ sở/ưu tiên, mở chi tiết, xuất Excel và JSON.
-5. Excel chọn **sinh viên thỏa bộ lọc**, giữ toàn bộ lựa chọn của từng sinh viên;
-   mỗi nguyện vọng một dòng, chưa đăng ký một dòng trống. Sheet `NhuCauToanDot`
-   luôn thống kê toàn đợt; `PhamVi` giải thích phạm vi. Bộ lọc không giới hạn theo trang.
-6. MissingStudent không có form lưu vì thiếu GPA/GVHD; Lecturer/Employer không có
-   menu nguyện vọng và không truy cập danh sách Admin được.
+1. Student vào http://localhost:5127/Student/InternshipPreferences/Mine?roundId=211
+   hoặc menu **Nguyện vọng cơ sở thực tập**, chọn đợt211. Đang có5 nguyện vọng,
+   phiên bản13. Thử thêm doanh nghiệp còn lại để có6; không cần đổi GPA hoặc
+   xóa nguyện vọng cũ để trình diễn.
+2. Thử ↑/↓, bỏ lựa chọn giữa, tìm thêm cơ sở, tìm kiếm/chuyển trang rồi quay
+   lại. Bản tạm được ghi rõ chưa gửi. Chọn các doanh nghiệp khác nhau và bấm
+   **Lưu toàn bộ nguyện vọng** để tạo phiên bản mới.
+3. Admin vào
+   http://localhost:5127/Admin/InternshipPreferences/Registrations?roundId=211&priority=4.
+   Hiện103 tham gia,1 đăng ký/102 chưa đăng ký,5 nguyện vọng; đổi bộ lọcNV5,
+   mở chi tiết, xem thống kê, tải Excel và JSON. Số liệu thay đổi theo thao tác lưu thực tế.
+4. Giới hạn thời gian được kiểm qua TimeProvider thử nghiệm trong cửa sổ hợp
+   lệ sau tiếp nhận học phần; không đổi đồng hồ máy hoặc lịch SQL. Website
+   vận hành thường dùng thời gian thật.
 
-Phiên kiểm thử dùng TimeProvider riêng trong cửa sổ hợp lệ sau tiếp nhận học phần;
-không đổi đồng hồ máy hoặc bỏ guard. Website vận hành thông thường dùng thời gian thật.
-Khi xong, dừng đúng phiên qua `scripts/stop-fixlab05-trial.ps1`; script đối chiếu
-PID, command line, cổng và stop marker, không đóng ứng dụng khác.
+## File thay đổi trong R2
 
-## Bằng chứng
+- `Features/Internship/Services/InternshipPreferenceService.Workflow.cs`: bỏ
+  trần số lượng, giữ xác minh SQL/khóa, ưu tiên động, Excel/JSONv2.
+- `InternshipPreferenceStore.cs`: đọc event nhiều lựa chọn, kiểm giới hạn
+  dung lượng trước ghi; giữ định dạng/keys/binding/hash/khôi phục.
+- `Features/Internship/ViewModels/InternshipPreferenceModels.cs`,
+  `Controllers/InternshipPreferencesController.cs`: model động, toàn bộ JSON
+  form, lỗi rõ ràng và metadata đối chiếu bản nháp.
+- `Features/Internship/Views/Preferences/{Index,Mine,Position,Registrations,Student}.cshtml`;
+  `wwwroot/js/internship-preferences.js`, `wwwroot/css/internship-preferences.css`.
+- `tests/Gv03.Checks/PreferenceR2Checks.cs`, `fixlab05-r2-browser.cjs`, flags
+  trong `Program.cs`; `PreferenceHost.cs` giữ Content-Length khi chuyển request.
+- Hai README, hai AGENTS, `docs/fixlab-plan.md`, `business-rules.md`,
+  `fixlab05-storage-review.md`, tài liệu này. Không thêm dependency hoặc kho nghiệp vụ.
 
-Kết quả cục bộ ở `.qa/test-results/fixlab05` (ngoài Git):
-
-| Phần kiểm | Kết quả |
-| --- | --- |
-| Build bản cuối | 0 lỗi, 0 cảnh báo |
-| Tra cứu/học vụ/phạm vi/sức chứa/worksheet học phần | 30/30; tái sử dụng phần còn phù hợp |
-| Kho nguyện vọng/phiên bản/gửi lặp/đồng thời/quyền/restart/tamper/khôi phục | 37/37 |
-| Guard cấu hình và main SELECT-only | 15/15; đối chiếu lại sau kiểm thử |
-| Chrome thao tác lưu/đổi thứ tự/lọc/phân trang/Excel | Đã lưu phiên bản 4 và 5 qua giao diện; `browser-saved.json`, ảnh và workbook thật |
-| Chrome quyền/token/dữ liệu đầu vào | 12/12, `chrome-continuation.json` |
-| Chrome sau khởi động lại | 23/23, `chrome-restart.json`; 1440/1366/1024 px, không lỗi JS/CSS |
-| Workbook tải từ Chrome, checkpoint, lỗi I/O và khôi phục | 16/16, `ui-storage-verification.json` |
-
-Các lượt Chrome đầu phát hiện lỗi đường dẫn Razor partial (đã sửa); hai selector
-bộ kiểm tính cả form layout và tên trường JSON sai (đã sửa công cụ, kiểm tiếp phần
-còn lại, không lặp các lượt lưu đã đạt). Không coi lượt dừng trước đó là suite đạt.
-Không chạy lại FIXLAB-02/03/04 hoặc bộ hồi quy toàn hệ thống.
-
-Ảnh thực tế:
-
-- [Student tìm cơ sở 1440](../.qa/test-results/fixlab05/student-catalog-1440.png).
-- [Student biểu mẫu và danh sách đã lưu](../.qa/test-results/fixlab05/student-editor-1440.png).
-- [Student sau restart 1366](../.qa/test-results/fixlab05/student-restart-1366.png).
-- [Admin danh sách 1440](../.qa/test-results/fixlab05/admin-registrations-1440.png).
-- [Admin danh sách 1024](../.qa/test-results/fixlab05/admin-registrations-1024.png).
-
-Main giữ hash toàn bộ 41 bảng (40 nghiệp vụ + sysdiagrams), 369 cột nghiệp vụ,
-22 trigger và 1 sequence. Thực tập #5 giữ 318 phân công, 3 thiếu GPA chưa phân công;
-khóa luận #2 Draft, dữ liệu lịch sử/điểm giữ nguyên. Shared chỉ bổ sung vị trí
-tổng hợp và một đối tác/tài khoản Employer tổng hợp qua service có sẵn, giữ các
-bản ghi trước đó và 100 phân công fixture #211. Sau chuẩn bị fixture, toàn bộ
-luồng nguyện vọng/Chrome/checkpoint không ghi bản ghi nghiệp vụ SQL.
-
-## Vận hành và giới hạn
-
-Mẫu [Trial](fixlab05.trial.example.json) và [Production](fixlab05.production.example.json)
-đều mặc định tắt. Production yêu cầu đúng SQL/main, environment Production,
-DeploymentId cố định, phê duyệt kích hoạt có nguồn, kho/keys riêng tư ngoài thư mục
-publish/wwwroot/artifacts/bin/obj; từ chối reparse point và chồng kho/keys FIXLAB-03.
-Main **chưa được phép bật**. Không chép nguyện vọng/tài khoản tổng hợp sang main.
-Giữ `Internship:FileDirectory` đang phục vụ CV/báo cáo; đường dẫn trong mẫu cấu
-hình chỉ là ví dụ, không tự đổi vùng lưu hoặc di chuyển các tệp hiện có.
-
-Kho dùng key ring riêng `Internship:Preferences:KeyDirectory`, application name
-gắn DeploymentId, Windows DPAPI theo tài khoản/máy chạy. Chuẩn bị key ring được
-bảo vệ và ACL trước khi bật; ứng dụng không tự thay key ring bị mất. Dừng writer
-trước khi đổi cấu hình/kho/keys hoặc publish. Kiểm đang dùng đúng dữ liệu, không
-thay DeploymentId/path tùy ý vì binding sẽ chặn đọc kho cũ.
-
-Checkpoint đã kiểm gồm tệp mã hóa, head/binding, keys và manifest hash nguồn SQL;
-đã phục hồi event bị sửa từ bản sao, đọc lại đúng phiên bản. Đây là kiểm phục hồi
-kho tệp; **chưa phục hồi toàn bộ SQL Server từ backup trong FIXLAB-05** và không
-tạo database phục hồi mới. Trước kích hoạt chính thức cần checkpoint SQL + vùng
-InternshipFiles + keys + cấu hình/manifest cùng mốc với writer dừng, backup
-VERIFYONLY theo quy trình hiện hành. Thử phục hồi ở phạm vi được duyệt trước main.
-
-Giới hạn hiện tại: kho tệp cục bộ, tối đa 1000 phiên bản/sinh viên/đợt; chưa kiểm
-multi-node/network share. Khôi phục toàn bộ một checkpoint cũ hợp lệ phải đối chiếu
-manifest và nguồn SQL; kho không có neo SQL mới để chống rollback do người có toàn
-quyền hệ thống tệp. Không tự xóa/cắt lịch sử khi lỗi. Phần phân bổ, tranh chỉ tiêu,
-tiếp nhận hoặc lịch sử thay đổi chính sách thuộc giai đoạn sau, chưa triển khai.
-
-Đính chính điểm: hai học phần độc lập, thực tập 50/50, đồ án ba thành phần theo
-trọng số xác nhận, công bố riêng. GV-08 tổng hợp theo tín chỉ loại khỏi phạm vi
-hoàn thiện/báo cáo. Giữ code/dữ liệu/biên nhận cũ; đề xuất xử lý menu/đường dẫn cũ
-ở tác vụ riêng được duyệt, không xóa dữ liệu hay mở rộng sửa trong FIXLAB-05.
-
-## Mã nguồn và tài liệu
-
-- `Features/Internship/Services/InternshipPreferenceService*.cs`: học vụ, danh mục,
-  đăng ký, lịch sử, thống kê/Excel/đầu vào FIXLAB-06.
-- `InternshipPreferenceDeployment.cs`, `InternshipPreferenceStore.cs`: guard,
-  kho mã hóa, khóa, event/checkpoint và lỗi khôi phục.
-- `Features/Internship/Controllers/InternshipPreferencesController.cs`,
-  `ViewModels/InternshipPreferenceModels.cs`, `Views/Preferences/*.cshtml`.
-- `wwwroot/css/internship-preferences.css`, `wwwroot/js/internship-preferences.js`,
-  `Views/Shared/_DashboardSidebar.cshtml`, đăng ký DI trong `Program.cs` và cờ tắt
-  trong `appsettings.json`.
-- `tests/Gv03.Checks/Preference*.cs`, `fixlab05-*.cjs`, flags trong `Program.cs`;
-  hook cookie tùy chọn trong `tests/Stage1.Checks/TestApp.cs`, mặc định không đổi
-  hành vi bộ kiểm cũ. `scripts/start-fixlab05-trial.ps1`, `stop-fixlab05-trial.ps1`.
-- Hai README, kế hoạch FIXLAB, tài liệu lưu trữ/cấu hình, business-rules và AGENTS
-  ghi quyết định/phạm vi điểm. Không sửa entity/mapping/verifier/schema.
-
-Không tự stage, commit hoặc push Git. Chưa đánh dấu nghiệm thu chính thức.
+Không stage, commit hoặc push. Sau nghiệm thu mới tiếp tục FIXLAB-06.

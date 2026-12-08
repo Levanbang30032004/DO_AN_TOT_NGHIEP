@@ -3,6 +3,8 @@ using DoAnTotNghiep.Features.Internship.ViewModels;
 using DoAnTotNghiep.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace DoAnTotNghiep.Features.Internship.Controllers;
 
@@ -30,11 +32,19 @@ public sealed class InternshipPreferencesController(InternshipPreferenceService 
     [HttpGet("Mine"),Authorize(Roles="Student")]
     public Task<IActionResult> Mine(string role,int roundId,int? positionId)=>role!=AppRoles.Student?Task.FromResult<IActionResult>(Forbid()):Read(role,"Mine",()=>service.EditorAsync(roundId,positionId,User.UserId()));
     [HttpPost("Mine"),Authorize(Roles="Student"),ValidateAntiForgeryToken]
-    public async Task<IActionResult> Save(string role,PreferenceSaveForm form)
+    [PreferenceRequestLimit]
+    [RequestSizeLimit(PreferenceSaveRequest.MaximumRequestBytes),RequestFormLimits(ValueLengthLimit=PreferenceSaveRequest.MaximumRequestBytes)]
+    public async Task<IActionResult> Save(string role,PreferenceSaveRequest request)
     {
         if(role!=AppRoles.Student)return Forbid();
-        try{if(!ModelState.IsValid)throw new InternshipRuleException("Biểu mẫu không hợp lệ. Kiểm tra danh sách và tải lại trang.",400);var saved=await service.SaveAsync(form,User.UserId());TempData["PreferenceSuccess"]=$"Đã lưu nguyện vọng phiên bản {saved.Version}. Đây chưa phải kết quả phân bổ.";return RedirectToAction(nameof(Mine),new{role,roundId=form.RoundId});}
-        catch(InternshipRuleException e){Response.StatusCode=e.Status;ViewData["PreferenceError"]=e.Message;return await Read(role,"Mine",async()=>{var page=await service.EditorAsync(form.RoundId,null,User.UserId());return page with{Form=form};});}
+        var form=request.ToForm();
+        try{
+            if(!ModelState.IsValid||string.IsNullOrWhiteSpace(request.ChoicesJson))throw new InternshipRuleException("Biểu mẫu chưa đầy đủ hoặc đã cũ. Tải lại trang đăng ký và kiểm tra danh sách trước khi gửi.",400);
+            if(System.Text.Encoding.UTF8.GetByteCount(request.ChoicesJson)>InternshipPreferenceStore.MaximumEventBytes)throw new InternshipRuleException("Danh sách vượt giới hạn kỹ thuật 1 MiB của dữ liệu gửi. Toàn bộ danh sách chưa được lưu; không có nguyện vọng nào bị cắt. Giữ bản tạm và liên hệ quản trị.",413);
+            try{form.Choices=JsonSerializer.Deserialize<List<PreferenceSaveChoice>>(request.ChoicesJson,new JsonSerializerOptions{PropertyNameCaseInsensitive=true,MaxDepth=4})??throw new JsonException();if(form.Choices.Any(c=>c==null))throw new JsonException();}
+            catch(JsonException){form.Choices=[];throw new InternshipRuleException("Danh sách nguyện vọng không đúng định dạng. Toàn bộ yêu cầu bị từ chối; không có lựa chọn nào bị cắt hoặc lưu một phần.",400);}
+            var saved=await service.SaveAsync(form,User.UserId());TempData["PreferenceSuccess"]=$"Đã lưu nguyện vọng phiên bản {saved.Version}. Đây chưa phải kết quả phân bổ.";TempData["PreferenceAcknowledgedRequest"]=saved.RequestId.ToString();return RedirectToAction(nameof(Mine),new{role,roundId=form.RoundId});}
+        catch(InternshipRuleException e){Response.StatusCode=e.Status;ViewData["PreferenceError"]=e.Message;return await Read(role,"Mine",async()=>{var page=await service.EditorAsync(form.RoundId,null,User.UserId());ViewData["PreferenceCurrentSource"]=page.Form.SourceVersion;return page with{Form=form};});}
     }
     [HttpGet("Registrations"),Authorize(Roles="Admin")]
     public Task<IActionResult> Registrations(string role,int? roundId,string? search,string? state,int? companyId,int? priority,int page=1)=>role!=AppRoles.Admin?Task.FromResult<IActionResult>(Forbid()):Read(role,"Registrations",()=>service.RegistrationsAsync(roundId,search,state,companyId,priority,page,User.UserId()));
@@ -49,5 +59,15 @@ public sealed class InternshipPreferencesController(InternshipPreferenceService 
     public async Task<IActionResult> AllocationInput(string role,int roundId)
     {
         if(role!=AppRoles.Admin)return Forbid();try{return File(await service.ExportAllocationInputAsync(roundId,User.UserId()),"application/json","FIXLAB06-PreferenceInput.json");}catch(InternshipRuleException e){return StatusCode(e.Status,e.Message);}
+    }
+}
+
+internal sealed class PreferenceRequestLimitAttribute:Attribute,IAuthorizationFilter,IOrderedFilter
+{
+    public int Order=>int.MinValue;
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        if(context.HttpContext.Request.ContentLength>PreferenceSaveRequest.MaximumRequestBytes)
+            context.Result=new ContentResult{StatusCode=413,ContentType="text/plain; charset=utf-8",Content="Yêu cầu vượt giới hạn kỹ thuật 2 MiB. Toàn bộ danh sách chưa được lưu; không có nguyện vọng nào bị cắt. Giữ bản tạm và liên hệ quản trị."};
     }
 }

@@ -1,5 +1,36 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
+<!-- fixlab05-r2-20261208:start -->
+## FIXLAB-05 R2 — quy tắc 1–N, chờ nghiệm thu
+
+Đã thay quy tắc tối đa3 bằng **1–N nguyện vọng, mỗi doanh nghiệp một lần**,
+N theo nguồn SQL hợp lệ của Student; không đặt trần5/10. Cho thêm/bỏ/sắp xếp,
+đánh số liên tục, giữ bản chưa lưu khi tìm kiếm/chuyển trang danh mục và đối
+chiếu form cũ rõ ràng. Admin thống kê/lọc ưu tiên động, danh sách dài thu gọn;
+Excel và JSON giữ đủ nguyện vọng sau NV3. JSON đầu vào06 chuyển sang v2,
+`MustRevalidateSqlAndPreferences` giữ nguyên; chưa triển khai phân bổ06.
+
+Build0 lỗi/0 cảnh báo; kiểm R2 backend31/31 (lưu4/5/6, đồng thời, lịch sử cũ,
+Excel/JSON), Chrome lưu5 lựa chọn thành phiên bản13; kiểm tiếp18/18 gồm restart,
+NV4/NV5 và desktop1440/1366/1024px; đối chiếu bản nháp5/5. Workbook tải từ
+Chrome đúng5 dòng từNV1–NV5, thống kê và JSON khớp phiên bản/kho. Hash event
+cũ/keys/binding không đổi. Main giữ hash41 bảng và40 bảng nghiệp vụ/369 cột/
+22 trigger/1 sequence;318 phân công,3 thiếu GPA và khóa luận#2 Draft giữ nguyên.
+Không chạy lại FIXLAB-02/03/04 hoặc các suite05 không bị ảnh hưởng.
+
+**Chưa nghiệm thu chính thức FIXLAB-05 R2; chưa bật main; chưa FIXLAB-06.**
+Host tác vụ đã dừng theo AGENTS. Mở lại từ Git root bằng
+`scripts/start-fixlab05-trial.ps1`, rồi vào
+http://localhost:5127/Student/InternshipPreferences/Mine?roundId=211 hoặc
+http://localhost:5127/Admin/InternshipPreferences/Registrations?roundId=211&priority=4.
+Tài khoản riêng: `F:\DO_AN_TOT_NGHIEP\.qa\fixlab05\logins.json`.
+Xem [bàn giao R2, ảnh và tệp Excel/JSON](fixlab05-handover.md).
+Đã cập nhật phê duyệt/quy tắc trong AGENTS, business-rules và thiết kế kho.
+Không đổi schema, reset DB/kho, đổi keys/binding, stage/commit/push.
+Các mô tả1–3 trong R1 bên dưới là lịch sử đã bị quy tắc1–N thay thế.
+<!-- fixlab05-r2-20261208:end -->
+
+
 <!-- fixlab05-20261208:start -->
 ## FIXLAB-05 — bàn giao kỹ thuật, chờ nghiệm thu — 08/12/2026
 
@@ -215,7 +246,7 @@ song để né việc đối chiếu và báo cáo giới hạn cấu trúc.
 | FIXLAB-02: phân công cân bằng GPA | CourseEnrollments, RoundLecturerQuotas, SupervisionService và màn hình Admin | Tham lam GPA-01 đã được chủ dự án thống nhất; giữ tải cũ, chuyên môn và quota; thống kê GPA/tải theo GV, Excel theo bộ lọc và danh sách dễ dùng | Hoàn thiện service/view/kiểm thử trên schema hiện có; không ghi lại phân công chính thức; chờ chủ dự án nghiệm thu |
 | FIXLAB-03: phương án và phản hồi | Xem trước Admin, phân công chính thức, thông báo, kho nguồn mã hóa | Phương án bền vững theo học phần/đợt/phiên bản; phản hồi đúng GV và điều chuyển trước chốt | Cần phân tích giới hạn lưu trữ bên dưới; không coi preview hoặc nguồn PDF là phương án phản hồi hoàn chỉnh |
 | FIXLAB-04: đề tài sau phân công | ThesisTopics, ThesisGroups, ThesisGroupMembers, ThesisRegistrations; quy trình đề xuất/duyệt đang có | Hiển thị liên kết GV–nhóm–đề tài và làm rõ luồng thống nhất; đánh giá riêng yêu cầu sửa đề tài sau chốt | Có thể cải thiện màn hình hiện có; luồng mới sau phân công phụ thuộc guard/trạng thái và chính sách duyệt cuối, hạn đổi đề tài chưa rõ |
-| FIXLAB-05: nguyện vọng thực tập | Companies, InternshipPositions và thông tin sức chứa | Nguyện vọng theo thứ tự của từng SV/đợt, được sửa trong hạn; tách hồ sơ ứng tuyển | Đã được phê duyệt riêng kho DataProtection trong InternshipFiles; lưu/sửa/sắp xếp1–3 nguyện vọng, Admin/Excel/đầu vào06 đã kiểm tổng hợp; chờ nghiệm thu, chưa bật main |
+| FIXLAB-05: nguyện vọng thực tập | Companies, InternshipPositions và thông tin sức chứa | Nguyện vọng theo thứ tự của từng SV/đợt, được sửa trong hạn; tách hồ sơ ứng tuyển | Đã được phê duyệt riêng kho DataProtection trong InternshipFiles; lưu/sửa/sắp xếp1–N nguyện vọng theo R2, Admin/Excel/đầu vào06 đã kiểm tổng hợp; chờ nghiệm thu, chưa bật main |
 | FIXLAB-06: phân bổ theo nguyện vọng | InternshipAllocationService, InternshipPlacements, cơ chế dùng chung chỉ tiêu và tiếp nhận | Xếp theo thứ tự nguyện vọng, giải thích thiếu chỗ, xem trước/điều chỉnh/chốt | Tiếp tục hoàn thiện luồng phân bổ đang có; phần dựa trên nguyện vọng phụ thuộc FIXLAB-05 và quy tắc tranh chỉ tiêu được xác nhận |
 | FIXLAB-07: khu vực tuyển dụng | Companies, InternshipPositions, InternshipApplications và xử lý của Employer | Gom giao diện tuyển dụng riêng, tìm/lọc/chi tiết và đường dẫn rõ ràng | Không cần tạo bộ hồ sơ doanh nghiệp hay schema mới; giữ quyền và hồ sơ cũ |
 | FIXLAB-08: timeline/tiến độ | ExecutionProgressService, InternshipDiaries/Reports, ThesisMilestones/Submissions, SubmissionFeedbacks | Tuần theo lịch thực tế, trạng thái, tiến độ, liên kết nộp đúng mốc | Sửa service/view theo dữ liệu hiện có; không hardcode 10/15 tuần, không phát sinh nghĩa vụ báo cáo |

@@ -1,9 +1,21 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## FIXLAB-05 R2 — thay quy tắc 1–3 bằng 1–N — 08/12/2026
+
+Yêu cầu mới từ `eb903a346b6241ec46c38d2c468c8b1381dbb7c3`: Student chọn từ1 đến
+số doanh nghiệp có vị trí hợp lệ theo phạm vi của mình, mỗi doanh nghiệp một lần,
+thứ tự liên tục1–N; không bắt buộc chọn hết. Quy tắc tối đa3 cũ đã hết hiệu lực.
+Không thay bằng giới hạn cứng5/10. Giữ điều kiện học vụ/GVHD/vị trí/thời hạn,
+khóa/phiên bản/requestId/fingerprint, Trial/Production và toàn bộ event/keys/binding.
+Không bật main, đổi schema, reset kho/DB hoặc triển khai phân bổ FIXLAB-06.
+Bản chưa gửi chỉ giữ tạm theo Student/đợt trong sessionStorage của thẻ trình duyệt;
+không thay kho mã hóa đã duyệt, không coi bản tạm là đăng ký nhà trường đã nhận.
+
+
 ## Phê duyệt lưu trữ FIXLAB-05 — 08/12/2026
 
 Đã phê duyệt thử nghiệm kho nguyện vọng DataProtection riêng trong InternshipFiles,
-tách FIXLAB-03; tối đa3 nguyện vọng, mỗi doanh nghiệp một lần. Cho lưu/sửa/sắp xếp
+tách FIXLAB-03; quy tắc1–3 lịch sử đã được R2 thay bằng1–N, mỗi doanh nghiệp một lần. Cho lưu/sửa/sắp xếp
 trong hạn, Admin thống kê/Excel, đầu vào FIXLAB-06, kiểm đồng thời/restart/khôi phục
 trên DO_AN_STAGE1_TEST_STAGE3_20261128. Không hỏi lại quyền này; main chưa bật.
 Không tạo Applications/Placements khi lưu; giữ40 bảng,318 phân công và lịch sử.
