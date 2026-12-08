@@ -1,4 +1,5 @@
 @inject DoAnTotNghiep.Data.Stage3SchemaState Stage3Mode
+@inject DoAnTotNghiep.Areas.Admin.Services.SupervisionService Supervision
 @{
     var role = ViewData["DashboardRole"] as string ?? AppRoles.DefaultRole(User)!;
     var action = ViewContext.RouteData.Values["action"]?.ToString();
@@ -22,6 +23,7 @@
                 @if(Stage3Mode.Enabled){<li class="@(controller=="TrainingCatalogs"?"current-page":"")"><a href="/Admin/Training"><i class="fa fa-graduation-cap" aria-hidden="true"></i> Khóa và chương trình</a></li>}
                 <li class="@(controller == "CourseEnrollments" ? "current-page" : "")"><a href="/Admin/CourseEnrollments" aria-current="@(controller == "CourseEnrollments" ? "page" : null)"><i class="fa fa-list-alt" aria-hidden="true"></i> Chuẩn bị danh sách học phần</a></li>
                 @if(Stage3Mode.Enabled){<li class="@(controller=="Supervision"?"current-page":"")"><a href="/Admin/Supervision"><i class="fa fa-user-plus" aria-hidden="true"></i> Phân công giảng viên</a></li>}
+                @if(Stage3Mode.Enabled&&Supervision.WorkflowEnabled){<li class="@(controller=="SupervisionPlans"?"current-page":"")"><a href="/Admin/Supervision/Plans"><i class="fa fa-comments-o" aria-hidden="true"></i> Phương án và phản hồi</a></li>}
                 @if(Stage3Mode.Enabled){<li class="@(controller=="Partners"?"current-page":"")"><a href="/Admin/Partners"><i class="fa fa-building-o" aria-hidden="true"></i> Doanh nghiệp đối tác</a></li><li class="@(controller=="InternshipAllocation"?"current-page":"")"><a href="/Admin/InternshipAllocation"><i class="fa fa-random" aria-hidden="true"></i> Phân bổ thực tập</a></li>}
                 <li class="@(controller == "InternshipRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="InternshipRounds" asp-action="Index"><i class="fa fa-briefcase" aria-hidden="true"></i> Quản lý thực tập</a></li>
                 <li class="@(controller == "ThesisRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="ThesisRounds" asp-action="Index" aria-current="@(controller == "ThesisRounds" ? "page" : null)"><i class="fa fa-calendar" aria-hidden="true"></i> Đợt khóa luận</a></li>
@@ -37,6 +39,7 @@
             @if (role == AppRoles.Lecturer)
             {
                 @if(Stage3Mode.Enabled){<li><a href="/Lecturer/Supervision"><i class="fa fa-address-book" aria-hidden="true"></i> Sinh viên được phân công</a></li>}
+                @if(Stage3Mode.Enabled&&Supervision.WorkflowEnabled){var pending=await Supervision.PendingWorkflowCountAsync(User.UserId());<li><a href="/Lecturer/Supervision/Plans"><i class="fa fa-comments-o" aria-hidden="true"></i> Phương án cần phản hồi <span class="badge" data-workflow-pending title="@(pending.HasValue?string.Empty:"Kho phương án chưa đọc được; liên hệ Admin.")">@(pending?.ToString()??"!")</span></a></li>}
                 <li class="@(controller == "LecturerThesisTopics" ? "current-page" : "")"><a href="/Lecturer/ThesisTopics" aria-current="@(controller == "LecturerThesisTopics" ? "page" : null)"><i class="fa fa-lightbulb-o" aria-hidden="true"></i> Đề tài đề xuất</a></li>
                 <li class="@(controller == "LecturerThesis" ? "current-page" : "")"><a href="/Lecturer/Thesis" aria-current="@(controller == "LecturerThesis" ? "page" : null)"><i class="fa fa-tasks" aria-hidden="true"></i> Nhóm được phân công</a></li>
             }

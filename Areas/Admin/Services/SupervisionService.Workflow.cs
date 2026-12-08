@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Json;
 using DoAnTotNghiep.Areas.Admin.ViewModels;
 using DoAnTotNghiep.Features.Internship.Services;
+using DoAnTotNghiep.Features.Shared.Services;
 using DoAnTotNghiep.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,11 +10,10 @@ namespace DoAnTotNghiep.Areas.Admin.Services;
 
 public sealed partial class SupervisionService
 {
-    // Trial approval is limited to this existing synthetic database. Even a
-    // mistaken Enabled=true on main cannot activate the new file workflow.
-    public bool WorkflowTrialEnabled=>workflow.Enabled&&db.Database.IsSqlServer()&&
-        db.Database.GetDbConnection().Database.Equals("DO_AN_STAGE1_TEST_STAGE3_20261128",StringComparison.Ordinal);
-    private void RequireWorkflow()=>Require(WorkflowTrialEnabled,"FIXLAB-03 đang thử nghiệm trên database tổng hợp; nghiệp vụ lưu trữ mới chưa bật ở môi trường này.",409);
+    public WorkflowReadiness WorkflowReadiness=>deployment.Check(db.Database.GetDbConnection());
+    public bool WorkflowEnabled=>WorkflowReadiness.Enabled;
+    public async Task<WorkflowReadiness> ReadinessAsync(int actor){await AdminAsync(actor);return WorkflowReadiness;}
+    private void RequireWorkflow()=>Require(WorkflowEnabled,WorkflowReadiness.Message,409);
     private SupervisionPlan FindPlan(Guid id)=>workflow.List().SingleOrDefault(p=>p.Id==id)??throw new InternshipRuleException("Không tìm thấy phương án trong phạm vi được phép.",404);
     private static void Mutable(SupervisionPlan p)=>Require(p.Status is "Draft" or "Sent","Phương án đã chốt hoặc cần đối chiếu khôi phục; không thể sửa/gửi/chốt lại.",409);
     private static void Sequence(SupervisionPlan p,int sequence)=>Require(p.Sequence==sequence,"Phương án hoặc phản hồi đã thay đổi. Tải lại để xem nội dung mới trước khi thao tác.",409);
@@ -22,7 +22,14 @@ public sealed partial class SupervisionService
         .All(id=>Effective(v).Any(r=>r.LecturerId==id&&r.Decision=="Agree"));
     private SupervisionPlan Reload(SupervisionPlan p)=>workflow.Read(p.Module,p.RoundId,p.Id)??throw new InternshipRuleException("Phương án không còn trong kho; cần đối chiếu bản sao lưu.",409);
     public async Task<IReadOnlyList<SupervisionPlan>> PlansAsync(int actor)
-    {RequireWorkflow();await AdminAsync(actor);return workflow.List();}
+    {RequireWorkflow();await AdminAsync(actor);return await NamedPlansAsync();}
+    private async Task<SupervisionPlan[]> NamedPlansAsync()
+    {
+        var plans=workflow.List();var ids=plans.Select(p=>p.RoundId).Distinct().ToArray();
+        var internships=await db.InternshipRounds.AsNoTracking().Where(r=>ids.Contains(r.InternshipRoundId)).ToDictionaryAsync(r=>r.InternshipRoundId,r=>r.RoundName);
+        var theses=await db.ThesisRounds.AsNoTracking().Where(r=>ids.Contains(r.ThesisRoundId)).ToDictionaryAsync(r=>r.ThesisRoundId,r=>r.RoundName);
+        return plans.Select(p=>p with{RoundName=(p.Module=="Internship"?internships:theses).GetValueOrDefault(p.RoundId,"Đợt không còn trong SQL")}).ToArray();
+    }
     public async Task<Guid> CreatePlanAsync(Guid token,int actor)
     {
         RequireWorkflow();var preview=await GetPreviewAsync(token,actor);
@@ -38,6 +45,7 @@ public sealed partial class SupervisionService
     public async Task<SupervisionPlanPage> PlanAsync(Guid id,int actor)
     {
         RequireWorkflow();await AdminAsync(actor);var plan=FindPlan(id);
+        plan=plan with{RoundName=plan.Module=="Internship"?await db.InternshipRounds.Where(r=>r.InternshipRoundId==plan.RoundId).Select(r=>r.RoundName).SingleAsync():await db.ThesisRounds.Where(r=>r.ThesisRoundId==plan.RoundId).Select(r=>r.RoundName).SingleAsync()};
         var source=await ReadAsync(plan.Module,plan.RoundId);var current=source.Fingerprint==plan.Current.Preview.Fingerprint;
         var warning=plan.Status is "Committing" or "RecoveryRequired"?"Cần đối chiếu tệp và SQL trước khi tiếp tục. Dùng Kiểm tra/khôi phục; không chốt lại.":
             plan.Status!="Committed"&&!current?"Dữ liệu hoặc định mức đã đổi. Tạo lại phiên bản từ dữ liệu hiện tại và gửi lại để lấy phản hồi mới.":null;
@@ -95,18 +103,25 @@ public sealed partial class SupervisionService
     {RequireWorkflow();await InternshipSupport.AuthorizeAsync(db,new(actor,AppRoles.Lecturer),AppRoles.Lecturer);}
     public async Task<IReadOnlyList<LecturerPlanRow>> LecturerPlansAsync(int actor)
     {
-        await LecturerAsync(actor);return workflow.List().Select(plan=>{
+        await LecturerAsync(actor);return (await NamedPlansAsync()).Select(plan=>{
             var version=plan.Versions.LastOrDefault(v=>v.Sent!=null&&v.Preview.Rows.Any(r=>r.Error==null&&r.LecturerId==actor));
-            return version==null?null:new LecturerPlanRow(plan.Id,plan.Module,plan.RoundId,version.Number,version.Preview.Rows.Count(r=>r.Error==null&&r.LecturerId==actor),plan.Status,Effective(version).SingleOrDefault(r=>r.LecturerId==actor)?.Decision);
+            var reply=version==null?null:Effective(version).SingleOrDefault(r=>r.LecturerId==actor);
+            return version==null?null:new LecturerPlanRow(plan.Id,plan.Module,plan.RoundId,version.Number,version.Preview.Rows.Count(r=>r.Error==null&&r.LecturerId==actor),version.Number==plan.Current.Number?plan.Status:"Historical",reply?.Decision){RoundName=plan.RoundName,NeedsReply=plan.Status=="Sent"&&plan.Current.Number==version.Number&&reply==null};
         }).Where(r=>r!=null).Cast<LecturerPlanRow>().ToArray();
+    }
+    public async Task<int?> PendingWorkflowCountAsync(int actor)
+    {
+        if(!WorkflowEnabled)return 0;
+        try{return (await LecturerPlansAsync(actor)).Count(p=>p.NeedsReply);}
+        catch(Exception e)when(e is IOException or InvalidDataException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or JsonException){return null;}
     }
     public async Task<LecturerPlanPage> LecturerPlanAsync(Guid id,int actor)
     {
         await LecturerAsync(actor);var plan=FindPlan(id);var version=plan.Versions.LastOrDefault(v=>v.Sent!=null&&v.Preview.Rows.Any(r=>r.Error==null&&r.LecturerId==actor));
         Require(version!=null,"Bạn không thuộc phạm vi giảng viên đã nhận phương án này.",404);
-        return new(id,plan.Module,plan.RoundId,version!.Number,version.Preview.Token,plan.Status,
+        return new(id,plan.Module,plan.RoundId,version!.Number,version.Preview.Token,version.Number==plan.Current.Number?plan.Status:"Historical",
             plan.Status=="Sent"&&plan.Current.Number==version.Number,version.Preview.Rows.Where(r=>r.Error==null&&r.LecturerId==actor).ToArray(),
-            version.Replies.Where(r=>r.LecturerId==actor).ToArray());
+            version.Replies.Where(r=>r.LecturerId==actor).ToArray()){RoundName=plan.Module=="Internship"?await db.InternshipRounds.Where(r=>r.InternshipRoundId==plan.RoundId).Select(r=>r.RoundName).SingleAsync():await db.ThesisRounds.Where(r=>r.ThesisRoundId==plan.RoundId).Select(r=>r.RoundName).SingleAsync()};
     }
     public async Task ReplyPlanAsync(Guid id,SupervisionReplyForm form,int actor)
     {

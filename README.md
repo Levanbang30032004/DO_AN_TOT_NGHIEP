@@ -1,5 +1,39 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab03-readiness-20261208:start -->
+## FIXLAB-03: hoàn thiện và chuẩn bị vận hành — 08/12/2026
+
+Tiếp tục từ `cca73e2`, giữ GPA-01/FIXLAB-02 đã nghiệm thu. Đã bổ sung menu
+chờ phản hồi, tìm/lọc/phân trang phương án, tên đợt/thống kê phản hồi và sửa
+liên kết thông báo kết quả. Cấu hình Trial/Production gắn SQL, môi trường,
+kho/keys bền vững và DeploymentId; main vẫn mặc định tắt, cần duyệt kích hoạt
+riêng. Build0 lỗi/0 cảnh báo, kiểm guard20/20, Chrome hai học phần39/39,
+SQL/khôi phục47/47, Chrome sau restart34/34, bàn giao nháp mới9/9.
+Admin/Lecturer đã kiểm1440/1366/1024px, không lỗi JS/CSS. Main41 bảng giữ
+hash,40 nghiệp vụ và318 phân công còn nguyên. #214 chốt24 người, khóa
+luận#109 chốt6; giữ phân công cố định, quota và3 thiếu GPA mỗi đợt. Student
+nhận đúng2 thông báo mới và mở được kết quả chính thức. Tái sử dụng các
+kết quả cũ còn phù hợp, không chạy lại toàn bộ bộ kiểm.
+
+Website nghiệm thu: http://localhost:5127/Admin/Supervision/Plans
+Đợt mới#215 `[TEST FIXLAB-03 FILE READINESS-OWNER]` còn Draft để chủ dự án
+tự gửi/phản hồi/chốt;23 dự kiến +1 cố định +3 thiếu GPA,2 quota14.
+Lecturer vào http://localhost:5127/Lecturer/Supervision/Plans sau khi Admin
+gửi. Tài khoản Admin/Lecturer1/Lecturer2/Student ở tệp riêng ngoài Git:
+`F:\DO_AN_TOT_NGHIEP\.qa\fixlab03-workflow-20261208\logins.json`.
+Host5107 main chỉ đọc và5127 workflow tổng hợp được giữ phục vụ nghiệm thu,
+không mở5117 hoặc thay phiên người dùng. Bằng chứng mới:
+`.qa/test-results/fixlab03-readiness-20261208`.
+Biên nhận cuối `handover-verdict.json`: hostPID1860/hash build khớp; RAM
+đầu2,06 GiB, trước Chrome2,30 GiB, cuối1,40 GiB; C/F đầu103,97/44,14 GiB,
+cuối103,62/44,14 GiB. Giữ20 GiB+dự trù1 GiB, artifacts chung, không đóng
+ứng dụng người dùng; các lần thiếu RAM đã dừng theo guard.
+Xem [bàn giao cập nhật](docs/fixlab03-handover.md) và
+[chuẩn bị main/khôi phục](docs/fixlab03-production-readiness.md).
+**Chưa nghiệm thu FIXLAB-03, chưa bật main/chưa sang FIXLAB-04.**
+Không tạo DB/schema, sửa GPA, stage/commit/push. Các biên nhận dưới là lịch sử.
+<!-- fixlab03-readiness-20261208:end -->
+
 <!-- fixlab03-workflow-20261208:start -->
 ## FIXLAB-03: thử nghiệm gửi phương án, phản hồi và chốt — 08/12/2026
 

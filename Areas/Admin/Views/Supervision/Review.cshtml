@@ -13,7 +13,7 @@
 <section class="supervision-method"><h2>Cơ sở của phương án</h2><p><strong>Nguồn:</strong> @Model.Reference</p><p><strong>Lý do:</strong> @Model.Reason</p>
 @if(Model.Mode=="Auto"){<p><strong>@Model.Policy:</strong> Sắp sinh viên theo GPA giảm dần, mã sinh viên và ID; chọn giảng viên còn định mức có tải thấp nhất, ưu tiên từ khóa chuyên môn, sau đó giảm chênh lệch GPA với các phân công cũ. Nếu vẫn bằng nhau, dùng mã và ID giảng viên. Không thay đổi phân công chính thức.</p>}
 @if(Model.AdjustmentCount>0){<p class="supervision-adjusted"><i class="fa fa-pencil" aria-hidden="true"></i> Admin đã kiểm tra và lưu điều chỉnh @Model.AdjustmentCount lần trong preview tạm. @Model.Rows.Count(r=>r.ManuallyAdjusted&&r.Error==null) lựa chọn khác gợi ý tự động; khi chốt, các dòng này mang nguồn Thủ công.</p>}
-<p>@(Supervision.WorkflowTrialEnabled?"Lưu phương án để gửi giảng viên phản hồi. Sinh viên chỉ nhận kết quả sau khi Admin chốt chính thức.":"Đây là bước xem trước của Admin. Chức năng gửi phương án và nhận phản hồi bền vững của giảng viên chưa được mở ở môi trường này.")</p></section>
+<p>@(Supervision.WorkflowEnabled?"Lưu phương án để gửi giảng viên phản hồi. Sinh viên chỉ nhận kết quả sau khi Admin chốt chính thức.":"Đây là bước xem trước của Admin. Chức năng gửi phương án và nhận phản hồi bền vững của giảng viên chưa được mở ở môi trường này.")</p></section>
 <partial name="_Balance" model="new DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionBalancePanel(Model.Balance,true)" />
 <section class="x_panel" data-student-list data-page-size="20"><div class="x_title"><h2>Chi tiết các lựa chọn mới <small>@Model.Rows.Count sinh viên</small></h2><div class="clearfix"></div></div><div class="x_content">
 <p class="supervision-list-help">Bộ lọc chỉ đổi phần đang xem. Các lựa chọn điều chuyển ở trang khác vẫn được giữ và được gửi đầy đủ khi lưu. Biểu đồ thể hiện phương án đã kiểm tra.</p>
@@ -36,7 +36,7 @@ changeIndex++;
 }else{@(r.Error==null?r.LecturerName:"Chưa thể phân công")}
 <span class="label @(r.Error==null?"label-info":"label-warning")">@(r.Error!=null?"Cần xử lý":r.ManuallyAdjusted?"Admin điều chỉnh":"Dự kiến")</span></td><td>@(r.Error??r.Explanation)</td></tr>}
 </tbody></table></div>
-@if(Supervision.WorkflowTrialEnabled){
+@if(Supervision.WorkflowEnabled){
 <form method="post" action="/Admin/Supervision/Plans/Create" data-supervision-commit data-supervision-busy>@Html.AntiForgeryToken()<input type="hidden" name="PreviewToken" value="@Model.Token" />
 @if(valid>0&&Model.Mode=="Auto"){<p class="supervision-notice">Lưu bền vững @valid dòng dự kiến để kiểm tra và gửi giảng viên. Chưa ghi phân công hoặc thông báo kết quả cho sinh viên.</p><button type="submit" class="btn btn-success btn-lg">Lưu phương án để gửi giảng viên</button>}else{<p class="supervision-notice">Chọn phương án tự động GPA-01 có sinh viên đủ điều kiện để lưu và gửi trong đợt thử nghiệm.</p>}<span role="status" data-busy-status></span></form>
 }else{

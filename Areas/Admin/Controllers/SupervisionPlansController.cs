@@ -15,6 +15,8 @@ public sealed class SupervisionPlansController(SupervisionService service):Inter
 {
     [HttpGet("")]
     public async Task<IActionResult> Index()=>View(await service.PlansAsync(User.UserId()));
+    [HttpGet("Readiness")]
+    public async Task<IActionResult> Readiness()=>View(await service.ReadinessAsync(User.UserId()));
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Details(Guid id)=>View(await service.PlanAsync(id,User.UserId()));
     [HttpPost("Create")]

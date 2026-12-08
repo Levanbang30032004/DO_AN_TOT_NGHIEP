@@ -13,11 +13,18 @@ public sealed record SupervisionPlan(Guid Id,string Module,int RoundId,int Creat
 {
     [JsonIgnore] public SupervisionPlanVersion Current=>Versions[^1];
     [JsonIgnore] public string ChainHash{get;init;}="";
+    [JsonIgnore] public string RoundName{get;init;}="";
 }
-public sealed record SupervisionPlanPage(SupervisionPlan Plan,bool SourceCurrent,bool CanCommit,string? Warning);
-public sealed record LecturerPlanRow(Guid Id,string Module,int RoundId,int Version,int Students,string Status,string? Decision);
+public sealed record SupervisionPlanPage(SupervisionPlan Plan,bool SourceCurrent,bool CanCommit,string? Warning)
+{
+    private int Count(string? decision)=>Plan.Current.Preview.Rows.Where(r=>r.Error==null).Select(r=>r.LecturerId).Distinct().Count(id=>Plan.Current.Replies.LastOrDefault(r=>r.LecturerId==id)?.Decision==decision);
+    public int Agreed=>Count("Agree"); public int Requested=>Count("RequestChanges"); public int Waiting=>Count(null);
+}
+public sealed record LecturerPlanRow(Guid Id,string Module,int RoundId,int Version,int Students,string Status,string? Decision)
+{public bool NeedsReply{get;init;}public string RoundName{get;init;}="";}
 public sealed record LecturerPlanPage(Guid Id,string Module,int RoundId,int Version,Guid VersionToken,string Status,
-    bool CanReply,IReadOnlyList<SupervisionChoice> Students,IReadOnlyList<SupervisionReply> Replies);
+    bool CanReply,IReadOnlyList<SupervisionChoice> Students,IReadOnlyList<SupervisionReply> Replies)
+{public string RoundName{get;init;}="";}
 public sealed class SupervisionPlanCreateForm
 {
     public Guid PreviewToken{get;set;}
@@ -41,6 +48,6 @@ public sealed class SupervisionReplyForm
 }
 public static class WorkflowText
 {
-    public static string Status(string value)=>value switch{"Draft"=>"Bản nháp","Sent"=>"Đang lấy phản hồi","Committing"=>"Đang đối chiếu lần chốt","Committed"=>"Đã chốt chính thức","RecoveryRequired"=>"Cần khôi phục/đối chiếu",_=>"Cần kiểm tra"};
+    public static string Status(string value)=>value switch{"Historical"=>"Phiên bản đã thay thế","Draft"=>"Bản nháp","Sent"=>"Đang lấy phản hồi","Committing"=>"Đang đối chiếu lần chốt","Committed"=>"Đã chốt chính thức","RecoveryRequired"=>"Cần khôi phục/đối chiếu",_=>"Cần kiểm tra"};
     public static string Decision(string? value)=>value switch{"Agree"=>"Đồng ý","RequestChanges"=>"Đề nghị điều chỉnh",_=>"Chưa phản hồi"};
 }

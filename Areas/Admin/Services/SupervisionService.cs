@@ -17,7 +17,7 @@ using static DoAnTotNghiep.Features.Shared.Services.ManagementSupport;
 namespace DoAnTotNghiep.Areas.Admin.Services;
 
 public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmentSource enrollmentSource,SupervisionDraftStore drafts,
-    SupervisionPreviewStore previews,TimeProvider clock,SupervisionWorkflowStore workflow,ISupervisionWorkflowFaults workflowFaults)
+    SupervisionPreviewStore previews,TimeProvider clock,SupervisionWorkflowStore workflow,ISupervisionWorkflowFaults workflowFaults,SupervisionWorkflowDeployment deployment)
 {
     private sealed record Snapshot(int Department,string Status,Models.Entities.Student[] Students,CourseEnrollment[] Enrollments,SupervisorRow[] Lecturers,string Fingerprint);
     private static void Require(bool ok,string message,int status=422)=>InternshipSupport.Require(ok,message,status);
@@ -223,7 +223,7 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
         await AdminAsync(actor);await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try {
             await LockAsync();var p=await GetPreviewAsync(token,actor);
-            Require(!WorkflowTrialEnabled,"Lưu và gửi phương án để giảng viên phản hồi trước khi chốt trong đợt thử nghiệm này.",409);
+            Require(!WorkflowEnabled,"Lưu và gửi phương án để giảng viên phản hồi trước khi chốt trong quy trình đang áp dụng.",409);
             await ApplyConfirmationAsync(p,actor,confirmSchoolMapping,false);
             await tx.CommitAsync();previews.Remove(token);return p.RoundId;
         }catch{db.ChangeTracker.Clear();throw;}

@@ -26,7 +26,9 @@ internal static partial class Entry
         // still-unassigned enrollments in this exact trial round.
         using(var preserveScope=app.Services.CreateScope()){
             var database=preserveScope.ServiceProvider.GetRequiredService<DoAnDbContext>();
-            var mutableIds=await database.CourseEnrollments.Where(e=>e.InternshipRoundId==fixture.Round&&e.SupervisorLecturerId==null&&e.Student.Gpa>=2m&&e.Student.Gpa<=4m).Select(e=>e.EnrollmentId).ToArrayAsync();
+            var thesisRound=0;var readinessFile=Path.Combine(ReadinessFolder,"fixture.json");if(File.Exists(readinessFile)){using var readiness=JsonDocument.Parse(File.ReadAllText(readinessFile));thesisRound=readiness.RootElement.GetProperty("ThesisRound").GetInt32();}
+            var ownerRound=0;var ownerFile=Path.Combine(ReadinessFolder,"owner-readiness.json");if(File.Exists(ownerFile)){using var owner=JsonDocument.Parse(File.ReadAllText(ownerFile));ownerRound=owner.RootElement.GetProperty("Round").GetInt32();}
+            var mutableIds=await database.CourseEnrollments.Where(e=>(e.InternshipRoundId==fixture.Round||e.InternshipRoundId==214||(ownerRound>0&&e.InternshipRoundId==ownerRound)||(thesisRound>0&&e.ThesisRoundId==thesisRound))&&e.SupervisorLecturerId==null&&e.Student.Gpa>=2m&&e.Student.Gpa<=4m).Select(e=>e.EnrollmentId).ToArrayAsync();
             await using var sql=new SqlConnection(connection);await sql.OpenAsync();
             for(var i=0;i<preserved.Length;i++)if(preserved[i].Name=="CourseEnrollments"){
                 var table=preserved[i];using var keys=JsonDocument.Parse(table.KeyJson);
@@ -39,7 +41,8 @@ internal static partial class Entry
             var db=scope.ServiceProvider.GetRequiredService<DoAnDbContext>();var accounts=scope.ServiceProvider.GetRequiredService<AccountService>();
             using var book=new XLWorkbook(".qa/test-results/acceptance-demo-20261202/TAI_KHOAN_KIEM_THU_RIENG.xlsx");
             var rows=book.Worksheet("TaiKhoanDemo").RowsUsed().Skip(1).ToArray();var logins=new List<object>();
-            foreach(var item in new[]{(fixture.Admin,"Admin"),(fixture.Lecturers[0],"Lecturer1"),(fixture.Lecturers[1],"Lecturer2"),(fixture.Student,"Student")}){
+            var student=fixture.Student;var readinessFile=Path.Combine(ReadinessFolder,"fixture.json");if(File.Exists(readinessFile)){using var readiness=JsonDocument.Parse(File.ReadAllText(readinessFile));student=readiness.RootElement.GetProperty("PendingStudent").GetInt32();}
+            foreach(var item in new[]{(fixture.Admin,"Admin"),(fixture.Lecturers[0],"Lecturer1"),(fixture.Lecturers[1],"Lecturer2"),(student,"Student")}){
                 var email=await db.Users.Where(u=>u.UserId==item.Item1).Select(u=>u.Email).SingleAsync();
                 var password=rows.SingleOrDefault(r=>r.Cell(3).GetString().Equals(email,StringComparison.OrdinalIgnoreCase))?.Cell(4).GetString()??TestApp.Password;
                 var user=await accounts.FindByEmailAsync(email);if(accounts.Verify(user,password)!=Microsoft.AspNetCore.Identity.PasswordVerificationResult.Success)throw new InvalidOperationException("Existing synthetic credential differs; no password is reset");
@@ -82,14 +85,14 @@ internal static partial class Entry
         File.WriteAllText(Path.Combine(WorkflowFactory.Folder,"browser-sql.json"),JsonSerializer.Serialize(new{Round=fixture.Round,Plan=id,Assigned=assigned,MissingGpa=missing,Versions=2,Replies=4,SwapsPreserved=true,Passed=true}));
         Console.WriteLine("PASS WORKFLOW Chrome SQL: 24 assigned / 3 missing, two persisted versions, four replies, both swaps match");
     }
-    private static async Task WorkflowPrepareAcceptance()
+    private static async Task WorkflowPrepareAcceptance(string kind="acceptance",bool send=true)
     {
         using var main=new MainLoginFactory(Directory.GetCurrentDirectory());var connection=new SqlConnectionStringBuilder(main.Connection){InitialCatalog="DO_AN_STAGE1_TEST_STAGE3_20261128"}.ConnectionString;
-        var before=await CaptureExistingAsync(connection);var fixture=await PrepareWorkflow(connection,"acceptance");using var app=new WorkflowFactory(connection);using var scope=app.Services.CreateScope();
+        var before=await CaptureExistingAsync(connection);var fixture=await PrepareWorkflow(connection,kind);using var app=new WorkflowFactory(connection);using var scope=app.Services.CreateScope();
         var service=scope.ServiceProvider.GetRequiredService<SupervisionService>();var plan=(await service.PlansAsync(fixture.Admin)).SingleOrDefault(p=>p.RoundId==fixture.Round);
         if(plan==null){var token=await service.PreviewAsync(new(){Module="Internship",RoundId=fixture.Round,Mode="Auto",Reason="Phương án tổng hợp để chủ dự án nghiệm thu gửi và phản hồi",Reference="Thử nghiệm FIXLAB-03 đã được chủ dự án phê duyệt"},fixture.Admin);var id=await service.CreatePlanAsync(token,fixture.Admin);plan=(await service.PlanAsync(id,fixture.Admin)).Plan;}
-        if(plan.Status=="Draft"){await service.SendPlanAsync(plan.Id,plan.Sequence,fixture.Admin);plan=(await service.PlanAsync(plan.Id,fixture.Admin)).Plan;}
-        await VerifyExistingAsync(connection,before);File.WriteAllText(Path.Combine(WorkflowFactory.Folder,"owner-acceptance.json"),JsonSerializer.Serialize(new{Round=fixture.Round,Plan=plan.Id,Status=plan.Status,AdminUrl="http://localhost:5127/Admin/Supervision/Plans/"+plan.Id,LecturerUrl="http://localhost:5127/Lecturer/Supervision/Plans/"+plan.Id,ExistingRowsPreserved=true},new JsonSerializerOptions{WriteIndented=true}));
-        Console.WriteLine("PASS owner acceptance: real sent proposal prepared; existing rows preserved; no main writes");
+        if(send&&plan.Status=="Draft"){await service.SendPlanAsync(plan.Id,plan.Sequence,fixture.Admin);plan=(await service.PlanAsync(plan.Id,fixture.Admin)).Plan;}
+        await VerifyExistingAsync(connection,before);File.WriteAllText(send?Path.Combine(WorkflowFactory.Folder,"owner-acceptance.json"):Path.Combine(ReadinessFolder,"owner-readiness.json"),JsonSerializer.Serialize(new{Round=fixture.Round,Plan=plan.Id,Status=plan.Status,AdminUrl="http://localhost:5127/Admin/Supervision/Plans/"+plan.Id,LecturerUrl="http://localhost:5127/Lecturer/Supervision/Plans/"+plan.Id,ExistingRowsPreserved=true},new JsonSerializerOptions{WriteIndented=true}));
+        Console.WriteLine("PASS owner acceptance: real proposal prepared; existing rows preserved; no main writes");
     }
 }

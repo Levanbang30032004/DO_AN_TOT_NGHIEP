@@ -1,5 +1,113 @@
 # FIXLAB-03: bàn giao phần điều chuyển preview — 05/12/2026
 
+## Chuẩn bị vận hành từ cca73e2 — 08/12/2026
+
+Đã bổ sung cấu hình Trial/Production với kiểm SQL/môi trường/đường dẫn/
+key ring và định danh kho mã hóa; main mặc định tắt. Menu Lecturer có số
+phương án cần phản hồi, danh mục Admin/Lecturer tìm kiếm/lọc/phân trang,
+tên đợt thực tế và ba thống kê đồng ý/chờ/đề nghị sửa. Phiên bản cũ không
+được hiển thị như phương án chính thức mới của giảng viên đã rời phạm vi.
+Lỗi kho không làm mất trang xem phân công chính thức; badge báo cần kiểm tra.
+
+Đã sửa lỗi thật: NotificationService trước đây loại bỏ đường dẫn kết quả
+`/Student/Supervision` và `/Lecturer/Supervision`. Nay chỉ nhận đúng đường
+dẫn và vai trò tương ứng; không nới sang URL tùy ý. Thuật toán GPA-01 giữ nguyên.
+
+Build cuối0 lỗi/0 cảnh báo. Kết quả mới, không cộng với các bộ lịch sử:
+
+| Phạm vi mới | Kết quả thực tế |
+| --- | --- |
+| Cấu hình triển khai | 20/20: sai boolean/mode/SQL/môi trường/keys/public path bị chặn; Trial không thể bật main; Production cần căn cứ riêng; gắn binding giữ hash event cũ |
+| Chrome end-to-end hai học phần | 39/39: menu, yêu cầu sửa, phiên bản mới, đồng ý lại, phản hồi cũ/chốt trùng bị chặn; Student không thấy dự kiến, nhận thông báo thật và mở được kết quả |
+| SQL, tệp và khôi phục | 47/47: từng enrollment khớp phương án đã đồng ý, giữ phân công cố định/GPA thiếu/quota; checkpoint Committing của cả hai module được khôi phục hai lần không ghi SQL/thông báo lặp; kho lỗi không phá trang chính thức |
+| Chrome sau restart process | 34/34: Admin/Lecturer của hai học phần ở1440/1366/1024px; tên đợt, lọc, trạng thái/phiên bản/phản hồi, Student và liên kết thông báo bền vững; không lỗi JS/CSS |
+| Bàn giao nháp mới | 9/9 chỉ đọc: Admin có nút gửi thật; Lecturer không thấy nháp chưa gửi, Student chưa có GVHD ở đợt mới; không bỏ bước lấy đồng ý |
+| Main SELECT-only | 41 bảng giữ hash,40 nghiệp vụ +sysdiagrams;318=158 School+160 Auto,3 thiếu GPA chưa phân công, khóa luận#2 Draft |
+
+Đợt thực tập#214 đã chốt24 người, khóa luận#109 đã chốt6; mỗi đợt giữ1
+phân công có sẵn và3 thiếu GPA chưa phân công. Mỗi phương án có2 phiên bản,
+4 phản hồi; Student kiểm thử nhận đúng2 thông báo mới, mỗi học phần1 thông
+báo sau chốt. Không chạy lại native34/34 và kho7/7 cũ khi phần tương ứng
+không đổi; kiểm khôi phục hẹp mới đã bao gồm binding. Lượt restart đầu
+dừng do selector trùng toast ẩn, đã sửa selector và kiểm lại; giữ bằng chứng
+`restart-selector-first-attempt.json`, không có thao tác nghiệp vụ lặp.
+
+Bằng chứng mới tại Git root `.qa/test-results/fixlab03-readiness-20261208`:
+`deployment-checks.json`, `chrome.json`, `sql-before.json`, `sql-after.json`,
+`restart-chrome.json`, `handover-chrome.json`, `browser-completed.json`,
+`owner-readiness.json`. Ảnh thật: `admin-response-statistics.png`,
+`admin-thesis-1440.png`, `admin-thesis-1024.png`, `lecturer1-thesis-1366.png`,
+`student-actual-notification.png`, `owner-draft-ready.png`.
+
+### Trực tiếp nghiệm thu bản mới
+
+Hai đợt đã kiểm xong được giữ nguyên. Để chủ dự án tự thao tác từ bước gửi,
+đã chuẩn bị riêng **thực tập#215 — [TEST FIXLAB-03 FILE READINESS-OWNER]**:
+27 đăng ký tổng hợp có sẵn,1 phân công cố định,23 dự kiến,3 thiếu GPA;
+hai quota14. Phương án còn **Draft**, chưa gửi/chốt,0 phản hồi. Bổ sung qua
+service trong DB tổng hợp hiện có, không tạo tài khoản/DB, sửa GPA hoặc
+reset đợt khác; đối chiếu giữ nguyên mọi bản ghi có trước.
+
+- Đăng nhập/menu Admin: http://localhost:5127/Admin/Supervision/Plans
+- Nháp mới: http://localhost:5127/Admin/Supervision/Plans/6893e5ad-27a8-44be-8266-21f7695ba781
+- Menu Lecturer: http://localhost:5127/Lecturer/Supervision/Plans
+- Student: http://localhost:5127/Student/Supervision và http://localhost:5127/Notifications
+- Lịch sử đã kiểm: #214 `bdc6aaba-9557-45aa-943b-e4637e4da0b8`;
+  khóa luận#109 `66c21961-fa42-48ea-be8d-cbf1b229f3e2`.
+
+Tài khoản bốn phiên Admin/Lecturer1/Lecturer2/Student vẫn ở tệp riêng có
+ACL ngoài Git: `F:\DO_AN_TOT_NGHIEP\.qa\fixlab03-workflow-20261208\logins.json`.
+Student hiện là hồ sơ002 để kiểm kết quả mới; không reset mật khẩu. Dùng
+các hồ sơ Chrome riêng hoặc đăng xuất khi đổi vai.
+
+1. Admin vào **Phương án và phản hồi**, tìm `READINESS-OWNER`, mở bản nháp.
+   Xem roster/quota/biểu đồ và chọn **Gửi phương án cho giảng viên**.
+2. Lecturer1 vào **Phương án cần phản hồi** từ menu, mở đợt#215, chọn đề
+   nghị điều chỉnh và nhập lý do. Lecturer2 có thể gửi đồng ý.
+3. Admin tải lại, xem thống kê/nội dung phản hồi; đổi chéo SV giữa hai GV
+   để giữ quota, nhập lý do và **Lưu phiên bản điều chỉnh**, sau đó gửi lại.
+4. Hai Lecturer tải lại đúng bản mới, gửi đồng ý lại. Admin kiểm đủ đồng ý,
+   chốt qua hộp thoại rồi mở **Xem kết quả chính thức**.
+5. Student kiểm **Thông báo của tôi**, mở liên kết kết quả, tìm đợt#215.
+   Không xóa phân công hay sửa GPA để trình diễn lại.
+
+Host thử được giữ phục vụ nghiệm thu:5107 chỉ đọc/main workflow tắt;
+5127 cho phép riêng workflow tổng hợp. Công cụ start/stop tiếp tục đối
+chiếu resource, source/binary hash, PID/command line và cả hai cổng.
+Biên nhận cuối `handover-verdict.json`: PID1860 khớp cả hai cổng và hash
+source/binary. RAM đầu2,06 GiB, trước Chrome2,30 GiB sau khi chủ dự án giải
+phóng, cuối1,40 GiB; C/F đầu103,97/44,14 GiB, cuối103,62/44,14 GiB. Có lúc
+RAM xuống0,92 GiB nên guard đã dừng trước build/host; không đóng ứng dụng
+người dùng hoặc hạ ngưỡng. Tái sử dụng artifacts chung, không tạo output
+lớn mới, không dọn dữ liệu/kho/keys. Chưa stage/commit/push.
+
+### Nhóm mã nguồn thay đổi trong lượt này
+
+- `SupervisionWorkflowDeployment.cs`, `SupervisionWorkflowStore.cs`,
+  `SupervisionService.Workflow.cs`, `SupervisionService.cs`: readiness,
+  binding môi trường, tên đợt thật, đếm phản hồi/menu và nhãn phiên bản cũ.
+- `SupervisionWorkflowModels.cs`, `SupervisionPlansController.cs`, Razor
+  Admin/Lecturer/partial `_PlanFilters`, `_DashboardSidebar`,
+  `supervision-workflow.css`, `supervision-catalog.js`: giao diện đồng bộ.
+- `NotificationService.cs`: chỉ cho đúng vai trò mở liên kết phân công.
+- `Program.cs`, `appsettings.json`: DI và cấu hình mặc định tắt; không có
+  connection string trong mẫu `fixlab03.production.example.json`.
+- Công cụ Gv03: factory/host/CLI phù hợp guard mới; kiểm cấu hình, fixture
+  khóa luận, SQL/khôi phục và ba kịch bản Chrome có phạm vi.
+
+### Phần còn thiếu trước main
+
+Chờ chủ dự án nghiệm thu và phê duyệt **kích hoạt riêng**. Sau đó cần đối
+chiếu tài khoản chạy thật, ACL/DPAPI, kho/keys bền vững riêng và checkpoint
+backup SQL+tệp+keys đã kiểm chứng. Chưa kiểm restore toàn bộ SQL hoặc
+chuyển keys sang máy/tài khoản Windows khác; kiểm hiện tại là khôi phục
+checkpoint tệp và đối chiếu trên SQL tổng hợp cùng máy. Không dùng kết quả
+đó để khẳng định đã triển khai hoặc đã phục hồi main.
+
+Xem [điều kiện kích hoạt riêng, cấu hình mẫu và khôi phục](fixlab03-production-readiness.md).
+**Chưa nghiệm thu FIXLAB-03, chưa bật main, chưa sang FIXLAB-04.** Phần bên
+dưới là biên nhận lượt thử đầu08/12, không thay kết quả cập nhật tại mục này.
+
 ## Thử nghiệm gửi phương án, phản hồi và chốt — 08/12/2026
 
 **Đã triển khai và kiểm kỹ thuật trên DB tổng hợp; chờ chủ dự án nghiệm thu

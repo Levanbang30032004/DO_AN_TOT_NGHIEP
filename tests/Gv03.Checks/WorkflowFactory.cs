@@ -30,7 +30,10 @@ internal sealed class WorkflowFactory(string connection,string? draftDirectory=n
         builder.UseEnvironment("Development").UseContentRoot(Directory.GetCurrentDirectory());
         builder.ConfigureAppConfiguration((_,c)=>c.AddInMemoryCollection(new Dictionary<string,string?>{
             ["ConnectionStrings:DefaultConnection"]=connection,["Stage3:Enabled"]="true",["Supervision:Workflow:Enabled"]="true",["Supervision:DraftDirectory"]=draftDirectory??Private,
-            ["Account:DataProtectionKeyDirectory"]=null,["Notifications:Reminders:Enabled"]="false",["Email:Provider"]="DevMail"}));
+            ["Supervision:Workflow:Mode"]="Trial",["Supervision:Workflow:DeploymentId"]="fixlab03-shared-20261208",
+            ["Supervision:Workflow:ExpectedServer"]=new SqlConnectionStringBuilder(connection).DataSource,["Supervision:Workflow:ExpectedDatabase"]="DO_AN_STAGE1_TEST_STAGE3_20261128",
+            ["Supervision:Workflow:ExpectedEnvironment"]="Development",["Supervision:Workflow:ProtectionApplication"]="DoAnTotNghiep.FIXLAB03.Trial",
+            ["Account:DataProtectionApplicationName"]="DoAnTotNghiep.FIXLAB03.Trial",["Account:DataProtectionKeyDirectory"]=Path.Combine(Folder,"private-keys"),["Notifications:Reminders:Enabled"]="false",["Email:Provider"]="DevMail"}));
         builder.ConfigureLogging(l=>{l.ClearProviders();l.AddProvider(new FixlabSqlFailureLogger());});
         builder.ConfigureTestServices(services=>{
             services.RemoveAll<DoAnDbContext>();services.RemoveAll<DbContextOptions<DoAnDbContext>>();services.RemoveAll<IDbContextOptionsConfiguration<DoAnDbContext>>();

@@ -1,0 +1,4 @@
+@model DoAnTotNghiep.Features.Shared.Services.WorkflowReadiness
+@{ViewData["Title"]="Trạng thái triển khai phương án";}
+@section Styles{<link rel="stylesheet" href="~/css/supervision-workflow.css" asp-append-version="true" />}
+<div class="workflow-page"><h1>Trạng thái triển khai workflow</h1><section class="workflow-card"><h2>@(Model.Enabled?"Đã khớp cấu hình môi trường":"Chưa kích hoạt")</h2><p role="status">@Model.Message</p><p>Môi trường: <strong>@Model.Mode</strong> · Định danh: <strong>@(string.IsNullOrEmpty(Model.DeploymentId)?"Chưa cấu hình":Model.DeploymentId)</strong></p><p>Trang này chỉ kiểm cấu hình. Không thay đổi trạng thái kích hoạt, database, kho phương án hoặc khóa mã hóa.</p><a class="btn btn-default" href="/Admin/Supervision">Quay lại phân công</a>@if(Model.Enabled){<a class="btn btn-success" href="/Admin/Supervision/Plans">Mở phương án và phản hồi</a>}</section></div>

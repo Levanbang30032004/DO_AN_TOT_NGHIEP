@@ -2,6 +2,21 @@
 
 ## Trạng thái hiện hành — 08/12/2026
 
+**Lượt chuẩn bị vận hành từ `cca73e2`:** bổ sung menu/badge Lecturer,
+danh mục phương án tìm/lọc/phân trang, tên đợt thực và thống kê phản hồi;
+sửa URL thông báo kết quả. Thay giới hạn DB hardcode bằng cấu hình
+Trial/Production có guard SQL/môi trường/kho/keys/DeploymentId và căn cứ
+kích hoạt riêng. Mặc định main tắt. Build0 lỗi/0 cảnh báo, kiểm guard20/20,
+Chrome hai học phần39/39, SQL/khôi phục47/47, restart Chrome34/34 và bàn
+giao nháp mới9/9. Desktop1440/1366/1024px, không lỗi JS/CSS. #214 đã chốt24,
+khóa luận#109 chốt6; giữ quota/phân công cố định/3 thiếu GPA mỗi đợt.
+Student nhận đúng2 thông báo thật. #215 còn Draft để chủ dự án tự thao tác,
+không reset các đợt đã chốt, tạo DB/GPA/schema. Main41 bảng giữ hash,
+40 nghiệp vụ và318 phân công còn nguyên. Xem
+[bàn giao mới nhất](fixlab03-handover.md) và
+[điều kiện đưa vào main](fixlab03-production-readiness.md).
+Chưa nghiệm thu FIXLAB-03 và chưa tiếp tục FIXLAB-04.
+
 **FIXLAB-02 R2: đã nghiệm thu chính thức**, theo xác nhận trực tiếp của chủ
 dự án tại commit `0e3c2625d6662670e5d71ff8aacc5e0d4c612f1c`. Giữ GPA-01;
 không làm lại hoặc chạy lại bộ kiểm đã đạt khi không có lỗi mới.
@@ -13,7 +28,8 @@ DataProtection/kho riêng tư hiện có, phương án/phiên bản/phản hồi
 giữ school-plan.dat. Chỉ thử trên DB tổng hợp; chưa bật main trước kiểm đạt
 và nghiệm thu riêng. Không đổi schema hoặc dùng sai AuditLogs/Notifications.
 Native34/34, kiểm kho7/7, Chrome19/19 và kiểm hẹp sau restart14/14. Đợt tổng
-hợp#213 đã chốt24 người/3 thiếu GPA; #214 đang gửi để chủ dự án thao tác thật.
+hợp#213 là bằng chứng cũ; #214 và#109 đã kiểm xong, #215 để chủ dự án thao
+tác thật theo biên nhận chuẩn bị vận hành phía trên.
 Main318 và40 bảng nghiệp vụ giữ nguyên. Xem [URL và hướng dẫn](fixlab03-handover.md).
 Không coi thử nghiệm đã được nghiệm thu hoặc bật main. Giữ dữ liệu chính
 thức; không stage/commit/push. Các trạng thái chờ nghiệm thu/tạm dừng ở mục

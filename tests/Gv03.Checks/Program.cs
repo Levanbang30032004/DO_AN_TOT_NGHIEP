@@ -30,6 +30,10 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--fixlab03-deployment-checks"})){await WorkflowDeploymentChecks();return;}
+    if(args.Length==2&&args[0]=="--fixlab03-readiness-sql"&&args[1] is "before" or "after"){await WorkflowReadinessSql(args[1]);return;}
+    if(args.SequenceEqual(new[]{"--fixlab03-readiness-prepare","--allow-test-database-writes"})){await WorkflowPrepareThesis();return;}
+    if(args.SequenceEqual(new[]{"--fixlab03-readiness-owner","--allow-test-database-writes"})){await WorkflowPrepareAcceptance("readiness-owner",false);return;}
     if(args.SequenceEqual(new[]{"--fixlab03-workflow-native","--allow-test-database-writes"})){await WorkflowNative();return;}
     if(args.SequenceEqual(new[]{"--fixlab03-workflow-host","--allow-test-database-writes","--keep-running"})){await WorkflowHost();return;}
     if(args.SequenceEqual(new[]{"--fixlab03-workflow-browser-verify"})){await WorkflowBrowserVerify();return;}

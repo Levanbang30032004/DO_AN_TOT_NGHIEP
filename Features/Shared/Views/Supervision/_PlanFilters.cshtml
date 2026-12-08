@@ -1,0 +1,7 @@
+<div class="workflow-catalog-tools" data-catalog-tools hidden><div class="supervision-list-filters">
+<label>Tìm phương án<input type="search" class="form-control" data-catalog-search placeholder="Tên đợt, căn cứ hoặc mã phương án" /></label>
+<label>Học phần<select class="form-control" data-catalog-module><option value="">Tất cả học phần</option><option value="Internship">Thực tập</option><option value="Thesis">Khóa luận</option></select></label>
+<label>Đợt<select class="form-control" data-catalog-round><option value="">Tất cả đợt</option></select></label>
+<label>Trạng thái<select class="form-control" data-catalog-status><option value="">Tất cả trạng thái</option><option value="Draft">Bản nháp</option><option value="Sent">Đang lấy phản hồi</option>@if(Context.Request.Path.StartsWithSegments("/Lecturer")){<option value="Pending">Cần tôi phản hồi</option>}<option value="Committed">Đã chốt</option><option value="RecoveryRequired">Cần đối chiếu</option><option value="Committing">Đang đối chiếu lần chốt</option></select></label>
+<button type="button" class="btn btn-default" data-catalog-reset>Xóa bộ lọc</button></div>
+<div class="supervision-list-footer"><p role="status" data-catalog-count></p><nav class="supervision-list-pagination" aria-label="Phân trang phương án"><button type="button" class="btn btn-default" data-catalog-prev>Trước</button><span data-catalog-page></span><button type="button" class="btn btn-default" data-catalog-next>Sau</button></nav></div></div>

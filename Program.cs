@@ -68,6 +68,7 @@ builder.Services.AddScoped<SupervisionService>();
 builder.Services.AddSingleton<SupervisionPreviewStore>();
 builder.Services.AddScoped<SupervisionDraftStore>();
 builder.Services.AddSingleton<SupervisionWorkflowStore>();
+builder.Services.AddSingleton<SupervisionWorkflowDeployment>();
 builder.Services.AddSingleton<ISupervisionWorkflowFaults,NoSupervisionWorkflowFaults>();
 builder.Services.AddScoped<ThesisTopicService>();
 builder.Services.AddScoped<ThesisEligibilityPolicy>();
@@ -110,7 +111,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<StudentImportStore>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<StudentHandoverStore>();
-var protection = builder.Services.AddDataProtection().SetApplicationName("DoAnTotNghiep");
+var protection = builder.Services.AddDataProtection().SetApplicationName(builder.Configuration["Account:DataProtectionApplicationName"]??"DoAnTotNghiep");
 if (builder.Configuration["Account:DataProtectionKeyDirectory"] is string keyDirectory)
 {
     protection.PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));

@@ -3,8 +3,11 @@
 Chủ dự án phê duyệt thử nghiệm bằng tệp mã hóa theo
 [quyết định lưu trữ](fixlab03-storage-review.md). Thử trên
 `DO_AN_STAGE1_TEST_STAGE3_20261128`; cờ `Supervision:Workflow:Enabled` mặc
-định tắt. Service còn kiểm đúng tên DB tổng hợp: bật nhầm cờ trên main vẫn
-không mở nghiệp vụ mới. Chưa triển khai/bật main trước nghiệm thu riêng.
+định tắt. Cấu hình triển khai nay phân biệt Trial/Production, gắn đúng SQL,
+môi trường, DeploymentId, đường dẫn riêng tư và key ring bền vững. Trial
+không thể bật trên main; Production còn cần cờ và căn cứ kích hoạt riêng.
+Chưa triển khai/bật main trước nghiệm thu và phê duyệt riêng. Xem
+[cấu hình triển khai, vô hiệu hóa và điều kiện còn thiếu](fixlab03-production-readiness.md).
 
 ## Luồng sử dụng
 
@@ -35,6 +38,12 @@ bảo vệ, có sequence và hash nối tệp trước. Tệp tạm được flu
 đổi tên nguyên tử trong cùng thư mục; không ghi đè event đã có. Hạn mức event,
 phiên bản, dung lượng được kiểm. Không đặt kho dưới wwwroot; từ chối reparse
 point ở các thành phần đường dẫn. File tạm mồ côi không được đọc thành event.
+
+`plans/deployment.dat` mã hóa định danh môi trường, SQL, ứng dụng bảo vệ,
+đường dẫn kho và keys. Giữ tệp này trong backup cùng toàn bộ event; sai định
+danh sẽ bị chặn. Kho Trial cũ đã được tiếp nhận qua công cụ cục bộ sau khi
+kiểm chuỗi/hash, không ghi lại các event. Không xóa binding để chuyển kho
+tổng hợp sang main. Cập nhật binary không được thay đường dẫn/DeploymentId.
 
 Mọi mutation lấy khóa tệp theo đợt trước, sau đó SQL Serializable và khóa
 Supervision hiện có. Đọc lại sequence dưới khóa để ngăn form cũ và đồng thời.

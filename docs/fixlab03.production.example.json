@@ -1,0 +1,22 @@
+{
+  "Account": {
+    "DataProtectionApplicationName": "DoAnTotNghiep",
+    "DataProtectionKeyDirectory": "F:\\FIXLAB_DATA\\main\\keys"
+  },
+  "Supervision": {
+    "DraftDirectory": "F:\\FIXLAB_DATA\\main\\supervision",
+    "Workflow": {
+      "Enabled": false,
+      "Mode": "Production",
+      "DeploymentId": "fixlab-main-approved-deployment",
+      "ExpectedServer": "REPLACE_WITH_VERIFIED_SQL_SERVER",
+      "ExpectedDatabase": "DO_AN_TOT_NGHIEP",
+      "ExpectedEnvironment": "Production",
+      "ProtectionApplication": "DoAnTotNghiep",
+      "ProductionActivation": {
+        "Approved": false,
+        "Reference": ""
+      }
+    }
+  }
+}
