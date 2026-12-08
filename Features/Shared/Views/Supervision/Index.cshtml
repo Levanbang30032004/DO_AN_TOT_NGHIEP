@@ -1,6 +1,8 @@
 @model IReadOnlyList<DoAnTotNghiep.Areas.Admin.ViewModels.MySupervisionRow>
+@inject DoAnTotNghiep.Areas.Admin.Services.SupervisionService Supervision
 @{Layout="~/Views/Shared/_DashboardLayout.cshtml";ViewData["Title"]="Giảng viên hướng dẫn";}
 <h1>@(User.IsInRole(AppRoles.Lecturer)?"Sinh viên được phân công hướng dẫn":"Giảng viên hướng dẫn của tôi")</h1>
+@if(User.IsInRole(AppRoles.Lecturer)&&Supervision.WorkflowTrialEnabled){<p><a class="btn btn-success" href="/Lecturer/Supervision/Plans">Xem phương án dự kiến và phản hồi</a></p>}
 <p>Phân công dự kiến được trình bày riêng theo nguồn nhà trường, chưa xác nhận điều kiện học phần hoặc quyền thực hiện.</p>
 <div class="x_panel"><div class="table-responsive"><table class="table table-striped"><thead><tr><th>Sinh viên / lớp</th><th>Học phần / đợt</th><th>Giảng viên / liên hệ</th><th>Trạng thái</th></tr></thead><tbody>
 @foreach(var r in Model){<tr><td>@r.StudentCode · @r.StudentName<br /><small>@r.ClassName</small></td><td>@r.Module<br />@r.Round</td><td>@(r.LecturerName??"Chưa phân công")<br />@r.Email<br />@r.Phone</td><td><span class="label @(r.Official?"label-success":"label-default")">@(r.Official?"Danh sách chính thức":"Dự kiến")</span><p>@r.Status</p></td></tr>}

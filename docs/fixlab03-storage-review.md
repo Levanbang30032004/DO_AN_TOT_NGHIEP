@@ -1,5 +1,21 @@
 # FIXLAB-03: đối chiếu lưu trữ và phạm vi triển khai — 05/12/2026
 
+## Phê duyệt thử nghiệm chính thức — 07/12/2026
+
+Chủ dự án chính thức phê duyệt phương án **tệp mã hóa** trong tài liệu này:
+mở rộng kho riêng tư hiện có bằng DataProtection để lưu phương án, phiên
+bản và phản hồi GV. Được triển khai luồng Admin gửi/điều chỉnh/gửi lại/chốt
+và GV xem/đồng ý/đề nghị điều chỉnh; Student chỉ nhận kết quả sau chốt.
+Không hỏi lại quyền thử nghiệm này. Không ghi đè school-plan.dat, không dùng
+AuditLogs/Notifications làm kho nghiệp vụ; giữ40 bảng và318 phân công main.
+
+Chỉ thử nghiệm trên DB tổng hợp hiện có; **chưa bật trên main** cho đến khi
+kiểm thử đạt và chủ dự án nghiệm thu riêng. Phải kiểm quyền, đồng thời,
+restart/khôi phục và ranh giới commit SQL/tệp; không bảo đảm an toàn thì
+dừng riêng phần này và báo nguyên nhân. Giao diện desktop/laptop, không
+phát triển riêng mobile, không stage/commit/push. Các mục chờ chọn phạm vi
+phía dưới là lịch sử trước phê duyệt, không còn là yêu cầu xin phép lại.
+
 FIXLAB-02 đã triển khai; lượt tiếp theo giữ nguyên 40 bảng nghiệp vụ theo
 kế hoạch đã được chủ dự án xác nhận. Báo cáo này không cấp quyền sửa schema.
 

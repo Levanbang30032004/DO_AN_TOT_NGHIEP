@@ -31,7 +31,7 @@ else{
 <div class="supervision-bands" aria-label="Khoảng GPA minh họa"><span>2.0–&lt;2.5 <b>@r.Band2</b></span><span>2.5–&lt;3.0 <b>@r.Band25</b></span><span>3.0–&lt;3.5 <b>@r.Band3</b></span><span>3.5–4.0 <b>@r.Band35</b></span></div>
 @if(r.Missing>0){<p class="text-warning">@r.Missing sinh viên chưa có GPA hợp lệ; vẫn giữ tải chính thức.</p>}
 <details class="supervision-roster" data-student-list data-page-size="5"><summary>Xem @r.Count sinh viên @(Model.Preview?"và lý do lựa chọn":"được phân công")</summary>
-<partial name="_StudentFilters" model='@("Roster")' />
+<partial name="~/Areas/Admin/Views/Supervision/_StudentFilters.cshtml" model='@("Roster")' />
 @if(r.Count==0){<p class="supervision-empty">Chưa có sinh viên được phân công.</p>}else{<ul>@foreach(var s in r.Students){<li data-student-row data-code="@s.Code" data-name="@s.Name" data-state="@(s.Proposed?"Proposed":"Official")" data-gpa="@s.Gpa?.ToString(CultureInfo.InvariantCulture)"><div><strong>@s.Name</strong><span>@s.Code · @s.ClassName</span>@if(s.Proposed){<small class="supervision-proposed">Dự kiến · chưa chính thức</small>}else{<small>Giữ phân công chính thức</small>}</div><b>GPA @N(s.Gpa)</b>@if(s.Explanation!=null){<p>@s.Explanation</p>}</li>}</ul>}
 </details></article>}
 </div><p class="supervision-chart-note">Các khoảng GPA chỉ dùng để so sánh phân bố, không phải quy chế xếp loại của nhà trường.</p>}

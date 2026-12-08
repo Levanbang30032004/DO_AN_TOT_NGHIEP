@@ -67,6 +67,8 @@ builder.Services.AddScoped<CourseEnrollmentService>();
 builder.Services.AddScoped<SupervisionService>();
 builder.Services.AddSingleton<SupervisionPreviewStore>();
 builder.Services.AddScoped<SupervisionDraftStore>();
+builder.Services.AddSingleton<SupervisionWorkflowStore>();
+builder.Services.AddSingleton<ISupervisionWorkflowFaults,NoSupervisionWorkflowFaults>();
 builder.Services.AddScoped<ThesisTopicService>();
 builder.Services.AddScoped<ThesisEligibilityPolicy>();
 builder.Services.AddScoped<ThesisGroupService>();

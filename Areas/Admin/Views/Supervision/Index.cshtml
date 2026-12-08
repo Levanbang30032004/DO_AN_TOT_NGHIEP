@@ -1,10 +1,12 @@
 @model DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionPage
+@inject DoAnTotNghiep.Areas.Admin.Services.SupervisionService Supervision
 @{ViewData["Title"]="Phân công giảng viên hướng dẫn";var canPrepare=Model.RoundId>0&&Model.RoundStatus is "Open" or "InProgress" or "Defense";}
 @section Styles {<link rel="stylesheet" href="~/css/supervision.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/supervision-details.css" asp-append-version="true" />}
 @section Scripts {<script src="~/js/supervision.js" asp-append-version="true"></script><script src="~/js/supervision-lists.js" asp-append-version="true"></script>}
 <div class="supervision-page">
 <div class="page-title"><div class="title_left"><h1>Phân công giảng viên hướng dẫn</h1></div></div><div class="clearfix"></div>
 <p class="text-muted">Quản lý giảng viên hướng dẫn theo danh sách học phần đã tiếp nhận và từng đợt.</p>
+@if(Supervision.WorkflowTrialEnabled){<p><a class="btn btn-default" href="/Admin/Supervision/Plans">Phương án đã lưu và phản hồi giảng viên</a></p>}
 <ol class="supervision-steps" aria-label="Quy trình phân công"><li class="active"><span>1</span> Chọn đợt và kiểm tra tải</li><li><span>2</span> Xem phương án dự kiến</li><li><span>3</span> Admin xác nhận chính thức</li></ol>
 @if(Model.RoundId>0){
 <section class="supervision-context" aria-label="Phạm vi học phần"><div><span class="supervision-eyebrow">@(Model.Module=="Internship"?"Thực tập":"Khóa luận") · Đợt #@Model.RoundId</span><h2>@Model.Rounds.Single(r=>r.Id==Model.RoundId).Name</h2><p>@(Model.OfficialStudents>0?"Danh sách học phần đã được tiếp nhận. Phân công giảng viên được xác nhận riêng sau khi kiểm tra điều kiện và định mức.":"Đợt này chưa có danh sách học phần đã tiếp nhận. Chuẩn bị và xác nhận danh sách trước khi phân công giảng viên.")</p></div><a class="btn btn-default" href="/Admin/CourseEnrollments/List?module=@Model.Module&amp;roundId=@Model.RoundId">Xem danh sách học phần</a></section>
@@ -46,13 +48,14 @@ else{<p class="supervision-notice">Đợt chưa ở trạng thái cho phép phâ
 @foreach(var r in Model.Rows){<tr><td><input type="checkbox" name="StudentIds" value="@r.Id" aria-label="Chọn @r.Code" /></td><td><strong>@r.Code</strong><br />@r.Name<br /><small>@r.ClassName</small></td><td>@(r.Gpa?.ToString("0.00")??"Chưa có")</td><td>@(r.LecturerName??"Chưa phân công")<br /><small>@(r.Source=="School"?"Theo PDF nhà trường":r.Source=="DemoAuto"?"Gợi ý đã lưu · chưa xác nhận":r.Source=="Existing"?"Giữ phân công cũ":r.Source)</small></td><td><span class="label @(r.Status=="Official"?"label-success":"label-default")">@(r.Status=="Official"?"Chính thức":r.Status=="Draft"?"Dự kiến":"Chưa phân công")</span><p>@r.Reason</p>@if(r.EnrollmentId>0){<a href="/Admin/Supervision/History/@r.EnrollmentId">Lịch sử điều chỉnh</a>}</td></tr>}
 @if(Model.Rows.Count==0){<tr><td colspan="5">Chưa có sinh viên trong phạm vi đang chọn.</td></tr>}
 </tbody></table></div>
-@if(canPrepare){<fieldset><legend>Phân công thủ công hoặc theo nguồn nhà trường</legend><div class="supervision-filters">
+@if(canPrepare&&!Supervision.WorkflowTrialEnabled){<fieldset><legend>Phân công thủ công hoặc theo nguồn nhà trường</legend><div class="supervision-filters">
 <label>Hình thức<select name="Mode" class="form-control"><option value="Manual">Thủ công · sinh viên đã chọn</option><option value="SchoolPlan">Theo nguồn PDF đã đối chiếu</option><option value="School">Nhập Excel nhà trường</option></select></label>
 <label>Giảng viên (thủ công)<select name="LecturerId" class="form-control"><option value="0">Chọn giảng viên</option>@foreach(var l in Model.Lecturers){<option value="@l.Id">@l.Code · @l.Name</option>}</select></label>
 <label>Excel<input type="file" name="File" accept=".xlsx" class="form-control" /></label>
 <label>Nguồn / quyết định<input name="Reference" required maxlength="220" class="form-control" /></label>
 <label>Lý do<input name="Reason" required minlength="3" maxlength="500" class="form-control" /></label></div>
 <label><input type="checkbox" name="ReplaceExisting" value="true" /> Điều chỉnh phân công đã có theo lý do trên (không áp dụng tự động)</label><p><a href="@Url.Action("Template",new{module=Model.Module,roundId=Model.RoundId})">Tải mẫu Excel</a></p><button class="btn btn-success">Xem trước và kiểm tra điều kiện</button></fieldset>}
+@if(canPrepare&&Supervision.WorkflowTrialEnabled){<p class="supervision-notice">Đợt thử nghiệm dùng phương án GPA-01 đã lưu để lấy phản hồi. Điều chuyển thủ công được thực hiện trong phương án trước khi gửi lại; phân công chính thức cũ được giữ nguyên.</p>}
 </form>
 <nav aria-label="Phân trang sinh viên"><ul class="pagination">@for(var p=Math.Max(1,Model.Page-2);p<=Math.Min(Model.Pages,Model.Page+2);p++){<li class="@(p==Model.Page?"active":"")"><a href="@Url.Action("Index",new{module=Model.Module,roundId=Model.RoundId,search=Model.Search,filter=Model.Filter,lecturerId=Model.LecturerId,page=p})" aria-current="@(p==Model.Page?"page":null)">@p</a></li>}</ul></nav>
 </div></div></div>

@@ -1,0 +1,7 @@
+@model IReadOnlyList<DoAnTotNghiep.Areas.Admin.ViewModels.LecturerPlanRow>
+@using DoAnTotNghiep.Areas.Admin.ViewModels
+@{Layout="~/Views/Shared/_DashboardLayout.cshtml";ViewData["Title"]="Phương án hướng dẫn dự kiến";}
+@section Styles{<link rel="stylesheet" href="~/css/supervision-workflow.css" asp-append-version="true" />}
+<div class="workflow-page"><header class="workflow-heading"><div><span class="workflow-eyebrow">Giảng viên hướng dẫn</span><h1>Phương án cần phản hồi</h1><p>Xem sinh viên dự kiến và trao đổi với nhà trường trước khi chốt.</p></div><a class="btn btn-default" href="/Lecturer/Supervision">Danh sách chính thức</a></header>
+@if(Model.Count==0){<section class="workflow-card"><h2>Chưa nhận phương án</h2><p>Khi Admin gửi phương án có sinh viên thuộc phạm vi của bạn, danh sách sẽ xuất hiện tại đây.</p></section>}
+@foreach(var row in Model){<article class="workflow-card workflow-plan-row"><div><span class="workflow-eyebrow">@(row.Module=="Internship"?"Thực tập":"Khóa luận") · Đợt #@row.RoundId</span><h2>@row.Students sinh viên dự kiến · Phiên bản @row.Version</h2><p>@WorkflowText.Status(row.Status) · @WorkflowText.Decision(row.Decision)</p></div><a class="btn btn-success" href="/Lecturer/Supervision/Plans/@row.Id">Xem và phản hồi</a></article>}</div>

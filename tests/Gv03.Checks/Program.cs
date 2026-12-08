@@ -30,6 +30,12 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--fixlab03-workflow-native","--allow-test-database-writes"})){await WorkflowNative();return;}
+    if(args.SequenceEqual(new[]{"--fixlab03-workflow-host","--allow-test-database-writes","--keep-running"})){await WorkflowHost();return;}
+    if(args.SequenceEqual(new[]{"--fixlab03-workflow-browser-verify"})){await WorkflowBrowserVerify();return;}
+    if(args.SequenceEqual(new[]{"--fixlab03-workflow-prepare-acceptance","--allow-test-database-writes"})){await WorkflowPrepareAcceptance();return;}
+    if(args.SequenceEqual(new[]{"--fixlab03-workflow-storage-checks"})){await WorkflowStorageChecks();return;}
+    if(args.Length==2&&args[0]=="--fixlab03-workflow-lock-probe"&&int.TryParse(args[1],out var workflowLockRound)&&workflowLockRound>0){if(WorkflowLockProbe(workflowLockRound)!=0)throw new InvalidOperationException("Cross-process lock was not enforced");return;}
     if(args.SequenceEqual(new[]{"--fixlab02-acceptance-host","--keep-running-read-only"})){await Fixlab02Acceptance.Run();return;}
     if(args.SequenceEqual(new[]{"--fixlab02-acceptance-unit"})){FixlabUnit("fixlab02-refinement-20261206");return;}
     if(args.SequenceEqual(new[]{"--fixlab02-refinement-excel"})){await FixlabRefinementExcel();return;}

@@ -1,0 +1,12 @@
+@model IReadOnlyList<DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionPlan>
+@{ViewData["Title"]="Phương án và phản hồi giảng viên";}
+@section Styles{<link rel="stylesheet" href="~/css/supervision-workflow.css" asp-append-version="true" />}
+<div class="workflow-page">
+<div class="workflow-heading"><div><span class="workflow-eyebrow">Phân công hướng dẫn</span><h1>Phương án và phản hồi</h1><p>Theo dõi từng phiên bản từ dự kiến đến quyết định chính thức.</p></div><a class="btn btn-success" href="/Admin/Supervision">Tạo phương án từ danh sách học phần</a></div>
+@if(TempData["WorkflowError"] is string error){<p class="alert alert-warning" role="alert">@error</p>}
+@if(TempData["InternshipSuccess"] is string success){<p class="alert alert-success" role="status">@success</p>}
+<div class="workflow-summary"><div><strong>@Model.Count</strong><span>Phương án đã lưu</span></div><div><strong>@Model.Count(p=>p.Status=="Sent")</strong><span>Đang lấy phản hồi</span></div><div><strong>@Model.Count(p=>p.Status=="Committed")</strong><span>Đã chốt chính thức</span></div></div>
+@if(Model.Count==0){<section class="workflow-card"><h2>Chưa có phương án đã lưu</h2><p>Chọn học phần và đợt, tạo xem trước tự động, kiểm tra các lựa chọn rồi lưu phương án để gửi giảng viên.</p></section>}
+@foreach(var plan in Model){var v=plan.Current;var replies=v.Replies.GroupBy(r=>r.LecturerId).Select(g=>g.Last()).ToArray();var required=v.Preview.Rows.Where(r=>r.Error==null).Select(r=>r.LecturerId).Distinct().Count();
+<article class="workflow-card workflow-plan-row"><div><span class="workflow-eyebrow">@(plan.Module=="Internship"?"Thực tập":"Khóa luận") · Đợt #@plan.RoundId</span><h2>Phương án @plan.Id.ToString("N")[..8] <small>Phiên bản @v.Number</small></h2><p>@v.Preview.Reference</p><p>@v.Preview.Rows.Count(r=>r.Error==null) sinh viên dự kiến · @replies.Length/@required giảng viên đã phản hồi</p></div><div><span class="workflow-status">@DoAnTotNghiep.Areas.Admin.ViewModels.WorkflowText.Status(plan.Status)</span><a class="btn btn-default" href="/Admin/Supervision/Plans/@plan.Id">Mở phương án</a></div></article>}
+</div>

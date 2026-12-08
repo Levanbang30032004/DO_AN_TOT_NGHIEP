@@ -1,13 +1,17 @@
 # Đối chiếu nghiệm thu FIXLAB-02 — cập nhật 07/12/2026
 
-## Kết quả desktop mới nhất trên R2, chờ chủ dự án nghiệm thu
+**Đã nghiệm thu chính thức:** chủ dự án xác nhận FIXLAB-02 R2 tại commit
+`0e3c2625d6662670e5d71ff8aacc5e0d4c612f1c`. Các ghi chú chờ nghiệm thu bên
+dưới là lịch sử trước xác nhận. Tiếp tục FIXLAB-03 theo phạm vi mới.
+
+## Kết quả desktop R2 đã được chủ dự án nghiệm thu
 
 Production khớp commit `973d329d19b7b9f81ace8bcab0d70d5f6cbdadf5`; không sửa
 hoặc kiểm lại allocator GPA-01. Chỉ kiểm desktop/laptop 1440/1366/1024 px,
 không kiểm riêng mobile, giữ responsive đã có. FIXLAB-03 chưa tiếp tục.
 
 **Đã đạt kỹ thuật:** Chrome end-to-end 37/37, kiểm worksheet tải qua giao
-diện 8/8; build công cụ 0 lỗi/0 cảnh báo. Đây chưa phải nghiệm thu chính thức.
+diện 8/8; build công cụ 0 lỗi/0 cảnh báo. Đã được chủ dự án nghiệm thu tại commit nêu trên.
 
 - Excel thực tế: không lọc103, mã chính xác1, chưa phân công3, theo GV9,
   kết hợp1, rỗng0, xuất từ trang2 vẫn103, điều kiện xung đột0. Đã mở worksheet

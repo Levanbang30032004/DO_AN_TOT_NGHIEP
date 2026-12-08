@@ -1,5 +1,24 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
+## Trạng thái hiện hành — 08/12/2026
+
+**FIXLAB-02 R2: đã nghiệm thu chính thức**, theo xác nhận trực tiếp của chủ
+dự án tại commit `0e3c2625d6662670e5d71ff8aacc5e0d4c612f1c`. Giữ GPA-01;
+không làm lại hoặc chạy lại bộ kiểm đã đạt khi không có lỗi mới.
+
+**FIXLAB-03: đã triển khai bản thử nghiệm, chờ nghiệm thu riêng** gửi phương
+án, phản hồi GV và chốt chính thức, backend/frontend desktop đồng bộ. Theo
+đúng [phê duyệt thử nghiệm tệp mã hóa](fixlab03-storage-review.md) mới nhất:
+DataProtection/kho riêng tư hiện có, phương án/phiên bản/phản hồi bền vững,
+giữ school-plan.dat. Chỉ thử trên DB tổng hợp; chưa bật main trước kiểm đạt
+và nghiệm thu riêng. Không đổi schema hoặc dùng sai AuditLogs/Notifications.
+Native34/34, kiểm kho7/7, Chrome19/19 và kiểm hẹp sau restart14/14. Đợt tổng
+hợp#213 đã chốt24 người/3 thiếu GPA; #214 đang gửi để chủ dự án thao tác thật.
+Main318 và40 bảng nghiệp vụ giữ nguyên. Xem [URL và hướng dẫn](fixlab03-handover.md).
+Không coi thử nghiệm đã được nghiệm thu hoặc bật main. Giữ dữ liệu chính
+thức; không stage/commit/push. Các trạng thái chờ nghiệm thu/tạm dừng ở mục
+ngày cũ bên dưới là lịch sử, không thay yêu cầu mới.
+
 **Phạm vi mới nhất 07/12/2026:** ưu tiên desktop/laptop; không phát triển
 hoặc kiểm riêng mobile, giữ responsive sẵn có. FIXLAB-02 R2 từ `973d329`
 cần hoàn tất Chrome desktop, Excel tải thật và luồng điều chuyển nhiều
@@ -12,13 +31,13 @@ main. Chỉ tiếp tục FIXLAB-03 sau khi chủ dự án nghiệm thu FIXLAB-02
 nhiều trang và xác nhận SQL thật đạt. Đợt tổng hợp#211 được thêm đúng phạm
 vi ghi chủ dự án xác nhận,100 phân công/3 GPA thiếu; dữ liệu có trước được
 giữ. Main318 và40 bảng nghiệp vụ giữ nguyên. Xem [biên nhận mới nhất](fixlab02-acceptance-review-20261206.md).
-**FIXLAB-02 chờ chủ dự án nghiệm thu chính thức; FIXLAB-03 chưa tiếp tục.**
+**FIXLAB-02 đã nghiệm thu tại `0e3c262`; FIXLAB-03 tiếp tục theo mục hiện hành.**
 
 Cập nhật ngày 05/12/2026 theo hai tài liệu chủ dự án cung cấp và yêu cầu
 bổ sung giữ nguyên database. Mục tiêu: đơn giản hóa đồ án, làm rõ quy trình
 thực tập/khóa luận và hoàn thiện trải nghiệm trên chức năng hiện có.
 
-## Tiến độ mới nhất: chờ nghiệm thu FIXLAB-02, tạm dừng FIXLAB-03 — 06/12/2026
+## Lịch sử: chờ nghiệm thu FIXLAB-02, tạm dừng FIXLAB-03 — 06/12/2026
 
 **Quyết định phương pháp mới nhất:** chủ dự án giữ thuật toán tham lam
 GPA-01 thực tế đã triển khai, không bắt buộc zíc zắc. Xem [đặc tả GPA-01](fixlab02-gpa01.md).

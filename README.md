@@ -1,5 +1,58 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab03-workflow-20261208:start -->
+## FIXLAB-03: thử nghiệm gửi phương án, phản hồi và chốt — 08/12/2026
+
+Đã triển khai theo phê duyệt tệp mã hóa của chủ dự án: Admin lưu/gửi, xem
+phản hồi, điều chuyển/tạo phiên bản mới/gửi lại; Lecturer xem đúng danh sách,
+đồng ý hoặc đề nghị điều chỉnh có lý do; Admin chốt khi đủ đồng ý đúng phiên
+bản. Student chỉ nhận kết quả sau chốt. Có giao diện desktop navy/mint và
+thao tác thật từ UI tới SQL; không dùng trang mẫu hoặc nút giả để kiểm.
+
+DataProtection bảo vệ event trong kho Supervision hiện có, giữ school-plan.dat.
+Khóa tệp liên tiến trình + SQL Serializable, sequence/requestId chống stale/
+gửi lặp; intent và đối chiếu biên nhận GV03 phục hồi khi SQL đã commit nhưng
+tệp chưa ghi receipt. Không dùng AuditLogs/Notifications làm kho workflow.
+Giữ40 bảng; main318 phân công (158 School+160 Auto),3 thiếu GPA và khóa luận#2
+Draft giữ nguyên; main41 bảng và dữ liệu cũ ngoài phạm vi tổng hợp được kiểm hash.
+
+Build0 lỗi/0 cảnh báo; native34/34, kiểm kho7/7, Chrome19/19, kiểm hẹp sau sửa
+hiển thị/restart14/14. Desktop1440/1366/1024; không kiểm riêng mobile. #213
+đã chốt24 người/3 thiếu GPA,2 phiên bản/4 phản hồi; hai đổi chéo khớp SQL.
+#214 đang gửi23 người +giữ1 cố định để chủ dự án tự phản hồi/chốt; không reset.
+
+URL Admin: http://localhost:5127/Admin/Supervision/Plans/bdc6aaba-9557-45aa-943b-e4637e4da0b8
+URL Lecturer: http://localhost:5127/Lecturer/Supervision/Plans/bdc6aaba-9557-45aa-943b-e4637e4da0b8
+Tài khoản cũ bàn giao ngoài Git: `F:\DO_AN_TOT_NGHIEP\.qa\fixlab03-workflow-20261208\logins.json`.
+Xem [bàn giao/hướng dẫn](docs/fixlab03-handover.md) và [vận hành/khôi phục](docs/fixlab03-workflow-operations.md).
+**Chỉ bật thử trên DB tổng hợp; chưa bật main và chưa nghiệm thu FIXLAB-03.**
+Main5107 giữ chế độ chỉ đọc; shared5127 cho phép thao tác workflow tổng hợp.
+Host/keys/tệp và bằng chứng ở `.qa/test-results/fixlab03-workflow-20261208`,
+artifacts chung; script dừng kiểm PID/command line/cổng. Khôi phục đã kiểm
+trên cùng máy; chưa thử chuyển máy/restore toàn DB. Không stage/commit/push.
+Kiểm bàn giao cuối10/10, #214 vẫn23 dự kiến/1 cố định/0 phản hồi; hostPID4624
+khớp5107/5127 và hash build. RAM đầu1,76 GiB, bàn giao2,69 GiB; C/F đầu
+103,61/44,15 GiB, cuối103,98/44,15 GiB. Giữ reserve20 GiB+dự trù1 GiB,
+không tự đóng ứng dụng, không tạo bộ output lớn mới. Biên nhận cuối:
+`handover-verdict.json` trong thư mục bằng chứng nêu trên.
+<!-- fixlab03-workflow-20261208:end -->
+
+<!-- fixlab02-official-acceptance:start -->
+## FIXLAB-02 R2 đã nghiệm thu chính thức — 07/12/2026
+
+Chủ dự án xác nhận nghiệm thu **FIXLAB-02 R2 tại commit `0e3c2625d6662670e5d71ff8aacc5e0d4c612f1c`**.
+Giữ GPA-01 và kết quả bàn giao; không làm lại hoặc chạy lại kiểm đã đạt khi
+không có lỗi mới. Các ghi chú chờ nghiệm thu phía dưới là lịch sử.
+
+Chủ dự án đã **phê duyệt thử nghiệm tệp mã hóa FIXLAB-03** theo
+[quyết định lưu trữ](docs/fixlab03-storage-review.md): dùng DataProtection/kho
+riêng tư hiện có, phương án/phiên bản/phản hồi bền vững; Admin gửi/điều chỉnh/
+gửi lại/chốt, Lecturer đồng ý/đề nghị điều chỉnh. Không hỏi lại quyền thử nghiệm.
+Không ghi đè school-plan.dat hoặc dùng sai AuditLogs/Notifications; giữ40 bảng
+và318 phân công main. Chỉ thử trên DB tổng hợp hiện có; **chưa bật main** trước
+kiểm đạt và nghiệm thu riêng. Hoàn thiện desktop, không stage/commit/push.
+<!-- fixlab02-official-acceptance:end -->
+
 <!-- fixlab02-desktop-20261207:start -->
 ## FIXLAB-02: hoàn tất kiểm desktop từ 973d329 — 07/12/2026
 
@@ -25,7 +78,7 @@ bàn giao103,62/44,15 GiB, RAM2,03 GiB; host chỉ đọc PID16868 giữ cho ngh
 thu. Giữ guard và artifacts chung. Lượt Chrome đầu mất phiên được giữ làm lịch
 sử, không tính là đạt; lượt cuối dùng một host và SQL thật, không bỏ phân
 quyền/kiểm phiên. Không chạy lại allocator/service test đã đạt, không stage/
-commit/push. **Chờ chủ dự án nghiệm thu chính thức; chưa tiếp tục FIXLAB-03.**
+commit/push. **Đã nghiệm thu tại `0e3c262`; tiếp tục FIXLAB-03 theo yêu cầu mới.**
 <!-- fixlab02-desktop-20261207:end -->
 
 <!-- fixlab02-refinement-20261206:start -->

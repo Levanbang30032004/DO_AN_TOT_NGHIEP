@@ -1,0 +1,49 @@
+@model DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionPlanPage
+@using DoAnTotNghiep.Areas.Admin.ViewModels
+@using System.Globalization
+@{var plan=Model.Plan;var version=plan.Current;var preview=version.Preview;var editable=Model.SourceCurrent&&plan.Status is "Draft" or "Sent";var changes=0;ViewData["Title"]="Phương án và phản hồi";}
+@section Styles{<link rel="stylesheet" href="~/css/supervision.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/supervision-details.css" asp-append-version="true" /><link rel="stylesheet" href="~/css/supervision-workflow.css" asp-append-version="true" />}
+@section Scripts{<script src="~/js/supervision.js" asp-append-version="true"></script><script src="~/js/supervision-lists.js" asp-append-version="true"></script><script src="~/js/supervision-workflow.js" asp-append-version="true"></script>}
+<div class="workflow-page supervision-page">
+<a class="supervision-back" href="/Admin/Supervision/Plans">← Tất cả phương án</a>
+<header class="workflow-heading"><div><span class="workflow-eyebrow">@(plan.Module=="Internship"?"Thực tập":"Khóa luận") · Đợt #@plan.RoundId</span><h1>Phương án @plan.Id.ToString("N")[..8]</h1><p>Phiên bản <strong>@version.Number</strong> · <span class="workflow-status">@WorkflowText.Status(plan.Status)</span></p></div><a class="btn btn-default" href="/Admin/Supervision?module=@plan.Module&amp;roundId=@plan.RoundId">Xem kết quả chính thức</a></header>
+<ol class="workflow-steps"><li>1. Chuẩn bị phương án</li><li>2. Gửi giảng viên</li><li>3. Xem phản hồi và điều chỉnh</li><li>4. Chốt chính thức</li></ol>
+@if(plan.Status=="Committed"){<p class="workflow-warning">Phiên bản này đã chốt. Các thống kê và lựa chọn bên dưới là ảnh phương án trước khi chốt, được giữ để đối chiếu lịch sử. Mở “Xem kết quả chính thức” để xem phân công đang có hiệu lực.</p>}
+<div asp-validation-summary="All" class="alert alert-warning" role="alert"></div>
+@if(TempData["InternshipSuccess"] is string message){<p class="alert alert-success" role="status">@message</p>}
+@if(Model.Warning!=null){<p class="workflow-warning" role="alert">@Model.Warning</p>}
+@if(plan.RecoveryNote!=null){<p class="workflow-warning">@plan.RecoveryNote</p>}
+<div class="workflow-summary"><div><strong>@preview.Rows.Count(r=>r.Error==null)</strong><span>Bổ sung dự kiến</span></div><div><strong>@preview.Preserved</strong><span>Phân công cũ giữ nguyên</span></div><div><strong>@version.Replies.GroupBy(r=>r.LecturerId).Count()</strong><span>Giảng viên đã phản hồi phiên bản này</span></div></div>
+<section class="workflow-card"><h2>Căn cứ và quyết định</h2><p><strong>Nguồn:</strong> @preview.Reference</p><p><strong>Lý do:</strong> @preview.Reason</p><p>Phương án và phản hồi được lưu riêng; danh sách dự kiến chưa cấp quyền hướng dẫn hoặc gửi kết quả cho sinh viên.</p>
+<div class="workflow-actions">
+@if(plan.Status=="Draft"&&Model.SourceCurrent){<form method="post" action="/Admin/Supervision/Plans/@plan.Id/Send" data-workflow-confirm="Gửi phiên bản này đến các giảng viên có sinh viên dự kiến?">@Html.AntiForgeryToken()<input type="hidden" name="Sequence" value="@plan.Sequence" /><button type="submit" class="btn btn-success">Gửi phương án cho giảng viên</button></form>}
+@if(!Model.SourceCurrent&&plan.Status is "Draft" or "Sent"){<form method="post" action="/Admin/Supervision/Plans/@plan.Id/Rebase" data-workflow-confirm="Tạo phiên bản mới từ dữ liệu hiện tại? Cần gửi lại và lấy phản hồi mới.">@Html.AntiForgeryToken()<input type="hidden" name="Sequence" value="@plan.Sequence" /><button type="submit" class="btn btn-default">Tạo lại từ dữ liệu hiện tại</button></form>}
+<form method="post" action="/Admin/Supervision/Plans/@plan.Id/Recover">@Html.AntiForgeryToken()<button type="submit" class="btn btn-default">Kiểm tra / khôi phục trạng thái</button></form>
+</div></section>
+<section class="workflow-card"><h2>Phản hồi phiên bản @version.Number</h2><p>Mỗi giảng viên chỉ xem và phản hồi sinh viên thuộc phạm vi mình. Phản hồi phiên bản cũ không thay thế phản hồi phiên bản mới.</p><div class="table-responsive"><table class="table"><thead><tr><th>Giảng viên</th><th>Sinh viên dự kiến</th><th>Phản hồi mới nhất</th><th>Lý do / thời điểm</th></tr></thead><tbody>
+@foreach(var group in preview.Rows.Where(r=>r.Error==null).GroupBy(r=>r.LecturerId)){var reply=version.Replies.LastOrDefault(r=>r.LecturerId==group.Key);<tr><td>@group.First().LecturerName</td><td>@group.Count()</td><td>@WorkflowText.Decision(reply?.Decision)</td><td>@reply?.Reason<br /><small>@reply?.At.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm dd/MM/yyyy")</small></td></tr>}
+</tbody></table></div></section>
+<partial name="../Supervision/_Balance" model="new SupervisionBalancePanel(preview.Balance,true)" />
+<section class="workflow-card" data-student-list data-page-size="20"><h2>Danh sách dự kiến và điều chuyển</h2><partial name="../Supervision/_StudentFilters" model='@("Review")' />
+@if(editable){<form id="adjust-plan" class="supervision-adjust-form" method="post" action="/Admin/Supervision/Plans/@plan.Id/Edit" data-saved-reason="@preview.Reason" data-supervision-busy>@Html.AntiForgeryToken()<input type="hidden" name="Sequence" value="@plan.Sequence" /><label>Lý do phiên bản mới<input class="form-control" name="Reason" required minlength="3" maxlength="500" value="@preview.Reason" /></label><p>Lưu sẽ tạo phiên bản mới, giữ lịch sử cũ và yêu cầu gửi lại. Các lựa chọn ở trang ẩn vẫn được gửi đầy đủ.</p><button type="submit" class="btn btn-default">Lưu phiên bản điều chỉnh</button><span role="status" data-busy-status></span></form><p class="workflow-warning" data-supervision-unsaved hidden tabindex="-1">Có điều chuyển/lý do chưa lưu. Lưu phiên bản mới trước khi gửi hoặc chốt.</p>}
+<div class="table-responsive"><table class="table supervision-preview-table"><thead><tr><th>Sinh viên</th><th>GPA</th><th>Giảng viên dự kiến</th><th>Lý do / trạng thái</th></tr></thead><tbody>
+@foreach(var row in preview.Rows){<tr data-student-row data-code="@row.StudentCode" data-name="@row.StudentName" data-teacher="@row.LecturerId" data-teacher-name="@row.LecturerName" data-state="@(row.Error!=null?row.CanAdjust?"Held":"Blocked":row.ManuallyAdjusted?"Adjusted":"Proposed")" data-gpa="@row.Gpa?.ToString(CultureInfo.InvariantCulture)"><td><strong>@row.StudentName</strong><br />@row.StudentCode<br /><small>@row.ClassName</small></td><td>@(row.Gpa?.ToString("0.00")??"Chưa có")</td><td>
+@if(editable&&row.CanAdjust){<input form="adjust-plan" type="hidden" name="Changes[@changes].StudentId" value="@row.StudentId" /><label class="sr-only" for="move-@row.StudentId">Giảng viên dự kiến của @row.StudentName</label><select id="move-@row.StudentId" form="adjust-plan" name="Changes[@changes].LecturerId" class="form-control supervision-move" data-saved="@(row.LecturerId>0?row.LecturerId.ToString():"")"><option value="" selected="@(row.LecturerId==0)">Để lại chưa phân công</option>@foreach(var teacher in preview.Balance.Where(b=>b.Lecturer.Limit.HasValue)){<option value="@teacher.Lecturer.Id" selected="@(teacher.Lecturer.Id==row.LecturerId)">@teacher.Lecturer.Code · @teacher.Lecturer.Name · @teacher.Count/@teacher.Lecturer.Limit SV</option>}</select>changes++;}else{@row.LecturerName}</td><td>@(row.Error??row.Explanation)<br /><span class="workflow-status">@(row.Error==null?"Dự kiến":"Cần xử lý")</span></td></tr>}
+</tbody></table></div></section>
+@if(plan.Status=="Sent"){<section class="workflow-card"><h2>Chốt phân công chính thức</h2>@if(Model.CanCommit){<form method="post" action="/Admin/Supervision/Plans/@plan.Id/Commit" data-supervision-commit data-supervision-busy data-supervision-confirm="Đã đủ phản hồi đồng ý. Chốt chính thức các dòng đạt điều kiện và gửi thông báo kết quả?">@Html.AntiForgeryToken()<input type="hidden" name="Sequence" value="@plan.Sequence" /><button type="submit" class="btn btn-success btn-lg">Chốt phân công chính thức</button><span role="status" data-busy-status></span></form>}else{<p>Cần dữ liệu nguồn hiện hành và phản hồi đồng ý của đủ giảng viên trên phiên bản này. Các yêu cầu điều chỉnh cần được xử lý trước khi chốt.</p>}</section>}
+<section class="workflow-card">
+<h2>Lịch sử phiên bản và phản hồi</h2>
+@foreach(var v in plan.Versions.Reverse())
+{
+    <details class="workflow-history">
+    <summary>Phiên bản @v.Number · @v.Created.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm dd/MM/yyyy") · @(v.Sent==null?"Chưa gửi":"Đã gửi") · @v.Replies.Count phản hồi</summary>
+    <p>@v.Preview.Reason</p><p>@v.Preview.Rows.Count(r=>r.Error==null) sinh viên đủ điều kiện · mã @v.Preview.Token</p>
+    @foreach(var response in v.Replies)
+    {
+        var lecturerName=v.Preview.Balance.FirstOrDefault(b=>b.Lecturer.Id==response.LecturerId)?.Lecturer.Name??("GV #"+response.LecturerId);
+        <p><strong>@lecturerName:</strong> @WorkflowText.Decision(response.Decision) · @response.Reason <small>@response.At.ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm dd/MM/yyyy")</small></p>
+    }
+    </details>
+}
+</section>
+</div>

@@ -1,5 +1,124 @@
 # FIXLAB-03: bàn giao phần điều chuyển preview — 05/12/2026
 
+## Thử nghiệm gửi phương án, phản hồi và chốt — 08/12/2026
+
+**Đã triển khai và kiểm kỹ thuật trên DB tổng hợp; chờ chủ dự án nghiệm thu
+FIXLAB-03. Chưa bật nghiệp vụ lưu trữ mới trên main.** FIXLAB-02 R2 đã được
+nghiệm thu riêng tại `0e3c262`, không làm lại thuật toán GPA-01.
+
+Triển khai theo [phê duyệt tệp mã hóa](fixlab03-storage-review.md): mở rộng
+kho riêng tư Supervision bằng event mã hóa DataProtection, phiên bản và
+phản hồi bất biến; không ghi đè school-plan.dat, không dùng AuditLogs hoặc
+Notifications làm kho workflow. Service chỉ bật khi cờ thử nghiệm được đặt
+và đúng DB `DO_AN_STAGE1_TEST_STAGE3_20261128`; ngay cả bật nhầm cờ trên main
+cũng bị chặn. Không thêm/sửa bảng, cột, FK, trigger hoặc schema verifier.
+
+### Luồng đã thao tác thật
+
+Admin tạo preview → lưu nháp bền vững → gửi. Lecturer chỉ thấy danh sách
+đúng phạm vi, đồng ý hoặc đề nghị điều chỉnh có lý do. Admin xem phản hồi,
+điều chuyển qua nhiều trang → lưu phiên bản mới → gửi lại. Phản hồi cũ còn
+trong lịch sử, không được coi là phản hồi bản mới. Cần đủ đồng ý của các GV
+có SV trong phiên bản đang gửi trước khi Admin chốt. Student không xem được
+kho dự kiến và chỉ nhận thông báo kết quả khi SQL chốt thành công.
+
+Nguồn/quota/học vụ đổi làm bản cũ không thể gửi/chốt; có thao tác tạo lại
+phiên bản từ nguồn hiện tại. Bản đã chốt chỉ xem lịch sử, có liên kết kết quả
+chính thức. Các lựa chọn ẩn khi lọc/phân trang vẫn nằm trong POST; chưa lưu
+thì chặn chốt. Giao diện desktop navy/mint, hai biểu đồ/roster hiện có được
+tận dụng, không kiểm riêng mobile.
+
+### Kết quả kiểm thực tế
+
+| Phạm vi | Kết quả |
+| --- | --- |
+| Build web/Gv03.Checks có phạm vi, artifacts chung, no restore | 0 lỗi/0 cảnh báo ở bản cuối |
+| Native SQL + kho mã hóa | 34/34: scope/quyền, chống gửi lặp, phản hồi cũ/đồng thời, quota đổi/rebase, restart keys, ciphertext sửa, rollback trước commit, hồi phục sau commit và chống chốt lặp |
+| Kiểm kho bổ sung | 7/7: khóa giữa hai process, sai/khôi phục keys, thiếu event giữa chuỗi, chặn wwwroot, SQL/tệp lệch checkpoint thành RecoveryRequired và không ghi SQL |
+| Chrome end-to-end Admin + hai Lecturer + Student | 19/19: gửi, đề nghị sửa, đổi chéo qua hai trang, gửi bản2, đồng ý lại, CSRF/quyền, hủy/chốt thật; 1440/1366/1024 px; không lỗi JS/tài nguyên |
+| Đối chiếu SQL/tệp sau Chrome | Đợt #213:24 phân công +3 thiếu GPA,2 phiên bản/4 phản hồi; hai điều chuyển khớp SQL và nguồn Manual |
+| Kiểm hẹp sau chỉnh hiển thị/restart | 14/14: dữ liệu bản đã chốt và lịch sử còn nguyên, form phản hồi thật bản đang gửi, không dải cảnh báo rỗng, GPA rõ; Admin/Lecturer ở ba kích thước desktop |
+| Main trước/sau | SELECT-only;41 bảng giữ hash,40 nghiệp vụ +sysdiagrams;318=158 School+160 Auto,3 thiếu GPA chưa phân công, khóa luận#2 Draft |
+
+Các bộ được ghi riêng, không cộng thành một bộ hồi quy toàn hệ thống. Bản
+đầu Chrome phát hiện đường dẫn nested partial; giữ phương án đã lưu để sửa
+và chạy tiếp, không reset fixture. Ảnh kiểm tiếp phát hiện banner rỗng/GPA
+xuống dòng; đã sửa và kiểm hẹp14/14, không chốt lại đợt đã hoàn tất.
+
+Tái sử dụng hồ sơ tổng hợp và2 GV trong DB dùng chung: đợt #212 kiểm native
+12 GPA hợp lệ +3 thiếu, #213 kiểm Chrome24+3, #214 để chủ dự án tự thao tác
+24+3. Mỗi đợt giữ1 phân công cố định. Không tạo tài khoản/database, không
+sửa GPA hoặc ghi đè các đợt cũ; dữ liệu có trước ngoài các enrollment đủ
+điều kiện của đúng đợt đang thử được đối chiếu hash. Đợt#214 đang gửi, chưa
+chốt23 người còn lại; chủ dự án có thể dùng thật các nút phản hồi/chốt.
+
+### URL và hướng dẫn nghiệm thu
+
+- Admin phương án chờ phản hồi #214:
+  http://localhost:5127/Admin/Supervision/Plans/bdc6aaba-9557-45aa-943b-e4637e4da0b8
+- Lecturer phản hồi cùng phương án:
+  http://localhost:5127/Lecturer/Supervision/Plans/bdc6aaba-9557-45aa-943b-e4637e4da0b8
+- Kết quả đã chốt qua Chrome #213:
+  http://localhost:5127/Admin/Supervision/Plans/1756862e-73bf-45e8-8874-4fd34a92373b
+- Main giữ luồng đã nghiệm thu, không bật workflow mới:
+  http://localhost:5107/Admin/Supervision?module=Internship&roundId=5
+
+Thông tin tài khoản Admin/Lecturer1/Lecturer2/Student **đã có**, bàn giao
+trong tệp riêng ngoài Git, ACL hạn chế:
+`F:\DO_AN_TOT_NGHIEP\.qa\fixlab03-workflow-20261208\logins.json`.
+Không reset mật khẩu. Dùng các hồ sơ Chrome riêng hoặc đăng xuất khi đổi vai.
+
+1. Admin mở #214, xem thống kê, roster và bảng phản hồi.
+2. Lecturer1 chọn đề nghị điều chỉnh và nhập lý do; Lecturer2 có thể đồng ý.
+3. Admin tải lại, điều chuyển ở bảng, nhập lý do và lưu bản mới; gửi lại.
+4. Cả hai Lecturer mở lại đúng bản mới và gửi đồng ý.
+5. Admin tải lại, kiểm thông tin, chốt qua hộp thoại; xem kết quả chính thức.
+   Ba thiếu GPA và phân công cố định giữ nguyên. Không sửa GPA hoặc xóa
+   phân công để chạy lại. Phản hồi ở bước2 không thay cho phản hồi bước4.
+
+Website thử được giữ theo yêu cầu nghiệm thu; chỉ5127 bật workflow tổng hợp,
+5107 chặn ghi. `scripts/start-fixlab03-workflow-trial.ps1` kiểm source/binary
+receipt và RAM/cổng; `scripts/stop-fixlab03-workflow-trial.ps1` chỉ dừng đúng
+PID/command line/cổng theo manifest. Không mở5117 hoặc thay host người dùng.
+
+### Tệp, khôi phục và giới hạn vận hành
+
+Nguồn mới: `SupervisionWorkflowStore`, `SupervisionService.Workflow`, view
+model/controller/Views SupervisionPlans, controller/view Lecturer và CSS/JS
+workflow. Điểm chốt SQL cũ được tái sử dụng qua helper, giữ toàn bộ guard;
+chỉ workflow thử mới thêm thông báo GV sau chốt. Cờ tắt giữ luồng main cũ.
+
+Kho và SQL không có transaction chung: ghi intent trước SQL, ghi receipt
+sau SQL. Trạng thái không chắc chắn chặn chốt; **Kiểm tra/khôi phục** đối
+chiếu biên nhận GV03 hiện có, không chạy lại assignments. Thiếu/sai keys,
+thiếu event hoặc checkpoint lệch bị chặn. Xem [hướng dẫn vận hành](fixlab03-workflow-operations.md)
+về backup SQL+tệp+keys và điều kiện DPAPI. Kiểm khôi phục gồm checkpoint
+tệp, key reload và đối chiếu SQL trên cùng máy; **chưa thử di chuyển sang
+máy/tài khoản Windows khác hoặc restore toàn bộ DB**. Không coi đây là bảo
+đảm khôi phục khi thiếu keys/checkpoint đồng bộ; vẫn chỉ ở giai đoạn thử nghiệm.
+
+Bằng chứng cục bộ tại Git root `.qa/test-results/fixlab03-workflow-20261208`:
+`native.json`, `storage-safety.json`, `chrome.json`, `browser-sql.json`,
+`final-smoke.json`, `owner-acceptance.json`, `build-receipt.json`, manifest,
+ảnh `admin-owner-plan.png`, `lecturer-owner-plan.png`, `lecturer-reply-form.png`,
+`admin-final-committed.png`. Keys/tệp mã hóa và backup rehearsal nằm trong
+cùng khu riêng cục bộ; không đưa vào Git. Chưa stage/commit/push.
+
+Kiểm bàn giao cuối10/10 chỉ đọc: #214 vẫn23 dự kiến/1 cố định/0 phản hồi,
+giao diện preview dẫn đúng lưu phương án, không có đường tắt chốt bỏ phản
+hồi, bản đã chốt đọc đúng sau restart, form Lecturer đang nhận phản hồi.
+HostPID4624 đã đối chiếu command line/cả hai cổng và hash source/binary;
+giữ chạy để chủ dự án nghiệm thu theo yêu cầu. `handover-smoke.json` và
+`handover-verdict.json` ghi bằng chứng cuối; không chạy lại bộ kiểm đã đạt.
+RAM đầu1,76 GiB, cuối2,69 GiB; C/F đầu103,61/44,15 GiB, cuối103,98/44,15
+GiB. Giữ reserve20 GiB+dự trù1 GiB, dùng artifacts chung, không đóng ứng
+dụng người dùng, không tạo output lớn mới hoặc dọn dữ liệu/tệp/keys.
+
+## Biên nhận phần preview ngày05/12 — lịch sử
+
+Các ghi chú chưa có phê duyệt lưu trữ bên dưới là lịch sử trước quyết định
+thử nghiệm mới. FIXLAB-03 vẫn chờ chủ dự án nghiệm thu riêng, chưa bật main.
+
 Đã triển khai phần độc lập không cần đổi cấu trúc database. Gửi phương án và
 phản hồi nhiều phiên bản chưa triển khai; xem [đối chiếu và quyết định còn
 thiếu](fixlab03-storage-review.md). Không tự đánh dấu hoàn tất FIXLAB-03.
