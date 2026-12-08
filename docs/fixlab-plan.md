@@ -18,6 +18,12 @@ tương lai. Chưa nghiệm thu FIXLAB-04, chưa FIXLAB-05; FIXLAB-03 không m�
 rộng/đánh dấu nghiệm thu hoặc bật main. Xem [bàn giao FIXLAB-04](fixlab04-handover.md).
 Các ghi chú chưa tiếp tục FIXLAB-04 phía dưới là lịch sử trước yêu cầu mới.
 
+Trạng thái mở nghiệm thu: HEAD `29b8a6f`,31 hash source/binary khớp. Host
+PID26028 đang chạy đúng5107/5127 và command line; main chỉ đọc/workflow mới
+tắt. Chrome bàn giao cuối8/8 đạt trên binary cuối, nhóm#91 còn trống đề tài.
+RAM lúc mở1,92 GiB, cuối1,60 GiB; C/F103,58/44,12 GiB. Giữ guard/artifacts,
+không chạy lại FIXLAB-02/03; chưa tự đánh dấu nghiệm thu FIXLAB-04.
+
 **Lượt chuẩn bị vận hành từ `cca73e2`:** bổ sung menu/badge Lecturer,
 danh mục phương án tìm/lọc/phân trang, tên đợt thực và thống kê phản hồi;
 sửa URL thông báo kết quả. Thay giới hạn DB hardcode bằng cấu hình

@@ -90,6 +90,21 @@ Group/Assignment và readiness. Không sửa entity, mapping, schema/verifier.
 
 ## Nghiệm thu trực tiếp
 
+**Trạng thái mở host ở lượt tiếp tục:** HEAD `29b8a6f`,31 tệp mã nguồn và
+binary khớp biên nhận build, không cần build hoặc chạy lại các bộ đã đạt.
+Website đang chạy phục vụ chủ dự án nghiệm thu; PID26028/command line và
+cả hai cổng5107/5127 khớp manifest. Chrome bàn giao cuối trên đúng binary
+đạt8/8: nhóm#91 chưa có nội dung, form Lecturer hoạt động, Student không
+tự ghi nhận, Admin thấy đúng27/24/1/26 và không thể duyệt/chốt đề tài trống.
+Ảnh `owner-*.png` và `chrome-handover.json` đã cập nhật từ lượt cuối.
+Main5107 chỉ đọc, workflow mới tắt;5127 chỉ ghi đúng phạm vi tổng hợp.
+
+RAM lúc mở host1,92 GiB, trước Chrome1,72 GiB, bàn giao1,60 GiB; C/F cuối
+103,58/44,12 GiB. Giữ20 GiB dự trữ+dự trù1 GiB, artifacts chung. Những lượt
+thiếu RAM trước đó dừng trước startup; không đóng ứng dụng người dùng hoặc
+hạ guard. `handover-verdict.json` lưu đối chiếu cuối; `continuation-checkpoint.json`
+cập nhật host đang chạy/Chrome cuối đạt. Chưa stage/commit/push.
+
 Đợt mới **#112 — [TEST FIXLAB-04 OWNER REAL CLOCK]**,27 đăng ký,24 đã có
 GVHD,3 thiếu GPA. Một nhóm kỹ thuật#92 có đề tài chính thức từ bài kiểm
 giao dịch bổ sung; thống kê toàn đợt là27/24/1/26, không dùng số mẫu cố định.

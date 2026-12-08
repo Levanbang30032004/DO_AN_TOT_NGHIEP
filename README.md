@@ -20,6 +20,11 @@ giữ hash41 bảng,40 nghiệp vụ,318 phân công và3 thiếu GPA; khóa lu�
 Shared giữ mọi bản ghi trước FIXLAB-04; GPA-01 và kết quả FIXLAB-03 giữ nguyên.
 
 Nghiệm thu đợt#112: http://localhost:5127/Student/ThesisAgreement?roundId=112
+**Website đang chạy phục vụ nghiệm thu; Chrome bàn giao cuối8/8 đạt.**
+HEAD `29b8a6f` có31 hash source/binary khớp bản kiểm, không build lại.
+HostPID26028 khớp command line/cả hai cổng5107/5127; main chỉ đọc và tắt
+workflow mới. Nhóm#91 vẫn trống đề tài. Biên nhận `handover-verdict.json`
+ở `.qa/test-results/fixlab04`; chưa tự đánh dấu nghiệm thu chính thức.
 Đổi Student thành Lecturer/Admin hoặc dùng menu **Khóa luận của tôi** /
 **Sinh viên và đề tài**. Nhóm cá nhân đã chuẩn bị, chưa ghi nhận đề tài;
 27 đăng ký,24 GVHD,3 thiếu GPA.
@@ -37,6 +42,9 @@ Phiên main5107 chỉ đọc; chỉ5127 ghi đúng các đợt FIXLAB-04. Chưa 
 tài main. Chưa chat/đề xuất riêng Student/đổi đề tài đã chốt; không mở quyền
 ngoài quy trình đã duyệt. Không stage/commit/push. Các chỉ dẫn tạm dừng
 FIXLAB-04 phía dưới là lịch sử trước yêu cầu mới.
+Tài nguyên lúc mở host1,92 GiB RAM; trước Chrome1,72 GiB, bàn giao1,60 GiB.
+C/F cuối103,58/44,12 GiB; giữ20 GiB+dự trù1 GiB, artifacts chung. Các lượt
+thiếu RAM đã dừng trước startup, không đóng ứng dụng người dùng/hạ guard.
 <!-- fixlab04-20261208:end -->
 
 <!-- fixlab03-readiness-20261208:start -->
