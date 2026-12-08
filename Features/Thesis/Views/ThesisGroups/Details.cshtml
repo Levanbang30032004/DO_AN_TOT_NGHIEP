@@ -3,6 +3,7 @@
 @section Styles { <link rel="stylesheet" href="~/css/thesis-groups.css" asp-append-version="true" /> }
 @section Scripts { <script src="~/js/thesis-groups.js" asp-append-version="true"></script> }
 <div class="thesis-groups">
+<p><a class="btn btn-success" href="/Student/ThesisAgreement/Group/@Model.Id">Đề tài và GVHD chính thức</a></p>
     <header class="admin-page-heading"><div><p class="page-eyebrow">@Model.RoundName</p><h1>@Model.Name</h1><p>Nhóm #@Model.Id · @(Model.GroupType == "Individual" ? "Cá nhân" : "Nhóm") · @Model.Members.Count thành viên</p></div><a class="btn btn-default" href="/Student/ThesisGroups?roundId=@Model.RoundId">Về nhóm khóa luận</a></header>
     <partial name="~/Features/Thesis/Views/ThesisGroups/_Feedback.cshtml" />
     <section class="group-panel"><h2>Đăng ký và thực hiện khóa luận</h2><div class="group-actions"><a class="btn btn-success" href="/Student/Thesis/Preferences/@Model.Id">Nguyện vọng đề tài</a><a class="btn btn-default" href="/Student/Thesis/Reports/@Model.Id">Mốc và báo cáo chung</a></div></section>

@@ -71,6 +71,7 @@ builder.Services.AddSingleton<SupervisionWorkflowStore>();
 builder.Services.AddSingleton<SupervisionWorkflowDeployment>();
 builder.Services.AddSingleton<ISupervisionWorkflowFaults,NoSupervisionWorkflowFaults>();
 builder.Services.AddScoped<ThesisTopicService>();
+builder.Services.AddScoped<ThesisAgreementService>();
 builder.Services.AddScoped<ThesisEligibilityPolicy>();
 builder.Services.AddScoped<ThesisGroupService>();
 builder.Services.AddScoped<ThesisRegistrationService>();

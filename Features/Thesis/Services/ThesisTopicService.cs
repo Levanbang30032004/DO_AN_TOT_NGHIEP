@@ -20,8 +20,9 @@ public sealed class ThesisTopicRuleException(string message, int status = 422, s
 }
 public sealed record ThesisTopicActor(int UserId, string Role);
 
-public sealed class ThesisTopicService(DoAnDbContext db, TimeProvider clock)
+public sealed partial class ThesisTopicService(DoAnDbContext db, TimeProvider clock,ThesisAgreementService? agreementService=null)
 {
+    private readonly ThesisAgreementService agreement=agreementService??new(db,clock,new(new ConfigurationBuilder().Build()));
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
     private static void Require(bool valid, string message, int status = 422, string? field = null)
     { if (!valid) throw new ThesisTopicRuleException(message, status, field); }
@@ -112,7 +113,7 @@ public sealed class ThesisTopicService(DoAnDbContext db, TimeProvider clock)
             topic.Lecturer!.LecturerNavigation.FullName, round.RoundName, round.Department.DepartmentName, round.Status,
             round.TopicProposalEnd, round.RegistrationStart,
             lecturer is not null && lecturer.DepartmentId == round.DepartmentId && ProposalOpen(round) && Editable(topic.ApprovalStatus),
-            actor.Role == AppRoles.Admin && ReviewOpen(round) && topic.ApprovalStatus == "Pending", Version(topic, await RevisionAsync(id)));
+            actor.Role == AppRoles.Admin && (ReviewOpen(round)||agreement.RecordingOpen(round)&&await agreement.LinkedRecordingAsync(topic)) && topic.ApprovalStatus == "Pending", Version(topic, await RevisionAsync(id)));
     }
 
     public async Task<ThesisTopicForm> EditAsync(int id, ThesisTopicActor actor)
@@ -171,6 +172,7 @@ public sealed class ThesisTopicService(DoAnDbContext db, TimeProvider clock)
     public async Task ReviewAsync(int id, ThesisTopicReviewForm form, ThesisTopicActor actor)
     {
         Validate(form);
+        agreement.RefreshForWrite();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         Require(actor.Role == AppRoles.Admin, "Chỉ Admin được xét duyệt đề tài.", 403);
         await AuthorizeAsync(actor);
@@ -179,9 +181,10 @@ public sealed class ThesisTopicService(DoAnDbContext db, TimeProvider clock)
         await LockRoundAsync(roundId!.Value);
         var topic = await TopicAsync(id, actor, tracking: true);
         await CurrentAsync(topic, form.Version);
-        Require(ReviewOpen(topic.ThesisRound), "Chỉ xét duyệt trước thời điểm bắt đầu đăng ký, khi đợt còn Bản nháp/Mở đăng ký.");
+        var linked=agreement.RecordingOpen(topic.ThesisRound)&&await agreement.LinkedRecordingAsync(topic);
+        Require(ReviewOpen(topic.ThesisRound)||linked, "Đã hết hạn duyệt nội dung hoặc đề tài chưa liên kết đúng nhóm và GVHD chính thức.");
         Require(topic.ApprovalStatus == "Pending", "Đề tài không còn ở trạng thái chờ duyệt.", 409);
-        Require(!await db.ThesisRegistrations.AnyAsync(r => r.TopicId == id), "Đề tài đã có đăng ký, không được đổi kết quả.", 409);
+        Require(linked||!await db.ThesisRegistrations.AnyAsync(r => r.TopicId == id), "Đề tài đã có đăng ký, không được đổi kết quả.", 409);
         if (form.Decision == "Approved")
         {
             Require(topic.Lecturer!.DepartmentId == topic.ThesisRound.DepartmentId &&

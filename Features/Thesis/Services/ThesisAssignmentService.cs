@@ -31,8 +31,9 @@ public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock
     {
         if(db.Stage3Enabled){
             var ids=g.ThesisGroupMembers.Where(m=>m.MemberStatus=="Active").Select(m=>m.StudentId).ToArray();
-            var official=await db.CourseEnrollments.Where(e=>e.ThesisRoundId==g.ThesisRoundId&&ids.Contains(e.StudentId)&&e.SupervisorLecturerId!=null).Select(e=>e.SupervisorLecturerId).Distinct().ToArrayAsync();
-            Require(official.Length==0||(official.Length==1&&official[0]==form.SupervisorId),"Giảng viên phải khớp phân công học phần chính thức; điều chỉnh tại GV-03.",409);
+            var enrollment=await db.CourseEnrollments.Where(e=>e.ThesisRoundId==g.ThesisRoundId&&ids.Contains(e.StudentId)&&e.RegistrationStatus=="Enrolled").Select(e=>e.SupervisorLecturerId).ToArrayAsync();
+            var official=enrollment.Where(id=>id!=null).Distinct().ToArray();
+            Require(official.Length==0||(enrollment.Length==ids.Length&&enrollment.All(id=>id==form.SupervisorId)),"Mọi thành viên phải khớp cùng GVHD chính thức; không ghép thành viên chưa phân công hoặc đổi giảng viên tại đây.",409);
         }
         Require(form.ReviewerId != form.SupervisorId, "Giảng viên hướng dẫn và phản biện phải khác nhau.");
         foreach (var id in new int?[] { form.SupervisorId, form.ReviewerId }.Where(id => id.HasValue).Select(id => id!.Value))
@@ -53,6 +54,7 @@ public sealed class ThesisAssignmentService(DoAnDbContext db, TimeProvider clock
         var chosen = g.ThesisRegistrations.SingleOrDefault(r => r.RegistrationId == form.RegistrationId && r.Status == "Pending");
         Require(chosen is not null, "Chọn một nguyện vọng đang chờ của chính nhóm này.");
         var topic = chosen!.ThesisTopic;
+        if(db.Stage3Enabled)Require(topic.LecturerId==form.SupervisorId,"Đề tài phải thuộc GVHD đã phân công chính thức cho nhóm.",409);
         Require(topic.ApprovalStatus == "Approved" && topic.ThesisRoundId == g.ThesisRoundId && topic.MaxStudentsPerGroup >= g.ThesisGroupMembers.Count(m => m.MemberStatus == "Active"),
             "Đề tài không còn được duyệt, khác đợt hoặc không đủ sĩ số.");
         Require(await db.ThesisRegistrations.CountAsync(r => r.TopicId == topic.TopicId && r.Status == "Approved") < topic.MaxGroupCount,

@@ -116,6 +116,14 @@ public sealed class ThesisGroupService(DoAnDbContext db, TimeProvider clock, The
         g.Status is "Forming" or "Registered" or "InProgress" or "DefenseAllowed";
     private async Task AvailableAsync(int roundId, int studentId) => Require(!await db.ThesisGroupMembers.AnyAsync(m =>
         m.ThesisRoundId == roundId && m.StudentId == studentId && m.MemberStatus == "Active"), "Sinh viên đã có nhóm trong đợt này.", 409);
+    private async Task CompatibleSupervisorAsync(ThesisGroup group,int studentId)
+    {
+        if(!db.Stage3Enabled)return;
+        var ids=group.ThesisGroupMembers.Where(m=>m.MemberStatus=="Active").Select(m=>m.StudentId).Append(studentId).Distinct().ToArray();
+        var official=await db.CourseEnrollments.Where(e=>e.ThesisRoundId==group.ThesisRoundId&&e.RegistrationStatus=="Enrolled"&&ids.Contains(e.StudentId)).Select(e=>e.SupervisorLecturerId).ToArrayAsync();
+        Require(official.All(id=>id==null)||(official.Length==ids.Length&&official.All(id=>id!=null)&&official.Distinct().Count()==1),
+            "Thành viên có GVHD khác nhau hoặc có người chưa được phân công. Chỉ lập nhóm cùng GVHD chính thức; không tự đổi giảng viên.",409);
+    }
 
     public async Task<ThesisGroupPage> ListAsync(int userId, int? roundId, int page, ThesisGroupCreateForm? create = null)
     {
@@ -173,6 +181,7 @@ public sealed class ThesisGroupService(DoAnDbContext db, TimeProvider clock, The
             .Select(s => (int?)s.StudentId).SingleOrDefaultAsync();
         Require(invited is not null && invited != userId, "Không tìm thấy sinh viên khác có tài khoản Student hoạt động trong khoa. Hãy kiểm tra mã sinh viên.", field: nameof(form.StudentCode));
         await AvailableAsync(g.ThesisRoundId, invited!.Value);
+        await CompatibleSupervisorAsync(g,invited.Value);
         var member = g.ThesisGroupMembers.SingleOrDefault(m => m.StudentId == invited);
         Require(member is null || member.MemberStatus == "Left", "Sinh viên đã là thành viên hoặc đã có lời mời trong nhóm này.", 409);
         if (member is null) { member = new ThesisGroupMember { GroupId = id, ThesisRoundId = g.ThesisRoundId, StudentId = invited.Value }; db.ThesisGroupMembers.Add(member); }
@@ -186,6 +195,7 @@ public sealed class ThesisGroupService(DoAnDbContext db, TimeProvider clock, The
         if (accept)
         {
             await EditableAsync(g); Ready(g); await AvailableAsync(g.ThesisRoundId, userId);
+            await CompatibleSupervisorAsync(g,userId);
             Require(g.GroupType == "Group" && g.ThesisGroupMembers.Count(m => m.MemberStatus == "Active") < g.ThesisRound.MaxGroupSize, "Nhóm đã đủ thành viên hoặc là nhóm cá nhân.", 409);
             invited.MemberStatus = "Active"; invited.JoinedAt = Now; invited.LeftAt = null;
         }

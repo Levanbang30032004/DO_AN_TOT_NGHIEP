@@ -22,6 +22,8 @@ public sealed class NotificationService(DoAnDbContext db)
         if (roles.Contains(AppRoles.Student) && url == "/Student/Results") return url;
         if (roles.Contains(AppRoles.Student) && url == "/Student/Supervision") return url;
         if (roles.Contains(AppRoles.Lecturer) && url == "/Lecturer/Supervision") return url;
+        var agreement=Regex.Match(url,@"\A/(Admin|Student|Lecturer)/ThesisAgreement(?:/Group/[1-9][0-9]*)?\z");
+        if(agreement.Success&&roles.Contains(agreement.Groups[1].Value))return url;
         if (roles.Contains(AppRoles.Student) && Regex.IsMatch(url, @"\A/Student/ThesisGroups\?roundId=[1-9][0-9]*\z")) return url;
         var listing = Regex.Match(url, @"\A/(Admin|Student|Lecturer|Employer)/(Internships|Thesis|ThesisGroups|ThesisTopics|InternshipRounds|ThesisRounds|ThesisWorkflow|Registrations|Rubrics|Reports|Evaluations)(\?roundId=[1-9][0-9]*)?\z");
         if (listing.Success && roles.Contains(listing.Groups[1].Value)) return url;

@@ -14,6 +14,7 @@
     <nav id="sidebar-menu" class="main_menu_side hidden-print main_menu" aria-label="Điều hướng theo vai trò">
         <div class="menu_section"><h3>KHÔNG GIAN CỦA BẠN</h3><ul class="nav side-menu">
             <li class="@(overview ? "current-page" : "")"><a href="@AppRoles.Dashboard(role)" aria-current="@(overview ? "page" : null)"><i class="fa fa-dashboard" aria-hidden="true"></i> Tổng quan</a></li>
+            @if(Stage3Mode.Enabled && role is AppRoles.Admin or AppRoles.Student or AppRoles.Lecturer){<li class="@(controller=="ThesisAgreement"?"current-page":"")"><a href="/@role/ThesisAgreement"><i class="fa fa-book" aria-hidden="true"></i> @(role==AppRoles.Student?"Khóa luận của tôi":"Sinh viên và đề tài")</a></li>}
             @if (role == AppRoles.Admin)
             {
                 <li class="@(controller == "Accounts" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Accounts" asp-action="Index"><i class="fa fa-user" aria-hidden="true"></i> Quản lý tài khoản</a></li>

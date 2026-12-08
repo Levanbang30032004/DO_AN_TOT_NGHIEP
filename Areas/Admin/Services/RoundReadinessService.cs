@@ -46,8 +46,10 @@ public sealed class RoundReadinessService(DoAnDbContext db, InternshipPolicy int
             if (now < round.RegistrationStart) blockers.Add("Chưa đến thời điểm bắt đầu đăng ký khóa luận.");
             if (now >= round.RegistrationEnd) blockers.Add("Đã hết hạn đăng ký khóa luận.");
             if (round.DefenseDate is null) blockers.Add("Chưa có ngày bảo vệ; cần bổ sung trong bản nháp.");
-            if (!await ApprovedTopicAsync(db, id)) blockers.Add("Chưa có đề tài được duyệt với giảng viên hoạt động cùng khoa và có chỉ tiêu hướng dẫn.");
-            if (round.TopicProposalEnd < now) warnings.Add("Đã hết hạn đề xuất đề tài. Khi kế hoạch thay đổi, Admin có thể điều chỉnh thời gian với lý do và xác nhận riêng; việc đổi lịch không tự chuyển hoặc mở lại trạng thái đợt.");
+            var accepted=await AcceptedThesisCourseAsync(db,id);
+            if (!accepted&&!await ApprovedTopicAsync(db, id)) blockers.Add("Cần tiếp nhận danh sách học phần chính thức để phân công GVHD trước đề tài, hoặc có đề tài đã duyệt theo luồng hiện có.");
+            if(accepted)warnings.Add("Danh sách học phần đã tiếp nhận: mở đợt để phân công GVHD, sau đó GVHD ghi nhận đề tài và Admin duyệt nội dung trong thời gian đăng ký. Chốt đề tài sau hạn đăng ký.");
+            else if (round.TopicProposalEnd < now) warnings.Add("Đã hết hạn đề xuất trước đăng ký. Không tự mở lại lịch hoặc trạng thái.");
             impact.Add($"Nhóm hiện có: {await db.ThesisGroups.CountAsync(g => g.ThesisRoundId == id)}.");
             impact.Add($"Nguyện vọng hiện có: {await db.ThesisRegistrations.CountAsync(r => r.ThesisRoundId == id)}.");
             impact.Add($"Mốc báo cáo hiện có: {await db.ThesisMilestones.CountAsync(m => m.ThesisRoundId == id)}.");
@@ -86,6 +88,7 @@ public sealed class RoundReadinessService(DoAnDbContext db, InternshipPolicy int
         };
     }
     internal static Task<bool> ApprovedTopicAsync(DoAnDbContext db, int id) => ApprovedTopics(db).AnyAsync(t => t.ThesisRoundId == id);
+    internal static async Task<bool> AcceptedThesisCourseAsync(DoAnDbContext db,int id)=>db.Stage3Enabled&&await db.CourseEnrollments.AnyAsync(e=>e.ThesisRoundId==id&&e.RegistrationStatus=="Enrolled"&&e.Scope.ThesisRoundId==id);
     internal static IQueryable<Models.Entities.ThesisTopic> ApprovedTopics(DoAnDbContext db) => db.ThesisTopics.Where(t =>
         t.ApprovalStatus == "Approved" && t.ProposedByStudentId == null && t.MaxGroupCount > 0 && t.MaxStudentsPerGroup > 0 &&
         t.Lecturer != null && t.Lecturer.DepartmentId == t.ThesisRound.DepartmentId && t.Lecturer.MaxThesisQuota > 0 && t.Lecturer.LecturerNavigation.IsActive &&

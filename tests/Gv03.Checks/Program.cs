@@ -30,6 +30,14 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--fixlab04-native","--allow-test-database-writes"})){await AgreementNative();return;}
+    if(args.SequenceEqual(new[]{"--fixlab04-host","--allow-test-database-writes","--keep-running"})){await AgreementHost();return;}
+    if(args.SequenceEqual(new[]{"--fixlab04-advance","--allow-test-database-writes"})){await AgreementAdvance();return;}
+    if(args.SequenceEqual(new[]{"--fixlab04-verify"})){await AgreementVerify();return;}
+    if(args.SequenceEqual(new[]{"--fixlab04-main-read-only"})){await AgreementMainReadOnly();return;}
+    if(args.SequenceEqual(new[]{"--fixlab04-owner","--allow-test-database-writes"})){await AgreementPrepareOwner();return;}
+    if(args.SequenceEqual(new[]{"--fixlab04-owner-advance","--allow-test-database-writes"})){await AgreementOwnerAdvance();return;}
+    if(args.SequenceEqual(new[]{"--fixlab04-final-guard","--allow-test-database-writes"})){await AgreementFinalGuard();return;}
     if(args.SequenceEqual(new[]{"--fixlab03-deployment-checks"})){await WorkflowDeploymentChecks();return;}
     if(args.Length==2&&args[0]=="--fixlab03-readiness-sql"&&args[1] is "before" or "after"){await WorkflowReadinessSql(args[1]);return;}
     if(args.SequenceEqual(new[]{"--fixlab03-readiness-prepare","--allow-test-database-writes"})){await WorkflowPrepareThesis();return;}

@@ -63,12 +63,13 @@ public sealed class ThesisRoundService(DoAnDbContext db, TimeProvider clock, The
         var roundIds = rows.Select(r => r.Round.ThesisRoundId).ToArray();
         var readyTopicRounds = await RoundReadinessService.ApprovedTopics(db).Where(t => roundIds.Contains(t.ThesisRoundId))
             .Select(t => t.ThesisRoundId).Distinct().ToArrayAsync();
+        var acceptedRounds=db.Stage3Enabled?await db.CourseEnrollments.Where(e=>e.ThesisRoundId!=null&&roundIds.Contains(e.ThesisRoundId.Value)&&e.RegistrationStatus=="Enrolled"&&e.Scope.ThesisRoundId==e.ThesisRoundId).Select(e=>e.ThesisRoundId!.Value).Distinct().ToArrayAsync():[];
         var now = clock.GetUtcNow().UtcDateTime;
         var revisions = ids.Length == 0 ? new Dictionary<string, long>() : await db.AuditLogs
             .Where(l => l.EntityName == "ThesisRound" && ids.Contains(l.EntityId!)).GroupBy(l => l.EntityId!)
             .Select(g => new { Id = g.Key, Revision = g.Max(l => l.LogId) }).ToDictionaryAsync(x => x.Id, x => x.Revision);
         return new(rows.Select(x => { var canOpen = x.Round.Status == "Draft" && x.Round.DefenseDate != null && now >= x.Round.RegistrationStart && now < x.Round.RegistrationEnd &&
-                eligibility.ForRound(x.Round.ThesisRoundId).Configured && readyTopicRounds.Contains(x.Round.ThesisRoundId);
+                eligibility.ForRound(x.Round.ThesisRoundId).Configured && (readyTopicRounds.Contains(x.Round.ThesisRoundId)||acceptedRounds.Contains(x.Round.ThesisRoundId));
             return new ThesisRoundRow(x.Round.ThesisRoundId, x.Round.RoundName, x.Department, x.Term,
             x.Round.MaxGroupSize, x.Round.TopicProposalEnd, x.Round.RegistrationStart, x.Round.RegistrationEnd,
             x.Round.DefenseDate, x.Round.Status, Version(x.Round, revisions.GetValueOrDefault(x.Round.ThesisRoundId.ToString(System.Globalization.CultureInfo.InvariantCulture))),
@@ -159,7 +160,7 @@ public sealed class ThesisRoundService(DoAnDbContext db, TimeProvider clock, The
         if (form.Decision == "Open")
         {
             Require(eligibility.ForRound(id).Configured, eligibility.ForRound(id).Label);
-            Require(await RoundReadinessService.ApprovedTopicAsync(db, id), "Chưa có đề tài được duyệt với giảng viên hoạt động cùng khoa và có chỉ tiêu hướng dẫn.");
+            Require(await RoundReadinessService.AcceptedThesisCourseAsync(db,id)||await RoundReadinessService.ApprovedTopicAsync(db, id), "Cần tiếp nhận học phần chính thức cho luồng phân công trước đề tài, hoặc có đề tài đã duyệt theo luồng hiện có.");
             Require(r.DefenseDate is not null, "Cần có ngày bảo vệ trước khi mở đợt. Hãy bổ sung trong bản nháp.");
             Require(now >= r.RegistrationStart, "Chưa đến thời điểm bắt đầu đăng ký, không thể mở đợt.");
             Require(now < r.RegistrationEnd, "Không thể mở đợt đã hết hạn đăng ký.");

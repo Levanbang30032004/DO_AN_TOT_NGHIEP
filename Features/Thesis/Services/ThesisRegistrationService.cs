@@ -51,6 +51,7 @@ public sealed class ThesisRegistrationService(DoAnDbContext db, TimeProvider clo
             reason = "Có thành viên chưa đạt GPA từ 2.0/4 hoặc chưa có tên trong danh sách học phần chính thức đúng khoa, khóa đào tạo và đợt. Mọi thành viên cần tài khoản Student hoạt động.";
         else if (!ThesisGroupRules.RegistrationOpen(g.ThesisRound, clock.GetUtcNow().UtcDateTime)) reason = "Đợt chưa mở hoặc đã hết thời gian đăng ký nguyện vọng.";
         else if (g.Status is not ("Forming" or "Registered") || g.ThesisRegistrations.Any(r => r.Status == "Approved")) reason = "Nhóm đã được chốt đề tài hoặc đã bắt đầu thực hiện.";
+        else if (RecordedTopic(g)) reason = "GVHD đã ghi nhận đề tài sau phân công. Theo dõi tại Khóa luận của tôi; không đăng ký lại nguyện vọng.";
         else if (g.ReviewerLecturerId is not null || g.SupervisorLecturerId is not null && !await InitialSupervisorAsync(db,g)) reason = "Nhóm đã được phân công; không được thay nguyện vọng.";
         var topics = await db.ThesisTopics.AsNoTracking().Where(t => t.ThesisRoundId == g.ThesisRoundId && t.ApprovalStatus == "Approved")
             .OrderBy(t => t.Title).ThenBy(t => t.TopicId).Select(t => new ThesisTopicOption(t.TopicId, t.Title, t.MaxStudentsPerGroup, t.MaxGroupCount)).ToListAsync();
@@ -61,6 +62,7 @@ public sealed class ThesisRegistrationService(DoAnDbContext db, TimeProvider clo
     }
     public async Task<int> SaveAsync(int id, ThesisPreferenceForm form, ThesisActor actor) => await WriteAsync(db, await RoundIdAsync(db, id), actor, [AppRoles.Student], async () => {
         Validate(form); var g = await GroupAsync(db, id, actor); Representative(g, actor); Current(await GroupVersionAsync(db, g), form.Version);
+        Require(!RecordedTopic(g),"GVHD đã ghi nhận đề tài sau phân công; không ghi đè bằng nguyện vọng. Xem Khóa luận của tôi.",409);
         Require(ThesisGroupRules.RegistrationOpen(g.ThesisRound, clock.GetUtcNow().UtcDateTime), "Không còn trong thời gian đăng ký nguyện vọng.", 409);
         Require(g.Status is "Forming" or "Registered" && !g.ThesisRegistrations.Any(r => r.Status == "Approved") &&
             (g.SupervisorLecturerId is null || await InitialSupervisorAsync(db,g)) && g.ReviewerLecturerId is null, "Nhóm đã được chốt hoặc phân công; không được thay nguyện vọng.", 409);
@@ -85,4 +87,6 @@ public sealed class ThesisRegistrationService(DoAnDbContext db, TimeProvider clo
                 "Nguyện vọng khóa luận của nhóm đã cập nhật", "Đại diện nhóm đã lưu nguyện vọng. Các thành viên có thể kiểm tra thứ tự đăng ký hiện tại.", $"/Student/Thesis/Preferences/{id}");
         Log(db, clock, actor, "Thesis.PreferencesSaved", "ThesisGroup", id, JsonSerializer.Serialize(new { Before = before, After = selected })); return id;
     });
+    private static bool RecordedTopic(ThesisGroup g)=>g.SupervisorLecturerId!=null&&g.ThesisRegistrations.Any(r=>
+        r.ThesisTopic.LecturerId==g.SupervisorLecturerId&&r.ThesisTopic.CreatedAt>=g.ThesisRound.RegistrationStart);
 }

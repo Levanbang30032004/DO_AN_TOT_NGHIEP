@@ -2,6 +2,22 @@
 
 ## Trạng thái hiện hành — 08/12/2026
 
+**FIXLAB-04 được chủ dự án yêu cầu riêng từ `2b89f63`, đã bàn giao kỹ thuật,
+chờ nghiệm thu.** Lịch được duyệt: GVHD ghi nhận trong thời gian đăng ký
+Open, Admin duyệt nội dung đến hạn và chốt sau hạn. Dùng bảng đề tài/nhóm/
+đăng ký hiện có, giữ GVHD và dữ liệu đã khóa. Menu ba vai trò, học vụ/liên
+hệ/trạng thái/bước tiếp theo, tìm/lọc/phân trang; không đăng ký lại nguyện
+vọng sau ghi nhận. Native15/15; Chrome33/33, chốt/báo cáo14/14, restart13/13,
+bàn giao8/8 và kiểm giao dịch cuối5/5 tại1440/1366/1024px;
+SQL/topic/report thật đã đối chiếu. Main40
+bảng nghiệp vụ/318 phân công/3 thiếu GPA/khóa luận#2 Draft giữ nguyên.
+Đợt#110 là bằng chứng đã chốt và nộp báo cáo; #112/nhóm cá nhân còn trống
+đề tài để chủ dự án thao tác; nhóm kỹ thuật#92 có1 đề tài chính thức kiểm
+giao dịch. #111 giữ làm lịch sử guard chặn setup clock
+tương lai. Chưa nghiệm thu FIXLAB-04, chưa FIXLAB-05; FIXLAB-03 không mở
+rộng/đánh dấu nghiệm thu hoặc bật main. Xem [bàn giao FIXLAB-04](fixlab04-handover.md).
+Các ghi chú chưa tiếp tục FIXLAB-04 phía dưới là lịch sử trước yêu cầu mới.
+
 **Lượt chuẩn bị vận hành từ `cca73e2`:** bổ sung menu/badge Lecturer,
 danh mục phương án tìm/lọc/phân trang, tên đợt thực và thống kê phản hồi;
 sửa URL thông báo kết quả. Thay giới hạn DB hardcode bằng cấu hình
@@ -15,7 +31,8 @@ không reset các đợt đã chốt, tạo DB/GPA/schema. Main41 bảng giữ h
 40 nghiệp vụ và318 phân công còn nguyên. Xem
 [bàn giao mới nhất](fixlab03-handover.md) và
 [điều kiện đưa vào main](fixlab03-production-readiness.md).
-Chưa nghiệm thu FIXLAB-03 và chưa tiếp tục FIXLAB-04.
+FIXLAB-03 vẫn chưa nghiệm thu; quyết định triển khai FIXLAB-04 riêng được
+ghi tại mục hiện hành phía trên, không làm thay trạng thái nghiệm thu FIXLAB-03.
 
 **FIXLAB-02 R2: đã nghiệm thu chính thức**, theo xác nhận trực tiếp của chủ
 dự án tại commit `0e3c2625d6662670e5d71ff8aacc5e0d4c612f1c`. Giữ GPA-01;

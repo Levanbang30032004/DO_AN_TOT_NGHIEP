@@ -1,5 +1,44 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab04-20261208:start -->
+## FIXLAB-04: bàn giao đề tài sau phân công GVHD — 08/12/2026
+
+Triển khai từ `2b89f63` theo yêu cầu mới. Chủ dự án đã duyệt lịch: GVHD ghi
+nhận trong thời gian đăng ký của đợt Open; Admin duyệt nội dung đến hạn,
+chốt đề tài sau hạn. Giữ GVHD chính thức, nhóm/cá nhân, dữ liệu lịch sử và
+luồng mốc/báo cáo/chấm điểm. Dùng ThesisTopics/ThesisRegistrations hiện có;
+không tạo kho tệp đề tài, dùng sai AuditLogs/Notifications hoặc đổi schema.
+Màn hình ba vai trò có menu, học vụ/liên hệ/trạng thái/bước tiếp theo,
+tìm/lọc/phân trang; Lecturer ghi nhận, Admin từ chối/sửa lại/duyệt/chốt,
+Student không phải đăng ký lại nguyện vọng. Nhóm khác GVHD bị chặn.
+
+Build0 lỗi/0 cảnh báo; native15/15, Chrome ghi nhận/duyệt33/33, chốt và nộp
+PDF14/14, sau restart13/13, bàn giao8/8, kiểm giao dịch cuối5/5;
+desktop1440/1366/1024px. Nhóm#90
+đợt#110 có đúng1 đề tài/đăng ký chính thức, báo cáo thật lưu/tải được. Main
+giữ hash41 bảng,40 nghiệp vụ,318 phân công và3 thiếu GPA; khóa luận#2 Draft.
+Shared giữ mọi bản ghi trước FIXLAB-04; GPA-01 và kết quả FIXLAB-03 giữ nguyên.
+
+Nghiệm thu đợt#112: http://localhost:5127/Student/ThesisAgreement?roundId=112
+Đổi Student thành Lecturer/Admin hoặc dùng menu **Khóa luận của tôi** /
+**Sinh viên và đề tài**. Nhóm cá nhân đã chuẩn bị, chưa ghi nhận đề tài;
+27 đăng ký,24 GVHD,3 thiếu GPA.
+Nhóm kỹ thuật#92 có1 đề tài chính thức; nhóm nghiệm thu#91 vẫn chưa có đề
+tài, thống kê toàn đợt27/24/1/26 lấy đúng SQL.
+Tài khoản sẵn có ở tệp ACL ngoài Git:
+`F:\DO_AN_TOT_NGHIEP\.qa\fixlab04\logins.json`.
+Xem [quy trình, nguồn sửa, ảnh, giới hạn và hướng dẫn chuyển mốc kiểm thử](docs/fixlab04-handover.md).
+Đợt#111 là lịch sử setup bị SQL chặn timestamp tương lai, không dùng để
+nghiệm thu; giữ dữ liệu/guard, không sửa GPA hoặc thời gian máy để lách.
+
+**FIXLAB-04 đã bàn giao kỹ thuật, chờ chủ dự án nghiệm thu; chưa FIXLAB-05.**
+FIXLAB-02 R2 vẫn đã nghiệm thu; FIXLAB-03 chưa nghiệm thu hoặc bật main.
+Phiên main5107 chỉ đọc; chỉ5127 ghi đúng các đợt FIXLAB-04. Chưa thử ghi đề
+tài main. Chưa chat/đề xuất riêng Student/đổi đề tài đã chốt; không mở quyền
+ngoài quy trình đã duyệt. Không stage/commit/push. Các chỉ dẫn tạm dừng
+FIXLAB-04 phía dưới là lịch sử trước yêu cầu mới.
+<!-- fixlab04-20261208:end -->
+
 <!-- fixlab03-readiness-20261208:start -->
 ## FIXLAB-03: hoàn thiện và chuẩn bị vận hành — 08/12/2026
 

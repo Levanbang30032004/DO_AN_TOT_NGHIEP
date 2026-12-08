@@ -1,0 +1,1 @@
+(()=>{'use strict';document.querySelectorAll('[data-agreement-confirm]').forEach(form=>{form.addEventListener('submit',event=>{if(!form.checkValidity())return;if(!confirm(form.dataset.agreementConfirm)){event.preventDefault();return;}form.querySelectorAll('button[type="submit"]').forEach(button=>{button.disabled=true;button.textContent='Đang xử lý…';});});});})();
