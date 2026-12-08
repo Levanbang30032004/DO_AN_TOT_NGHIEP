@@ -30,6 +30,14 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--fixlab05-read-only"})){await PreferenceChecks();return;}
+    if(args.Length==2&&args[0]=="--fixlab05-lock-probe"&&int.TryParse(args[1],out var preferenceRound)&&preferenceRound>0){try{using var handle=new FileStream(Path.Combine(PreferenceFolder,"private-files","preferences",preferenceRound.ToString(),"snapshot.lock"),FileMode.Open,FileAccess.ReadWrite,FileShare.None);throw new InvalidOperationException("Expected a held lock");}catch(IOException){Console.WriteLine("LOCK_BLOCKED");return;}}
+    if(args.SequenceEqual(new[]{"--fixlab05-storage","--allow-private-storage-writes"})){await PreferenceStorageChecks();return;}
+    if(args.SequenceEqual(new[]{"--fixlab05-readiness-main-read-only"})){await PreferenceReadinessChecks();return;}
+    if(args.SequenceEqual(new[]{"--fixlab05-browser-verify","--allow-private-storage-writes"})){await PreferenceBrowserVerify();return;}
+    if(args.SequenceEqual(new[]{"--fixlab05-prepare-third-company","--allow-test-database-writes"})){await PreferencePrepareThirdCompany();return;}
+    if(args.SequenceEqual(new[]{"--fixlab05-prepare-catalog","--allow-test-database-writes"})){await PreferencePrepareCatalog();return;}
+    if(args.SequenceEqual(new[]{"--fixlab05-host","--allow-private-storage-writes","--keep-running"})){await PreferenceHost();return;}
     if(args.SequenceEqual(new[]{"--fixlab04-native","--allow-test-database-writes"})){await AgreementNative();return;}
     if(args.SequenceEqual(new[]{"--fixlab04-host","--allow-test-database-writes","--keep-running"})){await AgreementHost();return;}
     if(args.SequenceEqual(new[]{"--fixlab04-advance","--allow-test-database-writes"})){await AgreementAdvance();return;}

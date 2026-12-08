@@ -34,6 +34,9 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
     private readonly string? sqlConnection;
     public bool IsSqlServer => sqlConnection is not null;
     public bool UseStage3Sql {get;set;}
+    // Optional isolated session name for loopback acceptance hosts. Other check
+    // configurations retain their original authentication behavior.
+    public string? SessionCookieName {get;set;}
     public ChecksClock Clock { get; } = new();
     public CheckCommandCounter Commands { get; } = new();
     public Dictionary<string, string?> AdditionalConfiguration { get; } = new();
@@ -111,6 +114,7 @@ internal sealed class TestApp : WebApplicationFactory<global::Program>
             services.AddSingleton<IMemoryCache>(_ => new MemoryCache(new MemoryCacheOptions { Clock = Clock }));
 #pragma warning restore CS0618
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
+            if(SessionCookieName is string cookieName)services.Configure<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme,o=>o.Cookie.Name=cookieName);
             services.AddTransient<IStartupFilter, ClientAddress>();
         });
     }

@@ -153,7 +153,13 @@ thay giới hạn chỉ sửa lịch ở bản nháp cho khóa luận; chưa m�
 Nút chuyển bước hiển thị điều kiện thời gian để đối chiếu, server vẫn kiểm lại
 mọi điều kiện, phiên bản và quyền khi xác nhận. Không tự chuyển bước sau lưu.
 
-## GV-08 — tổng hợp theo tín chỉ, yêu cầu hiện hành 30/11/2026
+## GV-08 — lịch sử trước đính chính08/12/2026, không còn trong phạm vi đồ án
+
+Chủ dự án đính chính: hai học phần độc lập, công bố riêng; thực tập50/50,
+đồ án ba thành phần theo trọng số được xác nhận. Không tổng hợp theo tín
+chỉ, tính GPA hoặc xét xếp loại tốt nghiệp. GV-08 dưới đây giữ để đối chiếu
+lịch sử; không tiếp tục hoàn thiện hoặc đưa vào báo cáo đồ án. Mã/dữ liệu/
+biên nhận cũ giữ nguyên; chưa tự xóa hay đổi quyền/schema trong FIXLAB-05.
 
 Chủ dự án xác nhận nghiệm thu kỹ thuật GV-07 và yêu cầu GV-08 từ commit
 `2b8a96a75f44b79ecbfab4750c4e6693e7074221`. Các dòng “GV-08 chưa triển khai”

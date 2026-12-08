@@ -1,0 +1,15 @@
+{
+  "Internship": {
+    "FileDirectory": "F:\\FIXLAB_DATA\\trial\\internship",
+    "Preferences": {
+      "Enabled": false,
+      "Mode": "Trial",
+      "DeploymentId": "REPLACE_WITH_STABLE_TRIAL_ID",
+      "ExpectedServer": "REPLACE_WITH_VERIFIED_SQL_SERVER",
+      "ExpectedDatabase": "DO_AN_STAGE1_TEST_STAGE3_20261128",
+      "ExpectedEnvironment": "Development",
+      "KeyDirectory": "F:\\FIXLAB_DATA\\trial\\internship-preference-keys",
+      "ProductionActivation": { "Approved": false, "Reference": "" }
+    }
+  }
+}

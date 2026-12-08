@@ -1,5 +1,25 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## Phê duyệt lưu trữ FIXLAB-05 — 08/12/2026
+
+Đã phê duyệt thử nghiệm kho nguyện vọng DataProtection riêng trong InternshipFiles,
+tách FIXLAB-03; tối đa3 nguyện vọng, mỗi doanh nghiệp một lần. Cho lưu/sửa/sắp xếp
+trong hạn, Admin thống kê/Excel, đầu vào FIXLAB-06, kiểm đồng thời/restart/khôi phục
+trên DO_AN_STAGE1_TEST_STAGE3_20261128. Không hỏi lại quyền này; main chưa bật.
+Không tạo Applications/Placements khi lưu; giữ40 bảng,318 phân công và lịch sử.
+Quy định “chờ phê duyệt lưu trữ” trước đây là lịch sử đã được thay bằng quyết định này.
+
+
+## Đính chính điểm và phạm vi FIXLAB-05 — 08/12/2026
+
+Thực tập50/50 doanh nghiệp/GVHD; đồ án ba thành phần theo trọng số đã xác
+nhận, công bố riêng từng học phần. Không tổng hợp theo tín chỉ hoặc tính
+GPA/xếp loại tốt nghiệp. GV-08 cũ loại khỏi phạm vi hoàn thiện/báo cáo; giữ
+mã, dữ liệu và biên nhận, chưa tự xóa/ẩn chức năng hoặc sửa schema trong
+FIXLAB-05. Quy định GV-08 lịch sử bên dưới không còn là yêu cầu hiện hành.
+Nguyện vọng thực tập chỉ được lưu sau phê duyệt riêng; kho FIXLAB-03 chưa
+được cấp quyền cho nghiệp vụ này. Tiếp tục các phần độc lập theo yêu cầu.
+
 ## FIXLAB: giữ nguyên cấu trúc database — 05/12/2026
 
 Giữ nguyên 40 bảng nghiệp vụ hiện tại và `sysdiagrams` đã được duyệt.

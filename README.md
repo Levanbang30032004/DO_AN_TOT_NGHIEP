@@ -1,5 +1,41 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab05-20261208:start -->
+## FIXLAB-05 — bàn giao kỹ thuật, chờ nghiệm thu — 08/12/2026
+
+Đã triển khai lưu/sửa/sắp xếp **1–3 nguyện vọng, mỗi doanh nghiệp một lần** theo
+phê duyệt riêng của chủ dự án. Kho DataProtection riêng trong InternshipFiles,
+tách FIXLAB-03; có phiên bản, lịch sử, chống gửi lặp/form cũ, khóa liên tiến trình,
+kiểm nguồn SQL, restart/checkpoint/khôi phục. Student có tra cứu, bộ lọc, phân
+trang, biểu mẫu lưu thật; Admin có danh sách/chi tiết/thống kê, Excel và đầu vào
+FIXLAB-06. Không tạo ứng tuyển, phân công, giữ chỗ hoặc dùng sai AuditLogs/Notifications.
+
+Build0 lỗi/0 cảnh báo; tra cứu/học vụ/Excel30 kiểm, kho37, guard/main15;
+Chrome quyền/token12, sau restart23 tại1440/1366/1024px, không lỗi JS/CSS.
+Đã lưu phiên bản4/5 qua UI, Excel tải thật đúng3 dòng cho3 lựa chọn; đối chiếu
+worksheet/checkpoint/lỗi I/O/khôi phục16 kiểm. Tái dùng kết quả còn phù hợp,
+không chạy lại FIXLAB-02/03/04. Main giữ hash41 bảng,40 nghiệp vụ/369 cột/
+22 trigger/1 sequence,318 phân công và3 thiếu GPA chưa phân công; khóa luận#2 Draft.
+
+**Main chưa bật; chưa nghiệm thu chính thức FIXLAB-05; chưa triển khai FIXLAB-06.**
+Đã dừng riêng host sau kiểm thử theo AGENTS. Mở lại từ Git root bằng
+`scripts/start-fixlab05-trial.ps1`; script kiểm hash/cổng/RAM và chỉ mở ghi
+nguyện vọng tổng hợp5127, main5107 chỉ đọc. URL sau khi mở:
+http://localhost:5127/Student/InternshipPreferences?roundId=211 và
+http://localhost:5127/Admin/InternshipPreferences/Registrations?roundId=211.
+Tài khoản riêng ngoài Git: `F:\DO_AN_TOT_NGHIEP\.qa\fixlab05\logins.json`.
+Xem [hướng dẫn, ảnh thật, phạm vi kiểm và vận hành](docs/fixlab05-handover.md),
+[phê duyệt lưu trữ](docs/fixlab05-storage-review.md).
+Các PID/URL trạng thái host đang mở trong mục FIXLAB-03/04 phía dưới là lịch sử.
+
+Đính chính điểm: thực tập50% doanh nghiệp+50% GVHD; đồ án ba thành phần theo
+trọng số xác nhận, công bố riêng. GV-08 tổng hợp tín chỉ loại khỏi phạm vi
+hoàn thiện/báo cáo; giữ code, dữ liệu và biên nhận cũ, chưa tự xóa/ẩn chức năng
+hoặc thay schema. FIXLAB-02 R2 đã nghiệm thu; FIXLAB-03/04 giữ kết quả kỹ thuật,
+chưa tự nghiệm thu hoặc bật workflow mới trên main. Không stage/commit/push.
+<!-- fixlab05-20261208:end -->
+
+
 <!-- fixlab04-20261208:start -->
 ## FIXLAB-04: bàn giao đề tài sau phân công GVHD — 08/12/2026
 
@@ -20,7 +56,7 @@ giữ hash41 bảng,40 nghiệp vụ,318 phân công và3 thiếu GPA; khóa lu�
 Shared giữ mọi bản ghi trước FIXLAB-04; GPA-01 và kết quả FIXLAB-03 giữ nguyên.
 
 Nghiệm thu đợt#112: http://localhost:5127/Student/ThesisAgreement?roundId=112
-**Website đang chạy phục vụ nghiệm thu; Chrome bàn giao cuối8/8 đạt.**
+**Lịch sử FIXLAB-04: Chrome bàn giao cuối8/8 đạt; host đã được dừng trước FIXLAB-05.**
 HEAD `29b8a6f` có31 hash source/binary khớp bản kiểm, không build lại.
 HostPID26028 khớp command line/cả hai cổng5107/5127; main chỉ đọc và tắt
 workflow mới. Nhóm#91 vẫn trống đề tài. Biên nhận `handover-verdict.json`
@@ -36,7 +72,7 @@ Xem [quy trình, nguồn sửa, ảnh, giới hạn và hướng dẫn chuyển 
 Đợt#111 là lịch sử setup bị SQL chặn timestamp tương lai, không dùng để
 nghiệm thu; giữ dữ liệu/guard, không sửa GPA hoặc thời gian máy để lách.
 
-**FIXLAB-04 đã bàn giao kỹ thuật, chờ chủ dự án nghiệm thu; chưa FIXLAB-05.**
+**FIXLAB-04 đã bàn giao kỹ thuật, chờ chủ dự án nghiệm thu; FIXLAB-05 được yêu cầu riêng và đã bàn giao kỹ thuật.**
 FIXLAB-02 R2 vẫn đã nghiệm thu; FIXLAB-03 chưa nghiệm thu hoặc bật main.
 Phiên main5107 chỉ đọc; chỉ5127 ghi đúng các đợt FIXLAB-04. Chưa thử ghi đề
 tài main. Chưa chat/đề xuất riêng Student/đổi đề tài đã chốt; không mở quyền

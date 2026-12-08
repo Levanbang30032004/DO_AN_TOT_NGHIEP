@@ -1,5 +1,41 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
+<!-- fixlab05-20261208:start -->
+## FIXLAB-05 — bàn giao kỹ thuật, chờ nghiệm thu — 08/12/2026
+
+Đã triển khai lưu/sửa/sắp xếp **1–3 nguyện vọng, mỗi doanh nghiệp một lần** theo
+phê duyệt riêng của chủ dự án. Kho DataProtection riêng trong InternshipFiles,
+tách FIXLAB-03; có phiên bản, lịch sử, chống gửi lặp/form cũ, khóa liên tiến trình,
+kiểm nguồn SQL, restart/checkpoint/khôi phục. Student có tra cứu, bộ lọc, phân
+trang, biểu mẫu lưu thật; Admin có danh sách/chi tiết/thống kê, Excel và đầu vào
+FIXLAB-06. Không tạo ứng tuyển, phân công, giữ chỗ hoặc dùng sai AuditLogs/Notifications.
+
+Build0 lỗi/0 cảnh báo; tra cứu/học vụ/Excel30 kiểm, kho37, guard/main15;
+Chrome quyền/token12, sau restart23 tại1440/1366/1024px, không lỗi JS/CSS.
+Đã lưu phiên bản4/5 qua UI, Excel tải thật đúng3 dòng cho3 lựa chọn; đối chiếu
+worksheet/checkpoint/lỗi I/O/khôi phục16 kiểm. Tái dùng kết quả còn phù hợp,
+không chạy lại FIXLAB-02/03/04. Main giữ hash41 bảng,40 nghiệp vụ/369 cột/
+22 trigger/1 sequence,318 phân công và3 thiếu GPA chưa phân công; khóa luận#2 Draft.
+
+**Main chưa bật; chưa nghiệm thu chính thức FIXLAB-05; chưa triển khai FIXLAB-06.**
+Đã dừng riêng host sau kiểm thử theo AGENTS. Mở lại từ Git root bằng
+`scripts/start-fixlab05-trial.ps1`; script kiểm hash/cổng/RAM và chỉ mở ghi
+nguyện vọng tổng hợp5127, main5107 chỉ đọc. URL sau khi mở:
+http://localhost:5127/Student/InternshipPreferences?roundId=211 và
+http://localhost:5127/Admin/InternshipPreferences/Registrations?roundId=211.
+Tài khoản riêng ngoài Git: `F:\DO_AN_TOT_NGHIEP\.qa\fixlab05\logins.json`.
+Xem [hướng dẫn, ảnh thật, phạm vi kiểm và vận hành](fixlab05-handover.md),
+[phê duyệt lưu trữ](fixlab05-storage-review.md).
+Các PID/URL trạng thái host đang mở trong mục FIXLAB-03/04 phía dưới là lịch sử.
+
+Đính chính điểm: thực tập50% doanh nghiệp+50% GVHD; đồ án ba thành phần theo
+trọng số xác nhận, công bố riêng. GV-08 tổng hợp tín chỉ loại khỏi phạm vi
+hoàn thiện/báo cáo; giữ code, dữ liệu và biên nhận cũ, chưa tự xóa/ẩn chức năng
+hoặc thay schema. FIXLAB-02 R2 đã nghiệm thu; FIXLAB-03/04 giữ kết quả kỹ thuật,
+chưa tự nghiệm thu hoặc bật workflow mới trên main. Không stage/commit/push.
+<!-- fixlab05-20261208:end -->
+
+
 ## Trạng thái hiện hành — 08/12/2026
 
 **FIXLAB-04 được chủ dự án yêu cầu riêng từ `2b89f63`, đã bàn giao kỹ thuật,
@@ -14,11 +50,11 @@ bảng nghiệp vụ/318 phân công/3 thiếu GPA/khóa luận#2 Draft giữ ng
 Đợt#110 là bằng chứng đã chốt và nộp báo cáo; #112/nhóm cá nhân còn trống
 đề tài để chủ dự án thao tác; nhóm kỹ thuật#92 có1 đề tài chính thức kiểm
 giao dịch. #111 giữ làm lịch sử guard chặn setup clock
-tương lai. Chưa nghiệm thu FIXLAB-04, chưa FIXLAB-05; FIXLAB-03 không mở
+tương lai. Chưa nghiệm thu FIXLAB-04; FIXLAB-05 được yêu cầu riêng và đã bàn giao kỹ thuật; FIXLAB-03 không mở
 rộng/đánh dấu nghiệm thu hoặc bật main. Xem [bàn giao FIXLAB-04](fixlab04-handover.md).
 Các ghi chú chưa tiếp tục FIXLAB-04 phía dưới là lịch sử trước yêu cầu mới.
 
-Trạng thái mở nghiệm thu: HEAD `29b8a6f`,31 hash source/binary khớp. Host
+Lịch sử mở nghiệm thu FIXLAB-04 (host đã dừng): HEAD `29b8a6f`,31 hash source/binary khớp. Host
 PID26028 đang chạy đúng5107/5127 và command line; main chỉ đọc/workflow mới
 tắt. Chrome bàn giao cuối8/8 đạt trên binary cuối, nhóm#91 còn trống đề tài.
 RAM lúc mở1,92 GiB, cuối1,60 GiB; C/F103,58/44,12 GiB. Giữ guard/artifacts,
@@ -179,7 +215,7 @@ song để né việc đối chiếu và báo cáo giới hạn cấu trúc.
 | FIXLAB-02: phân công cân bằng GPA | CourseEnrollments, RoundLecturerQuotas, SupervisionService và màn hình Admin | Tham lam GPA-01 đã được chủ dự án thống nhất; giữ tải cũ, chuyên môn và quota; thống kê GPA/tải theo GV, Excel theo bộ lọc và danh sách dễ dùng | Hoàn thiện service/view/kiểm thử trên schema hiện có; không ghi lại phân công chính thức; chờ chủ dự án nghiệm thu |
 | FIXLAB-03: phương án và phản hồi | Xem trước Admin, phân công chính thức, thông báo, kho nguồn mã hóa | Phương án bền vững theo học phần/đợt/phiên bản; phản hồi đúng GV và điều chuyển trước chốt | Cần phân tích giới hạn lưu trữ bên dưới; không coi preview hoặc nguồn PDF là phương án phản hồi hoàn chỉnh |
 | FIXLAB-04: đề tài sau phân công | ThesisTopics, ThesisGroups, ThesisGroupMembers, ThesisRegistrations; quy trình đề xuất/duyệt đang có | Hiển thị liên kết GV–nhóm–đề tài và làm rõ luồng thống nhất; đánh giá riêng yêu cầu sửa đề tài sau chốt | Có thể cải thiện màn hình hiện có; luồng mới sau phân công phụ thuộc guard/trạng thái và chính sách duyệt cuối, hạn đổi đề tài chưa rõ |
-| FIXLAB-05: nguyện vọng thực tập | Companies, InternshipPositions và thông tin sức chứa | Nguyện vọng theo thứ tự của từng SV/đợt, được sửa trong hạn; tách hồ sơ ứng tuyển | Có thể chuẩn hóa thông tin cơ sở và sức chứa; chưa mở chức năng ghi nguyện vọng trước khi giải quyết giới hạn lưu trữ |
+| FIXLAB-05: nguyện vọng thực tập | Companies, InternshipPositions và thông tin sức chứa | Nguyện vọng theo thứ tự của từng SV/đợt, được sửa trong hạn; tách hồ sơ ứng tuyển | Đã được phê duyệt riêng kho DataProtection trong InternshipFiles; lưu/sửa/sắp xếp1–3 nguyện vọng, Admin/Excel/đầu vào06 đã kiểm tổng hợp; chờ nghiệm thu, chưa bật main |
 | FIXLAB-06: phân bổ theo nguyện vọng | InternshipAllocationService, InternshipPlacements, cơ chế dùng chung chỉ tiêu và tiếp nhận | Xếp theo thứ tự nguyện vọng, giải thích thiếu chỗ, xem trước/điều chỉnh/chốt | Tiếp tục hoàn thiện luồng phân bổ đang có; phần dựa trên nguyện vọng phụ thuộc FIXLAB-05 và quy tắc tranh chỉ tiêu được xác nhận |
 | FIXLAB-07: khu vực tuyển dụng | Companies, InternshipPositions, InternshipApplications và xử lý của Employer | Gom giao diện tuyển dụng riêng, tìm/lọc/chi tiết và đường dẫn rõ ràng | Không cần tạo bộ hồ sơ doanh nghiệp hay schema mới; giữ quyền và hồ sơ cũ |
 | FIXLAB-08: timeline/tiến độ | ExecutionProgressService, InternshipDiaries/Reports, ThesisMilestones/Submissions, SubmissionFeedbacks | Tuần theo lịch thực tế, trạng thái, tiến độ, liên kết nộp đúng mốc | Sửa service/view theo dữ liệu hiện có; không hardcode 10/15 tuần, không phát sinh nghĩa vụ báo cáo |
