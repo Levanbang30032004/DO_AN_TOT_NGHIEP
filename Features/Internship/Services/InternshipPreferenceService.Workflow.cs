@@ -11,6 +11,14 @@ namespace DoAnTotNghiep.Features.Internship.Services;
 
 public sealed partial class InternshipPreferenceService
 {
+    internal async Task<IReadOnlyDictionary<int,(PreferenceRevision? Current,string Hash,string Eligibility)>> ReadAllocationHistoriesLockedAsync(int round,int admin)
+    {
+        await Authorize(new(admin,AppRoles.Admin));RequireEnabled();var contexts=await Contexts(round);var result=new Dictionary<int,(PreferenceRevision?,string,string)>();
+        // The caller holds the round file lock and the SQL transaction, in the
+        // same lock order as Student save and the Admin preference snapshot.
+        foreach(var context in contexts.Values.OrderBy(c=>c.Id)){await using var handle=await store.LockAsync(round,context.Id);var history=store.Read(round,context.Id);result[context.Id]=(history.Current,history.Hash,EligibilityVersion(context));}
+        return result;
+    }
     private void RequireEnabled(){var ready=Readiness;Require(ready.Enabled,ready.Message,409);}
     private async Task<string> SourceVersion(PreferenceStudentContext context,PreferencePosition[] positions)
     {

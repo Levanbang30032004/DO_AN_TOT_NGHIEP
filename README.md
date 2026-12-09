@@ -1,5 +1,35 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab06-20261209:start -->
+## FIXLAB-06 — phân bổ nguyện vọng, chờ nghiệm thu — 09/12/2026
+
+Đã triển khai trực tiếp trên service/kho05 R2 và luồng phân bổ hiện có:
+xét từng lượt NV1→NVn; tranh chỗ theo GPA giảm dần, mã Ordinal rồi ID, theo
+quyết định chủ dự án. Preview/điều chỉnh nhiều trang/chốt SQL, Excel theo bộ
+lọc, Employer đồng ý/từ chối và Student xem kết quả đều đã thao tác thật.
+Không dùng Random cho luồng mới, không viết lại GPA-01, không tạo kho mới.
+
+Đợt tổng hợp216 có29 học phần/25 GVHD/22 đăng ký/20 đủ nguồn. Preview8 người,
+điều chỉnh hoãn1 và chốt7;1 Accepted,1 Rejected có lý do,5 Pending. Giữ thêm
+1 bố trí cố định ban đầu. Excel tải thật đủ29 dòng trước phân trang; lọcNV5
+đúng2 dòng. Unit11/11, native18/18, Chrome25 bước trước lỗi locator đã sửa
+và19/19 tiếp tục; SQL/worksheet/bảo toàn23/23. Lượt Chrome sau restart host
+còn chờ RAM đạt guard. Desktop1440/1366/1024px, không kiểm riêng điện thoại.
+
+Main giữ hash41 bảng,40 nghiệp vụ/369 cột/22 trigger/1 sequence,318 phân công,
+3 thiếu GPA và khóa luận#2 Draft. SQL/kho/event/keys/binding có trước tác vụ
+giữ nguyên. **Main chưa bật; FIXLAB-05 R2 và06 chưa nghiệm thu chính thức.**
+Không stage/commit/push hoặc tiếp tục07. Các câu “chưa06” phía dưới là lịch sử05.
+
+Xem [bàn giao, thuật toán, ảnh, Excel và cách nghiệm thu](docs/fixlab06-handover.md).
+Mở từ Git root bằng `scripts/start-fixlab06-trial.ps1`; cần≥1.8 GiB RAM,
+C/F mỗi ổ≥21 GiB, cổng5107/5127 trống. URL sau khi mở:
+http://localhost:5127/Admin/InternshipAllocation?workflow=Preferences&roundId=216.
+Student/Employer dùng menu phân bổ hiện có. Tài khoản riêng ngoài Git:
+`F:\DO_AN_TOT_NGHIEP\.qa\fixlab06\logins.json`. Không mở trùng host05;
+host tác vụ dừng sau kiểm theo AGENTS, dùng script stop tương ứng.
+<!-- fixlab06-20261209:end -->
+
 <!-- fixlab05-r2-20261208:start -->
 ## FIXLAB-05 R2 — quy tắc 1–N, chờ nghiệm thu
 

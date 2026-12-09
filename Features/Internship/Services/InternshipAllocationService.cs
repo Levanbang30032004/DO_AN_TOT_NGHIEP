@@ -12,13 +12,14 @@ namespace DoAnTotNghiep.Features.Internship.Services;
 
 using Lecturer=global::DoAnTotNghiep.Models.Entities.Lecturer;
 
-public sealed partial class InternshipAllocationService(DoAnDbContext db,InternshipPartnerService partners,ICourseEnrollmentSource enrollmentSource,SupervisionDraftStore drafts,InternshipAllocationStore previews,TimeProvider clock)
+public sealed partial class InternshipAllocationService(DoAnDbContext db,InternshipPartnerService partners,ICourseEnrollmentSource enrollmentSource,SupervisionDraftStore drafts,InternshipAllocationStore previews,TimeProvider clock,
+    InternshipPreferenceService preferenceService,InternshipPreferenceStore preferenceStore,IConfiguration configuration)
 {
     private DateTime Now=>clock.GetUtcNow().UtcDateTime;
     private static void Require(bool ok,string message,int status=422)=>InternshipSupport.Require(ok,message,status);
     private async Task Admin(int actor){Require(db.Stage3Enabled,"GV-04 chưa được bật trên môi trường này.",409);await InternshipSupport.AuthorizeAsync(db,new(actor,AppRoles.Admin),AppRoles.Admin);}
     private sealed record Snapshot(InternshipRound Round,Models.Entities.Student[] Students,CourseEnrollment[] Enrollments,InternshipPlacement[] Placements,Lecturer[] Lecturers,IReadOnlyList<AllocationPosition> Positions,SchoolSupervisionPlan? Draft,string Version);
-    private async Task<Snapshot> Read(int round)
+    private async Task<Snapshot> Read(int round,bool includeDraft=true)
     {
         var r=await db.InternshipRounds.AsNoTracking().SingleOrDefaultAsync(r=>r.InternshipRoundId==round);Require(r!=null,"Chọn đúng đợt thực tập.",404);
         if(enrollmentSource is SqlCourseEnrollmentSource sql)sql.Invalidate();
@@ -26,7 +27,7 @@ public sealed partial class InternshipAllocationService(DoAnDbContext db,Interns
         var es=await db.CourseEnrollments.AsNoTracking().Where(e=>e.InternshipRoundId==round).ToArrayAsync();
         var ps=await db.InternshipPlacements.AsNoTracking().Where(p=>p.InternshipRoundId==round).Include(p=>p.Company).Include(p=>p.AllocationPosition).Include(p=>p.Application).ThenInclude(a=>a!.Position).ToArrayAsync();
         var ls=await db.Lecturers.AsNoTracking().Include(l=>l.LecturerNavigation).ThenInclude(u=>u.UserRoles).ThenInclude(x=>x.Role).ToArrayAsync();
-        var positions=await partners.PositionsAsync(round,null,true);var plan=drafts.Read();
+        var positions=await partners.PositionsAsync(round,null,true);var plan=includeDraft?drafts.Read():null;
         var stamp=Version(new{Round=InternshipSupport.Version(r!),Students=students.Select(s=>new{s.StudentId,s.Gpa,s.ClassId,s.Skills,s.TrainingProgramVersionId,s.StudentNavigation.IsActive,Roles=s.StudentNavigation.UserRoles.Select(x=>x.Role.RoleCode).Order().ToArray()}),
             Enrollments=es.OrderBy(e=>e.EnrollmentId).Select(e=>new{e.EnrollmentId,Version=Convert.ToHexString(e.RowVersion)}),Placements=ps.OrderBy(p=>p.PlacementId).Select(p=>new{p.PlacementId,Version=Convert.ToHexString(p.RowVersion)}),
             Lecturers=ls.Select(l=>new{l.LecturerId,l.DepartmentId,l.LecturerNavigation.IsActive,Roles=l.LecturerNavigation.UserRoles.Select(x=>x.Role.RoleCode).Order().ToArray()}),Positions=positions,Draft=plan});
@@ -68,7 +69,7 @@ public sealed partial class InternshipAllocationService(DoAnDbContext db,Interns
         var min=options.Min(p=>companyLoads.GetValueOrDefault(p.CompanyId));options=options.Where(p=>companyLoads.GetValueOrDefault(p.CompanyId)==min).ToArray();
         return options[RandomNumberGenerator.GetInt32(options.Length)].Id;
     }
-    public async Task<AllocationPage> ListAsync(int round,string? search,string? filter,int? company,int? classId,int? lecturer,int page,int actor)
+    public async Task<AllocationPage> ListAsync(int round,string? search,string? filter,int? company,int? classId,int? lecturer,int page,int actor,bool allRows=false)
     {
         await Admin(actor);var rounds=await db.InternshipRounds.AsNoTracking().OrderByDescending(r=>r.InternshipRoundId).Select(r=>new InternshipChoice(r.InternshipRoundId,r.RoundName)).ToArrayAsync();
         var classes=await db.Classes.AsNoTracking().OrderBy(c=>c.ClassName).Select(c=>new InternshipChoice(c.ClassId,c.ClassName)).ToArrayAsync();
@@ -85,7 +86,7 @@ public sealed partial class InternshipAllocationService(DoAnDbContext db,Interns
                 if(current==null||current.Status=="Dropped")unassigned++;
                 if(company.HasValue&&current?.CompanyId!=company)continue;
                 rows.Add(new(student.StudentId,student.StudentCode,student.StudentNavigation.FullName,student.Class.ClassName,formal,instructor?.LecturerNavigation.FullName,a.Error??"Đủ điều kiện phân bổ chính thức",a.Error==null,current?.PlacementId,
-                    current?.Company?.CompanyName??current?.ExternalCompanyName,current?.AllocationPosition?.Title??current?.Application?.Position.Title,current?.Status??"Unassigned",current?.EmployerDecision,current==null?"":InternshipSupport.Version(current)));
+                    current?.Company?.CompanyName??current?.ExternalCompanyName,current?.AllocationPosition?.Title??current?.Application?.Position.Title,current?.Status??"Unassigned",current?.EmployerDecision,current==null?"":InternshipSupport.Version(current),current?.AllocationReason,current?.EmployerDecisionReason));
             }
             if(classId.HasValue){var ids=s.Students.Where(x=>x.ClassId==classId).Select(x=>x.StudentId).ToHashSet();rows=rows.Where(r=>ids.Contains(r.Id)).ToList();}
         }
@@ -94,10 +95,11 @@ public sealed partial class InternshipAllocationService(DoAnDbContext db,Interns
         if(lecturer.HasValue)q=q.Where(r=>r.SupervisorId==lecturer);
         if(filter=="Eligible")q=q.Where(r=>r.Eligible);else if(filter=="Unassigned")q=q.Where(r=>r.Status is "Unassigned" or "Dropped");else if(filter=="Rejected")q=q.Where(r=>r.Decision=="Rejected");else if(filter is "PendingApproval" or "Active" or "Completed")q=q.Where(r=>r.Status==filter);
         var result=q.ToArray();page=InternshipSupport.Page(page,result.Length);
-        return new(round,search,filter,company,classId,lecturer,page,result.Length,rounds,companies,classes,teachers,result.Skip((page-1)*20).Take(20).ToArray(),positions,totalStudents,eligible,unassigned,waiting,accepted,rejected,positions.Sum(p=>p.Remaining),course);
+        return new(round,search,filter,company,classId,lecturer,page,result.Length,rounds,companies,classes,teachers,allRows?result:result.Skip((page-1)*20).Take(20).ToArray(),positions,totalStudents,eligible,unassigned,waiting,accepted,rejected,positions.Sum(p=>p.Remaining),course);
     }
     public async Task<Guid> PreviewAsync(AllocationForm form,int actor,IReadOnlyDictionary<int,int?>? overrides=null)
     {
+        if(form.Mode=="Preferences")return await PreferencePreviewAsync(form,actor);
         await Admin(actor);InternshipSupport.Validate(form);Require(form.Mode is "Manual" or "Auto","Hình thức phân bổ không hợp lệ.");Require(form.StudentIds.Length<=10000,"Danh sách quá lớn.");
         var s=await Read(form.RoundId);var candidates=form.StudentIds.Length>0?s.Students.Where(x=>form.StudentIds.Contains(x.StudentId)).ToArray():s.Students.Where(x=>x.Class.Major.DepartmentId==s.Round.DepartmentId).ToArray();
         if(form.Mode=="Manual")Require(form.StudentIds.Length>0&&form.PositionId.HasValue,"Chọn sinh viên và vị trí thực tập.");
@@ -125,6 +127,7 @@ public sealed partial class InternshipAllocationService(DoAnDbContext db,Interns
     public async Task<Guid> AdjustAsync(Guid token,IReadOnlyList<AllocationOverride> changes,int actor)
     {
         var p=await PreviewAsync(token,actor);Require(changes.Select(c=>c.StudentId).Distinct().Count()==changes.Count&&changes.All(c=>p.Rows.Any(r=>r.StudentId==c.StudentId)),"Danh sách điều chỉnh không hợp lệ.");
+        if(p.Mode=="Preferences")return await AdjustPreferencesAsync(p,changes,actor);
         var selected=p.Rows.ToDictionary(r=>r.StudentId,r=>r.PositionId);foreach(var change in changes)selected[change.StudentId]=change.PositionId;
         return await PreviewAsync(new(){RoundId=p.RoundId,Mode="Auto",Demo=p.Demo,StudentIds=p.Rows.Select(r=>r.StudentId).ToArray(),Reason=p.Reason,Reference=p.Reference},actor,selected);
     }

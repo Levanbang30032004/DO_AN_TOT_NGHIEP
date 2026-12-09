@@ -1,5 +1,17 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## FIXLAB-06 — chính sách đã duyệt ngày 08/12/2026
+
+Chủ dự án yêu cầu riêng từ a9da3da: đã chọn xét từng lượtNV1→NVn; tranh chỗ
+trong cùng vị trí theo GPA giảm dần, rồi mã sinh viên Ordinal và ID. Không dùng
+Random hoặc điểm khớp từ khóa kỹ năng tự khai. Không khẳng định tối đa số người.
+Đã duyệt phân bổ sau hạn đăng ký của đợt, khi Open/InProgress và chưa quá ngày
+kết thúc thực tập; không lấy Deadline ứng tuyển để chặn luồng này. Giữ kiểm
+học phần/GVHD/ngành/quota/Employer và chỉ bố trí trong nguyện vọng còn hợp lệ.
+Tận dụng preview tạm và InternshipPlacements, không mở kho lưu trữ nghiệp vụ
+mới; main chưa bật. Mô tả “chưa FIXLAB-06” ở phần R2 dưới đây là lịch sử.
+
+
 ## FIXLAB-05 R2 — thay quy tắc 1–3 bằng 1–N — 08/12/2026
 
 Yêu cầu mới từ `eb903a346b6241ec46c38d2c468c8b1381dbb7c3`: Student chọn từ1 đến

@@ -1,5 +1,34 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
+<!-- fixlab06-20261209:start -->
+## FIXLAB-06 — triển khai thực tế, chờ nghiệm thu — 09/12/2026
+
+Yêu cầu riêng từ `a9da3da`; chủ dự án đã phê duyệt xét từng lượtNV1→NVn,
+GPA giảm dần rồi mã Ordinal/ID trong cùng vị trí; phân bổ sau hạn đăng ký
+của đợt Open/InProgress đến hết thực tập, không bị Deadline ứng tuyển chặn.
+Không dùng Random/kỹ năng tự khai hoặc khẳng định tối đa số người.
+
+Đã nối nguồn05 R2 trực tiếp với preview/điều chỉnh/chốt SQL hiện có, kiểm
+quota chung gồm Pending, nguồn SQL/nguyện vọng có phiên bản và quyền. Admin
+có tìm/lọc/phân trang/Excel; Employer đồng ý hoặc từ chối có lý do; Student
+chỉ thấy kết quả đã chốt và mở tiếp nhật ký/báo cáo sau tiếp nhận. Từ chối
+giải phóng chỗ nhưng không tự phân bổ lại. Không mở kho nghiệp vụ mới.
+
+Unit11/11, native18/18, Chrome25 bước trước lỗi locator đã sửa rồi19/19 tiếp
+tục; SQL/worksheet/bảo toàn23/23. Lượt Chrome sau restart còn chờ RAM đạt
+guard; desktop1440/1366/1024px. Đợt216:29 học phần/25 GVHD/22 đăng ký/20 đủ
+nguồn, preview8 rồi điều chỉnh hoãn1, chốt7. Trong7 mới:1 đồng ý,1 từ chối,
+5 chờ;1 bố trí có trước giữ nguyên. Excel toàn bộ29 dòng, NV5 đúng2 dòng.
+Main/kho05/dữ liệu trước tác vụ giữ nguyên;40/369/22/1,318 phân công và3 thiếu
+GPA, khóa luận#2 Draft. Không stage/commit/push hoặc triển khai07.
+
+**FIXLAB-06 chưa nghiệm thu chính thức, mặc định tắt trên main.** FIXLAB-02 R2
+đã nghiệm thu;03/04/05 R2 giữ kết quả kỹ thuật, chưa tự nghiệm thu. Các mô tả
+“chưa06” bên dưới là lịch sử trước yêu cầu riêng, không chặn triển khai này.
+[Bàn giao, URL/ảnh/Excel và cách chạy](fixlab06-handover.md),
+[cấu hình bổ sung mặc định tắt](fixlab06.production.example.json).
+<!-- fixlab06-20261209:end -->
+
 <!-- fixlab05-r2-20261208:start -->
 ## FIXLAB-05 R2 — quy tắc 1–N, chờ nghiệm thu
 
@@ -243,15 +272,15 @@ song để né việc đối chiếu và báo cáo giới hạn cấu trúc.
 | Giai đoạn | Giữ và tận dụng | Phần cần sửa/bổ sung | Phạm vi có thể tiếp tục với schema hiện tại |
 | --- | --- | --- | --- |
 | FIXLAB-01: rà soát quy trình | Chương trình đào tạo, phạm vi đợt, tiếp nhận học phần, điều kiện GPA 2.0–4.0 | Làm rõ luồng chính, bước tiếp theo và lý do chưa đủ điều kiện | Rà soát source và cập nhật kế hoạch đã thực hiện; đối chiếu luồng chạy thực tế còn chờ triển khai/kiểm thử |
-| FIXLAB-02: phân công cân bằng GPA | CourseEnrollments, RoundLecturerQuotas, SupervisionService và màn hình Admin | Tham lam GPA-01 đã được chủ dự án thống nhất; giữ tải cũ, chuyên môn và quota; thống kê GPA/tải theo GV, Excel theo bộ lọc và danh sách dễ dùng | Hoàn thiện service/view/kiểm thử trên schema hiện có; không ghi lại phân công chính thức; chờ chủ dự án nghiệm thu |
-| FIXLAB-03: phương án và phản hồi | Xem trước Admin, phân công chính thức, thông báo, kho nguồn mã hóa | Phương án bền vững theo học phần/đợt/phiên bản; phản hồi đúng GV và điều chuyển trước chốt | Cần phân tích giới hạn lưu trữ bên dưới; không coi preview hoặc nguồn PDF là phương án phản hồi hoàn chỉnh |
-| FIXLAB-04: đề tài sau phân công | ThesisTopics, ThesisGroups, ThesisGroupMembers, ThesisRegistrations; quy trình đề xuất/duyệt đang có | Hiển thị liên kết GV–nhóm–đề tài và làm rõ luồng thống nhất; đánh giá riêng yêu cầu sửa đề tài sau chốt | Có thể cải thiện màn hình hiện có; luồng mới sau phân công phụ thuộc guard/trạng thái và chính sách duyệt cuối, hạn đổi đề tài chưa rõ |
+| FIXLAB-02: phân công cân bằng GPA | CourseEnrollments, RoundLecturerQuotas, SupervisionService và màn hình Admin | Tham lam GPA-01 đã được chủ dự án thống nhất; giữ tải cũ, chuyên môn và quota; thống kê GPA/tải theo GV, Excel theo bộ lọc và danh sách dễ dùng | R2 đã được chủ dự án nghiệm thu tại0e3c262; giữ nguyên kết quả, chỉ kiểm lại khi có ảnh hưởng thực tế |
+| FIXLAB-03: phương án và phản hồi | Xem trước Admin, phân công chính thức, thông báo, kho nguồn mã hóa | Phương án bền vững theo học phần/đợt/phiên bản; phản hồi đúng GV và điều chuyển trước chốt | Đã bàn giao kỹ thuật kho mã hóa riêng được phê duyệt, kiểm hai học phần và Trial/Production; chưa nghiệm thu hoặc tự bật main |
+| FIXLAB-04: đề tài sau phân công | ThesisTopics, ThesisGroups, ThesisGroupMembers, ThesisRegistrations; quy trình đề xuất/duyệt đang có | Liên kết GV–nhóm–đề tài, ghi nhận trong hạn đăng ký Open, Admin duyệt đến hạn rồi chốt sau hạn | Đã bàn giao kỹ thuật luồng ba vai trò theo lịch được duyệt, giữ dữ liệu/GVHD; chưa nghiệm thu, chưa mở sửa đề tài đã chốt |
 | FIXLAB-05: nguyện vọng thực tập | Companies, InternshipPositions và thông tin sức chứa | Nguyện vọng theo thứ tự của từng SV/đợt, được sửa trong hạn; tách hồ sơ ứng tuyển | Đã được phê duyệt riêng kho DataProtection trong InternshipFiles; lưu/sửa/sắp xếp1–N nguyện vọng theo R2, Admin/Excel/đầu vào06 đã kiểm tổng hợp; chờ nghiệm thu, chưa bật main |
-| FIXLAB-06: phân bổ theo nguyện vọng | InternshipAllocationService, InternshipPlacements, cơ chế dùng chung chỉ tiêu và tiếp nhận | Xếp theo thứ tự nguyện vọng, giải thích thiếu chỗ, xem trước/điều chỉnh/chốt | Tiếp tục hoàn thiện luồng phân bổ đang có; phần dựa trên nguyện vọng phụ thuộc FIXLAB-05 và quy tắc tranh chỉ tiêu được xác nhận |
+| FIXLAB-06: phân bổ theo nguyện vọng | InternshipAllocationService, InternshipPlacements, cơ chế dùng chung chỉ tiêu và tiếp nhận | Từng lượtNV1→NVn, GPA/mã/ID, giải thích thiếu chỗ, xem trước/điều chỉnh/chốt | Đã chốt7 qua Chrome và kiểm SQL/Employer/Student trên DB tổng hợp; còn lượt Chrome restart cuối, chờ nghiệm thu và chưa bật main; không kho mới |
 | FIXLAB-07: khu vực tuyển dụng | Companies, InternshipPositions, InternshipApplications và xử lý của Employer | Gom giao diện tuyển dụng riêng, tìm/lọc/chi tiết và đường dẫn rõ ràng | Không cần tạo bộ hồ sơ doanh nghiệp hay schema mới; giữ quyền và hồ sơ cũ |
 | FIXLAB-08: timeline/tiến độ | ExecutionProgressService, InternshipDiaries/Reports, ThesisMilestones/Submissions, SubmissionFeedbacks | Tuần theo lịch thực tế, trạng thái, tiến độ, liên kết nộp đúng mốc | Sửa service/view theo dữ liệu hiện có; không hardcode 10/15 tuần, không phát sinh nghĩa vụ báo cáo |
 | FIXLAB-09: giao diện bốn vai trò | Layout/sidebar, Bootstrap 3/Gentelella và Boldo, các endpoint hiện có | Gom chức năng theo nhiệm vụ, thể hiện trạng thái và bước tiếp theo | Không cần đổi schema; giao diện của từng chức năng phải hoàn thiện ngay trong giai đoạn tương ứng |
-| FIXLAB-10: kiểm thử/bàn giao | DB tổng hợp dùng chung, fixture, runner và artifacts hiện có | Kiểm phần thay đổi và luồng liên quan; Chrome desktop/mobile; ảnh và URL nghiệm thu | Kiểm tuần tự các phần được triển khai; ghi rõ ca phụ thuộc nghiệp vụ chưa triển khai, không đánh dấu đạt thay thế |
+| FIXLAB-10: kiểm thử/bàn giao | DB tổng hợp dùng chung, fixture, runner và artifacts hiện có | Kiểm phần thay đổi và luồng liên quan; Chrome desktop/laptop; ảnh và URL nghiệm thu | Kiểm tuần tự, không kiểm mobile riêng theo phạm vi mới; ghi rõ ca chưa kiểm, không đánh dấu đạt thay thế |
 
 Các hàng “có thể” là đánh giá khả năng triển khai, không phải thông báo mã đã
 được sửa hay chức năng đã nghiệm thu.

@@ -46,7 +46,7 @@ public sealed class InternshipPartnerService(DoAnDbContext db,TimeProvider clock
         var ids=positions.Select(p=>p.PositionId).ToArray();var seats=await InternshipCapacity.Seats(db).Where(s=>s.PositionId!=null&&ids.Contains(s.PositionId.Value)).ToArrayAsync();
         return positions.Select(p=>new AllocationPosition(p.PositionId,p.CompanyId,p.Company.CompanyName,p.Title,p.Company.Industry,p.Requirements,p.WorkLocation??p.Company.Address,p.Quota,
             seats.Count(s=>s.PositionId==p.PositionId&&s.Status=="PendingApproval"),seats.Count(s=>s.PositionId==p.PositionId&&s.Status is "Active" or "Completed"),seats.Count(s=>s.PositionId==p.PositionId),p.TargetMajorId,
-            p.Company.CompanyNavigation is {IsActive:true} owner&&owner.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Employer),InternshipSupport.Version(p),p.InternshipRoundId,p.InternshipRound.RoundName,p.ApprovalStatus,p.AllocationEnabled)).ToArray();
+            p.Company.CompanyNavigation is {IsActive:true} owner&&owner.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Employer),InternshipSupport.Version(p),p.InternshipRoundId,p.InternshipRound.RoundName,p.ApprovalStatus,p.AllocationEnabled,Convert.ToHexString(p.RowVersion))).ToArray();
     }
     public async Task<PartnerSaved> SaveAsync(int id,PartnerForm form,int actor)
     {

@@ -30,6 +30,12 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--fixlab06-prepare","--allow-test-database-writes"})){await AllocationPreferencePrepare();return;}
+    if(args.SequenceEqual(new[]{"--fixlab06-unit"})){AllocationPreferenceUnit();return;}
+    if(args.SequenceEqual(new[]{"--fixlab06-native","--allow-test-database-writes"})){await AllocationPreferenceNative();return;}
+    if(args.SequenceEqual(new[]{"--fixlab06-complete-fixture","--allow-test-database-writes"})){await AllocationPreferenceCompleteFixture();return;}
+    if(args.SequenceEqual(new[]{"--fixlab06-host","--allow-test-database-writes","--keep-running"})){await AllocationPreferenceHost();return;}
+    if(args.SequenceEqual(new[]{"--fixlab06-verify-read-only"})){await AllocationPreferenceVerify();return;}
     if(args.SequenceEqual(new[]{"--fixlab05-read-only"})){await PreferenceChecks();return;}
     if(args.SequenceEqual(new[]{"--fixlab05-r2-prepare","--allow-test-database-writes"})){await PreferenceR2Prepare();return;}
     if(args.SequenceEqual(new[]{"--fixlab05-r2-native","--allow-private-storage-writes"})){await PreferenceR2Native();return;}

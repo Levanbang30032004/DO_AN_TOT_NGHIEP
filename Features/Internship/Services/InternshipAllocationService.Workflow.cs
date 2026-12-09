@@ -14,6 +14,7 @@ public sealed partial class InternshipAllocationService
 {
     public async Task<int> ConfirmAsync(Guid token,int actor)
     {
+        var requested=await PreviewAsync(token,actor);if(requested.Mode=="Preferences")return await ConfirmPreferencesAsync(requested,actor);
         await Admin(actor);await using var tx=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try{
             await InternshipCapacity.LockAsync(db);var p=await PreviewAsync(token,actor);
@@ -98,23 +99,25 @@ public sealed partial class InternshipAllocationService
         var rows=all.Select(p=>new AllocationPlacementRow(p.PlacementId,p.StudentId,p.Student.StudentCode,p.Student.StudentNavigation.FullName,p.Student.Class.ClassName,p.Student.Gpa,p.Student.Skills,
             p.Company?.CompanyName??p.ExternalCompanyName??"Chưa có doanh nghiệp",p.AllocationPosition?.WorkLocation??p.Company?.Address??p.ExternalCompanyAddress,p.AllocationPosition?.Title??p.Application?.Position.Title??"Vị trí cũ",
             p.SupervisorLecturer?.LecturerNavigation.FullName,p.EnterpriseSupervisorName,p.EnterpriseSupervisorEmail,p.EnterpriseSupervisorPhone,p.Status,p.EmployerDecision,p.EmployerDecisionReason,p.PlacementSource??"Legacy",
-            p.InternshipRound.InternshipStart,p.InternshipRound.InternshipEnd,InternshipSupport.Version(p))).ToList();
+            p.InternshipRound.InternshipStart,p.InternshipRound.InternshipEnd,InternshipSupport.Version(p),p.AllocationReason,p.InternshipRoundId,p.InternshipRound.RoundName)).ToList();
         if(role==AppRoles.Lecturer&&string.IsNullOrEmpty(status)){
             var missing=await db.CourseEnrollments.AsNoTracking().Where(e=>e.SupervisorLecturerId==actor&&e.InternshipRoundId!=null&&e.RegistrationStatus=="Enrolled"&&!db.InternshipPlacements.Any(p=>p.StudentId==e.StudentId&&p.InternshipRoundId==e.InternshipRoundId&&p.Status!="Dropped"))
                 .Include(e=>e.Student).ThenInclude(s=>s.StudentNavigation).Include(e=>e.Student).ThenInclude(s=>s.Class).ToArrayAsync();
             foreach(var e in missing.Where(e=>search==null||e.Student.StudentCode.Contains(search,StringComparison.OrdinalIgnoreCase)||e.Student.StudentNavigation.FullName.Contains(search,StringComparison.OrdinalIgnoreCase)))rows.Add(new(0,e.StudentId,e.Student.StudentCode,e.Student.StudentNavigation.FullName,e.Student.Class.ClassName,e.Student.Gpa,e.Student.Skills,"Chưa phân bổ",null,"Chưa có vị trí",null,null,null,null,"Unassigned",null,null,"OfficialSupervision",default,default,""));
         }
-        page=InternshipSupport.Page(page,rows.Count);return new(rows.Skip((page-1)*20).Take(20).ToArray(),page,rows.Count,search,status);
+        AllocationStudentNotice? notice=null;
+        if(role==AppRoles.Student&&PreferenceReadiness.Enabled){var round=await db.CourseEnrollments.Where(e=>e.StudentId==actor&&e.InternshipRoundId!=null).OrderByDescending(e=>e.InternshipRoundId).Select(e=>e.InternshipRoundId).FirstOrDefaultAsync();
+            if(round is int id){var prefs=await preferenceService.EditorAsync(id,null,actor);var hasPlacement=await db.InternshipPlacements.AnyAsync(p=>p.StudentId==actor&&p.InternshipRoundId==id&&p.Status!="Dropped");var message=!prefs.Student.Academic.CanRegister?prefs.Student.Academic.Reason:prefs.Student.SupervisorId==null?"Chưa có GVHD chính thức; liên hệ nhà trường đối chiếu.":prefs.Saved==null?"Chưa có nguyện vọng đã lưu. Liên hệ nhà trường nếu đã hết hạn đăng ký.":hasPlacement?"Theo dõi kết quả và xác nhận tiếp nhận bên dưới. Nguyện vọng không thay đổi GVHD.":"Chưa có kết quả bố trí còn hiệu lực. Nguyện vọng được giữ nguyên để nhà trường đối chiếu; phương án nội bộ chưa phải kết quả chính thức.";notice=new(id,prefs.Student.Round,prefs.Student.Supervisor,prefs.Student.SupervisorEmail,prefs.Saved?.Choices.Length??0,message);}}
+        page=InternshipSupport.Page(page,rows.Count);return new(rows.Skip((page-1)*20).Take(20).ToArray(),page,rows.Count,search,status,notice);
     }
     public async Task<IReadOnlyList<AuditLog>> HistoryAsync(int id,int actor){await Admin(actor);var key=id.ToString();return await db.AuditLogs.AsNoTracking().Where(l=>l.EntityName=="InternshipPlacement"&&l.EntityId==key).OrderByDescending(l=>l.LogId).Take(100).ToArrayAsync();}
     private static void Cell(IXLCell cell,string? value){cell.Value=value??"";cell.Style.IncludeQuotePrefix=true;}
-    public async Task<byte[]> ExportAsync(int round,int? company,int? classId,int? lecturer,int actor)
+    public async Task<byte[]> ExportAsync(int round,int? company,int? classId,int? lecturer,int actor,string? search=null,string? filter=null)
     {
-        var first=await ListAsync(round,null,null,company,classId,lecturer,1,actor);var rows=first.Rows.ToList();
-        for(var i=2;i<=first.Pages;i++)rows.AddRange((await ListAsync(round,null,null,company,classId,lecturer,i,actor)).Rows);
-        using var wb=new XLWorkbook();var ws=wb.AddWorksheet("PhanBoThucTap");var headers=new[]{"Mã sinh viên","Họ tên","Lớp","GVHD","Doanh nghiệp","Vị trí","Trạng thái","Tiếp nhận","Học vụ"};
+        var first=await ListAsync(round,search,filter,company,classId,lecturer,1,actor,true);var rows=first.Rows;
+        using var wb=new XLWorkbook();var ws=wb.AddWorksheet("PhanBoThucTap");var headers=new[]{"Mã sinh viên","Họ tên","Lớp","GVHD","Doanh nghiệp","Vị trí","Trạng thái","Tiếp nhận","Học vụ","Lý do phân bổ","Lý do tiếp nhận / từ chối"};
         for(var i=0;i<headers.Length;i++)Cell(ws.Cell(1,i+1),headers[i]);
-        for(var i=0;i<rows.Count;i++){var r=rows[i];var values=new[]{r.Code,r.Name,r.Class,r.Supervisor,r.Company,r.Position,r.Status,r.Decision,r.AcademicReason};for(var j=0;j<values.Length;j++)Cell(ws.Cell(i+2,j+1),values[j]);}
+        for(var i=0;i<rows.Count;i++){var r=rows[i];var values=new[]{r.Code,r.Name,r.Class,r.Supervisor,r.Company,r.Position,r.Status,r.Decision,r.AcademicReason,r.AllocationReason,r.DecisionReason};for(var j=0;j<values.Length;j++)Cell(ws.Cell(i+2,j+1),values[j]);}
         ws.Columns().Width=26;ws.Row(1).Style.Font.Bold=true;ws.SheetView.FreezeRows(1);using var stream=new MemoryStream();wb.SaveAs(stream);return stream.ToArray();
     }
     public async Task<byte[]> ExportPreviewAsync(Guid token,int actor)
