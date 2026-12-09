@@ -1,7 +1,7 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
 <!-- fixlab06-20261209:start -->
-## FIXLAB-06 — phân bổ nguyện vọng, chờ nghiệm thu — 09/12/2026
+## FIXLAB-06 — hoàn tất kiểm kỹ thuật, chờ nghiệm thu — 09/12/2026
 
 Đã triển khai trực tiếp trên service/kho05 R2 và luồng phân bổ hiện có:
 xét từng lượt NV1→NVn; tranh chỗ theo GPA giảm dần, mã Ordinal rồi ID, theo
@@ -13,8 +13,12 @@ Không dùng Random cho luồng mới, không viết lại GPA-01, không tạo 
 điều chỉnh hoãn1 và chốt7;1 Accepted,1 Rejected có lý do,5 Pending. Giữ thêm
 1 bố trí cố định ban đầu. Excel tải thật đủ29 dòng trước phân trang; lọcNV5
 đúng2 dòng. Unit11/11, native18/18, Chrome25 bước trước lỗi locator đã sửa
-và19/19 tiếp tục; SQL/worksheet/bảo toàn23/23. Lượt Chrome sau restart host
-còn chờ RAM đạt guard. Desktop1440/1366/1024px, không kiểm riêng điện thoại.
+và19/19 tiếp tục; SQL/worksheet/bảo toàn23/23 được tái sử dụng. Tại commit
+`709d96d`, Chrome sau restart đạt27/27, menu/liên kết/quyền14/14 tại
+1440/1366/1024px. Giữ đúng7 mới+1 cũ, Employer/Student giữ kết quả, nhật ký
+và form báo cáo mở được. Preview cũ404; preview mới2 đề xuất chưa chốt, không
+tự xét lại người bị từ chối. Không lỗi JS/CSS, không kiểm riêng điện thoại.
+Tái dùng29 hash source/binary khớp, không build hoặc chạy lại suite đã đạt.
 
 Main giữ hash41 bảng,40 nghiệp vụ/369 cột/22 trigger/1 sequence,318 phân công,
 3 thiếu GPA và khóa luận#2 Draft. SQL/kho/event/keys/binding có trước tác vụ
@@ -27,7 +31,8 @@ C/F mỗi ổ≥21 GiB, cổng5107/5127 trống. URL sau khi mở:
 http://localhost:5127/Admin/InternshipAllocation?workflow=Preferences&roundId=216.
 Student/Employer dùng menu phân bổ hiện có. Tài khoản riêng ngoài Git:
 `F:\DO_AN_TOT_NGHIEP\.qa\fixlab06\logins.json`. Không mở trùng host05;
-host tác vụ dừng sau kiểm theo AGENTS, dùng script stop tương ứng.
+hostPID492 đã dừng đúng manifest/command line/hai cổng theo AGENTS; cả hai
+cổng đã giải phóng. Khi mở lại script vẫn yêu cầu đủ guard tài nguyên.
 <!-- fixlab06-20261209:end -->
 
 <!-- fixlab05-r2-20261208:start -->

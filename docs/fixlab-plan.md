@@ -1,7 +1,7 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
 <!-- fixlab06-20261209:start -->
-## FIXLAB-06 — triển khai thực tế, chờ nghiệm thu — 09/12/2026
+## FIXLAB-06 — hoàn tất kiểm kỹ thuật, chờ nghiệm thu — 09/12/2026
 
 Yêu cầu riêng từ `a9da3da`; chủ dự án đã phê duyệt xét từng lượtNV1→NVn,
 GPA giảm dần rồi mã Ordinal/ID trong cùng vị trí; phân bổ sau hạn đăng ký
@@ -15,8 +15,12 @@ chỉ thấy kết quả đã chốt và mở tiếp nhật ký/báo cáo sau ti
 giải phóng chỗ nhưng không tự phân bổ lại. Không mở kho nghiệp vụ mới.
 
 Unit11/11, native18/18, Chrome25 bước trước lỗi locator đã sửa rồi19/19 tiếp
-tục; SQL/worksheet/bảo toàn23/23. Lượt Chrome sau restart còn chờ RAM đạt
-guard; desktop1440/1366/1024px. Đợt216:29 học phần/25 GVHD/22 đăng ký/20 đủ
+tục; SQL/worksheet/bảo toàn23/23 được tái sử dụng. Lượt còn thiếu tại709d96d
+đã đạt: Chrome restart27/27, menu/liên kết/quyền14/14, desktop1440/1366/1024px,
+không lỗi JS/CSS. Giữ7 mới+1 cũ sau restart; preview cũ404, preview mới không
+ghi SQL và không xét lại người bị từ chối. Không build lại, không thay mã
+thuật toán/giao diện hoặc chạy lại suite đã đạt. HostPID492 đã dừng đúng
+manifest/hai cổng theo AGENTS. Đợt216:29 học phần/25 GVHD/22 đăng ký/20 đủ
 nguồn, preview8 rồi điều chỉnh hoãn1, chốt7. Trong7 mới:1 đồng ý,1 từ chối,
 5 chờ;1 bố trí có trước giữ nguyên. Excel toàn bộ29 dòng, NV5 đúng2 dòng.
 Main/kho05/dữ liệu trước tác vụ giữ nguyên;40/369/22/1,318 phân công và3 thiếu
@@ -276,7 +280,7 @@ song để né việc đối chiếu và báo cáo giới hạn cấu trúc.
 | FIXLAB-03: phương án và phản hồi | Xem trước Admin, phân công chính thức, thông báo, kho nguồn mã hóa | Phương án bền vững theo học phần/đợt/phiên bản; phản hồi đúng GV và điều chuyển trước chốt | Đã bàn giao kỹ thuật kho mã hóa riêng được phê duyệt, kiểm hai học phần và Trial/Production; chưa nghiệm thu hoặc tự bật main |
 | FIXLAB-04: đề tài sau phân công | ThesisTopics, ThesisGroups, ThesisGroupMembers, ThesisRegistrations; quy trình đề xuất/duyệt đang có | Liên kết GV–nhóm–đề tài, ghi nhận trong hạn đăng ký Open, Admin duyệt đến hạn rồi chốt sau hạn | Đã bàn giao kỹ thuật luồng ba vai trò theo lịch được duyệt, giữ dữ liệu/GVHD; chưa nghiệm thu, chưa mở sửa đề tài đã chốt |
 | FIXLAB-05: nguyện vọng thực tập | Companies, InternshipPositions và thông tin sức chứa | Nguyện vọng theo thứ tự của từng SV/đợt, được sửa trong hạn; tách hồ sơ ứng tuyển | Đã được phê duyệt riêng kho DataProtection trong InternshipFiles; lưu/sửa/sắp xếp1–N nguyện vọng theo R2, Admin/Excel/đầu vào06 đã kiểm tổng hợp; chờ nghiệm thu, chưa bật main |
-| FIXLAB-06: phân bổ theo nguyện vọng | InternshipAllocationService, InternshipPlacements, cơ chế dùng chung chỉ tiêu và tiếp nhận | Từng lượtNV1→NVn, GPA/mã/ID, giải thích thiếu chỗ, xem trước/điều chỉnh/chốt | Đã chốt7 qua Chrome và kiểm SQL/Employer/Student trên DB tổng hợp; còn lượt Chrome restart cuối, chờ nghiệm thu và chưa bật main; không kho mới |
+| FIXLAB-06: phân bổ theo nguyện vọng | InternshipAllocationService, InternshipPlacements, cơ chế dùng chung chỉ tiêu và tiếp nhận | Từng lượtNV1→NVn, GPA/mã/ID, giải thích thiếu chỗ, xem trước/điều chỉnh/chốt | Hoàn tất kỹ thuật: Chrome restart27/27, menu/liên kết/quyền14/14, SQL giữ7 mới+1 cũ; chờ chủ dự án nghiệm thu, chưa bật main; không kho mới |
 | FIXLAB-07: khu vực tuyển dụng | Companies, InternshipPositions, InternshipApplications và xử lý của Employer | Gom giao diện tuyển dụng riêng, tìm/lọc/chi tiết và đường dẫn rõ ràng | Không cần tạo bộ hồ sơ doanh nghiệp hay schema mới; giữ quyền và hồ sơ cũ |
 | FIXLAB-08: timeline/tiến độ | ExecutionProgressService, InternshipDiaries/Reports, ThesisMilestones/Submissions, SubmissionFeedbacks | Tuần theo lịch thực tế, trạng thái, tiến độ, liên kết nộp đúng mốc | Sửa service/view theo dữ liệu hiện có; không hardcode 10/15 tuần, không phát sinh nghĩa vụ báo cáo |
 | FIXLAB-09: giao diện bốn vai trò | Layout/sidebar, Bootstrap 3/Gentelella và Boldo, các endpoint hiện có | Gom chức năng theo nhiệm vụ, thể hiện trạng thái và bước tiếp theo | Không cần đổi schema; giao diện của từng chức năng phải hoàn thiện ngay trong giai đoạn tương ứng |

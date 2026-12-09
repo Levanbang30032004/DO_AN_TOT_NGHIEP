@@ -2,7 +2,10 @@
 
 Triển khai từ `a9da3da8c6c843dc414757502d9efb2cfdc166c0`, cập nhật ngày
 09/12/2026 (UTC+7). Đã thao tác thật từ Chrome đến SQL trên
-`DO_AN_STAGE1_TEST_STAGE3_20261128`. **Chờ chủ dự án nghiệm thu; chưa bật main,
+`DO_AN_STAGE1_TEST_STAGE3_20261128`. Kiểm phần còn thiếu tại commit
+`709d96dc74fc7459e1bacac5f9d88ba9f245c287` đã hoàn tất, dùng đúng29 hash
+source/binary và fixture216 hiện có, không build hoặc sửa thuật toán/giao diện.
+**Chờ chủ dự án nghiệm thu; chưa bật main,
 chưa chuyển FIXLAB-07.** FIXLAB-02 R2 giữ trạng thái đã nghiệm thu; FIXLAB-03,
 04 và 05 R2 giữ kết quả kỹ thuật, chưa tự đánh dấu nghiệm thu.
 
@@ -131,17 +134,46 @@ Artifacts cục bộ ở Git root `.qa/test-results/fixlab06`, ngoài Git:
 | Chrome chốt thật | `chrome-allocate-partial.json`:25 bước đạt trước khi locator kiểm thử bị trùng sau khi Employer đã đồng ý; không coi lượt dừng là suite hoàn chỉnh |
 | Chrome tiếp tục | `chrome-complete.json`:19/19; không chốt lại, từ chối có lý do, Student, quyền, nhật ký, desktop và JS/CSS |
 | SQL/worksheet/bảo toàn cuối | `sql-verified.json`:23/23; có chặn tự xét lại người bị từ chối, đọc nội dung workbook, hash toàn bộ nguồn cũ |
-| Sau khởi động lại host | Đang chờ lượt Chrome cuối, chưa ghi nhận đạt |
+| Sau khởi động lại host | `chrome-restart.json`:27/27; Admin/Employer/Student, preview cũ404, preview mới không chốt, không tự phân bổ lại người bị từ chối, ba kích thước desktop, không lỗi JS/CSS |
+| Menu/liên kết/quyền sau restart | `chrome-restart-links.json`:14/14; đi từ menu, chọn đợt, mở form nhật ký/PDF, chặn Student/Employer/khách truy cập ngoài quyền; chỉ GET và đăng nhập |
+| SQL và tệp sau restart | `restart-sql-preservation.json`:SELECT xác nhận8 placements=7 mới+1 cũ,1 Accepted/1 Rejected/6 Pending,0 xung đột học phần/GVHD,0 Applications; main40/369/22/1 và318/3/Draft,15 hash tệp05 cũ khớp |
 
 Kiểm Chrome thật dùng channel Chrome tại1440/1366/1024px. Không kiểm mobile
 riêng hoặc chạy lại suite FIXLAB-02/03/04/05 không bị ảnh hưởng. Locator bị
 trùng đã sửa để chọn đúng mã sinh viên; không sửa dữ liệu để né lỗi kiểm thử.
 
-- [Admin preview1440](../.qa/test-results/fixlab06/admin-preview-1440.png),
-  [1366](../.qa/test-results/fixlab06/admin-preview-1366.png),
-  [1024](../.qa/test-results/fixlab06/admin-preview-1024.png).
-- [Employer chờ tiếp nhận1440](../.qa/test-results/fixlab06/employer-pending-1440.png).
-- [Student đã được tiếp nhận1440](../.qa/test-results/fixlab06/student-accepted-restart-1440.png).
+Lượt cuối dùng đúng `node tests/Gv03.Checks/fixlab06-browser.cjs restart`;
+không chạy các phase allocate/complete đã lưu nghiệp vụ. Bổ sung kiểm hẹp
+menu/quyền và SQL chỉ đọc bằng công cụ cục bộ trong thư mục artifacts06,
+không sửa source ứng dụng hoặc binary. Hai lần chuẩn bị lệnh SQL bị dừng
+do cấu hình công cụ sqlcmd/ODBC17 của máy; chuyển sang ADO.NET có sẵn trong
+Windows PowerShell, không cài driver và không ghi SQL.
+
+Sau restart nguồn có29 học phần,13 người còn đủ nguồn để xét. Preview mới
+đề xuất2 người (NV1:1, NV3:1),15.4% trên13 đủ nguồn; đây chỉ là bộ nhớ tạm,
+**không chốt hoặc ghi thêm placement**.7 phân bổ mới và1 ban đầu giữ nguyên.
+Student đã tiếp nhận mở được cả trang theo dõi, form ghi nhật ký tuần và form
+nộp báo cáo PDF (GET200); không nộp thêm nhật ký/báo cáo để lặp kiểm thử.
+
+Menu Admin → Phân bổ thực tập → Theo nguyện vọng → chọn đợt216 hoạt động;
+liên kết kết quả chính thức giữ đợt. Menu Student/Employer dẫn đúng màn hình.
+Student bị chặn vào Admin và placement của người khác; Employer bị chặn
+xem toàn bộ nguyện vọng hoặc placement công ty khác; khách phải đăng nhập.
+Không có lỗi JavaScript hoặc tài nguyên CSS/script tải thất bại trên các trang kiểm.
+
+- [Admin preview mới1440](../.qa/test-results/fixlab06/admin-preview-current-1440.png),
+  [1366](../.qa/test-results/fixlab06/admin-preview-current-1366.png),
+  [1024](../.qa/test-results/fixlab06/admin-preview-current-1024.png),
+  [nguồn sau restart1440](../.qa/test-results/fixlab06/admin-source-restart-1440.png).
+- [Employer đã tiếp nhận1440](../.qa/test-results/fixlab06/employer-accepted-restart-1440.png),
+  [1366](../.qa/test-results/fixlab06/employer-accepted-restart-1366.png),
+  [1024](../.qa/test-results/fixlab06/employer-accepted-restart-1024.png),
+  [từ chối có lý do](../.qa/test-results/fixlab06/employer-rejected-restart-1440.png).
+- [Student đã được tiếp nhận1440](../.qa/test-results/fixlab06/student-accepted-restart-1440.png),
+  [1366](../.qa/test-results/fixlab06/student-accepted-restart-1366.png),
+  [1024](../.qa/test-results/fixlab06/student-accepted-restart-1024.png).
+- [Preview8 người trước chốt — bằng chứng lịch sử](../.qa/test-results/fixlab06/admin-preview-1440.png),
+  [Employer chờ tiếp nhận trước đây](../.qa/test-results/fixlab06/employer-pending-1440.png).
 - [Excel preview toàn bộ29 dòng](../.qa/test-results/fixlab06/chrome-preview-all.xlsx),
   [Excel lọc NV5](../.qa/test-results/fixlab06/chrome-preview-nv5.xlsx).
 - [Excel kết quả chính thức lọc1 sinh viên Active](../.qa/test-results/fixlab06/official-accepted.xlsx),
@@ -158,7 +190,19 @@ và khóa luận#2 Draft giữ nguyên. Toàn bộ bản ghi SQL trước FIXLAB
 event/keys/binding05 trước tác vụ khớp hash. Không migration/DDL, đổi mapping/
 verifier, reset hoặc tạo database mới. Không stage, commit hoặc push.
 
+Kiểm hash41 bảng/worksheet/native23/23 ở lượt trước được tái sử dụng, không
+chạy lại. Lượt sau restart chỉ SELECT những chỉ số bảo toàn nêu ở bảng trên,
+so lại15 hash event/keys/binding05; không ghi main hoặc sửa GPA/dữ liệu lịch sử.
+
 ## Mở website và nghiệm thu
+
+Lượt cuối ban đầu bị chặn khi RAM còn0.56 GiB; sau khi chủ dự án giải phóng,
+preflight đạt2.12 GiB, C103.55/F43.08 GiB và cả hai cổng trống mới mở host.
+HostPID492 đã được dừng bằng script sau kiểm, đối chiếu manifest/command
+line/cả hai cổng; `host-stopped.json` xác nhận bản ghi SQL có trước tác vụ
+giữ nguyên, cổng5107/5127 đã giải phóng. Không giữ host nền khi chưa được
+yêu cầu riêng. RAM sau dừng1.62 GiB; script tiếp tục kiểm guard khi mở lại,
+không hạ ngưỡng hoặc tự đóng ứng dụng người dùng.
 
 Từ Git root:
 
