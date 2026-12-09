@@ -35,6 +35,7 @@ public sealed class InternshipPolicy
     public InternshipPolicy(IConfiguration configuration, ICourseEnrollmentSource? source = null, TimeProvider? clock = null)
     { this.source = source ?? new UnavailableCourseEnrollmentSource(); this.clock = clock ?? TimeProvider.System; }
     public InternshipEligibility ForRound(int roundId) => new(roundId, source, clock);
+    internal void Refresh(){if(source is SqlCourseEnrollmentSource sql)sql.Invalidate();}
 }
 internal static class InternshipSupport
 {

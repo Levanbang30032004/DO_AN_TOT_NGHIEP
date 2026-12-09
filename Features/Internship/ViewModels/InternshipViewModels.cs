@@ -21,7 +21,17 @@ public record InternshipPage<T>(IReadOnlyList<T> Rows, int Total, int Page, stri
     public int Pages => Math.Max(1, (Total + 19) / 20);
     public int PendingPositions { get; init; }
     public IReadOnlyList<InternshipRoundEligibility> AcademicRounds { get; init; } = [];
+    public int? CompanyId {get;init;}
+    public int? PositionId {get;init;}
+    public string? Location {get;init;}
+    public string? Filter {get;init;}
+    public string? Capacity {get;init;}
+    public IReadOnlyList<InternshipChoice> Companies {get;init;}=[];
+    public IReadOnlyList<InternshipChoice> Rounds {get;init;}=[];
+    public IReadOnlyList<InternshipChoice> Positions {get;init;}=[];
+    public RecruitmentStatistics? Statistics {get;init;}
 }
+public record RecruitmentStatistics(int Total,int Pending,int Approved,int Rejected,int Accepting,int Applications,int Accepted,int Reserved);
 public record InternshipRoundEligibility(int RoundId, string Round, DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment Academic);
 public record InternshipRoundRow(int Id, string Name, string Department, string Term, DateTime RegistrationStart,
     DateTime RegistrationEnd, DateOnly Start, DateOnly End, string Status, string Version, string Eligibility, bool EligibilityConfigured = true)
@@ -33,11 +43,23 @@ public record InternshipPositionRow(int Id, int RoundId, string Title, string Co
 {
     public bool CanApply { get; init; }
     public string? ApplicationBlockReason { get; init; }
+    public string? Industry {get;init;}
+    public string? Requirements {get;init;}
+    public int Applications {get;init;}
+    public int Waiting {get;init;}
+    public bool CanEdit {get;init;}
+    public string? EditBlockReason {get;init;}
+    public string? ApplicationStatus {get;init;}
 }
 public record InternshipApplicationRow(int Id, string Student, string StudentCode, decimal? Gpa, int Credits,
     string Title, string Company, string Round, string Status, string? Note, DateTime AppliedAt, string Version, string? CoverLetter)
 {
     public DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment? Academic { get; init; }
+    public int PositionId {get;init;}
+    public int? PlacementId {get;init;}
+    public string? DecisionBlockReason {get;init;}
+    public bool CanConfirm=>(Status is "Pending" or "Interview" or "Offered")&&DecisionBlockReason==null;
+    public bool CanProcess {get;init;}=true;
 }
 public record InternshipPlacementRow(int Id, string Student, string StudentCode, string Company, string Round,
     string? Lecturer, string Status, string Version);
@@ -64,6 +86,10 @@ public record InternshipPositionDetails(InternshipPositionRow Position, string D
     public DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment? Academic { get; init; }
     public string? ApplicationBlockReason { get; init; }
     public bool CanApply => Academic?.CanRegister == true && Position.Taken < Position.Quota && ApplicationBlockReason is null;
+    public string? Industry {get;init;}
+    public string? CompanyDescription {get;init;}
+    public string? CompanyWebsite {get;init;}
+    public string? CompanyContact {get;init;}
 }
 public record RecruitmentNoticePreview(int PositionId, string Title, string Company, DateTime Deadline,
     int Eligible, int AlreadyNotified, int NewRecipients, string? BlockReason, string Token, DateTime ExpiresAt);
@@ -102,9 +128,12 @@ public class InternshipPositionForm
     [Range(1, 10000), Display(Name = "Chỉ tiêu")] public int Quota { get; set; } = 1;
     [Display(Name = "Hạn ứng tuyển (giờ Việt Nam)")] public DateTime Deadline { get; set; }
     public List<InternshipChoice> Rounds { get; set; } = [];
+    [Display(Name="Ngành phù hợp (không chọn: toàn khoa của đợt)")] public int? TargetMajorId {get;set;}
+    public List<InternshipChoice> Majors {get;set;}=[];
 }
 public class InternshipApplicationForm
 {
+    [StringLength(200)] public string? PositionVersion {get;set;}
     [Display(Name = "CV định dạng PDF, tối đa 5 MB")] public IFormFile? Cv { get; set; }
     [Display(Name = "Dùng CV mặc định trong hồ sơ")] public bool UseDefaultCv { get; set; }
     public bool HasDefaultCv { get; set; }

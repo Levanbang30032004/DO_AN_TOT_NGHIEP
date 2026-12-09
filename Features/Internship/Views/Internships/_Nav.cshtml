@@ -1,13 +1,13 @@
-@{ var role = ViewData["DashboardRole"] as string; var root = ViewData["InternshipBase"] as string; }
-@if (ViewData["InternshipCompactHeader"] is not true)
-{
-    <div class="admin-page-heading"><div><p class="page-eyebrow">QUẢN LÝ THỰC TẬP</p><h1>@ViewData["Title"]</h1><p>Theo dõi từ đăng ký đến báo cáo thực tập.</p></div></div>
-}
+@{var role=ViewData["DashboardRole"] as string;var root=ViewData["InternshipBase"] as string;var action=ViewContext.RouteData.Values["action"]?.ToString();}
+@if(ViewData["InternshipCompactHeader"] is not true){<div class="admin-page-heading"><div><p class="page-eyebrow">THỰC TẬP CHUYÊN NGÀNH</p><h1>@ViewData["Title"]</h1></div></div>}
 <nav class="internship-nav" aria-label="Chức năng thực tập">
-    @if (role == AppRoles.Admin) { <a href="@root">Đợt thực tập</a><a href="@root/Positions">Duyệt tin</a> }
-    else if (role is AppRoles.Student or AppRoles.Employer) { <a href="@root">@(role == AppRoles.Student ? "Tìm vị trí" : "Tin tuyển của đơn vị")</a> }
-    @if (role != AppRoles.Lecturer) { <a href="@root/Applications">Hồ sơ ứng tuyển</a> }
-    <a href="@root/Placements">@(role == AppRoles.Student ? "Thực tập của tôi" : "Phân công thực tập")</a>
+@if(role==AppRoles.Admin){<a href="@root/Positions" aria-current="@(action is "Positions" or "Position"?"page":null)">Quản lý tuyển dụng</a><a href="@root/Positions?status=Pending">Tin chờ xét duyệt</a><a href="@root">Đợt thực tập</a>}
+else if(role==AppRoles.Student){<a href="@root" aria-current="@(action is "Index" or "Position" or "Apply"?"page":null)">Tuyển dụng thực tập</a>}
+else if(role==AppRoles.Employer){<a href="@root" aria-current="@(action is "Index" or "Position" or "Edit"?"page":null)">Tin tuyển thực tập</a><a href="@root/Create" aria-current="@(action=="Create"?"page":null)">Đăng tin thực tập</a>}
+@if(role!=AppRoles.Lecturer){<a href="@root/Applications" aria-current="@(action is "Applications" or "Decide"?"page":null)">@(role==AppRoles.Student?"Hồ sơ ứng tuyển của tôi":"Hồ sơ ứng tuyển")</a>}
+@if(role==AppRoles.Student){<a href="/Student/InternshipPreferences">Nguyện vọng cơ sở</a><a href="/Student/Allocations">Nơi thực tập và tiếp nhận</a>}
+@if(role==AppRoles.Employer){<a href="/Employer/Allocations">Sinh viên nhà trường giới thiệu</a>}
+<a href="@root/Placements" aria-current="@(action is "Placements" or "Placement" or "Diary" or "Report"?"page":null)">@(role==AppRoles.Student?"Nhật ký và báo cáo":"Sinh viên đang thực tập")</a>
 </nav>
-@if (TempData["InternshipSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if(TempData["InternshipSuccess"] is string success){<div class="alert alert-success" role="status">@success</div>}
 <div asp-validation-summary="All" class="text-danger internship-errors" role="alert"></div>

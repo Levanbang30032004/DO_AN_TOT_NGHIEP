@@ -34,6 +34,11 @@ static async Task Run(string[] args)
     if(args.SequenceEqual(new[]{"--fixlab06-unit"})){AllocationPreferenceUnit();return;}
     if(args.SequenceEqual(new[]{"--fixlab06-native","--allow-test-database-writes"})){await AllocationPreferenceNative();return;}
     if(args.SequenceEqual(new[]{"--fixlab06-complete-fixture","--allow-test-database-writes"})){await AllocationPreferenceCompleteFixture();return;}
+    if(args.SequenceEqual(new[]{"--fixlab07-prepare","--allow-test-database-writes"})){await RecruitmentPrepare();return;}
+    if(args.SequenceEqual(new[]{"--fixlab07-native","--allow-test-database-writes"})){await RecruitmentNative();return;}
+    if(args.SequenceEqual(new[]{"--fixlab07-host","--allow-test-database-writes","--keep-running"})){await RecruitmentHost();return;}
+    if(args.SequenceEqual(new[]{"--fixlab07-review-read-only"})){await RecruitmentReviewChecks();return;}
+    if(args.SequenceEqual(new[]{"--fixlab07-consistency","--allow-test-database-writes"})){await RecruitmentConsistencyChecks();return;}
     if(args.SequenceEqual(new[]{"--fixlab06-host","--allow-test-database-writes","--keep-running"})){await AllocationPreferenceHost();return;}
     if(args.SequenceEqual(new[]{"--fixlab06-verify-read-only"})){await AllocationPreferenceVerify();return;}
     if(args.SequenceEqual(new[]{"--fixlab05-read-only"})){await PreferenceChecks();return;}

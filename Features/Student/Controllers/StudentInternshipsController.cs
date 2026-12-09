@@ -13,19 +13,22 @@ public sealed class StudentInternshipsController(InternshipRecruitmentService re
 {
     private const string Root = "/Student/Internships";
     private InternshipActor Actor => new(User.UserId(), AppRoles.Student);
-    [HttpGet("")] public async Task<IActionResult> Index(string? search, int? roundId, int page = 1) => Page("Positions", await recruitment.ListAsync(Actor, search, roundId, page), Actor.Role, Root);
+    [HttpGet("")] public async Task<IActionResult> Index(string? search, int? roundId, int page = 1,int? companyId=null,string? location=null,string? status=null,string? capacity=null) => Page("Positions", await recruitment.ListAsync(Actor, search, roundId, page,companyId,location,status,capacity), Actor.Role, Root);
     [HttpGet("Position/{id:int}")] public async Task<IActionResult> Position(int id) => Page("Position", await recruitment.DetailsAsync(id, Actor), Actor.Role, Root);
     [HttpGet("Apply/{id:int}")] public Task<IActionResult> Apply(int id) => ApplicationForm(id, new());
     private async Task<IActionResult> ApplicationForm(int id, InternshipApplicationForm form)
     {
         form.Position = await recruitment.DetailsAsync(id, Actor);
+        if(string.IsNullOrEmpty(form.PositionVersion))form.PositionVersion=form.Position.Position.Version;
         var cv = await cvs.LoadAsync(Actor.UserId);
         form.HasDefaultCv = cv.HasCv; form.DefaultCvVersion ??= cv.Version;
         return Page("ApplicationForm", form, Actor.Role, Root);
     }
     [HttpPost("Apply/{id:int}"), RequestSizeLimit(6 * 1024 * 1024)]
-    public Task<IActionResult> Apply(int id, InternshipApplicationForm form) => Commit(() => recruitment.ApplyAsync(id, form, Actor), () => ApplicationForm(id, form), _ => Root + "/Applications");
-    [HttpGet("Applications")] public async Task<IActionResult> Applications(string? search, int? roundId, int page = 1) => Page("Applications", await recruitment.ApplicationsAsync(Actor, search, roundId, page), Actor.Role, Root);
+    public Task<IActionResult> Apply(int id, InternshipApplicationForm form){
+        if(string.IsNullOrWhiteSpace(form.PositionVersion))ModelState.AddModelError(nameof(form.PositionVersion),"Biểu mẫu thiếu phiên bản tin tuyển. Mở lại chi tiết vị trí trước khi gửi hồ sơ.");
+        return Commit(() => recruitment.ApplyAsync(id, form, Actor), () => ApplicationForm(id, form), _ => Root + "/Applications");}
+    [HttpGet("Applications")] public async Task<IActionResult> Applications(string? search, int? roundId, int page = 1,int? companyId=null,int? positionId=null,string? status=null) => Page("Applications", await recruitment.ApplicationsAsync(Actor, search, roundId, page,companyId,positionId,status), Actor.Role, Root);
     [HttpPost("Decide/{id:int}")] public Task<IActionResult> Decide(int id, InternshipDecisionForm form) => Commit(() => recruitment.DecideApplicationAsync(id, form, Actor), () => Applications(null, null), _ => Root + "/Applications");
     [HttpGet("Placements")] public async Task<IActionResult> Placements(string? search, int? roundId, int page = 1) => Page("Placements", await placements.ListAsync(Actor, search, roundId, page), Actor.Role, Root);
     [HttpGet("Placement/{id:int}")] public async Task<IActionResult> Placement(int id) => Page("Placement", await placements.DetailsAsync(id, Actor), Actor.Role, Root);

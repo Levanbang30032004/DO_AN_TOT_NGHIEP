@@ -93,7 +93,8 @@ public sealed partial class InternshipAllocationService
         search=InternshipSupport.Search(search);var q=db.InternshipPlacements.AsNoTracking();
         q=role switch{AppRoles.Student=>q.Where(p=>p.StudentId==actor),AppRoles.Lecturer=>q.Where(p=>p.SupervisorLecturerId==actor),_=>q.Where(p=>p.Company!.CompanyNavigation.UserId==actor)};
         if(search!=null)q=q.Where(p=>p.Student.StudentCode.Contains(search)||p.Student.StudentNavigation.FullName.Contains(search)||(p.Company!=null&&p.Company.CompanyName.Contains(search)));
-        if(status is "Pending" or "Accepted" or "Rejected" or "Cancelled")q=q.Where(p=>p.EmployerDecision==status);
+        if(status=="Accepted")q=q.Where(p=>p.EmployerDecision=="Accepted"||(p.PlacementSource=="Application"&&(p.Status=="Active"||p.Status=="Completed")));
+        else if(status is "Pending" or "Rejected" or "Cancelled")q=q.Where(p=>p.EmployerDecision==status);
         var all=await q.Include(p=>p.Student).ThenInclude(s=>s.StudentNavigation).Include(p=>p.Student).ThenInclude(s=>s.Class).Include(p=>p.Company).Include(p=>p.InternshipRound)
             .Include(p=>p.AllocationPosition).Include(p=>p.Application).ThenInclude(a=>a!.Position).Include(p=>p.SupervisorLecturer).ThenInclude(l=>l!.LecturerNavigation).OrderByDescending(p=>p.PlacementId).ToArrayAsync();
         var rows=all.Select(p=>new AllocationPlacementRow(p.PlacementId,p.StudentId,p.Student.StudentCode,p.Student.StudentNavigation.FullName,p.Student.Class.ClassName,p.Student.Gpa,p.Student.Skills,

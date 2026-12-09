@@ -28,7 +28,7 @@ public sealed class InternshipRoundsController(InternshipRoundService rounds, In
     },_=>Root);
     private async Task<IActionResult> RoundForm(InternshipRoundForm form) { await rounds.PopulateAsync(form); return Page("RoundForm", form, Actor.Role, Root); }
     [HttpPost] public Task<IActionResult> SetStatus(int id, InternshipDecisionForm form) => Commit(() => rounds.SetStatusAsync(id, form, Actor), () => Index(null), _ => Root);
-    [HttpGet] public async Task<IActionResult> Positions(string? search, int? roundId, int page = 1) => Page("Positions", await recruitment.ListAsync(Actor, search, roundId, page), Actor.Role, Root);
+    [HttpGet] public async Task<IActionResult> Positions(string? search, int? roundId, int page = 1,int? companyId=null,string? location=null,string? status=null,string? capacity=null) => Page("Positions", await recruitment.ListAsync(Actor, search, roundId, page,companyId,location,status,capacity), Actor.Role, Root);
     [HttpGet] public async Task<IActionResult> Position(int id) => Page("Position", await recruitment.DetailsAsync(id, Actor), Actor.Role, Root);
     [HttpGet] public async Task<IActionResult> PositionAnnouncements(int id) => Page("PositionAnnouncements",await announcements.PreviewAsync(Actor.UserId,id),Actor.Role,Root);
     [HttpPost] public Task<IActionResult> SendPositionAnnouncements(int id,RecruitmentNoticeConfirmation form) => Commit(async()=>{
@@ -37,7 +37,7 @@ public sealed class InternshipRoundsController(InternshipRoundService rounds, In
         return id;
     },()=>PositionAnnouncements(id),_=>Root+"/Positions");
     [HttpPost] public Task<IActionResult> ReviewPosition(int id, InternshipDecisionForm form) => Commit(() => recruitment.ReviewAsync(id, form, Actor), () => Positions(null, null), _ => Root + "/Positions");
-    [HttpGet] public async Task<IActionResult> Applications(string? search, int? roundId, int page = 1) => Page("Applications", await recruitment.ApplicationsAsync(Actor, search, roundId, page), Actor.Role, Root);
+    [HttpGet] public async Task<IActionResult> Applications(string? search, int? roundId, int page = 1,int? companyId=null,int? positionId=null,string? status=null) => Page("Applications", await recruitment.ApplicationsAsync(Actor, search, roundId, page,companyId,positionId,status), Actor.Role, Root);
     [HttpGet] public async Task<IActionResult> Placements(string? search, int? roundId, int page = 1) => Page("Placements", await placements.ListAsync(Actor, search, roundId, page), Actor.Role, Root);
     [HttpGet] public async Task<IActionResult> Placement(int id) => Page("Placement", await placements.DetailsAsync(id, Actor), Actor.Role, Root);
     [HttpPost] public Task<IActionResult> Assign(int id, InternshipAssignForm form) => Commit(() => placements.AssignAsync(id, form, Actor), () => Placement(id), _ => Root + "/Placement/" + id);

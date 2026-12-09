@@ -1,13 +1,17 @@
 @model InternshipPositionForm
-@{ ViewData["Title"] = Model.Id == 0 ? "Đăng tin thực tập" : "Sửa tin thực tập"; }
+@{ ViewData["Title"] = Model.Id == 0 ? "Đăng tin thực tập" : "Sửa tin thực tập"; ViewData["InternshipCompactHeader"]=true; }
+@section Styles{<link rel="stylesheet" href="~/css/recruitment.css" asp-append-version="true" />}
+@section Scripts{<script src="~/js/recruitment.js" asp-append-version="true"></script>}
+<div class="recruitment"><header class="recruitment-heading"><div><span class="recruitment-eyebrow">DOANH NGHIỆP · TUYỂN DỤNG THỰC TẬP</span><h1>@ViewData["Title"]</h1><p class="recruitment-description">Cung cấp nội dung và chỉ tiêu thực tế. Tin mới hoặc được sửa chỉ nhận hồ sơ sau khi Admin xét duyệt.</p></div></header>
 <partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
 <section class="x_panel"><div class="x_content internship-form"><p class="management-hint">Tin mới và tin được sửa đều cần Admin duyệt trước khi sinh viên xem/ứng tuyển. Hồ sơ đã tiếp nhận được giữ nguyên.</p>
-<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? (int?)null : Model.Id)"><input asp-for="Version" type="hidden" /><input asp-for="Id" type="hidden" />
+<form method="post" asp-action="@(Model.Id == 0 ? "Create" : "Edit")" asp-route-id="@(Model.Id == 0 ? (int?)null : Model.Id)" data-recruitment-confirm="Gửi nội dung này để Admin xét duyệt?"><input asp-for="Version" type="hidden" /><input asp-for="Id" type="hidden" />
 <div class="form-group"><label asp-for="RoundId"></label><select asp-for="RoundId" class="form-control"><option value="">Chọn đợt đang mở</option>@foreach(var r in Model.Rounds) { <option value="@r.Id">@r.Label</option> }</select><span asp-validation-for="RoundId" class="text-danger"></span></div>
 <div class="form-group"><label asp-for="Title"></label><input asp-for="Title" class="form-control" /><span asp-validation-for="Title" class="text-danger"></span></div>
+@if(Model.Majors.Count>0){<div class="form-group"><label asp-for="TargetMajorId"></label><select asp-for="TargetMajorId" class="form-control"><option value="">Toàn khoa của đợt</option>@foreach(var m in Model.Majors){<option value="@m.Id">@m.Label</option>}</select><span asp-validation-for="TargetMajorId" class="text-danger"></span><p class="help-block">Nếu chọn ngành, ngành phải thuộc khoa của đợt đã chọn. Hệ thống kiểm lại khi gửi.</p></div>}
 <div class="form-group"><label asp-for="Description"></label><textarea asp-for="Description" rows="5" class="form-control"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
 <div class="form-group"><label asp-for="Requirements"></label><textarea asp-for="Requirements" rows="4" class="form-control"></textarea><span asp-validation-for="Requirements" class="text-danger"></span></div>
 <div class="form-group"><label asp-for="Benefits"></label><textarea asp-for="Benefits" rows="3" class="form-control"></textarea></div>
 <div class="internship-grid"><div class="form-group"><label asp-for="Location"></label><input asp-for="Location" class="form-control" /></div><div class="form-group"><label asp-for="Quota"></label><input asp-for="Quota" class="form-control" /><span asp-validation-for="Quota" class="text-danger"></span></div><div class="form-group"><label asp-for="Deadline"></label><input asp-for="Deadline" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" /></div></div>
 <button type="submit" class="btn btn-success">Gửi Admin duyệt</button><a class="btn btn-default" asp-action="Index">Quay lại</a>
-</form></div></section>
+</form></div></section></div>

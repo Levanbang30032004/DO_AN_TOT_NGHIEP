@@ -1,5 +1,16 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+## FIXLAB-07 — tuyển dụng thực tập — 09/12/2026
+
+Chủ dự án yêu cầu riêng từ2ec89d6. Tận dụng tin/ứng tuyển/CV/tiếp nhận hiện
+có; tách rõ nguyện vọng và sinh viên nhà trường giới thiệu, dùng chung chỉ
+tiêu và chống bố trí trùng. Đã xác nhận tuyển dụng cho doanh nghiệp đã duyệt,
+tài khoản hoạt động, PartnershipStatus=None/Active; chặn Suspended. Điều kiện
+đối tác Active của nguyện vọng/phân bổ giữ nguyên. Không tự hủy nguyện vọng,
+hồ sơ khác hoặc bố trí để xử lý xung đột. Không sửa kết quả216, bật main,
+đổi schema hoặc triển khai08 trước bàn giao07. Các câu “chưa07” trong lịch sử
+FIXLAB-06 không thay thế yêu cầu riêng này.
+
 ## FIXLAB-06 — chính sách đã duyệt ngày 08/12/2026
 
 Chủ dự án yêu cầu riêng từ `a9da3da`: xét từng lượt NV1→NVn; tranh chỗ trong

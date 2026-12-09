@@ -42,6 +42,7 @@
                 <div class="ipd-content-row"><span class="ipd-content-icon"><i class="fa fa-check-square-o" aria-hidden="true"></i></span><div><h3>Yêu cầu ứng viên</h3><p class="ipd-copy">@DisplayContent(Model.Requirements)</p></div></div>
                 <div class="ipd-content-row"><span class="ipd-content-icon"><i class="fa fa-gift" aria-hidden="true"></i></span><div><h3>Quyền lợi</h3><p class="ipd-copy">@DisplayContent(Model.Benefits)</p></div></div>
             </section>
+            <section class="ipd-card"><h2>Về doanh nghiệp</h2><p><strong>@position.Company</strong> · @(Model.Industry??"Chưa cập nhật lĩnh vực")</p><p class="ipd-copy">@DisplayContent(Model.CompanyDescription)</p>@if(Uri.TryCreate(Model.CompanyWebsite,UriKind.Absolute,out var website)&&website.Scheme is "http" or "https"){<p><a href="@website.AbsoluteUri" target="_blank" rel="noopener noreferrer">Website doanh nghiệp</a></p>}@if(Model.CompanyContact!=null){<p>Liên hệ: <a href="mailto:@Model.CompanyContact">@Model.CompanyContact</a></p>}</section>
             @if (Model.Academic is not null)
             {
                 <div class="ipd-academic"><partial name="~/Features/Internship/Views/Internships/_Academic.cshtml" model="Model.Academic" /></div>
@@ -63,7 +64,8 @@
                     <div><dt><i class="fa fa-map-marker" aria-hidden="true"></i>Địa điểm làm việc</dt><dd>@DisplayContent(position.Location)</dd></div>
                     <div><dt><i class="fa fa-clock-o" aria-hidden="true"></i>Hạn nộp hồ sơ</dt><dd>@InternshipText.Local(position.Deadline)<small>Giờ Việt Nam (UTC+7)</small></dd></div>
                 </dl>
-                <div class="ipd-capacity"><div><span>Đã tiếp nhận</span><strong>@position.Taken <small>/ @position.Quota</small></strong></div><p>Còn @remaining chỗ theo chỉ tiêu tuyển dụng</p></div>
+                <div class="ipd-capacity"><div><span>Đang sử dụng · gồm chỗ chờ tiếp nhận</span><strong>@position.Taken <small>/ @position.Quota</small></strong></div><p>Còn @remaining chỗ dùng chung với phân bổ nhà trường</p></div>
+                @if(position.ApplicationStatus!=null){<p class="ipd-application-note"><strong>Hồ sơ của bạn:</strong> @InternshipText.Status(position.ApplicationStatus). <a href="/Student/Internships/Applications">Theo dõi hồ sơ</a></p>}
                 @if (deadlinePassed)
                 {
                     <p class="ipd-deadline-note"><i class="fa fa-info-circle" aria-hidden="true"></i><span>Đã hết hạn nộp hồ sơ của tin tuyển dụng này.</span></p>
@@ -77,6 +79,8 @@
                     <p class="ipd-application-note">@Model.ApplicationBlockReason</p>
                     @if(Model.Academic?.CanRegister!=true) { <p class="ipd-application-note">Liên hệ nhà trường/Admin để đối chiếu học vụ và danh sách đăng ký học phần thực tập.</p> }
                 }
+                @if(role==AppRoles.Employer&&position.CanEdit){<a class="ipd-back" asp-action="Edit" asp-route-id="@position.Id">Sửa và gửi duyệt lại</a>}
+                @if(role is AppRoles.Admin or AppRoles.Employer){<a class="ipd-back" asp-action="Applications" asp-route-positionId="@position.Id">Xem hồ sơ của vị trí</a>}
                 <a class="ipd-back" asp-action="@listAction"><i class="fa fa-arrow-left" aria-hidden="true"></i>Quay lại danh sách</a>
             </section>
         </aside>

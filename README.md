@@ -1,5 +1,37 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab07-20261209:start -->
+## FIXLAB-07 — tuyển dụng thực tập, chờ nghiệm thu — 09/12/2026
+
+Từ`2ec89d6`, đã hoàn thiện luồng Employer đăng/sửa tin → Admin duyệt/từ chối
+→ Student ứng tuyển bằng CV mặc định/PDF mới → Employer tiếp nhận/từ chối
+→ Student xem kết quả và mở nhật ký/báo cáo. Danh sách tin/hồ sơ có tìm/lọc,
+phân trang server, thống kê SQL và menu riêng; giữ navy/mint desktop/laptop.
+Không trộn ứng tuyển với nguyện vọng05/phân bổ06. Đã duyệt tuyển dụng cho
+Employer hợp lệ có PartnershipStatus=None/Active; chặn Suspended.
+
+Build0 lỗi/0 cảnh báo; native33/33, review chỉ đọc6/6, chỉ tiêu chung8/8.
+Chrome lượt đầu29 bước đạt rồi dừng vì lỗi nút quota; đã sửa và tiếp đúng
+checkpoint24/24, menu/phân trang/quyền16/16, restart19/19. Kiểm1440/1366/1024px,
+không lỗi JS/CSS; không kiểm riêng mobile hoặc lặp các bộ02–06 đã đạt.
+
+Đợt tổng hợp217:27 học phần/24 GVHD,26 tin/28 hồ sơ/6 placements,0 vượt quota
+và0 sai liên kết. Tin59 có hồ sơ32 được nhận,33 bị từ chối có lý do; CV tải
+thật khớp bản đã gửi, mỗi Student nhận đúng1 thông báo kết quả. Chỉ tiêu
+School Pending và Application dùng chung, tranh1 chỗ chỉ lưu1 kết quả.
+Main giữ hash41 bảng,40/369/22/1,318 phân công,3 thiếu GPA và khóa luận#2 Draft.
+Đợt216 giữ7 mới+1 có trước;58 hash05 và48 hash03 khớp. Chỉ CV mặc định705 được
+cập nhật có phạm vi qua UI; các dữ liệu cũ khác giữ nguyên.
+
+**FIXLAB-07 hoàn tất kỹ thuật, chưa nghiệm thu chính thức; chưa08, chưa ghi
+thử main hoặc bật03/05/06.** Không stage/commit/push. Các câu “chưa07” bên
+dưới là lịch sử06. Host tác vụ đã dừng theo AGENTS; mở lại từ Git root bằng
+`scripts/start-fixlab07-trial.ps1` khi RAM≥1.8 GiB, C/F≥21 GiB và hai cổng trống.
+URL: http://localhost:5127/Admin/InternshipRounds/Positions?roundId=217.
+Tài khoản ACL riêng: `F:\DO_AN_TOT_NGHIEP\.qa\fixlab07\logins.json`.
+Xem [bàn giao, ảnh ba vai trò, SQL và cách nghiệm thu](docs/fixlab07-handover.md).
+<!-- fixlab07-20261209:end -->
+
 <!-- fixlab06-20261209:start -->
 ## FIXLAB-06 — hoàn tất kiểm kỹ thuật, chờ nghiệm thu — 09/12/2026
 

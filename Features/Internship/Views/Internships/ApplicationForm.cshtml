@@ -15,6 +15,7 @@
     </ul><p>Bạn vẫn có thể lưu CV cá nhân để chuẩn bị. Lưu CV không tự gửi hồ sơ cho doanh nghiệp.</p><a class="btn ia-primary" href="/Student/Cv"><i class="fa fa-file-pdf-o" aria-hidden="true"></i> Lưu CV cá nhân</a></div></div>
 }
 <form method="post" enctype="multipart/form-data" asp-action="Apply" asp-route-id="@position.Position.Id" class="ia-application-form">
+<input asp-for="PositionVersion" type="hidden" />
 <fieldset disabled="@(!position.CanApply)" aria-describedby="ia-cv-help"><legend class="sr-only">CV và thư ứng tuyển</legend>
 @if (Model.HasDefaultCv)
 {

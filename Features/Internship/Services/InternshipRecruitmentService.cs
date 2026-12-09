@@ -11,12 +11,13 @@ namespace DoAnTotNghiep.Features.Internship.Services;
 
 using Student = global::DoAnTotNghiep.Models.Entities.Student;
 
-public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPolicy policy, TimeProvider clock, PrivateInternshipFiles files)
+public sealed partial class InternshipRecruitmentService(DoAnDbContext db, InternshipPolicy policy, TimeProvider clock, PrivateInternshipFiles files)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
     private IQueryable<InternshipPosition> Positions(InternshipActor actor)
     {
         var query = db.InternshipPositions.AsQueryable();
+        if(db.Stage3Enabled&&actor.Role==AppRoles.Student)query=query.Where(p=>p.Company.PartnershipStatus!="Suspended"&&(p.TargetMajorId==null||db.Students.Any(s=>s.StudentId==actor.UserId&&s.Class.MajorId==p.TargetMajorId)));
         if (actor.Role == AppRoles.Employer) return query.Where(p => p.Company.CompanyNavigation.UserId == actor.UserId);
         if (actor.Role == AppRoles.Student)
         {
@@ -31,40 +32,8 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
     private static InternshipPositionRow Row(InternshipPosition p, string company, string round, int taken) => new(p.PositionId, p.InternshipRoundId, p.Title,
         company, round, p.WorkLocation, p.Quota, taken,
         p.Deadline, p.ApprovalStatus, InternshipSupport.Version(p));
-    public async Task<InternshipPage<InternshipPositionRow>> ListAsync(InternshipActor actor, string? search, int? roundId, int page)
-    {
-        await InternshipSupport.AuthorizeAsync(db, actor, AppRoles.Admin, AppRoles.Student, AppRoles.Employer);
-        search = InternshipSupport.Search(search);
-        var query = Positions(actor).AsNoTracking();
-        if (search is not null) query = query.Where(p => p.Title.Contains(search) || p.Company.CompanyName.Contains(search) || (p.WorkLocation != null && p.WorkLocation.Contains(search)));
-        if (roundId.HasValue) query = query.Where(p => p.InternshipRoundId == roundId.Value);
-        var total = await query.CountAsync(); page = InternshipSupport.Page(page, total);
-        var seats=InternshipCapacity.Seats(db);
-        var rows = await query.OrderByDescending(p => p.PositionId).Skip((page - 1) * 20).Take(20)
-            .Select(p => new { Position = p, Company = p.Company.CompanyName, Round = p.InternshipRound.RoundName,
-                DepartmentId = p.InternshipRound.DepartmentId, Taken = seats.Count(x=>x.PositionId==p.PositionId) }).ToListAsync();
-        var result = rows.Select(x => Row(x.Position, x.Company, x.Round, x.Taken)).ToArray();
-        var academicRounds = new List<InternshipRoundEligibility>();
-        if (actor.Role == AppRoles.Student)
-        {
-            var student = await StudentAsync(actor.UserId);
-            var openRounds = await db.InternshipRounds.AsNoTracking().Where(r => r.DepartmentId == student.Class.Major.DepartmentId &&
-                r.Status == "Open" && (!roundId.HasValue || r.InternshipRoundId == roundId))
-                .OrderByDescending(r=>r.InternshipRoundId).Select(r=>new {r.InternshipRoundId,r.RoundName,r.DepartmentId}).ToArrayAsync();
-            foreach (var round in openRounds) academicRounds.Add(new(round.InternshipRoundId, round.RoundName, policy.ForRound(round.InternshipRoundId).Assess(student, round.DepartmentId)));
-            var ids = result.Select(p=>p.Id).ToArray(); var roundIds = result.Select(p=>p.RoundId).Distinct().ToArray();
-            var applied = await db.InternshipApplications.AsNoTracking().Where(a=>a.StudentId==actor.UserId && ids.Contains(a.PositionId)).Select(a=>a.PositionId).ToArrayAsync();
-            var placed = await db.InternshipPlacements.AsNoTracking().Where(p=>p.StudentId==actor.UserId && roundIds.Contains(p.InternshipRoundId) && p.Status!="Dropped").Select(p=>p.InternshipRoundId).ToArrayAsync();
-            result = result.Select(p=> {
-                var academic = academicRounds.Single(r=>r.RoundId==p.RoundId).Academic;
-                var reason = !academic.CanRegister ? academic.Reason : placed.Contains(p.RoundId) ? "Bạn đã có phân công thực tập trong đợt này." :
-                    applied.Contains(p.Id) ? "Bạn đã ứng tuyển vị trí này. Xem Hồ sơ ứng tuyển để theo dõi kết quả." : p.Taken>=p.Quota ? "Vị trí đã đủ chỉ tiêu." : null;
-                return p with {CanApply=reason is null,ApplicationBlockReason=reason};
-            }).ToArray();
-        }
-        var pending = actor.Role == AppRoles.Admin ? await Positions(actor).CountAsync(p=>p.ApprovalStatus=="Pending" && (!roundId.HasValue || p.InternshipRoundId==roundId)) : 0;
-        return new(result, total, page, search, roundId) {PendingPositions=pending,AcademicRounds=academicRounds};
-    }
+    public Task<InternshipPage<InternshipPositionRow>> ListAsync(InternshipActor actor,string? search,int? roundId,int page,int? companyId=null,string? location=null,string? status=null,string? capacity=null)
+        => CatalogAsync(actor,search,roundId,page,companyId,location,status,capacity);
     private async Task<Student> StudentAsync(int id)
     {
         // Only the identity fields used by the shared academic policy, never password hashes.
@@ -78,8 +47,11 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
     }
     public async Task<InternshipPositionDetails> DetailsAsync(int id, InternshipActor actor)
     {
+        policy.Refresh();
         await InternshipSupport.AuthorizeAsync(db, actor, AppRoles.Admin, AppRoles.Student, AppRoles.Employer);
-        var p = await Positions(actor).AsNoTracking().Include(p => p.Company).Include(p => p.InternshipRound).SingleOrDefaultAsync(p => p.PositionId == id);
+        var accessible=Positions(actor);
+        if(actor.Role==AppRoles.Student){var visible=accessible.Select(p=>p.PositionId);accessible=db.InternshipPositions.Where(p=>visible.Contains(p.PositionId)||p.InternshipApplications.Any(a=>a.StudentId==actor.UserId));}
+        var p = await accessible.AsNoTracking().Include(p => p.Company).Include(p => p.InternshipRound).SingleOrDefaultAsync(p => p.PositionId == id);
         InternshipSupport.Require(p is not null, "Không tìm thấy vị trí trong phạm vi được phép.", 404);
         var taken = await InternshipCapacity.Seats(db).CountAsync(x => x.PositionId == id);
         string? reviewNote = null;
@@ -97,17 +69,20 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
         {
             var student = await StudentAsync(actor.UserId);
             academic = policy.ForRound(p!.InternshipRoundId).Assess(student, p.InternshipRound.DepartmentId);
-            applicationBlockReason = !academic.CanRegister ? academic.Reason : taken>=p.Quota ? "Vị trí đã đủ chỉ tiêu." :
+            applicationBlockReason = !await Positions(actor).AnyAsync(x=>x.PositionId==id)?"Tin không còn nhận hồ sơ mới; thông tin được giữ để bạn đối chiếu hồ sơ đã gửi.":!academic.CanRegister ? academic.Reason : taken>=p.Quota ? "Vị trí đã đủ chỉ tiêu." :
                 await db.InternshipPlacements.AnyAsync(x=>x.StudentId==actor.UserId && x.InternshipRoundId==p.InternshipRoundId && x.Status!="Dropped") ? "Bạn đã có phân công thực tập trong đợt này." :
                 await db.InternshipApplications.AnyAsync(x=>x.StudentId==actor.UserId && x.PositionId==id) ? "Bạn đã ứng tuyển vị trí này. Xem Hồ sơ ứng tuyển để theo dõi kết quả." : null;
         }
-        return new(Row(p!, p!.Company.CompanyName, p.InternshipRound.RoundName, taken), p.Description, p.Requirements, p.Benefits, reviewNote, policy.ForRound(p.InternshipRoundId).Label, policy.ForRound(p.InternshipRoundId).Configured) { Academic = academic, ApplicationBlockReason = applicationBlockReason };
+        var ownApplication=actor.Role==AppRoles.Student?await db.InternshipApplications.Where(a=>a.StudentId==actor.UserId&&a.PositionId==id).Select(a=>a.Status).SingleOrDefaultAsync():null;
+        var positionRow=Row(p!,p!.Company.CompanyName,p.InternshipRound.RoundName,taken) with{Industry=p.Company.Industry,ApplicationStatus=ownApplication,CanEdit=p.InternshipRound.Status=="Open"&&p.InternshipRound.RegistrationEnd>=Now&&(!db.Stage3Enabled||p.Company.PartnershipStatus!="Suspended"),EditBlockReason="Chỉ sửa và gửi lại trong thời gian đăng ký hợp lệ. Tin đã có hồ sơ phải giữ đợt và không giảm chỉ tiêu dưới tải dùng chung."};
+        return new(positionRow, p.Description, p.Requirements, p.Benefits, reviewNote, policy.ForRound(p.InternshipRoundId).Label, policy.ForRound(p.InternshipRoundId).Configured) { Academic = academic, ApplicationBlockReason = applicationBlockReason,Industry=p.Company.Industry,CompanyDescription=p.Company.Description,CompanyWebsite=p.Company.Website,CompanyContact=p.Company.ContactEmail };
     }
     public async Task PopulateAsync(InternshipPositionForm form)
     {
         var now = Now;
         form.Rounds = await db.InternshipRounds.AsNoTracking().Where(r => r.Status == "Open" && r.RegistrationEnd >= now)
             .OrderByDescending(r => r.InternshipRoundId).Select(r => new InternshipChoice(r.InternshipRoundId, r.RoundName)).ToListAsync();
+        if(db.Stage3Enabled)form.Majors=await db.Majors.AsNoTracking().Where(m=>db.InternshipRounds.Any(r=>r.Status=="Open"&&r.RegistrationEnd>=now&&r.DepartmentId==m.DepartmentId)).OrderBy(m=>m.MajorName).Select(m=>new InternshipChoice(m.MajorId,m.MajorName)).ToListAsync();
     }
     public async Task<InternshipPositionForm> EditAsync(int id, InternshipActor actor)
     {
@@ -116,16 +91,18 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
         var p = await Positions(actor).AsNoTracking().SingleAsync(p => p.PositionId == id);
         var form = new InternshipPositionForm { Id = id, Version = details.Position.Version, Title = p.Title, RoundId = p.InternshipRoundId,
             Description = p.Description, Requirements = p.Requirements, Benefits = p.Benefits, Location = p.WorkLocation,
-            Quota = p.Quota, Deadline = InternshipSupport.Local(p.Deadline) };
+            Quota = p.Quota, Deadline = InternshipSupport.Local(p.Deadline),TargetMajorId=db.Stage3Enabled?p.TargetMajorId:null };
         await PopulateAsync(form); return form;
     }
     public Task<int> SaveAsync(int id, InternshipPositionForm form, InternshipActor actor) => InternshipSupport.WriteAsync(db, actor, [AppRoles.Employer], async () =>
     {
         InternshipSupport.Validate(form);
+        await RequireRecruitingCompany(actor.UserId);
         var round = await db.InternshipRounds.SingleOrDefaultAsync(r => r.InternshipRoundId == form.RoundId);
         InternshipSupport.Require(round is not null && round.Status == "Open" && round.RegistrationEnd >= Now, "Đợt chưa mở hoặc đã hết hạn đăng ký.");
         var deadline = InternshipSupport.Utc(form.Deadline);
         InternshipSupport.Require(deadline >= Now && deadline <= round!.RegistrationEnd && deadline >= round.RegistrationStart, "Hạn ứng tuyển phải nằm trong thời gian đăng ký của đợt.");
+        if(form.TargetMajorId.HasValue){InternshipSupport.Require(db.Stage3Enabled,"Phạm vi ngành chưa khả dụng trên môi trường này.");InternshipSupport.Require(await db.Majors.AnyAsync(m=>m.MajorId==form.TargetMajorId&&m.DepartmentId==round!.DepartmentId),"Ngành phải thuộc khoa của đợt thực tập.");}
         var p = id == 0 ? new InternshipPosition { CompanyId = await InternshipCapacity.CompanyAsync(db,actor.UserId), CreatedAt = Now } : await db.InternshipPositions.SingleOrDefaultAsync(p => p.PositionId == id && p.Company.CompanyNavigation.UserId == actor.UserId);
         InternshipSupport.Require(p is not null, "Không tìm thấy tin thuộc doanh nghiệp.", 404);
         if (id != 0)
@@ -138,6 +115,7 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
         p!.InternshipRoundId = form.RoundId; p.Title = form.Title.Trim(); p.Description = form.Description.Trim();
         p.Requirements = form.Requirements.Trim(); p.Benefits = ManagementSupport.Clean(form.Benefits); p.WorkLocation = ManagementSupport.Clean(form.Location);
         p.Quota = form.Quota; p.Deadline = deadline; p.ApprovalStatus = "Pending";
+        if(db.Stage3Enabled)p.TargetMajorId=form.TargetMajorId;
         if (id == 0) db.InternshipPositions.Add(p);
         await db.SaveChangesAsync();
         ManagementSupport.Log(db, actor.UserId, id == 0 ? "Internship.PositionCreated" : "Internship.PositionResubmitted", "InternshipPosition", p.PositionId);
@@ -158,6 +136,7 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
             InternshipSupport.Require(p.InternshipRound.Status == "Open" && p.InternshipRound.RegistrationEnd >= Now && p.Deadline >= Now && p.Deadline <= p.InternshipRound.RegistrationEnd,
                 "Đợt hoặc tin đã đóng/hết hạn, hoặc hạn tin vượt thời gian đăng ký của đợt.");
             await InternshipSupport.AuthorizeAsync(db, new(await InternshipCapacity.OwnerAsync(db,p.CompanyId), AppRoles.Employer), AppRoles.Employer);
+            await RequireRecruitingCompany(await InternshipCapacity.OwnerAsync(db,p.CompanyId));
         }
         p.ApprovalStatus = form.Decision;
         await NotificationEvents.PositionReviewedAsync(db,p,policy,Now);
@@ -166,6 +145,7 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
     });
     private async Task EligibleAsync(Student student, InternshipRound round)
     {
+        policy.Refresh();
         InternshipSupport.Require(student.Class.Major.DepartmentId == round.DepartmentId, "Sinh viên không thuộc khoa của đợt.");
         var academic = policy.ForRound(round.InternshipRoundId).Assess(student, round.DepartmentId);
         InternshipSupport.Require(academic.CanRegister, academic.Reason);
@@ -179,13 +159,17 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
             return await InternshipSupport.WriteAsync(db, actor, [AppRoles.Student], async () =>
             {
                 InternshipSupport.Validate(form);
+                await InternshipCapacity.LockAsync(db);
                 var p = await db.InternshipPositions.Include(p => p.InternshipRound).SingleOrDefaultAsync(p => p.PositionId == id);
                 InternshipSupport.Require(p is not null, "Không tìm thấy vị trí.", 404);
+                if(form.PositionVersion!=null)InternshipSupport.Current(InternshipSupport.Version(p!),form.PositionVersion);
                 InternshipSupport.Require(p!.ApprovalStatus == "Approved" && p.Deadline >= Now && InternshipSupport.RegistrationOpen(p.InternshipRound, Now), "Tin chưa được duyệt, đã đóng hoặc đã hết hạn.");
                 await InternshipSupport.AuthorizeAsync(db, new(await InternshipCapacity.OwnerAsync(db,p.CompanyId), AppRoles.Employer), AppRoles.Employer);
+                await RequireRecruitingCompany(await InternshipCapacity.OwnerAsync(db,p.CompanyId));
                 var student = await db.Students.Include(s => s.Class).ThenInclude(c => c.Major)
                     .Include(s => s.StudentNavigation).ThenInclude(u => u.UserRoles).ThenInclude(r => r.Role).SingleAsync(s => s.StudentId == actor.UserId);
                 await EligibleAsync(student, p.InternshipRound);
+                if(db.Stage3Enabled)InternshipSupport.Require(p.TargetMajorId==null||p.TargetMajorId==student.Class.MajorId,"Vị trí không đúng ngành đào tạo.");
                 InternshipSupport.Require(!await db.InternshipApplications.AnyAsync(a => a.PositionId == id && a.StudentId == actor.UserId), "Bạn đã ứng tuyển vị trí này.", 409);
                 InternshipSupport.Require(await InternshipCapacity.Seats(db).CountAsync(x => x.PositionId == id) < p.Quota, "Vị trí đã đủ chỉ tiêu.", 409);
                 string applicationCv;
@@ -212,32 +196,15 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
                 return application.ApplicationId;
             });
         }
-        catch { if (key is not null) files.DeleteOwned(key); throw; }
+        catch { if(key!=null){try{if(!await db.InternshipApplications.AsNoTracking().AnyAsync(a=>a.CvFileUrl==key))files.DeleteOwned(key);}catch(Exception e)when(e is System.Data.Common.DbException or IOException or UnauthorizedAccessException){/* Keep the immutable CV until references can be verified. */}}throw; }
     }
-    public async Task<InternshipPage<InternshipApplicationRow>> ApplicationsAsync(InternshipActor actor, string? search, int? roundId, int page)
-    {
-        await InternshipSupport.AuthorizeAsync(db, actor, AppRoles.Admin, AppRoles.Student, AppRoles.Employer);
-        search = InternshipSupport.Search(search);
-        var query = db.InternshipApplications.AsNoTracking().AsQueryable();
-        if (actor.Role == AppRoles.Student) query = query.Where(a => a.StudentId == actor.UserId);
-        if (actor.Role == AppRoles.Employer) query = query.Where(a => a.Position.Company.CompanyNavigation.UserId == actor.UserId);
-        if (search is not null) query = query.Where(a => a.Position.Title.Contains(search) || a.Student.StudentCode.Contains(search) || a.Student.StudentNavigation.FullName.Contains(search));
-        if (roundId.HasValue) query = query.Where(a => a.Position.InternshipRoundId == roundId.Value);
-        var total = await query.CountAsync(); page = InternshipSupport.Page(page, total);
-        var rows = await query.OrderByDescending(a => a.ApplicationId).Skip((page - 1) * 20).Take(20)
-            .Include(a => a.Student).ThenInclude(s => s.StudentNavigation).Include(a => a.Position).ThenInclude(p => p.Company)
-            .Include(a => a.Student).ThenInclude(s => s.StudentNavigation).ThenInclude(u => u.UserRoles).ThenInclude(r => r.Role)
-            .Include(a => a.Student).ThenInclude(s => s.Class).ThenInclude(c => c.Major)
-            .Include(a => a.Position).ThenInclude(p => p.InternshipRound).ToListAsync();
-        return new(rows.Select(a => new InternshipApplicationRow(a.ApplicationId, a.Student.StudentNavigation.FullName, a.Student.StudentCode,
-            a.Student.Gpa, a.Student.AccumulatedCredits, a.Position.Title, a.Position.Company.CompanyName, a.Position.InternshipRound.RoundName,
-            a.Status, a.EmployerNote, a.AppliedAt, InternshipSupport.Version(a), a.CoverLetter) {
-                Academic = policy.ForRound(a.Position.InternshipRoundId).Assess(a.Student, a.Position.InternshipRound.DepartmentId)
-            }).ToArray(), total, page, search, roundId);
-    }
+    public Task<InternshipPage<InternshipApplicationRow>> ApplicationsAsync(InternshipActor actor,string? search,int? roundId,int page,int? companyId=null,int? positionId=null,string? status=null)
+        => CandidateListAsync(actor,search,roundId,page,companyId,positionId,status);
     public Task<int> DecideApplicationAsync(int id, InternshipDecisionForm form, InternshipActor actor) => InternshipSupport.WriteAsync(db, actor, [AppRoles.Employer, AppRoles.Student], async () =>
     {
         InternshipSupport.Validate(form);
+        await InternshipCapacity.LockAsync(db);
+        if(actor.Role==AppRoles.Employer)await RequireRecruitingCompany(actor.UserId);
         var a = await db.InternshipApplications.Include(a => a.Position).ThenInclude(p => p.InternshipRound)
             .Include(a => a.Student).ThenInclude(s => s.Class).ThenInclude(c => c.Major)
             .Include(a => a.Student).ThenInclude(s => s.StudentNavigation).ThenInclude(u => u.UserRoles).ThenInclude(r => r.Role).SingleOrDefaultAsync(a => a.ApplicationId == id &&
@@ -260,14 +227,15 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
                 InternshipSupport.Require(a.Position.ApprovalStatus == "Approved", "Vị trí chưa được duyệt hoặc đã đóng.");
                 await InternshipSupport.AuthorizeAsync(db, new(a.StudentId, AppRoles.Student), AppRoles.Student);
                 await EligibleAsync(a.Student, a.Position.InternshipRound);
+                if(db.Stage3Enabled)InternshipSupport.Require(a.Position.TargetMajorId==null||a.Position.TargetMajorId==a.Student.Class.MajorId,"Vị trí không đúng ngành đào tạo.");
                 InternshipSupport.Require(await InternshipCapacity.Seats(db).CountAsync(p => p.PositionId == a.PositionId) < a.Position.Quota, "Vị trí đã đủ chỉ tiêu.", 409);
+                var enrollment=db.Stage3Enabled?await db.CourseEnrollments.SingleOrDefaultAsync(e=>e.StudentId==a.StudentId&&e.InternshipRoundId==a.Position.InternshipRoundId&&e.RegistrationStatus=="Enrolled"):null;
                 db.InternshipPlacements.Add(new InternshipPlacement { InternshipRoundId = a.Position.InternshipRoundId, StudentId = a.StudentId,
                     CompanyId = a.Position.CompanyId, ApplicationId = id, Status = "Active",
                     PlacementSource=db.Stage3Enabled?"Application":null, PositionId=db.Stage3Enabled?a.PositionId:null,
-                    CourseEnrollmentId=db.Stage3Enabled?await db.CourseEnrollments.Where(e=>e.StudentId==a.StudentId&&e.InternshipRoundId==a.Position.InternshipRoundId).Select(e=>(int?)e.EnrollmentId).SingleOrDefaultAsync():null });
-                var others = await db.InternshipApplications.Where(x => x.StudentId == a.StudentId && x.ApplicationId != id &&
-                    x.Position.InternshipRoundId == a.Position.InternshipRoundId && (x.Status == "Pending" || x.Status == "Interview" || x.Status == "Offered")).ToListAsync();
-                foreach (var other in others) other.Status = "Withdrawn";
+                    CourseEnrollmentId=enrollment?.EnrollmentId,SupervisorLecturerId=enrollment?.SupervisorLecturerId });
+                // Preserve other applications and wishes. Their next acceptance
+                // is blocked by the shared effective-placement check.
             }
             a.Status = form.Decision; a.EmployerNote = ManagementSupport.Clean(form.Note);
             if(form.Decision=="Confirmed") NotificationWriter.Add(db,Now,[actor.UserId],"Đã tiếp nhận sinh viên thực tập","Hồ sơ đã được tiếp nhận và có phân công thực tập mới để theo dõi nhật ký, báo cáo và đánh giá.","/Employer/Internships/Placements");
@@ -277,4 +245,9 @@ public sealed class InternshipRecruitmentService(DoAnDbContext db, InternshipPol
         ManagementSupport.Log(db, actor.UserId, "Internship.ApplicationDecision", "InternshipApplication", id, form.Decision);
         return id;
     });
+    private async Task RequireRecruitingCompany(int owner)
+    {
+        await InternshipSupport.AuthorizeAsync(db,new(owner,AppRoles.Employer),AppRoles.Employer);
+        if(db.Stage3Enabled)InternshipSupport.Require(await db.Companies.AnyAsync(c=>c.EmployerUserId==owner&&c.PartnershipStatus!="Suspended"),"Doanh nghiệp đang tạm dừng, không thể đăng tin hoặc xử lý tuyển dụng.",409);
+    }
 }

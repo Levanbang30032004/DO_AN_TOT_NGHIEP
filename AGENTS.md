@@ -1,5 +1,16 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## FIXLAB-07 — chính sách đã duyệt ngày 09/12/2026
+
+Yêu cầu riêng từ2ec89d6: hoàn thiện tuyển dụng hiện có, không tạo phân hệ/
+vai trò/kho nghiệp vụ mới. Chủ dự án đã xác nhận tuyển dụng cho Employer
+đã duyệt, tài khoản hoạt động và PartnershipStatus=None/Active; chặn Suspended.
+Nguyện vọng/phân bổ vẫn yêu cầu Active. Không tự hủy hồ sơ/nguyện vọng/bố trí
+để xử lý xung đột; giữ guard học phần/GPA/ngành/thời hạn/chỉ tiêu dùng chung.
+Chỉ kiểm ghi trên DB tổng hợp qua service, không sửa kết quả216, bật workflow
+mới trên main, đổi schema, stage/commit/push hoặc tiếp tục08 trước bàn giao07.
+Các mô tả “chưa07” trong lịch sử FIXLAB-06 không chặn yêu cầu riêng này.
+
 ## FIXLAB-06 — chính sách đã duyệt ngày 08/12/2026
 
 Chủ dự án yêu cầu riêng từ a9da3da: đã chọn xét từng lượtNV1→NVn; tranh chỗ
