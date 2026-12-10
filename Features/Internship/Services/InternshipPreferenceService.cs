@@ -14,6 +14,16 @@ public sealed partial class InternshipPreferenceService(DoAnDbContext db,Interns
     InternshipPreferenceDeployment deployment,InternshipPreferenceStore store,ICourseEnrollmentSource enrollmentSource)
 {
     public PreferenceReadiness Readiness=>deployment.Check(db.Database.GetDbConnection());
+    public async Task<(int Round,string Name,int Registered)?> DashboardSummaryAsync(int admin)
+    {
+        await Authorize(new(admin,AppRoles.Admin));if(!Readiness.Enabled)return null;
+        var round=await db.InternshipRounds.AsNoTracking().Where(r=>r.Status=="Open"||r.Status=="InProgress").OrderByDescending(r=>r.InternshipRoundId).Select(r=>new{r.InternshipRoundId,r.RoundName}).FirstOrDefaultAsync();
+        if(round==null)return null;
+        var students=await db.CourseEnrollments.AsNoTracking().Where(e=>e.InternshipRoundId==round.InternshipRoundId&&e.RegistrationStatus=="Enrolled").Select(e=>e.StudentId).ToArrayAsync();
+        var count=0;await using var scope=await store.LockRoundAsync(round.InternshipRoundId);
+        foreach(var student in students){await using var handle=await store.LockAsync(round.InternshipRoundId,student);if(store.Read(round.InternshipRoundId,student).Current!=null)count++;}
+        return(round.InternshipRoundId,round.RoundName,count);
+    }
     private async Task Authorize(InternshipActor actor){await AuthorizeAsync(db,actor,AppRoles.Admin,AppRoles.Student);Require(db.Stage3Enabled,"Cần tích hợp danh sách học phần chính thức.",409);}
     private async Task<InternshipChoice[]> Rounds(InternshipActor actor)
     {

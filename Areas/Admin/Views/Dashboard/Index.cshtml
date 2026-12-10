@@ -1,6 +1,4 @@
 @using DoAnTotNghiep.Areas.Admin.ViewModels
 @model DashboardViewModel
 @{ ViewData["Title"] = "Tổng quan"; ViewData["DashboardRole"] = AppRoles.Admin; }
-<div class="alert alert-info" role="note">@ReportText.DataNotice</div>
 <partial name="_DashboardOverview" model="Model" />
-<p><a class="btn btn-success" href="/Admin/Reports">Mở thống kê theo khoa/đợt và xuất Excel</a></p>

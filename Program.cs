@@ -45,6 +45,7 @@ builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<RegistrationService>();
 builder.Services.AddScoped<AdminAccountService>();
 builder.Services.AddScoped<AdminCatalogService>();
+builder.Services.AddScoped<AdminAuditService>();
 builder.Services.AddScoped<StudentAccountService>();
 builder.Services.AddScoped<InternshipPolicy>();
 builder.Services.AddSingleton<Stage3SchemaState>();

@@ -1,78 +1,18 @@
+@using DoAnTotNghiep.Features.Shared.ViewModels
 @inject DoAnTotNghiep.Data.Stage3SchemaState Stage3Mode
 @inject DoAnTotNghiep.Areas.Admin.Services.SupervisionService Supervision
 @{
-    var role = ViewData["DashboardRole"] as string ?? AppRoles.DefaultRole(User)!;
-    var action = ViewContext.RouteData.Values["action"]?.ToString();
-    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-    var overview = action == "Index" && (controller == "Dashboard" || controller == role);
-    var roles = AppRoles.All.Where(User.IsInRole).ToArray();
-    var name = User.Identity?.Name ?? "Tài khoản";
+    var role=ViewData["DashboardRole"] as string??AppRoles.DefaultRole(User)!;
+    var name=User.Identity?.Name??"Tài khoản";
+    var menu=ViewData["WorkspaceMenu"] as WorkspaceMenu??WorkspaceNavigation.Build(role,Context.Request,Stage3Mode.Enabled,Supervision.WorkflowEnabled,ViewContext.RouteData.Values["module"]?.ToString()??ViewData.Model?.GetType().GetProperty("Module")?.GetValue(ViewData.Model)?.ToString());
+    ViewData["WorkspaceMenu"]=menu;
 }
-<aside class="col-md-3 left_col" aria-label="Không gian tài khoản"><div class="left_col scroll-view">
-    <div class="navbar nav_title"><a class="site_title" href="@AppRoles.Dashboard(role)"><i class="fa fa-graduation-cap" aria-hidden="true"></i> <span>Đồ án tốt nghiệp</span></a></div><div class="clearfix"></div>
-    <div class="admin-profile"><span class="profile-monogram" aria-hidden="true">@(string.IsNullOrWhiteSpace(name) ? "B" : name[..1].ToUpperInvariant())</span><div class="profile-copy"><span>Xin chào,</span><strong>@name</strong><small>@AppRoles.Label(role)</small></div></div>
-    <nav id="sidebar-menu" class="main_menu_side hidden-print main_menu" aria-label="Điều hướng theo vai trò">
-        <div class="menu_section"><h3>KHÔNG GIAN CỦA BẠN</h3><ul class="nav side-menu">
-            <li class="@(overview ? "current-page" : "")"><a href="@AppRoles.Dashboard(role)" aria-current="@(overview ? "page" : null)"><i class="fa fa-dashboard" aria-hidden="true"></i> Tổng quan</a></li>
-            @if(Stage3Mode.Enabled && role is AppRoles.Admin or AppRoles.Student){<li class="@(controller=="InternshipPreferences"?"current-page":"")"><a href="/@role/InternshipPreferences"><i class="fa fa-list-ol" aria-hidden="true"></i> Nguyện vọng cơ sở thực tập</a></li>}
-            @if(Stage3Mode.Enabled && role is AppRoles.Admin or AppRoles.Student or AppRoles.Lecturer){<li class="@(controller=="ThesisAgreement"?"current-page":"")"><a href="/@role/ThesisAgreement"><i class="fa fa-book" aria-hidden="true"></i> @(role==AppRoles.Student?"Khóa luận của tôi":"Sinh viên và đề tài")</a></li>}
-            @if (role == AppRoles.Admin)
-            {
-                <li class="@(controller == "Accounts" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Accounts" asp-action="Index"><i class="fa fa-user" aria-hidden="true"></i> Quản lý tài khoản</a></li>
-                <li class="@(controller == "Catalogs" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Catalogs" asp-action="Index"><i class="fa fa-sitemap" aria-hidden="true"></i> Danh mục đào tạo</a></li>
-                <li class="@(controller == "Registrations" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Registrations" asp-action="Index"><i class="fa fa-user-plus" aria-hidden="true"></i> Duyệt doanh nghiệp</a></li>
-                <li class="@(controller == "Students" ? "current-page" : "")"><a asp-area="Admin" asp-controller="Students" asp-action="Index"><i class="fa fa-users" aria-hidden="true"></i> Sinh viên</a></li>
-                @if(Stage3Mode.Enabled){<li class="@(controller=="TrainingCatalogs"?"current-page":"")"><a href="/Admin/Training"><i class="fa fa-graduation-cap" aria-hidden="true"></i> Khóa và chương trình</a></li>}
-                <li class="@(controller == "CourseEnrollments" ? "current-page" : "")"><a href="/Admin/CourseEnrollments" aria-current="@(controller == "CourseEnrollments" ? "page" : null)"><i class="fa fa-list-alt" aria-hidden="true"></i> Chuẩn bị danh sách học phần</a></li>
-                @if(Stage3Mode.Enabled){<li class="@(controller=="Supervision"?"current-page":"")"><a href="/Admin/Supervision"><i class="fa fa-user-plus" aria-hidden="true"></i> Phân công giảng viên</a></li>}
-                @if(Stage3Mode.Enabled&&Supervision.WorkflowEnabled){<li class="@(controller=="SupervisionPlans"?"current-page":"")"><a href="/Admin/Supervision/Plans"><i class="fa fa-comments-o" aria-hidden="true"></i> Phương án và phản hồi</a></li>}
-                @if(Stage3Mode.Enabled){<li class="@(controller=="Partners"?"current-page":"")"><a href="/Admin/Partners"><i class="fa fa-building-o" aria-hidden="true"></i> Doanh nghiệp đối tác</a></li><li class="@(controller=="InternshipAllocation"?"current-page":"")"><a href="/Admin/InternshipAllocation"><i class="fa fa-random" aria-hidden="true"></i> Phân bổ thực tập</a></li>}
-                <li class="@(controller == "InternshipRounds" && action is not ("Positions" or "Position" or "ReviewPosition" or "Applications") ? "current-page" : "")"><a asp-area="Admin" asp-controller="InternshipRounds" asp-action="Index"><i class="fa fa-briefcase" aria-hidden="true"></i> Quản lý thực tập</a></li>
-                <li class="@(controller=="InternshipRounds"&&action is "Positions" or "Position" or "ReviewPosition"?"current-page":"")"><a href="/Admin/InternshipRounds/Positions"><i class="fa fa-briefcase" aria-hidden="true"></i> Quản lý tuyển dụng</a></li>
-                <li class="@(controller=="InternshipRounds"&&action=="Applications"?"current-page":"")"><a href="/Admin/InternshipRounds/Applications"><i class="fa fa-file-text-o" aria-hidden="true"></i> Hồ sơ ứng tuyển</a></li>
-                <li class="@(controller == "ThesisRounds" ? "current-page" : "")"><a asp-area="Admin" asp-controller="ThesisRounds" asp-action="Index" aria-current="@(controller == "ThesisRounds" ? "page" : null)"><i class="fa fa-calendar" aria-hidden="true"></i> Đợt khóa luận</a></li>
-                <li class="@(controller == "ThesisTopics" ? "current-page" : "")"><a href="/Admin/ThesisTopics" aria-current="@(controller == "ThesisTopics" ? "page" : null)"><i class="fa fa-book" aria-hidden="true"></i> Đề tài khóa luận</a></li>
-                <li class="@(controller == "ThesisWorkflow" ? "current-page" : "")"><a href="/Admin/ThesisWorkflow" aria-current="@(controller == "ThesisWorkflow" ? "page" : null)"><i class="fa fa-tasks" aria-hidden="true"></i> Điều phối khóa luận</a></li>
-            }
-            @if (role == AppRoles.Student)
-            {
-                @if(Stage3Mode.Enabled){<li><a href="/Student/Supervision"><i class="fa fa-user" aria-hidden="true"></i> Giảng viên hướng dẫn</a></li>}
-                <li class="@(controller == "StudentThesisGroups" ? "current-page" : "")"><a href="/Student/ThesisGroups" aria-current="@(controller == "StudentThesisGroups" ? "page" : null)"><i class="fa fa-users" aria-hidden="true"></i> Nhóm khóa luận</a></li>
-                <li class="@(controller == "StudentThesis" ? "current-page" : "")"><a href="/Student/Thesis" aria-current="@(controller == "StudentThesis" ? "page" : null)"><i class="fa fa-book" aria-hidden="true"></i> Nguyện vọng & báo cáo</a></li>
-            }
-            @if (role == AppRoles.Lecturer)
-            {
-                @if(Stage3Mode.Enabled){<li><a href="/Lecturer/Supervision"><i class="fa fa-address-book" aria-hidden="true"></i> Sinh viên được phân công</a></li>}
-                @if(Stage3Mode.Enabled&&Supervision.WorkflowEnabled){var pending=await Supervision.PendingWorkflowCountAsync(User.UserId());<li><a href="/Lecturer/Supervision/Plans"><i class="fa fa-comments-o" aria-hidden="true"></i> Phương án cần phản hồi <span class="badge" data-workflow-pending title="@(pending.HasValue?string.Empty:"Kho phương án chưa đọc được; liên hệ Admin.")">@(pending?.ToString()??"!")</span></a></li>}
-                <li class="@(controller == "LecturerThesisTopics" ? "current-page" : "")"><a href="/Lecturer/ThesisTopics" aria-current="@(controller == "LecturerThesisTopics" ? "page" : null)"><i class="fa fa-lightbulb-o" aria-hidden="true"></i> Đề tài đề xuất</a></li>
-                <li class="@(controller == "LecturerThesis" ? "current-page" : "")"><a href="/Lecturer/Thesis" aria-current="@(controller == "LecturerThesis" ? "page" : null)"><i class="fa fa-tasks" aria-hidden="true"></i> Nhóm được phân công</a></li>
-            }
-            @if(Stage3Mode.Enabled && role is AppRoles.Student or AppRoles.Lecturer or AppRoles.Employer){<li><a href="/@role/Allocations"><i class="fa fa-building" aria-hidden="true"></i> @(role==AppRoles.Employer?"Sinh viên nhà trường giới thiệu":"Nơi thực tập và tiếp nhận")</a></li>}
-            @if (role == AppRoles.Employer)
-            {
-                <li class="@(controller == "EmployerInternships" && action is "Index" or "Position" or "Edit" ? "current-page" : "")"><a asp-area="" asp-controller="EmployerInternships" asp-action="Index"><i class="fa fa-briefcase" aria-hidden="true"></i> Tin tuyển thực tập</a></li>
-                <li class="@(controller == "EmployerInternships" && action == "Create" ? "current-page" : "")"><a asp-area="" asp-controller="EmployerInternships" asp-action="Create" aria-current="@(controller == "EmployerInternships" && action == "Create" ? "page" : null)"><i class="fa fa-plus-circle" aria-hidden="true"></i> Đăng tin thực tập</a></li>
-            }
-            else if(role==AppRoles.Student){<li class="@(controller=="StudentInternships"&&action is "Index" or "Position" or "Apply"?"current-page":"")"><a href="/Student/Internships"><i class="fa fa-briefcase" aria-hidden="true"></i> Tuyển dụng thực tập</a></li>}
-            @if(role is AppRoles.Student or AppRoles.Employer){<li class="@(controller?.EndsWith("Internships")==true&&action is "Applications" or "Decide"?"current-page":"")"><a href="/@role/Internships/Applications"><i class="fa fa-file-text-o" aria-hidden="true"></i> @(role==AppRoles.Student?"Hồ sơ ứng tuyển của tôi":"Hồ sơ ứng tuyển")</a></li>}
-            @if(role!=AppRoles.Admin){<li class="@(controller?.EndsWith("Internships")==true&&action is "Placements" or "Placement" or "Diary" or "Report"?"current-page":"")"><a href="/@role/Internships/Placements"><i class="fa fa-calendar-check-o" aria-hidden="true"></i> @(role==AppRoles.Student?"Nhật ký và báo cáo":"Sinh viên đang thực tập")</a></li>}
-            @if (role == AppRoles.Admin) { <li class="@(controller == "Rubrics" ? "current-page" : "")"><a href="/Admin/Rubrics"><i class="fa fa-list-alt" aria-hidden="true"></i> Mẫu và tiêu chí đánh giá</a></li> }
-            @if (role == AppRoles.Student) { <li class="@(controller == "StudentResults" ? "current-page" : "")"><a href="/Student/Results"><i class="fa fa-bar-chart" aria-hidden="true"></i> Kết quả đánh giá</a></li>@if(Stage3Mode.Enabled){<li class="@(controller=="StudentCombinedResults"?"current-page":"")"><a href="/Student/CombinedResults"><i class="fa fa-calculator" aria-hidden="true"></i> Kết quả theo tín chỉ</a></li>} }
-            else { <li class="@(controller?.EndsWith("Evaluations", StringComparison.Ordinal) == true ? "current-page" : "")"><a href="/@role/Evaluations"><i class="fa fa-check-square-o" aria-hidden="true"></i> @(role == AppRoles.Admin ? "Kết quả đánh giá" : "Chấm điểm và đánh giá")</a></li> }
-            @if (role == AppRoles.Admin) { <li><a href="/Admin/InternshipGrading"><i class="fa fa-check-square-o" aria-hidden="true"></i> Đánh giá thực tập GV-06</a></li><li class="@(controller == "FinalResults" ? "current-page" : "")"><a href="/Admin/FinalResults"><i class="fa fa-graduation-cap" aria-hidden="true"></i> Tổng hợp & công bố điểm</a></li>@if(Stage3Mode.Enabled){<li class="@(controller=="CombinedResults"?"current-page":"")"><a href="/Admin/CombinedResults"><i class="fa fa-calculator" aria-hidden="true"></i> Tổng hợp theo tín chỉ GV-08</a></li>} }
-            @if (role == AppRoles.Admin) { <li class="@(controller == "Reports" ? "current-page" : "")"><a href="/Admin/Reports"><i class="fa fa-pie-chart" aria-hidden="true"></i> Thống kê & xuất báo cáo</a></li> }
-            @if (role == AppRoles.Admin) { <li class="@(controller == "Notifications" && ViewContext.RouteData.Values["area"]?.ToString() == "Admin" ? "current-page" : "")"><a href="/Admin/Notifications"><i class="fa fa-bullhorn" aria-hidden="true"></i> Quản lý thông báo</a></li> }
-            <li class="@(controller == "Notifications" && ViewContext.RouteData.Values["area"]?.ToString() != "Admin" ? "current-page" : "")"><a href="/Notifications"><i class="fa fa-bell-o" aria-hidden="true"></i> Thông báo của tôi</a></li>
-            <li class="@(controller == "Account" && action == "Profile" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="Profile"><i class="fa fa-user" aria-hidden="true"></i> Hồ sơ của tôi</a></li>
-            @if(Stage3Mode.Enabled){<li><a href="/@role/Defense"><i class="fa fa-graduation-cap" aria-hidden="true"></i> Bảo vệ và đánh giá đồ án</a></li>@if(role==AppRoles.Admin){<li><a href="/Admin/ThesisDefense"><i class="fa fa-users" aria-hidden="true"></i> Hội đồng bảo vệ GV-07</a></li><li><a href="/Admin/ThesisDefense/Grading"><i class="fa fa-check-square-o" aria-hidden="true"></i> Điểm đồ án ba thành phần</a></li>}}
-            <li class="@(controller=="ExecutionProgress"?"current-page":"")"><a href="/@role/Progress"><i class="fa fa-tasks" aria-hidden="true"></i> Tiến độ và thẩm định</a></li>
-            <li class="@(action == "ChangePassword" ? "current-page" : "")"><a asp-area="" asp-controller="Account" asp-action="ChangePassword"><i class="fa fa-lock" aria-hidden="true"></i> Đổi mật khẩu</a></li>
-        </ul></div>
-        @if (roles.Length > 1)
-        {
-            <div class="menu_section"><h3>CHUYỂN VAI TRÒ ĐƯỢC CẤP</h3><ul class="nav side-menu">@foreach (var availableRole in roles) { <li><a href="@AppRoles.Dashboard(availableRole)"><i class="fa fa-exchange" aria-hidden="true"></i> @AppRoles.Label(availableRole)</a></li> }</ul></div>
-        }
-        <div class="menu_section"><h3>THÔNG TIN & HỖ TRỢ</h3><ul class="nav side-menu"><li><a asp-area="" asp-controller="Home" asp-action="Guide"><i class="fa fa-question-circle" aria-hidden="true"></i> Hướng dẫn quy trình</a></li><li><a asp-area="" asp-controller="Home" asp-action="Index"><i class="fa fa-home" aria-hidden="true"></i> Về trang chủ</a></li></ul></div>
-    </nav>
-    <div class="sidebar-footer hidden-small"><a asp-area="" asp-controller="Home" asp-action="Index" aria-label="Trang chủ"><i class="fa fa-home" aria-hidden="true"></i></a><a href="@AppRoles.Dashboard(role)" aria-label="Tổng quan"><i class="fa fa-dashboard" aria-hidden="true"></i></a><a asp-area="" asp-controller="Account" asp-action="ChangePassword" aria-label="Đổi mật khẩu"><i class="fa fa-lock" aria-hidden="true"></i></a></div>
-</div></aside>
+<aside class="col-md-3 left_col workspace-sidebar" aria-label="Điều hướng @AppRoles.Label(role)"><div class="left_col scroll-view">
+<div class="navbar nav_title"><a class="site_title" href="@AppRoles.Dashboard(role)"><i class="fa fa-graduation-cap" aria-hidden="true"></i><span>Thực tập &amp; khóa luận</span></a></div><div class="clearfix"></div>
+<div class="admin-profile"><span class="profile-monogram" aria-hidden="true">@(string.IsNullOrWhiteSpace(name)?"T":name[..1].ToUpperInvariant())</span><div class="profile-copy"><strong>@name</strong><small>@AppRoles.Label(role)</small></div></div>
+<nav id="sidebar-menu" class="workspace-nav" aria-label="Menu nghiệp vụ">
+@foreach(var group in menu.Groups){var open=group==menu.CurrentGroup||group.Key=="overview";
+<section class="workspace-nav-group" data-nav-group="@group.Key"><button type="button" class="workspace-group-toggle" aria-expanded="@open.ToString().ToLowerInvariant()" aria-controls="nav-@group.Key"><span>@group.Label</span><i class="fa fa-angle-down" aria-hidden="true"></i></button>
+<ul id="nav-@group.Key" class="workspace-links" hidden="@(!open)">@foreach(var item in group.Links){var current=item==menu.Current;<li class="@(current?"current-page":"")"><a href="@item.Url" aria-current="@(current?"page":null)" title="@item.Label"><i class="fa fa-@item.Icon" aria-hidden="true"></i><span>@item.Label</span></a></li>}</ul></section>}
+@if(AppRoles.All.Count(User.IsInRole)>1){<section class="workspace-nav-group"><p class="workspace-group-label">Vai trò được cấp</p><ul class="workspace-links">@foreach(var available in AppRoles.All.Where(User.IsInRole)){<li><a href="@AppRoles.Dashboard(available)"><i class="fa fa-exchange" aria-hidden="true"></i><span>@AppRoles.Label(available)</span></a></li>}</ul></section>}
+</nav><div class="sidebar-footer" aria-hidden="true"></div></div></aside>

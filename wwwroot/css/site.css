@@ -205,3 +205,6 @@ section { padding: 0; }
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Keep Boldo wide row gutters inside the desktop viewport. */
+@media(min-width:768px){.container{width:calc(100% - 48px)}}

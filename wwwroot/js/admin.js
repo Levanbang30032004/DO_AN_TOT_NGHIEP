@@ -1,5 +1,20 @@
 // Tìm kiếm/phân trang các bản ghi đã tải; không gửi yêu cầu ghi dữ liệu.
 (() => {
+    const role=document.querySelector('.workspace-sidebar')?.getAttribute('aria-label')||'';
+    const groups=[...document.querySelectorAll('[data-nav-group]')];
+    groups.forEach(group=>{
+        const button=group.querySelector('.workspace-group-toggle'),list=group.querySelector('.workspace-links');
+        const key='workspace-menu:'+role+':'+group.dataset.navGroup;
+        let saved;try{saved=sessionStorage.getItem(key);}catch{}
+        const active=!!group.querySelector('[aria-current="page"]');
+        const show=active||saved==='open'||saved===null&&button.getAttribute('aria-expanded')==='true';
+        button.setAttribute('aria-expanded',String(show));list.hidden=!show;
+        button.addEventListener('click',()=>{const expanded=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(expanded));list.hidden=!expanded;try{sessionStorage.setItem(key,expanded?'open':'closed');}catch{}});
+    });
+    // Contain legacy tables locally; never hide the whole page's overflow.
+    document.querySelectorAll('#admin-main table').forEach(table=>{
+        if(!table.closest('.table-responsive,[data-table-scroll]')){const scroll=document.createElement('div');scroll.className='table-responsive';scroll.setAttribute('data-table-scroll','');table.parentNode.insertBefore(scroll,table);scroll.appendChild(table);}
+    });
     function normalize(value) {
         return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
     }
@@ -51,7 +66,7 @@
         requestAnimationFrame(() => {
             const expanded = document.body.classList.contains('nav-md');
             menuButton.setAttribute('aria-expanded', String(expanded));
-            menuButton.setAttribute('aria-label', expanded ? 'Thu gọn menu quản trị' : 'Mở rộng menu quản trị');
+            menuButton.setAttribute('aria-label', expanded ? 'Thu gọn menu' : 'Mở rộng menu');
         });
     });
 })();

@@ -1,0 +1,7 @@
+@using DoAnTotNghiep.Features.Shared.ViewModels
+@inject DoAnTotNghiep.Data.Stage3SchemaState Stage3Mode
+@inject DoAnTotNghiep.Areas.Admin.Services.SupervisionService Supervision
+@{var role=ViewData["DashboardRole"] as string??AppRoles.DefaultRole(User)!;
+var menu=WorkspaceNavigation.Build(role,Context.Request,Stage3Mode.Enabled,Supervision.WorkflowEnabled,ViewContext.RouteData.Values["module"]?.ToString()??ViewData.Model?.GetType().GetProperty("Module")?.GetValue(ViewData.Model)?.ToString());
+var title=ViewData["Title"]?.ToString()??"Chi tiết";}
+<nav class="workspace-breadcrumb" aria-label="Đường dẫn trang"><ol><li><a href="@AppRoles.Dashboard(role)">Tổng quan</a></li>@if(menu.Current!=null&&menu.Current.Url!=AppRoles.Dashboard(role)){<li><span>@menu.CurrentGroup?.Label</span></li><li><a href="@menu.Current.Url">@menu.Current.Label</a></li>}@if(title!="Tổng quan"){<li aria-current="page">@title</li>}</ol></nav>

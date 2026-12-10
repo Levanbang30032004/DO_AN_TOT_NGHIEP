@@ -1,33 +1,23 @@
 @model DashboardViewModel
-@await Component.InvokeAsync("ExecutionProgress",new{role=Model.RoleCode})
-<div class="admin-page-heading dashboard-welcome"><div><p class="page-eyebrow">@AppRoles.Label(Model.RoleCode).ToUpperInvariant()</p><h1>Chào bạn, @User.Identity?.Name</h1><p>@Model.Description</p></div><span class="heading-tag"><i class="fa fa-shield" aria-hidden="true"></i> @AppRoles.Label(Model.RoleCode)</span></div>
-@if (Model.RoleCode == AppRoles.Employer)
-{
-    <section class="x_panel" aria-labelledby="employer-recruitment-heading">
-        <div class="x_title"><h2 id="employer-recruitment-heading">Tuyển sinh viên thực tập</h2><div class="clearfix"></div></div>
-        <div class="x_content">
-            <p>Đăng tin tuyển thực tập theo đợt nhà trường đang mở. Tin được gửi Admin duyệt trước khi sinh viên xem và ứng tuyển.</p>
-            <a class="btn btn-success" asp-area="" asp-controller="EmployerInternships" asp-action="Create"><i class="fa fa-plus-circle" aria-hidden="true"></i> Đăng tin thực tập</a>
-            <a class="btn btn-default" asp-area="" asp-controller="EmployerInternships" asp-action="Index">Quản lý tin đã đăng</a>
-        </div>
-    </section>
-}
-<div class="row stats-row">
-    @foreach (var metric in Model.Metrics)
-    {
-        <div class="col-md-3 col-sm-6 col-xs-12"><div class="stat-card"><span class="stat-icon @metric.Color"><i class="fa fa-@metric.Icon" aria-hidden="true"></i></span><span class="stat-label">@metric.Label</span><strong data-dashboard-metric="@metric.Label">@metric.Value</strong><span class="stat-description">Theo dữ liệu thuộc phạm vi của bạn</span></div></div>
-    }
-</div>
-<div class="row">
-    <div class="col-md-8 col-sm-12 col-xs-12"><section class="x_panel"><div class="x_title"><h2>@Model.RecentHeading</h2><div class="clearfix"></div></div><div class="x_content">
-        @if (Model.Recent.Count == 0)
-        {
-            <div class="dashboard-empty"><i class="fa fa-folder-open-o" aria-hidden="true"></i><h2>Chưa có thông tin để hiển thị</h2><p>Khi có hồ sơ hoặc hoạt động thuộc phạm vi của bạn, thông tin sẽ xuất hiện tại đây.</p></div>
-        }
-        else
-        {
-            <div class="table-responsive"><table class="table admin-table"><caption class="sr-only">@Model.RecentHeading</caption><thead><tr><th scope="col">Nội dung</th><th scope="col">Thông tin liên quan</th><th scope="col">Trạng thái</th></tr></thead><tbody>@foreach (var entry in Model.Recent) { <tr><td>@entry.Title</td><td>@entry.Detail</td><td><span class="label label-info">@entry.Status</span></td></tr> }</tbody></table></div>
-        }
-    </div></section></div>
-    <div class="col-md-4 col-sm-12 col-xs-12"><section class="admin-guide-card"><span class="guide-icon"><i class="fa fa-compass" aria-hidden="true"></i></span><p>HÀNH TRÌNH CỦA BẠN</p><h2>Chủ động ở<br />từng bước nhỏ.</h2><p>Xem quy trình và trách nhiệm của từng vai trò để chuẩn bị cho chặng tiếp theo.</p><a asp-area="" asp-controller="Home" asp-action="Guide">Mở trang hướng dẫn <i class="fa fa-long-arrow-right" aria-hidden="true"></i></a></section></div>
-</div>
+<div class="workspace-dashboard">
+<header class="admin-page-heading dashboard-welcome"><div><p class="page-eyebrow">@AppRoles.Label(Model.RoleCode)</p><h1>Tổng quan công việc</h1><p>@Model.Description</p></div><a class="btn btn-default" href="/Home/Guide">Hướng dẫn quy trình</a></header>
+<p class="dashboard-scope"><i class="fa fa-shield" aria-hidden="true"></i> @Model.Scope</p>
+@foreach(var message in Model.Messages){<div class="alert alert-info" role="note">@message</div>}
+<section class="dashboard-metrics" aria-label="Thống kê theo phạm vi tài khoản">
+@foreach(var metric in Model.Metrics){<a class="stat-card" href="@metric.Url"><span class="stat-icon @metric.Color"><i class="fa fa-@metric.Icon" aria-hidden="true"></i></span><span class="stat-label">@metric.Label</span><strong data-dashboard-metric="@metric.Label">@metric.Value</strong><span class="stat-description">@metric.Scope</span></a>}
+</section>
+<div class="dashboard-panels"><div>
+@if(Model.RoleCode==AppRoles.Student){<section class="x_panel"><h2>Học phần và bước tiếp theo</h2>
+@if(Model.Courses.Count==0){<div class="dashboard-empty"><i class="fa fa-graduation-cap" aria-hidden="true"></i><h3>Chưa có học phần đã tiếp nhận</h3><p>Nhà trường sẽ xác nhận danh sách học phần và phân công giảng viên. Xem hồ sơ và thông báo để theo dõi.</p><a class="btn btn-default" href="/Student/Supervision">Xem thông tin phân công</a></div>}
+@foreach(var course in Model.Courses){<article class="dashboard-context"><p class="page-eyebrow">@(course.Module=="Internship"?"Thực tập chuyên ngành":"Đồ án tốt nghiệp") · @course.Status</p><h3>@course.Round</h3><p>GVHD: <strong>@(course.Supervisor??"Chưa phân công")</strong></p>@if(course.Module=="Internship"){<p>Cơ sở: @(course.Company??"Chưa có nơi thực tập đã tiếp nhận")<small>@course.Position</small></p>}else{<p>Đề tài: @(course.Topic??"Chưa chốt đề tài chính thức")</p>}@if(course.Schedule!=null){<small>@course.Schedule</small>}<p>@course.Next</p><a class="btn btn-default" href="@course.Url">Mở học phần</a></article>}
+<small class="dashboard-scope-note">Tối đa6 đăng ký gần đây của bạn; danh sách đầy đủ nằm trong từng học phần.</small></section>}
+<section class="x_panel"><h2>Công việc cần theo dõi</h2>@foreach(var task in Model.Tasks){<article class="dashboard-task"><div><h3>@task.Title</h3><p>@task.Detail</p></div><a class="btn btn-default" href="@task.Url">@task.Action</a></article>}
+@if(Model.Tasks.Count==0){<p>Chưa có công việc cần xử lý. Theo dõi thông báo để nhận cập nhật từ nhà trường.</p>}
+</section>
+@if(Model.Recent.Count>0){<section class="x_panel"><h2>@Model.RecentHeading</h2><div class="table-responsive"><table class="table"><thead><tr><th>Đợt</th><th>Thời gian</th><th>Trạng thái</th></tr></thead><tbody>@foreach(var entry in Model.Recent){<tr><td><a href="@entry.Url">@entry.Title</a></td><td>@entry.Detail</td><td><span class="label label-info">@entry.Status</span></td></tr>}</tbody></table></div><a href="/Admin/InternshipRounds">Xem tất cả đợt thực tập</a></section>}
+</div><aside>
+<section class="x_panel"><h2>Thông báo gần đây</h2>@if(Model.Notices.Count==0){<div class="dashboard-empty"><i class="fa fa-bell-o" aria-hidden="true"></i><p>Chưa có thông báo dành cho bạn.</p></div>}
+@foreach(var notice in Model.Notices){<article class="dashboard-notice"><h3><a href="@notice.Url">@notice.Title</a></h3><small>@DateTime.SpecifyKind(notice.At,DateTimeKind.Utc).AddHours(7).ToString("dd/MM/yyyy HH:mm") (UTC+7)</small></article>}
+<a class="btn btn-default" href="/Notifications">Xem tất cả thông báo</a></section>
+<section class="admin-guide-card"><span class="guide-icon"><i class="fa fa-compass" aria-hidden="true"></i></span><h2>Thực hiện đúng quy trình</h2><p>Phân công, tiếp nhận, báo cáo và kết quả được quản lý theo từng học phần. Mở đúng vai trò để xem công việc được giao.</p><a href="/Home/Guide">Xem hướng dẫn thao tác <i class="fa fa-long-arrow-right" aria-hidden="true"></i></a></section>
+</aside></div></div>
