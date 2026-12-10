@@ -1,5 +1,45 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
+<!-- fixlab10-20261210:start -->
+## FIXLAB-10 — tích hợp và chuẩn bị vận hành — 10/12/2026
+
+Từ `a9300d7`, đã kiểm hai chuỗi trên cùng bản Release và DB tổng hợp: tiếp
+nhận học phần/quota → GPA-01 → gửi/phản hồi/sửa/gửi lại/chốt → nguyện vọng/
+phân bổ hoặc tuyển dụng → tiếp nhận → nhật ký/báo cáo → thẩm định → phiếu và
+công bố riêng. Đợt218: thực tập7,50 (8/7,50/50); đợt113/nhóm93: đồ án7,90
+(8/7/8,2, tỷ lệ minh họa30/20/50 được Admin xác nhận riêng). Giữ GPA thiếu,
+GVHD và dữ liệu cũ; không lấy tỷ lệ thử làm mặc định nhà trường.
+
+Build Release0 lỗi/0 cảnh báo; Production/TestServer20/20 với đúng DLL publish;
+Chrome20/20 và sau restart20/20 tại1440/1366/1024, có nhật ký lưu thật qua UI,
+CSRF/quyền/ID giả, hai kết quả độc lập và PDF/ZIP. Worksheet tải qua UI có3
+dòng/2 sheet đúng đợt218; dùng lại chứng cứ lọc/phân trang02–09 đã đạt.
+Publish719 tệp (~457,23MiB), manifest/dependency và kiểm riêng tư8/8; không kèm
+QA/secrets/data/keys. Có lệnh ứng dụng `--check-readiness` chỉ đọc và mẫu cấu
+hình Production mặc định tắt, không tự nạp lên main.
+
+Đã backup đồng bộ main/shared có checksum, ACL và hash SQL+tệp+keys+cấu hình;
+phục hồi thật vào bản main RESTRICTED_USER có sẵn, CHECKDB/verifier/41 bảng
+khớp. Không tạoDB hoặc restore đè main/shared. Bản sao giải mã63 event03,
+58 event05 và school-plan main dưới Windows identity hiện tại; chưa chứng
+minh identity/máy khác. Hash main41 bảng/shared mọi dòng cũ và183 tệp lịch sử
+khớp;40/369/22/1,318 main, ba thiếu GPA, khóa luận2 Draft và216/217/08 giữ nguyên.
+
+**A đã kiểm tích hợp; B có publish/checkpoint/restore, còn điều kiện identity,
+ACL vận hành và hạ tầng Production; C chưa được phê duyệt/kích hoạt.**02 R2 đã
+nghiệm thu; không tự nghiệm thu03–10 hoặc bật03/05/06 main. GV08 chỉ chuẩn bị
+phương án guard, chưa tự tắt endpoint. Không tự stage/commit/push.
+
+Host tác vụ đã dừng theo manifest. Từ `source/DoAnTotNghiep`, mở
+`scripts/start-fixlab10-trial.ps1` khi RAM≥1.8GiB, C/F≥21GiB và5127 trống.
+URL: http://localhost:5127/Account/Login. Một phiên cho bốn vai trò, đọc dữ
+liệu hiện có và chỉ lưu nhật ký/báo cáo mới của StudentWrite/placement358;
+không thay host5107 hoặc mở5117. Tài khoản ngoài Git, ACL riêng:
+`F:\DO_AN_TOT_NGHIEP\.qa\fixlab10\logins.json`.
+Xem [bàn giao10, checklist01–10, ảnh và kịch bản bảo vệ](fixlab10-handover.md) và
+[hướng dẫn vận hành/backup/rollback](fixlab10-operations.md).
+<!-- fixlab10-20261210:end -->
+
 <!-- fixlab09-20261210:start -->
 ## FIXLAB-09 — đồng bộ giao diện, chờ nghiệm thu — 10/12/2026
 

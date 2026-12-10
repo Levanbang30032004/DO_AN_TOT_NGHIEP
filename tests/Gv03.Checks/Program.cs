@@ -30,6 +30,13 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--fixlab10-integrated","--allow-test-database-writes"})){await ReleaseIntegrated();return;}
+    if(args.SequenceEqual(new[]{"--fixlab10-verify-read-only"})){await ReleaseVerify();return;}
+    if(args.SequenceEqual(new[]{"--fixlab10-chain","--allow-test-database-writes"})){await ReleaseChain();return;}
+    if(args.SequenceEqual(new[]{"--fixlab10-thesis","--allow-test-database-writes"})){await ReleaseThesis();return;}
+    if(args.SequenceEqual(new[]{"--fixlab10-host","--allow-scoped-test-writes","--keep-running"})){await ReleaseHost();return;}
+    if(args.SequenceEqual(new[]{"--fixlab10-backup-read-only"})){await ReleaseBackupCheck();return;}
+    if(args.SequenceEqual(new[]{"--fixlab10-production-read-only"})){await ReleaseProductionCheck();return;}
     if(args.SequenceEqual(new[]{"--fixlab09-native-read-only"})){await UiReviewChecks();return;}
     if(args.SequenceEqual(new[]{"--fixlab09-host","--read-only","--keep-running"})){await UiReviewHost();return;}
     if(args.SequenceEqual(new[]{"--fixlab09-verify-read-only"})){await UiReviewVerify();return;}

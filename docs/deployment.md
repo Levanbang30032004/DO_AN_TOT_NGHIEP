@@ -1,5 +1,16 @@
 # Chuẩn bị vận hành — chưa triển khai Production
 
+## Hiện hành sau FIXLAB-10 — 10/12/2026
+
+Đã có bản publish Release net10.0 sạch, kiểm pipeline Production trên SQL
+tổng hợp và checkpoint SQL+tệp+keys. Main hiện có40 bảng nghiệp vụ +sysdiagrams,
+369 cột,22 trigger,1 sequence; Stage3 đã bật trong cấu hình local hiện hành.
+Workflow03/05/06 chưa bật main. Không tự nghiệm thu03–10 hoặc triển khai phần C.
+Hướng dẫn chuẩn hiện tại: [vận hành](fixlab10-operations.md),
+[bằng chứng tích hợp/restore và điều kiện go-live](fixlab10-handover.md).
+Các số35 bảng/10 trigger hoặc nhận định “main chưa áp dụng” trong lịch sử
+Stage3 không còn là trạng thái hiện hành. Không chạy lại script DDL triển khai.
+
 Trạng thái: **PARTIAL** ở mức mã/cấu hình mẫu và hướng dẫn; **WAITING_APPROVAL**
 cho máy chủ, dữ liệu, domain, SMTP và triển khai. Không mở Internet, không gửi thư
 thật, không bật worker hay thay cấu hình Production đang chạy trong nhiệm vụ này.

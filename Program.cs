@@ -165,6 +165,15 @@ builder.Services.AddDbContext<DoAnDbContext>(options =>
 );
 
 var app = builder.Build();
+// Explicit local operations command: inspect only, never start a listener,
+// generate replacement keys, provision accounts or activate a workflow.
+if (args.SequenceEqual(new[] { "--check-readiness" }))
+{
+    var readiness = await ReleaseReadiness.InspectAsync(app.Services, app.Environment, builder.Configuration);
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(readiness, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    Environment.ExitCode = readiness.SqlConnected && readiness.SchemaVerified ? 0 : 2;
+    return;
+}
 if (app.Environment.IsDevelopment())
 {
     // Safe local diagnostics: no account details, connection strings or keys.

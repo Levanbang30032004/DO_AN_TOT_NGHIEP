@@ -1,5 +1,19 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## FIXLAB-10 — bản phát hành và kiểm tích hợp 10/12/2026
+
+Từ a9300d7, chỉ A+B an toàn, chưa kích hoạt main hoặc nghiệm thu thay chủ dự
+án. Giữ thuật toán/chính sách/schema/mapping, fixture216/217/08 và keys cũ;
+chỉ kiểm ghi scope tổng hợp mới khi cần nối chuỗi đã kiểm riêng. Giữ nguyên
+reader09. Publish Release framework-dependent vào một output artifacts dùng
+chung, không kèm App_Data/QA/secrets/keys. Lệnh `--check-readiness` chỉ đọc,
+không mở HTTP hoặc tạo keys/DB. Cấu hình Production/identity/backup phải kiểm
+thực, không sao chép Trial để vượt guard. Không restore đè main/shared, tạo
+DB, chuyển bản phục hồi main thành tổng hợp, tự tắt GV-08, stage/commit/push.
+Host nghiệm thu có ghi phải exact shared và allowlist scope riêng; không mở
+trùng cổng, hạ RAM guard hoặc để host nền sau bàn giao nếu không được yêu cầu.
+Mô tả “chưa10” của09 dưới đây là lịch sử. Xem docs/fixlab10-handover.md.
+
 ## FIXLAB-09 — giao diện desktop ngày 10/12/2026
 
 Yêu cầu riêng từ a93f66d thay phạm vi “chưa09” của08. Tận dụng layout/view/

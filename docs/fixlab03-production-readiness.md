@@ -1,5 +1,10 @@
 # Chuẩn bị đưa FIXLAB-03 vào vận hành
 
+Cập nhật FIXLAB-10: đã có checkpoint main/shared và phục hồi main thực tế
+trên bản phục hồi sẵn có; kiểm giải mã bản sao cùng Windows identity. Xem
+[bằng chứng10 và điều kiện còn thiếu](fixlab10-handover.md). Kết quả này không
+thay nghiệm thu03 hoặc phê duyệt kích hoạt main.
+
 Chưa có phê duyệt bật main. `appsettings.json` mặc định `Enabled=false`,
 `Mode=Disabled`, `ProductionActivation.Approved=false`. Không áp dụng mẫu
 cấu hình vào main trong lượt chuẩn bị. Các phân công SQL hiện có không phụ

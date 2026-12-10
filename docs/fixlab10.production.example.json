@@ -1,0 +1,41 @@
+{
+  "ConnectionStrings": { "DefaultConnection": "" },
+  "AllowedHosts": "REPLACE_WITH_APPROVED_HOST",
+  "Account": {
+    "PublicBaseUrl": "https://REPLACE_WITH_APPROVED_HOST",
+    "DataProtectionApplicationName": "DoAnTotNghiep",
+    "DataProtectionKeyDirectory": "REPLACE_WITH_VERIFIED_EXISTING_MAIN_KEY_DIRECTORY",
+    "AvatarDirectory": "REPLACE_WITH_VERIFIED_PRIVATE_AVATAR_DIRECTORY"
+  },
+  "Stage3": { "Enabled": false },
+  "Supervision": {
+    "DraftDirectory": "REPLACE_WITH_VERIFIED_EXISTING_MAIN_SUPERVISION_DIRECTORY",
+    "Workflow": {
+      "Enabled": false,
+      "Mode": "Production",
+      "DeploymentId": "REPLACE_WITH_STABLE_APPROVED_MAIN_ID",
+      "ExpectedServer": "REPLACE_WITH_VERIFIED_SQL_SERVER",
+      "ExpectedDatabase": "DO_AN_TOT_NGHIEP",
+      "ExpectedEnvironment": "Production",
+      "ProtectionApplication": "DoAnTotNghiep",
+      "ProductionActivation": { "Approved": false, "Reference": "" }
+    }
+  },
+  "Internship": {
+    "FileDirectory": "REPLACE_WITH_VERIFIED_EXISTING_MAIN_INTERNSHIP_DIRECTORY",
+    "Preferences": {
+      "Enabled": false,
+      "Mode": "Production",
+      "DeploymentId": "REPLACE_WITH_STABLE_APPROVED_PREFERENCE_ID",
+      "ExpectedServer": "REPLACE_WITH_VERIFIED_SQL_SERVER",
+      "ExpectedDatabase": "DO_AN_TOT_NGHIEP",
+      "ExpectedEnvironment": "Production",
+      "KeyDirectory": "REPLACE_WITH_VERIFIED_MAIN_PREFERENCE_KEY_DIRECTORY",
+      "ProductionActivation": { "Approved": false, "Reference": "" }
+    },
+    "PreferenceAllocation": { "Enabled": false }
+  },
+  "Thesis": { "FileDirectory": "REPLACE_WITH_VERIFIED_EXISTING_MAIN_THESIS_DIRECTORY" },
+  "Email": { "Provider": "Disabled" },
+  "Notifications": { "Reminders": { "Enabled": false } }
+}

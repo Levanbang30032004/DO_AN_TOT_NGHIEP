@@ -1,5 +1,19 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+## FIXLAB-10 — kiểm tích hợp và chuẩn bị vận hành — 10/12/2026
+
+Yêu cầu riêng từa9300d7: thực hiện A kiểm tích hợp/phát hành và B chuẩn bị,
+kiểm backup/restore an toàn; C kích hoạt main cần chủ dự án phê duyệt riêng.
+FIXLAB-02 R2 đã nghiệm thu,03–10 chưa tự đánh dấu nghiệm thu. Giữ GPA-01,
+nguyện vọng1–N, từng lượtNV/GPA/mã/ID, các quyền và chính sách điểm từng học
+phần. Thực tập50/50; đồ án ba trọng số dương tổng100% do Admin xác nhận từng
+đợt, không lấy tỷ lệ kiểm tổng hợp làm mặc định nhà trường. GV08 chỉ chuẩn
+bị phương án cấu hình/guard, chưa tự vô hiệu hóa endpoint hoặc xóa lịch sử.
+Giữ40/369/22/1,318 main, ba thiếu GPA, khóa luận2 Draft, dữ liệu216/217/08,
+event/keys/binding/CV; không schema/mapping/migration/reset/tạoDB hoặc đưa
+fixture lên main. [Bàn giao10](fixlab10-handover.md) phân biệt kiểm mới, kế
+thừa, restore thực, identity/hạ tầng còn thiếu và phần C chưa được phép.
+
 ## FIXLAB-07 — tuyển dụng thực tập — 09/12/2026
 
 Chủ dự án yêu cầu riêng từ2ec89d6. Tận dụng tin/ứng tuyển/CV/tiếp nhận hiện
