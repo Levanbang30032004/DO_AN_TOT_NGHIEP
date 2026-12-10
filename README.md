@@ -1,5 +1,34 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab08-20261210:start -->
+## FIXLAB-08 — timeline/tiến độ, chờ nghiệm thu — 10/12/2026
+
+Từ`65c9596`, đã triển khai timeline thực tập/khóa luận trên service và màn hình
+tiến độ hiện có, nối đúng tuần/mốc đến form, lịch sử, PDF/ZIP và phản hồi.
+Lịch tuần dùng chung với validation, giữ tuần cuối ngắn; không gán quá hạn
+riêng cho tuần khi chưa có căn cứ. Hiển thị tiến độ được xác nhận/duyệt,
+tách báo cáo, thẩm định và điểm. Admin có thống kê/tìm/lọc/phân trang/Excel
+đúng phạm vi; Lecturer/Employer xử lý đúng quyền; nhóm chỉ đại diện nộp.
+
+Build0 lỗi/0 cảnh báo. Native tiếp checkpoint21/21 sau11 ca đầu; bốn biên lịch và hai nhánh nghĩa vụ chỉ đọc; Chrome29/29 + menu3/3 + liên kết4/4 tại1440/1366/1024px, không lỗi JS/CSS.
+Đã thao tác thật nộp→yêu cầu sửa→nộp lại→duyệt→thẩm định trên DB tổng hợp.
+Worksheet Excel tải qua UI có27/1/1/0 dòng dữ liệu; PDF/ZIP tải về khớp hash.
+Main giữ41 hash bảng, shared40 hash bảng gốc;40/369/22/1,318 GVHD, ba thiếu
+GPA, khóa luận2 Draft, dữ liệu216/217 và161 hash tệp/keys/event/binding cũ giữ nguyên.
+
+**Chờ nghiệm thu chính thức; chưa09.** Chưa có hai ngày thực hiện khóa luận
+riêng trong schema; chỉ dùng hạn mốc, ngày đăng ký và lịch bảo vệ với đúng
+nhãn, không tự suy diễn hoặc tạo trường/kho lưu. Giữ trạng thái02 R2 đã nghiệm
+thu; không tự nghiệm thu03–07 hoặc bật luồng mới trên main. Các câu “chưa08”
+bên dưới là lịch sử07. Không stage/commit/push.
+
+Host tác vụ được dừng theo AGENTS; mở lại riêng5127 bằng
+`scripts/start-fixlab08-trial.ps1` khi RAM≥1.8 GiB, C/F≥21 GiB,5127 trống.
+Không thay thế phiên5107. URL: http://localhost:5127/Admin/Progress?Module=Internship&RoundId=217.
+Tài khoản đã có, ACL riêng: `F:\DO_AN_TOT_NGHIEP\.qa\fixlab08\logins.json`.
+Xem [bàn giao, giới hạn schema, ảnh bốn vai trò và hướng dẫn](docs/fixlab08-handover.md).
+<!-- fixlab08-20261210:end -->
+
 <!-- fixlab07-20261209:start -->
 ## FIXLAB-07 — tuyển dụng thực tập, chờ nghiệm thu — 09/12/2026
 

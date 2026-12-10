@@ -45,7 +45,11 @@ public abstract class ThesisWorkflowControllerBase(ThesisRegistrationService reg
     [HttpGet("Preferences/{id:int}")]
     public Task<IActionResult> Preferences([FromRoute] int id) => Read("Preferences", () => registrations.DetailsAsync(id, Actor));
     [HttpGet("Reports/{id:int}")]
-    public Task<IActionResult> GroupReports([FromRoute] int id, int page = 1) => Read("Reports", () => reports.DetailsAsync(id, Actor, page));
+    public Task<IActionResult> GroupReports([FromRoute] int id, int page = 1, int? milestoneId = null)
+    {
+        if(milestoneId>0&&!ViewData.ContainsKey("ReportForm"))ViewData["SelectedMilestone"]=milestoneId;
+        return Read("Reports", () => reports.DetailsAsync(id, Actor, page));
+    }
     [HttpGet("Files/{kind:regex(^(report|source)$)}/{id:int}")]
     public async Task<IActionResult> Download([FromRoute] string kind, [FromRoute] int id)
     {

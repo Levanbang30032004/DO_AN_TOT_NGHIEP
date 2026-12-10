@@ -1,5 +1,34 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
+<!-- fixlab08-20261210:start -->
+## FIXLAB-08 — đã triển khai/kiểm thực tế, chờ nghiệm thu — 10/12/2026
+
+Yêu cầu riêng từ65c9596 thay phạm vi “chưa08” của07. Tái sử dụng tiến độ,
+nhật ký, báo cáo, mốc và GV-05 hiện có; không tạo hệ thống timeline/kho/bảng
+mới. Chung lịch tuần từ ngày bắt đầu/kết thúc, tuần cuối ngắn, UTC+7 qua
+TimeProvider. Tuần đã qua chưa nộp không tự là quá hạn. Phần trăm tính từ
+nội dung xác nhận/duyệt, tách thẩm định/điểm/công bố. Khóa luận chỉ thực hiện
+sau chốt đề tài; đại diện nộp chung, thành viên xem, ngoài nhóm bị chặn.
+Employer chỉ đọc sau tiếp nhận; Admin theo dõi và xuất toàn bộ bộ lọc trước
+phân trang, không xác nhận thay người có thẩm quyền. Desktop navy/mint đã
+kiểm1440/1366/1024px; không mở phạm vi mobile.
+
+Build0 lỗi/0 cảnh báo;11 ca đầu +21/21 lượt native tiếp checkpoint, bốn biên lịch và hai nhánh nghĩa vụ chỉ đọc, Chrome restart29/29 + menu3/3 + liên kết4/4. Đã lưu thật nhật ký/báo cáo/phản hồi,
+nộp lại, duyệt, thẩm định và kiểm SQL/tải tệp. Worksheet UI27/1/1/0 dòng,
+có sheet phạm vi; hash PDF/ZIP khớp. Giữ40/369/22/1,318 main, ba thiếu GPA,
+main41/shared40 hash bảng gốc, dữ liệu216/217 và161 hash tệp lịch sử.
+
+Giới hạn: ThesisRounds chưa có ngày bắt đầu/kết thúc thực hiện riêng;
+ThesisMilestones chưa có ngày bắt đầu/cờ mốc tùy chọn. Không tự suy diễn,
+đổi schema hoặc lưu thay vào ghi chú/audit/tệp03/05. Dùng các hạn thực tế và
+nêu rõ giới hạn; phần ngày riêng cần căn cứ/quyết định phù hợp trước khi mở.
+
+**Chờ nghiệm thu chính thức08; chưa09.** Không tự đổi trạng thái03–07;02 R2
+đã nghiệm thu giữ nguyên. Không publish/bật main hoặc stage/commit/push.
+Host5127 có guard và manifest riêng, không sở hữu5107; dừng sau bàn giao
+theo AGENTS. Xem [bàn giao08, URL, ảnh và cách mở lại](fixlab08-handover.md).
+<!-- fixlab08-20261210:end -->
+
 <!-- fixlab07-20261209:start -->
 ## FIXLAB-07 — hoàn tất kỹ thuật, chờ nghiệm thu — 09/12/2026
 

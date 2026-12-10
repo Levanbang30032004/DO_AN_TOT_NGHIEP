@@ -1,4 +1,4 @@
 @model IReadOnlyList<DoAnTotNghiep.Features.Internship.Services.DiaryHistoryRow>
 @{Layout="~/Views/Shared/_DashboardLayout.cshtml";ViewData["Title"]="Lịch sử nhật ký";var id=(int)ViewData["DiaryId"]!;}
 <h1>Lịch sử nhật ký tuần</h1><p>Nội dung trước khi bổ sung và các phản hồi được giữ để đối chiếu.</p>
-@foreach(var r in Model){<article class="x_panel"><h2>@r.Action</h2><p>@DateTime.SpecifyKind(r.At,DateTimeKind.Utc).AddHours(7).ToString("dd/MM/yyyy HH:mm")</p><p class="internship-pre">@r.Tasks</p><p class="internship-pre">@r.Results</p><p class="internship-pre">@r.Difficulties</p>@if(r.HasEvidence){<a href="/InternshipFiles/DiaryEvidence/@id?history=@r.Id">Minh chứng của phiên bản này</a>}</article>}
+@foreach(var r in Model){<article class="x_panel"><h2>@r.Action</h2><p>@DateTime.SpecifyKind(r.At,DateTimeKind.Utc).AddHours(7).ToString("dd/MM/yyyy HH:mm")</p><p class="internship-pre">@r.Feedback</p><p class="internship-pre">@r.Tasks</p><p class="internship-pre">@r.Results</p><p class="internship-pre">@r.Difficulties</p>@if(r.HasEvidence){<a href="/InternshipFiles/DiaryEvidence/@id?history=@r.Id">Minh chứng của phiên bản này</a>}</article>}

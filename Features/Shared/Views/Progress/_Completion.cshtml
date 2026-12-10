@@ -1,0 +1,10 @@
+@using DoAnTotNghiep.Features.Shared.ViewModels
+@model ExecutionRow
+@if(ViewData["CompactCompletion"] as bool? == true){
+@if(!Model.CanExecute){<small>Chờ đủ điều kiện thực hiện</small>}
+else{<div class="progress-meter"><div class="progress-meter-label"><span>@(Model.Module=="Internship"?"Nhật ký xác nhận":"Mốc được duyệt")</span><strong>@(Model.Percent.HasValue?Model.Percent+"%":"Chưa có mốc")</strong></div>@if(Model.Percent.HasValue){<div class="progress-track" role="progressbar" aria-label="Nội dung được xác nhận" aria-valuenow="@Model.Percent" aria-valuemin="0" aria-valuemax="100"><span style="width:@(Model.Percent)%"></span></div>}<small>@Model.ConfirmedUnits / @Model.TotalUnits @(Model.Module=="Internship"?"tuần":"mốc") · Đã nộp @Model.SubmittedUnits</small></div>@if(Model.Module=="Internship"){<small>Báo cáo GVHD duyệt: @Model.ReportsApproved / @Model.ReportTotal</small>}}
+}else{
+<div class="progress-meter"><div class="progress-meter-label"><span>@(Model.Module=="Internship"?"Nhật ký được doanh nghiệp xác nhận":"Mốc được GVHD duyệt")</span><strong>@(Model.Percent.HasValue?Model.Percent+"%":"Chưa có kế hoạch")</strong></div>@if(Model.Percent.HasValue){<div class="progress-track" role="progressbar" aria-label="Nội dung được xác nhận" aria-valuenow="@Model.Percent" aria-valuemin="0" aria-valuemax="100"><span style="width:@(Model.Percent)%"></span></div>}<small>@Model.ConfirmedUnits / @Model.TotalUnits @(Model.Module=="Internship"?"tuần theo lịch đợt":"mốc hiện hành")</small></div>
+@if(Model.Module=="Internship"){<div class="progress-meter"><div class="progress-meter-label"><span>Báo cáo thực tập được GVHD duyệt</span><strong>@Model.ReportsApproved / @Model.ReportTotal</strong></div><small>Đã nộp @Model.ReportsSubmitted loại · Đề cương, giữa kỳ, cuối kỳ. Theo dõi riêng, không cộng trọng số vào nhật ký.</small></div>}
+
+}

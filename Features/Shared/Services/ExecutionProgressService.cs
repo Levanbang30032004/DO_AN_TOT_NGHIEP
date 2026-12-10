@@ -22,7 +22,7 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
     private static string Entity(string module)=>"GV05."+module+"Progress";
     private sealed record Receipt(string Fingerprint,string Reason);
     private static Receipt? ReadReceipt(AuditLog? log){try{return log?.DetailDescription is string json?JsonSerializer.Deserialize<Receipt>(json):null;}catch(JsonException){return null;}}
-    private async Task<List<ExecutionRow>> ReadAsync(int actor,string role,ExecutionFilter f,IReadOnlyCollection<int>? gradingPlacements=null)
+    private async Task<List<ExecutionRow>> ReadAsync(int actor,string role,ExecutionFilter f,IReadOnlyCollection<int>? gradingPlacements=null,int? detailId=null)
     {
         await Authorize(actor,role);
         Require(f.Module is "All" or "Internship" or "Thesis","Học phần không hợp lệ.");
@@ -32,10 +32,11 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
         if(!db.Stage3Enabled)return [];
         if(enrollmentSource is SqlCourseEnrollmentSource source)source.Invalidate();
         var q=db.CourseEnrollments.AsNoTracking().Where(e=>e.RegistrationStatus=="Enrolled");
+        if(detailId.HasValue)q=f.Module=="Internship"?q.Where(e=>db.InternshipPlacements.Any(p=>p.PlacementId==detailId&&p.StudentId==e.StudentId&&p.InternshipRoundId==e.InternshipRoundId)):q.Where(e=>db.ThesisGroupMembers.Any(m=>m.GroupId==detailId&&m.StudentId==e.StudentId&&m.ThesisRoundId==e.ThesisRoundId&&m.MemberStatus=="Active"));
         if(gradingPlacements!=null)q=q.Where(e=>db.InternshipPlacements.Any(p=>gradingPlacements.Contains(p.PlacementId)&&p.StudentId==e.StudentId&&p.InternshipRoundId==e.InternshipRoundId));
         if(role==AppRoles.Student)q=q.Where(e=>e.StudentId==actor);
         if(role==AppRoles.Lecturer)q=q.Where(e=>e.SupervisorLecturerId==actor);
-        if(role==AppRoles.Employer)q=q.Where(e=>e.InternshipRoundId!=null&&db.InternshipPlacements.Any(p=>p.StudentId==e.StudentId&&p.InternshipRoundId==e.InternshipRoundId&&(p.Status=="Active"||p.Status=="Completed")&&p.Company!.CompanyNavigation.UserId==actor));
+        if(role==AppRoles.Employer)q=q.Where(e=>e.InternshipRoundId!=null&&db.InternshipPlacements.Any(p=>p.StudentId==e.StudentId&&p.InternshipRoundId==e.InternshipRoundId&&(p.Status=="Active"||p.Status=="Completed")&&(p.PlacementSource!="School"||p.EmployerDecision=="Accepted")&&p.Company!.CompanyNavigation.UserId==actor));
         if(f.Module=="Internship")q=q.Where(e=>e.InternshipRoundId!=null);if(f.Module=="Thesis")q=q.Where(e=>e.ThesisRoundId!=null);
         if(f.RoundId.HasValue)q=f.Module=="Internship"?q.Where(e=>e.InternshipRoundId==f.RoundId):q.Where(e=>e.ThesisRoundId==f.RoundId);
         if(f.DepartmentId.HasValue)q=q.Where(e=>e.Student.Class.Major.DepartmentId==f.DepartmentId);
@@ -52,7 +53,8 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
                 e.Student.Class.ClassName,e.Student.Class.CohortYear,e.Student.Class.MajorId,e.Student.Class.Major.DepartmentId,
                 e.Student.StudentNavigation.FullName,e.Student.StudentNavigation.IsActive,
                 HasStudentRole=e.Student.StudentNavigation.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Student),
-                LecturerName=e.SupervisorLecturer==null?null:e.SupervisorLecturer.LecturerNavigation.FullName
+                LecturerName=e.SupervisorLecturer==null?null:e.SupervisorLecturer.LecturerNavigation.FullName,
+                LecturerEmail=e.SupervisorLecturer==null?null:e.SupervisorLecturer.LecturerNavigation.Email
             }).ToArrayAsync();
         var es=data.Select(e=>new CourseEnrollment{
             EnrollmentId=e.EnrollmentId,StudentId=e.StudentId,InternshipRoundId=e.InternshipRoundId,
@@ -61,7 +63,7 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
                 Class=new(){ClassId=e.ClassId,ClassName=e.ClassName,CohortYear=e.CohortYear,MajorId=e.MajorId,Major=new(){MajorId=e.MajorId,DepartmentId=e.DepartmentId}},
                 StudentNavigation=new(){UserId=e.StudentId,FullName=e.FullName,IsActive=e.IsActive,
                     UserRoles=e.HasStudentRole?[new(){Role=new(){RoleCode=AppRoles.Student}}]:[]}},
-            SupervisorLecturer=e.SupervisorLecturerId is int lecturer?new(){LecturerId=lecturer,LecturerNavigation=new(){FullName=e.LecturerName!}}:null
+            SupervisorLecturer=e.SupervisorLecturerId is int lecturer?new(){LecturerId=lecturer,LecturerNavigation=new(){FullName=e.LecturerName!,Email=e.LecturerEmail!}}:null
         }).ToArray();
         var rows=new List<ExecutionRow>();
         await InternshipRows(es.Where(e=>e.InternshipRoundId!=null).ToArray(),actor,role,f,rows);
@@ -88,22 +90,24 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
     }
     public async Task<ExecutionPage> ListAsync(ExecutionFilter f,int actor,string role,bool all=false,bool summaryOnly=false)
     {
-        var rows=await ReadAsync(actor,role,f);var countStudents=rows.SelectMany(r=>r.Students).Distinct().Count();
+        var rows=await ReadAsync(actor,role,f);
         var search=ManagementSupport.Clean(f.Search);if(search?.Length>150)search=search[..150];f.Search=search;
         IEnumerable<ExecutionRow> result=rows;
-        if(search!=null)result=result.Where(r=>(r.Code+" "+r.Name+" "+r.Company).Contains(search,StringComparison.OrdinalIgnoreCase));
+        if(search!=null)result=result.Where(r=>(r.Code+" "+r.Name+" "+r.Company+" "+r.Topic).Contains(search,StringComparison.OrdinalIgnoreCase));
         if(f.Status!=null)result=result.Where(r=>r.Status==f.Status);
         var selected=result.OrderBy(r=>r.Module).ThenBy(r=>r.Code).ToArray();f.Page=Math.Clamp(f.Page,1,Math.Max(1,(selected.Length+19)/20));
+        ExecutionPage Page(IReadOnlyList<ExecutionRow> pageRows,IReadOnlyList<ExecutionChoice> departments,IReadOnlyList<ExecutionChoice> majors,IReadOnlyList<ExecutionChoice> classes,IReadOnlyList<ExecutionChoice> lecturers,IReadOnlyList<ExecutionChoice> companies,IReadOnlyList<ExecutionChoice> rounds)=>
+            new(f,role,pageRows,selected.Length,rows.SelectMany(r=>r.Students).Distinct().Count(),selected.Count(r=>r.Status is "InProgress" or "Waiting" or "NeedsRevision" or "Overdue"),selected.Count(r=>r.Status=="NotStarted"),selected.Sum(r=>r.Waiting),selected.Count(r=>r.Revisions>0),selected.Count(r=>r.Overdue>0),selected.Count(r=>r.Appraised),departments,majors,classes,lecturers,companies,rounds){ScopeRecords=rows.Count,FilteredStudents=selected.SelectMany(r=>r.Students).Distinct().Count(),Groups=selected.Count(r=>r.Module=="Thesis"&&r.Id>0),Ready=selected.Count(r=>r.Ready&&!r.Appraised),WaitingRecords=selected.Count(r=>r.Waiting>0),Reports=selected.Sum(r=>r.Module=="Internship"?r.ReportsSubmitted:r.SubmittedUnits)};
         // Dashboard uses the exact same assessed rows/counters, without loading
         // filter catalogs and table details that its compact summary never shows.
-        if(summaryOnly)return new(f,role,[],selected.Length,countStudents,rows.Count(r=>r.Status!="NotStarted"),rows.Count(r=>r.Status=="NotStarted"),rows.Sum(r=>r.Waiting),rows.Count(r=>r.Revisions>0),rows.Count(r=>r.Overdue>0),rows.Count(r=>r.Appraised),[],[],[],[],[],[]);
+        if(summaryOnly)return Page([],[],[],[],[],[],[]);
         var departments=await db.Departments.AsNoTracking().OrderBy(d=>d.DepartmentName).Select(d=>new ExecutionChoice(d.DepartmentId,d.DepartmentName)).ToArrayAsync();
         var majors=await db.Majors.AsNoTracking().OrderBy(d=>d.MajorName).Select(d=>new ExecutionChoice(d.MajorId,d.MajorName)).ToArrayAsync();
         var classes=await db.Classes.AsNoTracking().OrderBy(d=>d.ClassName).Select(d=>new ExecutionChoice(d.ClassId,d.ClassName)).ToArrayAsync();
         var lecturers=role==AppRoles.Admin?await db.Lecturers.OrderBy(l=>l.LecturerNavigation.FullName).Select(l=>new ExecutionChoice(l.LecturerId,l.LecturerNavigation.FullName)).ToArrayAsync():[];
         var companies=role==AppRoles.Admin?await db.Companies.OrderBy(c=>c.CompanyName).Select(c=>new ExecutionChoice(c.CompanyId,c.CompanyName)).ToArrayAsync():[];
         var rounds=f.Module=="Internship"?await db.InternshipRounds.OrderByDescending(r=>r.InternshipRoundId).Select(r=>new ExecutionChoice(r.InternshipRoundId,r.RoundName)).ToArrayAsync():f.Module=="Thesis"?await db.ThesisRounds.OrderByDescending(r=>r.ThesisRoundId).Select(r=>new ExecutionChoice(r.ThesisRoundId,r.RoundName)).ToArrayAsync():[];
-        return new(f,role,all?selected:selected.Skip((f.Page-1)*20).Take(20).ToArray(),selected.Length,countStudents,rows.Count(r=>r.Status!="NotStarted"),rows.Count(r=>r.Status=="NotStarted"),rows.Sum(r=>r.Waiting),rows.Count(r=>r.Revisions>0),rows.Count(r=>r.Overdue>0),rows.Count(r=>r.Appraised),departments,majors,classes,lecturers,companies,rounds);
+        return Page(all?selected:selected.Skip((f.Page-1)*20).Take(20).ToArray(),departments,majors,classes,lecturers,companies,rounds);
     }
     // A grading list needs the same appraisal snapshots as DetailsAsync, but
     // loads their enrollment, diaries and reports together rather than per row.
@@ -111,7 +115,7 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
         ReadAsync(admin,AppRoles.Admin,new(){Module="Internship"},placements);
     public async Task<ExecutionRow> DetailsAsync(string module,int id,int actor,string role){
         Require(module is "Internship" or "Thesis","Học phần không hợp lệ.");
-        var row=(await ReadAsync(actor,role,new(){Module=module})).SingleOrDefault(r=>r.Id==id&&id>0);Require(row!=null,"Không tìm thấy hồ sơ chính thức trong phạm vi được giao.",404);return row!;
+        var row=(await ReadAsync(actor,role,new(){Module=module},detailId:id)).SingleOrDefault(r=>r.Id==id&&id>0);Require(row!=null,"Không tìm thấy hồ sơ chính thức trong phạm vi được giao.",404);return row!;
     }
     public async Task<int> AppraiseAsync(string module,int id,ProgressAppraisalForm form,int actor,string role,bool revoke=false){
         Require(role==AppRoles.Lecturer,"Chỉ GVHD chính thức được thẩm định nội dung.",403);InternshipSupport.Validate(form);
@@ -138,10 +142,11 @@ public sealed partial class ExecutionProgressService(DoAnDbContext db,ICourseEnr
     private readonly Dictionary<(string,int),string> lastFingerprints=[];
     public async Task<byte[]> ExportAsync(ExecutionFilter filter,int actor,string role){
         var p=await ListAsync(filter,actor,role,true);using var book=new XLWorkbook();var sheet=book.AddWorksheet("TienDoChinhThuc");
-        var headers=new[]{"Học phần","Mã sinh viên","Sinh viên / nhóm","Lớp","Đợt","GVHD","Doanh nghiệp","Vị trí","Tiến độ","Nhật ký thiếu","Báo cáo chờ duyệt","Cần sửa","Quá hạn","Đối chiếu"};
+        var headers=new[]{"Học phần","Mã sinh viên","Sinh viên / nhóm","Lớp","Đợt","GVHD","Doanh nghiệp","Vị trí","Trạng thái nội dung","Nhật ký thiếu","Nội dung chờ phản hồi","Cần sửa","Quá hạn nộp thực tế","Đối chiếu","Đơn vị tiến độ","Đã nộp","Đã xác nhận / duyệt","Tổng cần hoàn thành","Phần trăm nội dung","Đề tài","Đã thẩm định","Báo cáo TT đã duyệt / tổng"};
         for(var c=0;c<headers.Length;c++)sheet.Cell(1,c+1).Value=headers[c];
-        for(var i=0;i<p.Rows.Count;i++){var r=p.Rows[i];var values=new[]{ExecutionText.Module(r.Module),r.Code,r.Name,r.Class,r.Round,r.Lecturer??"",r.Company??"",r.Position??"",ExecutionText.State(r.Status),r.MissingDiaries.ToString(),r.Waiting.ToString(),r.Revisions.ToString(),r.Overdue.ToString(),r.Reason};
+        for(var i=0;i<p.Rows.Count;i++){var r=p.Rows[i];var values=new[]{ExecutionText.Module(r.Module),r.Code,r.Name,r.Class,r.Round,r.Lecturer??"",r.Company??"",r.Position??"",ExecutionText.State(r.Status),r.MissingDiaries.ToString(),r.Waiting.ToString(),r.Revisions.ToString(),r.Overdue.ToString(),r.Reason,r.Module=="Internship"?"Tuần nhật ký được doanh nghiệp xác nhận":"Mốc được GVHD duyệt",r.SubmittedUnits.ToString(),r.ConfirmedUnits.ToString(),r.TotalUnits.ToString(),r.Percent?.ToString()??"Chưa có kế hoạch",r.Topic??"",r.Appraised?"Có":"Chưa",r.Module=="Internship"?$"{r.ReportsApproved}/{r.ReportTotal}":""};
             for(var j=0;j<values.Length;j++){sheet.Cell(i+2,j+1).Value=values[j];sheet.Cell(i+2,j+1).Style.IncludeQuotePrefix=true;}}
+        var scope=book.AddWorksheet("PhamVi");scope.Cell(1,1).Value="Toàn bộ kết quả đúng bộ lọc, trước phân trang. Một dòng thực tập/sinh viên hoặc đồ án/nhóm; không phải bảng điểm.";scope.Cell(2,1).Value=$"Học phần: {filter.Module}; đợt: {filter.RoundId}; khoa: {filter.DepartmentId}; ngành: {filter.MajorId}; lớp: {filter.ClassId}; GVHD: {filter.LecturerId}; doanh nghiệp: {filter.CompanyId}; trạng thái: {filter.Status}; tìm: {filter.Search}";scope.Cell(2,1).Style.IncludeQuotePrefix=true;scope.Cell(3,1).Value=$"{p.Total} hồ sơ; {p.FilteredStudents} sinh viên không trùng; {p.Groups} nhóm đồ án. Thời điểm UTC+7: {InternshipSupport.Local(Now):dd/MM/yyyy HH:mm}";scope.Column(1).Width=120;scope.Column(1).Style.Alignment.WrapText=true;
         sheet.Columns().Width=26;sheet.SheetView.FreezeRows(1);using var stream=new MemoryStream();book.SaveAs(stream);return stream.ToArray();
     }
 }

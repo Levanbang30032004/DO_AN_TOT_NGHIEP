@@ -90,6 +90,6 @@ internal static class InternshipSupport
         DateOnly.FromDateTime(Local(r.RegistrationEnd)) <= r.InternshipEnd;
     public static bool Working(InternshipRound r, DateTime now) => r.Status is "Open" or "InProgress" && DateOnly.FromDateTime(Local(now)) <= r.InternshipEnd;
     public static bool CanRead(InternshipPlacement p, InternshipActor a) => a.Role == AppRoles.Admin ||
-        (a.Role == AppRoles.Student && p.StudentId == a.UserId) || (a.Role == AppRoles.Employer && p.Company?.CompanyNavigation?.UserId == a.UserId) ||
+        (a.Role == AppRoles.Student && p.StudentId == a.UserId) || (a.Role == AppRoles.Employer && p.Company?.CompanyNavigation?.UserId == a.UserId && InternshipCalendar.Accepted(p.Status,p.PlacementSource,p.EmployerDecision)) ||
         (a.Role == AppRoles.Lecturer && p.SupervisorLecturerId == a.UserId);
 }

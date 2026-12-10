@@ -20,7 +20,8 @@ public sealed partial class InternshipPlacementService(DoAnDbContext db, TimePro
         return actor.Role switch {
             AppRoles.Admin => query,
             AppRoles.Student => query.Where(p => p.StudentId == actor.UserId),
-            AppRoles.Employer => query.Where(p => p.Company!.CompanyNavigation.UserId == actor.UserId),
+            AppRoles.Employer => query.Where(p => p.Company!.CompanyNavigation.UserId == actor.UserId &&
+                (p.Status == "Active" || p.Status == "Completed") && (p.PlacementSource != "School" || p.EmployerDecision == "Accepted")),
             AppRoles.Lecturer => query.Where(p => p.SupervisorLecturerId == actor.UserId),
             _ => query.Where(p => false)
         };
@@ -58,12 +59,18 @@ public sealed partial class InternshipPlacementService(DoAnDbContext db, TimePro
         var lecturers = actor.Role != AppRoles.Admin ? [] : await db.Lecturers.AsNoTracking().Where(l => l.DepartmentId == p.InternshipRound.DepartmentId &&
             l.LecturerNavigation.IsActive && l.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer))
             .OrderBy(l => l.LecturerNavigation.FullName).Select(l => new InternshipChoice(l.LecturerId, l.LecturerNavigation.FullName + " — hạn mức " + l.MaxInternshipQuota)).ToListAsync();
+        var today=InternshipCalendar.Today(clock);var formal=true;string? submissionHint=null;
+        try{await OfficialAsync(p);}catch(InternshipRuleException error){formal=false;submissionHint=error.Message;}
+        var reviewing=p.Status=="Active"&&p.InternshipRound.Status is "Open" or "InProgress"&&today>=p.InternshipRound.InternshipStart&&InternshipCalendar.Accepted(p.Status,p.PlacementSource,p.EmployerDecision);
+        var submitting=formal&&reviewing&&today<=p.InternshipRound.InternshipEnd;
+        var next=InternshipCalendar.Weeks(p.InternshipRound.InternshipStart,p.InternshipRound.InternshipEnd).FirstOrDefault(w=>w.Start<=today&&!diaries.Any(d=>d.WeekNumber==w.Number));
+        submissionHint??=today<p.InternshipRound.InternshipStart?"Chưa đến ngày bắt đầu thực tập; có thể xem kế hoạch, chưa mở nộp bài.":today>p.InternshipRound.InternshipEnd?"Đã hết thời gian nộp mới; chỉ bổ sung theo yêu cầu sửa hợp lệ khi đợt còn hoạt động.":!reviewing?"Phân công chưa được tiếp nhận hợp lệ hoặc đợt/phân công đã dừng, đóng.":null;
         return new(Row(p), p.InternshipRound.InternshipStart, p.InternshipRound.InternshipEnd,
             diaries.Select(d => new InternshipDiaryRow(d.DiaryId, d.WeekNumber, d.StartDate, d.EndDate, d.TasksPerformed, d.ResultsAchieved,
                 d.Difficulties, d.IsConfirmedByEnterprise, d.EnterpriseComment, d.LecturerFeedback, InternshipSupport.Version(d)){EnterpriseRevision=d.EnterpriseRevisionRequired,LecturerRevision=d.LecturerRevisionRequired,HasEvidence=d.EvidenceFileUrl!=null}).ToArray(),
             reports.Select(r => new InternshipReportRow(r.ReportId, r.ReportType, r.VersionNumber, r.Status, r.StudentNote, r.SubmittedAt,
                 InternshipSupport.Version(r), r.SubmissionFeedbacks.OrderBy(f => f.FeedbackId).Select(f =>
-                    new InternshipFeedbackRow(f.AuthorUser.FullName, f.FeedbackContent, f.RequireRevision, f.CreatedAt)).ToArray())).ToArray(), lecturers, p.InternshipRound.Status);
+                    new InternshipFeedbackRow(f.AuthorUser.FullName, f.FeedbackContent, f.RequireRevision, f.CreatedAt)).ToArray())).ToArray(), lecturers, p.InternshipRound.Status){CanSubmit=submitting,CanReview=reviewing,CanRevise=formal&&reviewing,SubmissionHint=submissionHint,NextDiaryWeek=submitting?next?.Number:null,CanSubmitReports=submitting&&new[]{"Outline","Midterm","Final"}.Any(t=>reports.Where(r=>r.ReportType==t).MaxBy(r=>r.VersionNumber)?.Status!="Approved")};
     }
     public Task<int> AssignAsync(int id, InternshipAssignForm form, InternshipActor actor) => InternshipSupport.WriteAsync(db, actor, [AppRoles.Admin], async () =>
     {

@@ -8,7 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DoAnTotNghiep.Features.Internship.Services;
 
-public sealed record DiaryHistoryRow(long Id,DateTime At,string Action,string? Tasks,string? Results,string? Difficulties,bool HasEvidence);
+public sealed record DiaryHistoryRow(long Id,DateTime At,string Action,string? Tasks,string? Results,string? Difficulties,bool HasEvidence)
+{
+    public string? Feedback {get;init;}
+}
 public sealed partial class InternshipPlacementService
 {
     private void AllowReview(InternshipPlacement p)=>InternshipSupport.Require(p.Status=="Active"&&p.InternshipRound.Status is "Open" or "InProgress"&&DateOnly.FromDateTime(InternshipSupport.Local(Now))>=p.InternshipRound.InternshipStart,"Phân công/đợt chưa thực hiện hoặc đã đóng.",409);
@@ -26,8 +29,33 @@ public sealed partial class InternshipPlacementService
     }
     public async Task<InternshipDiaryForm> EditDiaryFormAsync(int id,InternshipActor actor){
         var d=await db.InternshipDiaries.AsNoTracking().SingleOrDefaultAsync(d=>d.DiaryId==id);
-        InternshipSupport.Require(d!=null,"Không tìm thấy nhật ký.",404);await FindAsync(d!.PlacementId,actor);
+        InternshipSupport.Require(d!=null,"Không tìm thấy nhật ký.",404);var p=await FindAsync(d!.PlacementId,actor);
+        InternshipSupport.Require(actor.Role==AppRoles.Student,"Chỉ sinh viên được sửa nhật ký của mình.",403);await OfficialAsync(p);
+        InternshipSupport.Require(!d.IsConfirmedByEnterprise||d.EnterpriseRevisionRequired||d.LecturerRevisionRequired,"Nhật ký đã xác nhận; cần yêu cầu sửa hợp lệ.",409);
+        if(d.EnterpriseRevisionRequired||d.LecturerRevisionRequired)AllowReview(p);else AllowSubmission(p);
         return new(){DiaryId=id,Version=InternshipSupport.Version(d),Week=d.WeekNumber,Start=d.StartDate,End=d.EndDate,Tasks=d.TasksPerformed,Results=d.ResultsAchieved,Difficulties=d.Difficulties};
+    }
+    public async Task<InternshipDiaryForm> NewDiaryFormAsync(int id,int? week,InternshipActor actor){
+        InternshipSupport.Require(actor.Role==AppRoles.Student,"Chỉ sinh viên được ghi nhật ký.",403);
+        var p=await FindAsync(id,actor);await OfficialAsync(p);AllowSubmission(p);
+        var today=InternshipCalendar.Today(clock);var calendar=InternshipCalendar.Weeks(p.InternshipRound.InternshipStart,p.InternshipRound.InternshipEnd);
+        var existing=await db.InternshipDiaries.Where(d=>d.PlacementId==id).Select(d=>d.WeekNumber).ToArrayAsync();
+        var period=week.HasValue?calendar.SingleOrDefault(w=>w.Number==week):calendar.FirstOrDefault(w=>w.Start<=today&&!existing.Contains(w.Number));
+        InternshipSupport.Require(period!=null&&period.Start<=today,"Chưa có tuần hợp lệ để ghi hoặc toàn bộ tuần đã có nhật ký.",409);
+        InternshipSupport.Require(!existing.Contains(period!.Number),"Tuần này đã có nhật ký; mở nhật ký hiện hành để bổ sung.",409);
+        return new(){Week=period.Number,Start=period.Start,End=today<period.End?today:period.End};
+    }
+    public async Task<InternshipReportForm> NewReportFormAsync(int id,string? type,InternshipActor actor){
+        InternshipSupport.Require(actor.Role==AppRoles.Student,"Chỉ sinh viên được nộp báo cáo.",403);
+        var p=await FindAsync(id,actor);await OfficialAsync(p);
+        var reports=await db.InternshipReports.AsNoTracking().Where(r=>r.PlacementId==id).ToArrayAsync();
+        var available=new[]{"Outline","Midterm","Final"};
+        type??=available.FirstOrDefault(t=>reports.Where(r=>r.ReportType==t).MaxBy(r=>r.VersionNumber)?.Status!="Approved");
+        InternshipSupport.Require(type!=null&&available.Contains(type),"Không có loại báo cáo hợp lệ cần nộp.",409);
+        var last=reports.Where(r=>r.ReportType==type).MaxBy(r=>r.VersionNumber);
+        InternshipSupport.Require(last?.Status!="Approved","Báo cáo đã được duyệt; chỉ nộp lại sau yêu cầu sửa hợp lệ.",409);
+        if(last?.Status=="RevisionRequired")AllowReview(p);else AllowSubmission(p);
+        return new(){Type=type!};
     }
     public async Task<int> EditDiaryAsync(int id,InternshipDiaryForm form,InternshipActor actor){
         var placement=await db.InternshipDiaries.Where(d=>d.DiaryId==id).Select(d=>(int?)d.PlacementId).SingleOrDefaultAsync();
@@ -46,10 +74,9 @@ public sealed partial class InternshipPlacementService
                 InternshipSupport.Require(form.Week==d.WeekNumber,"Không đổi tuần của nhật ký đã có.",409);
                 ManagementSupport.Log(db,actor.UserId,"GV05.DiaryBeforeEdit","InternshipDiary",id,JsonSerializer.Serialize(new{d.TasksPerformed,d.ResultsAchieved,d.Difficulties,d.EvidenceFileUrl}));
             }else AllowSubmission(p);
-            var weeks=(p.InternshipRound.InternshipEnd.DayNumber-p.InternshipRound.InternshipStart.DayNumber)/7+1;
-            InternshipSupport.Require(form.Week>=1&&form.Week<=weeks,"Tuần phải nằm trong lịch thực tập của đợt.");
-            var start=p.InternshipRound.InternshipStart.AddDays(7*(form.Week-1));
-            InternshipSupport.Require(form.Start>=start&&form.End>=form.Start&&form.End.DayNumber<=start.DayNumber+6&&form.End<=p.InternshipRound.InternshipEnd&&form.End<=DateOnly.FromDateTime(InternshipSupport.Local(Now)),"Ngày nhật ký phải thuộc tuần đã chọn, trong đợt và không ở tương lai.");
+            var period=InternshipCalendar.Weeks(p.InternshipRound.InternshipStart,p.InternshipRound.InternshipEnd).SingleOrDefault(w=>w.Number==form.Week);
+            InternshipSupport.Require(period!=null,"Tuần phải nằm trong lịch thực tập của đợt.");
+            InternshipSupport.Require(form.Start>=period!.Start&&form.End>=form.Start&&form.End<=period.End&&form.End<=InternshipCalendar.Today(clock),"Ngày nhật ký phải thuộc tuần đã chọn, trong đợt và không ở tương lai.");
             if(id==0)InternshipSupport.Require(!await db.InternshipDiaries.AnyAsync(d=>d.PlacementId==placement&&d.WeekNumber==form.Week),"Tuần này đã có nhật ký; không ghi đè bản đã nộp.",409);
             if(form.Evidence!=null){InternshipSupport.Require(db.Stage3Enabled,"Minh chứng nhật ký chưa bật.",409);key=await files.SaveAsync(form.Evidence,"reports",10*1024*1024);}
             d??=new InternshipDiary{PlacementId=placement,WeekNumber=form.Week};
@@ -69,7 +96,9 @@ public sealed partial class InternshipPlacementService
         var logs=await db.AuditLogs.AsNoTracking().Where(l=>l.EntityName=="InternshipDiary"&&l.EntityId==id.ToString()).OrderByDescending(l=>l.LogId).Take(100).ToArrayAsync();
         return logs.Select(l=>{using var j=l.ActionType=="GV05.DiaryBeforeEdit"?JsonDocument.Parse(l.DetailDescription!):null;
             string? Value(string name)=>j?.RootElement.GetProperty(name).GetString();
-            return new DiaryHistoryRow(l.LogId,l.CreatedAt,l.ActionType=="GV05.DiaryBeforeEdit"?"Nội dung trước bổ sung":l.ActionType.Contains("Reviewed")?"Phản hồi nhật ký":l.ActionType.Contains("Edited")?"Bổ sung nhật ký":"Nộp nhật ký",Value("TasksPerformed"),Value("ResultsAchieved"),Value("Difficulties"),Value("EvidenceFileUrl")!=null);
+            string? feedback=null;
+            if(l.ActionType=="Internship.DiaryReviewed"&&l.DetailDescription is string detail){try{using var review=JsonDocument.Parse(detail);var root=review.RootElement;if(root.TryGetProperty("Note",out var note))feedback=(root.TryGetProperty("Role",out var who)&&who.GetString()==AppRoles.Employer?"Doanh nghiệp: ":"GVHD: ")+note.GetString()+(root.TryGetProperty("RequireRevision",out var revision)&&revision.GetBoolean()?" · Yêu cầu sửa":root.TryGetProperty("Confirm",out var confirm)&&confirm.GetBoolean()?" · Đã xác nhận":"");}catch(JsonException){}}
+            return new DiaryHistoryRow(l.LogId,l.CreatedAt,l.ActionType=="GV05.DiaryBeforeEdit"?"Nội dung trước bổ sung":l.ActionType.Contains("Reviewed")?"Phản hồi nhật ký":l.ActionType.Contains("Edited")?"Bổ sung nhật ký":"Nộp nhật ký",Value("TasksPerformed"),Value("ResultsAchieved"),Value("Difficulties"),Value("EvidenceFileUrl")!=null){Feedback=feedback};
         }).ToArray();
     }
     public async Task<string> DiaryEvidenceAsync(int id,long? history,InternshipActor actor){

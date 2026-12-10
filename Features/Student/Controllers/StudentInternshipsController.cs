@@ -32,10 +32,9 @@ public sealed class StudentInternshipsController(InternshipRecruitmentService re
     [HttpPost("Decide/{id:int}")] public Task<IActionResult> Decide(int id, InternshipDecisionForm form) => Commit(() => recruitment.DecideApplicationAsync(id, form, Actor), () => Applications(null, null), _ => Root + "/Applications");
     [HttpGet("Placements")] public async Task<IActionResult> Placements(string? search, int? roundId, int page = 1) => Page("Placements", await placements.ListAsync(Actor, search, roundId, page), Actor.Role, Root);
     [HttpGet("Placement/{id:int}")] public async Task<IActionResult> Placement(int id) => Page("Placement", await placements.DetailsAsync(id, Actor), Actor.Role, Root);
-    [HttpGet("Diary/{id:int}")] public async Task<IActionResult> Diary(int id)
+    [HttpGet("Diary/{id:int}")] public async Task<IActionResult> Diary(int id,int? week)
     {
-        var p = await placements.DetailsAsync(id, Actor);
-        return DiaryForm(id, new() { Start = p.Start, End = p.Start.AddDays(6) });
+        return DiaryForm(id,await placements.NewDiaryFormAsync(id,week,Actor));
     }
     private IActionResult DiaryForm(int id, InternshipDiaryForm form) { ViewData["PlacementId"] = id; return Page("DiaryForm", form, Actor.Role, Root); }
     [HttpPost("Diary/{id:int}")] public Task<IActionResult> Diary(int id, InternshipDiaryForm form) => Commit(() => placements.AddDiaryAsync(id, form, Actor), () => Task.FromResult(DiaryForm(id, form)), _ => Root + "/Placement/" + id);
@@ -43,7 +42,7 @@ public sealed class StudentInternshipsController(InternshipRecruitmentService re
     public async Task<IActionResult> EditDiary(int id)=>DiaryForm(id,await placements.EditDiaryFormAsync(id,Actor));
     [HttpPost("EditDiary/{id:int}"),RequestSizeLimit(11*1024*1024)]
     public Task<IActionResult> EditDiary(int id,InternshipDiaryForm form){form.DiaryId=id;return Commit(()=>placements.EditDiaryAsync(id,form,Actor),()=>Task.FromResult(DiaryForm(id,form)),p=>Root+"/Placement/"+p);}
-    [HttpGet("Report/{id:int}")] public async Task<IActionResult> Report(int id) { await placements.DetailsAsync(id, Actor); return ReportForm(id, new()); }
+    [HttpGet("Report/{id:int}")] public async Task<IActionResult> Report(int id,string? type) => ReportForm(id,await placements.NewReportFormAsync(id,type,Actor));
     private IActionResult ReportForm(int id, InternshipReportForm form) { ViewData["PlacementId"] = id; return Page("ReportForm", form, Actor.Role, Root); }
     [HttpPost("Report/{id:int}"), RequestSizeLimit(11 * 1024 * 1024)]
     public Task<IActionResult> Report(int id, InternshipReportForm form) => Commit(() => placements.SubmitReportAsync(id, form, Actor), () => Task.FromResult(ReportForm(id, form)), _ => Root + "/Placement/" + id);

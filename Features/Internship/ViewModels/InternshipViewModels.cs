@@ -77,7 +77,13 @@ public record InternshipPlacementDetails(InternshipPlacementRow Placement, DateO
     IReadOnlyList<InternshipDiaryRow> Diaries, IReadOnlyList<InternshipReportRow> Reports,
     IReadOnlyList<InternshipChoice> Lecturers, string RoundStatus)
 {
-    public int Weeks => (End.DayNumber-Start.DayNumber)/7+1;
+    public int Weeks => DoAnTotNghiep.Features.Internship.Services.InternshipCalendar.Weeks(Start,End).Count;
+    public bool CanSubmit {get;init;}
+    public bool CanReview {get;init;}
+    public bool CanRevise {get;init;}
+    public bool CanSubmitReports {get;init;}
+    public int? NextDiaryWeek {get;init;}
+    public string? SubmissionHint {get;init;}
     public IReadOnlyList<int> MissingWeeks => Enumerable.Range(1,Math.Max(0,Weeks)).Except(Diaries.Select(d=>d.Week)).ToArray();
 }
 public record InternshipPositionDetails(InternshipPositionRow Position, string Description, string Requirements,

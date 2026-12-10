@@ -48,9 +48,11 @@ public sealed class ThesisReportService(DoAnDbContext db, TimeProvider clock, Pr
                 s.SubmittedAt > s.ThesisMilestone.DueDate, s.SourceCodeUrl is not null, s.ChangeLogNote, content?.WorkCompleted, content?.Difficulties, content?.NextPlan,
                 FeedbackVersion(s, token), latest[s.MilestoneId] == s.VersionNumber, s.SubmissionFeedbacks.OrderBy(f => f.FeedbackId).Select(f => new ThesisFeedbackRow(f.AuthorUser.FullName, f.FeedbackContent, f.RequireRevision, f.CreatedAt)).ToArray()));
         }
-        return new(ThesisRegistrationService.Row(g), token, Working(g) && await OfficialAsync(g) && actor.Role == AppRoles.Student &&
+        var approved=await query.Where(s=>s.Status=="Approved"&&!query.Any(n=>n.MilestoneId==s.MilestoneId&&n.VersionNumber>s.VersionNumber)).Select(s=>s.MilestoneId).ToArrayAsync();
+        var available=milestones.Where(m=>!approved.Contains(m.Id)).Select(m=>m.Id).ToArray();
+        return new(ThesisRegistrationService.Row(g), token, available.Length>0 && Working(g) && await OfficialAsync(g) && actor.Role == AppRoles.Student &&
             g.ThesisGroupMembers.Any(m => m.StudentId == actor.UserId && m.MemberStatus == "Active" && m.MemberRole == "Leader"),
-            Working(g) && actor.Role == AppRoles.Lecturer && g.SupervisorLecturerId==actor.UserId, milestones, rows, page, count);
+            Working(g) && actor.Role == AppRoles.Lecturer && g.SupervisorLecturerId==actor.UserId, milestones, rows, page, count){SubmittableMilestoneIds=available};
     }
     public async Task<int> SubmitAsync(int id, ThesisReportForm form, ThesisActor actor)
     {

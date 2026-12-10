@@ -30,6 +30,10 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--fixlab08-prepare"})){await ProgressPrepare();return;}
+    if(args.SequenceEqual(new[]{"--fixlab08-native","--allow-test-database-writes"})){await ProgressNative();return;}
+    if(args.SequenceEqual(new[]{"--fixlab08-host","--allow-test-database-writes","--keep-running"})){await ProgressHost();return;}
+    if(args.SequenceEqual(new[]{"--fixlab08-verify-read-only"})){await ProgressVerify();return;}
     if(args.SequenceEqual(new[]{"--fixlab06-prepare","--allow-test-database-writes"})){await AllocationPreferencePrepare();return;}
     if(args.SequenceEqual(new[]{"--fixlab06-unit"})){AllocationPreferenceUnit();return;}
     if(args.SequenceEqual(new[]{"--fixlab06-native","--allow-test-database-writes"})){await AllocationPreferenceNative();return;}

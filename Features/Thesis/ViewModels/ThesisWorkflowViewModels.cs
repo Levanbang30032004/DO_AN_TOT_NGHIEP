@@ -72,7 +72,7 @@ public sealed record ThesisReportRow(int Id, int MilestoneId, string Milestone, 
     bool HasSource, string? Note, string? WorkCompleted, string? Difficulties, string? NextPlan, string VersionToken, bool IsCurrent, IReadOnlyList<ThesisFeedbackRow> Feedback);
 public sealed record ThesisReportPage(ThesisWorkGroupRow Group, string Version, bool CanSubmit, bool CanFeedback,
     IReadOnlyList<ThesisMilestoneRow> Milestones, IReadOnlyList<ThesisReportRow> Reports, int Page, int Total)
-{ public int Pages => Math.Max(1, (Total + 19) / 20); }
+{ public int Pages => Math.Max(1, (Total + 19) / 20); public IReadOnlyList<int> SubmittableMilestoneIds {get;init;}=[]; }
 public static class ThesisWorkText
 {
     public static string Status(string status) => status switch {

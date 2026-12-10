@@ -1,5 +1,17 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## FIXLAB-08 — phạm vi riêng ngày 10/12/2026
+
+Từ65c9596, hoàn thiện tiến độ hiện có, không tạo timeline song song. Chung
+InternshipCalendar cho validation/tuần cuối/TimeProvider UTC+7; không tự đặt
+deadline tuần, trạng thái hay trọng số mới. Giữ fingerprint và điều kiện
+thẩm định GV-05; phần trăm nội dung khác điểm/công bố. Khóa luận chưa có
+ngày thực hiện riêng trong schema, không tự lấy lịch đăng ký/bảo vệ thay.
+Chỉ kiểm ghi các báo cáo/nhật ký mới trong DB tổng hợp, bảo vệ216/217/main,
+tệp/keys; chưa09 hoặc tự nghiệm thu. Host08 chỉ sở hữu5127, không thay phiên
+5107. Bàn giao và cách mở/dừng: docs/fixlab08-handover.md. Các câu “chưa08”
+ở phần07 dưới đây là lịch sử, không thay yêu cầu riêng mới.
+
 ## FIXLAB-07 — chính sách đã duyệt ngày 09/12/2026
 
 Yêu cầu riêng từ2ec89d6: hoàn thiện tuyển dụng hiện có, không tạo phân hệ/
