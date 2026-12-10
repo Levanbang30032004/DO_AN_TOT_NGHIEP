@@ -1,5 +1,39 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+<!-- fixlab09-20261210:start -->
+## FIXLAB-09 — đồng bộ giao diện, chờ nghiệm thu — 10/12/2026
+
+Đã đồng bộ navy/mint desktop, sidebar nhóm/thu gọn, active menu và breadcrumb
+chung cho bốn vai trò. Dashboard dùng SQL và kho03/05 thực theo đúng quyền,
+ghi rõ phạm vi, nối bước tiếp theo; sửa chỉ số Student đếm nhầm thành viên
+nhóm, giới hạn dữ liệu tổng quan và giữ tương thích Stage3 tắt. Thêm Nhật ký
+hệ thống Admin chỉ đọc metadata có tìm/lọc/phân trang20 dòng. Trang công khai
+và hướng dẫn đúng quy trình Đại học Vinh. Liên kết GV-08 đã rời menu/luồng
+thông thường; controller/service/route/dữ liệu lịch sử giữ nguyên.
+
+Build0 lỗi/0 cảnh báo; native17/17, guard SQL11/11, bổ sung12/12, hai chỉ số
+capacity Employer2/2. Chrome thật1440/1366/1024:32 mục ghi nhận (gồm4 mục giữ
+checkpoint), lượt cuối10/10; mọi menu, route02–08, tìm/lọc/trang2/trống, CSRF,
+quyền, tải tệp và Excel đã kiểm. Không lỗi JS/CSS hoặc tràn ngang; sửa cả độ
+tương phản thẻ hướng dẫn sau khi xem ảnh thực tế. Worksheet tải qua UI có27
+dòng+sheet phạm vi, không giới hạn trang2. Không lặp kiểm ghi nghiệp vụ đã đạt.
+
+Hash toàn bộ main41/shared40 bảng và183 tệp riêng tư khớp trước/sau; giữ
+40/369/22/1,318 main, ba thiếu GPA, khóa luận2 Draft,216/217 và kết quả08.
+Không schema/index/migration/database/kho mới; không bật workflow main.
+**FIXLAB-09 hoàn tất phần triển khai và kiểm kỹ thuật, chờ chủ dự án nghiệm
+thu; không tự nghiệm thu03–09, không tiếp10.**02 R2 đã nghiệm thu giữ nguyên.
+Các câu “chưa09” bên dưới là lịch sử08. Không tự stage/commit/push.
+
+Host5127 đã dừng đúng manifest theo AGENTS, không sở hữu/thay phiên5107.
+Từ `source/DoAnTotNghiep`, mở lại bằng `scripts/start-fixlab09-trial.ps1` khi
+RAM≥1.8GiB, C/F≥21GiB và5127 trống. URL: http://localhost:5127/Account/Login.
+Phiên09 có nhãn **chỉ đọc**, cho xem/tìm/lọc/xuất/tải; chặn lưu/chốt/xóa để
+bảo vệ fixture. Đây là guard của công cụ nghiệm thu, không sửa luồng lưu vận hành.
+Tài khoản riêng ngoài Git: `F:\DO_AN_TOT_NGHIEP\.qa\fixlab09\logins.json`.
+Xem [bàn giao09, menu, ảnh bốn vai trò và cách thao tác](docs/fixlab09-handover.md).
+<!-- fixlab09-20261210:end -->
+
 <!-- fixlab08-20261210:start -->
 ## FIXLAB-08 — timeline/tiến độ, chờ nghiệm thu — 10/12/2026
 

@@ -1,3 +1,4 @@
+@inject IConfiguration WorkspaceConfiguration
 @{
     var role = ViewData["DashboardRole"] as string ?? AppRoles.DefaultRole(User) ?? AppRoles.Student;
     ViewData["DashboardRole"] = role;
@@ -26,7 +27,7 @@
     <div class="container body"><div class="main_container">
         <partial name="_DashboardSidebar" />
         <partial name="_DashboardHeader" />
-        <main class="right_col" id="admin-main" tabindex="-1"><partial name="_WorkspaceBreadcrumb" />@RenderBody()</main>
+        <main class="right_col" id="admin-main" tabindex="-1">@if(WorkspaceConfiguration.GetValue<bool>("Acceptance:ReadOnly")){<div class="alert alert-info" role="note" data-acceptance-read-only>Phiên nghiệm thu giao diện · dữ liệu tổng hợp · chỉ đọc. Có thể xem, tìm kiếm, xuất Excel và tải tệp; các thao tác lưu, chốt hoặc xóa đang được khóa.</div>}<partial name="_WorkspaceBreadcrumb" />@RenderBody()</main>
         <partial name="_DashboardFooter" />
     </div></div>
     <script src="~/admin-template/vendors/jquery/dist/jquery.min.js" asp-append-version="true"></script>

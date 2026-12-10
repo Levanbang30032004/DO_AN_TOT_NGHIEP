@@ -34,6 +34,8 @@ static async Task Run(string[] args)
     if(args.SequenceEqual(new[]{"--fixlab09-host","--read-only","--keep-running"})){await UiReviewHost();return;}
     if(args.SequenceEqual(new[]{"--fixlab09-verify-read-only"})){await UiReviewVerify();return;}
     if(args.SequenceEqual(new[]{"--fixlab09-reader-guards"})){UiReaderGuards();return;}
+    if(args.SequenceEqual(new[]{"--fixlab09-supplement-read-only"})){await UiReviewSupplement();return;}
+    if(args.SequenceEqual(new[]{"--fixlab09-capacity-read-only"})){await UiEmployerCapacityCheck();return;}
     if(args.SequenceEqual(new[]{"--fixlab08-prepare"})){await ProgressPrepare();return;}
     if(args.SequenceEqual(new[]{"--fixlab08-native","--allow-test-database-writes"})){await ProgressNative();return;}
     if(args.SequenceEqual(new[]{"--fixlab08-host","--allow-test-database-writes","--keep-running"})){await ProgressHost();return;}

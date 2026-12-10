@@ -12,6 +12,11 @@ public sealed partial class DashboardService
     public async Task<DashboardViewModel> GetAsync(string role,int userId)
     {
         await InternshipSupport.AuthorizeAsync(db,new(userId,role),AppRoles.All);
+        if(!db.Stage3Enabled){
+            var legacy=await LegacyOverviewAsync(role,userId);var legacyRoot="/"+role;
+            string Url(string label)=>label.Contains("Sinh viên")&&role==AppRoles.Admin?"/Admin/Students":label.Contains("Giảng viên")&&role==AppRoles.Admin?"/Admin/Accounts":label.Contains("Doanh nghiệp")&&role==AppRoles.Admin?"/Admin/Registrations":label.Contains("Đề tài")&&role==AppRoles.Admin?"/Admin/ThesisTopics":label.Contains("ứng tuyển")?legacyRoot+"/Internships/Applications":label.Contains("thực tập")||label.Contains("Nhật ký")?legacyRoot+"/Internships/Placements":legacyRoot+"/Thesis";
+            return legacy with{Metrics=legacy.Metrics.Select(m=>m with{Url=Url(m.Label)}).ToArray(),Recent=[],Messages=["Nhà trường chưa mở tiếp nhận học phần trên môi trường này. Các hồ sơ đang có vẫn được theo dõi theo quyền hiện hành."]};
+        }
         var now=clock.GetUtcNow().UtcDateTime;var today=InternshipCalendar.Today(clock);var root="/"+role;
         var metrics=new List<DashboardMetric>();var tasks=new List<DashboardTask>();var courses=new List<DashboardCourse>();var messages=new List<string>();
         void Metric(string label,int value,string url,string scope,string icon="tasks")=>metrics.Add(new(label,value,icon){Url=url,Scope=scope});
@@ -54,14 +59,15 @@ public sealed partial class DashboardService
             Task("Phiếu đánh giá được giao","Mở đúng học phần và đối tượng theo phân công, không lấy tiến độ thay điểm.",root+"/Evaluations");
         }else if(role==AppRoles.Employer){
             var positions=db.InternshipPositions.AsNoTracking().Where(p=>p.Company.EmployerUserId==userId);
-            Metric("Tin đang nhận hồ sơ",await positions.CountAsync(p=>p.ApprovalStatus=="Approved"&&p.Deadline>=now&&(p.InternshipRound.Status=="Open"||p.InternshipRound.Status=="InProgress")&&p.Company.VerificationStatus=="Approved"&&p.Company.PartnershipStatus!="Suspended"&&p.Company.CompanyNavigation.IsActive),root+"/Internships","Tin duyệt, chưa hết hạn, doanh nghiệp hợp lệ","briefcase");
+            var receiving=positions.Where(p=>p.ApprovalStatus=="Approved"&&p.Deadline>=now&&(p.InternshipRound.Status=="Open"||p.InternshipRound.Status=="InProgress")&&p.Company.VerificationStatus=="Approved"&&p.Company.PartnershipStatus!="Suspended"&&p.Company.CompanyNavigation.IsActive);
+            Metric("Tin đang nhận hồ sơ",await receiving.CountAsync(),root+"/Internships","Tin duyệt, chưa hết hạn, doanh nghiệp hợp lệ","briefcase");
             Metric("Tin chờ xét duyệt",await positions.CountAsync(p=>p.ApprovalStatus=="Pending"),root+"/Internships?status=Pending","Chỉ tin của đơn vị","clock-o");
             Metric("Hồ sơ ứng tuyển nhận được",await db.InternshipApplications.CountAsync(a=>a.Position.Company.EmployerUserId==userId),root+"/Internships/Applications","Chỉ ứng viên gửi đến đơn vị","inbox");
             Metric("Sinh viên chờ tiếp nhận",await placements.CountAsync(p=>p.Status=="PendingApproval"),root+"/Allocations?status=PendingApproval","Nhà trường giới thiệu, chưa mở thực hiện","user-o");
             Metric("Sinh viên đang thực tập",await active.CountAsync(),root+"/Internships/Placements","Đã tiếp nhận hợp lệ, đợt còn mở","users");
-            var seats=await InternshipCapacity.Seats(db).Where(s=>s.PositionId!=null&&positions.Any(p=>p.PositionId==s.PositionId&&p.ApprovalStatus=="Approved"&&p.Deadline>=now)).GroupBy(s=>s.PositionId).Select(g=>new{Id=g.Key,Count=g.Count()}).ToArrayAsync();
-            var capacities=await positions.Where(p=>p.ApprovalStatus=="Approved"&&p.Deadline>=now&&p.Company.PartnershipStatus!="Suspended").Select(p=>new{p.PositionId,p.Quota}).ToArrayAsync();
-            Metric("Chỗ còn trên tin tuyển",capacities.Sum(p=>Math.Max(0,p.Quota-(seats.SingleOrDefault(s=>s.Id==p.PositionId)?.Count??0))),root+"/Internships","Tin đã duyệt, chưa hết hạn; trừ bố trí giữ chỗ","pie-chart");
+            var seats=await InternshipCapacity.Seats(db).Where(s=>s.PositionId!=null&&receiving.Any(p=>p.PositionId==s.PositionId)).GroupBy(s=>s.PositionId).Select(g=>new{Id=g.Key,Count=g.Count()}).ToArrayAsync();
+            var capacities=await receiving.Select(p=>new{p.PositionId,p.Quota}).ToArrayAsync();
+            Metric("Chỗ còn trên tin tuyển",capacities.Sum(p=>Math.Max(0,p.Quota-(seats.SingleOrDefault(s=>s.Id==p.PositionId)?.Count??0))),root+"/Internships","Cùng phạm vi tin đang nhận hồ sơ; trừ bố trí giữ chỗ","pie-chart");
             Task("Tiếp nhận sinh viên nhà trường giới thiệu","Xem hồ sơ, xác nhận hoặc từ chối có lý do. Nhật ký chỉ mở sau tiếp nhận.",root+"/Allocations");
             Task("Đánh giá theo phân công","Phiếu và kết quả thực tập được quản lý theo học phần của sinh viên.",root+"/Evaluations");
         }

@@ -1,5 +1,17 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## FIXLAB-09 — giao diện desktop ngày 10/12/2026
+
+Yêu cầu riêng từ a93f66d thay phạm vi “chưa09” của08. Tận dụng layout/view/
+service hiện có, WorkspaceNavigation chung sidebar/breadcrumb, projection
+Dashboard theo quyền và metadata AuditLogs chỉ đọc. Không đổi schema/index,
+thuật toán, trạng thái hay nghiệp vụ02–08. Chỉ ẩn liên kết GV-08 ngoài phạm vi,
+giữ controller/service/dữ liệu; chưa tự khóa endpoint lịch sử. Không mobile,
+bật main, nghiệm thu03–09 hoặc tiếp10. Host09 chỉ đọc trên DB tổng hợp có
+SQL interceptor và HTTP guard, chỉ sở hữu5127, không thay phiên5107; phải
+đúng RAM1.8GiB/C-F21GiB và source/binary receipt. Dừng theo manifest sau
+bàn giao. Hướng dẫn, ảnh và kết quả: docs/fixlab09-handover.md.
+
 ## FIXLAB-08 — phạm vi riêng ngày 10/12/2026
 
 Từ65c9596, hoàn thiện tiến độ hiện có, không tạo timeline song song. Chung

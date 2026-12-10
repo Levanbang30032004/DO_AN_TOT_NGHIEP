@@ -54,6 +54,10 @@ public static class WorkspaceNavigation
             G("grading","Đánh giá được giao",L("Đánh giá thực tập",root+"/Evaluations","check-square-o"),L("Hồ sơ đánh giá đồ án",root+"/Defense","graduation-cap"));
         }
         G("account","Tài khoản và hỗ trợ",L(role==AppRoles.Employer?"Hồ sơ doanh nghiệp":"Hồ sơ cá nhân","/Account/Profile","user-circle-o"),L("Đổi mật khẩu","/Account/ChangePassword","lock"),L("Hướng dẫn quy trình","/Home/Guide","question-circle"),L("Trang công khai","/","external-link"));
+        if(!stage3){
+            var disabled=new[]{"/Training","/Supervision","/ThesisAgreement","/InternshipPreferences","/InternshipAllocation","/Allocations","/Defense","/ThesisDefense"};
+            for(var i=0;i<groups.Count;i++)groups[i]=groups[i] with{Links=groups[i].Links.Where(l=>!disabled.Any(p=>l.Url.Contains(p,StringComparison.OrdinalIgnoreCase))).ToArray()};
+        }
         var path=request.Path.Value?.TrimEnd('/')??"";var selectedModule=request.Query["module"].FirstOrDefault()??module??"Internship";
         if(path.Contains("/Progress/Thesis/",StringComparison.OrdinalIgnoreCase))selectedModule="Thesis";
         if(path.Contains("/Progress/Internship/",StringComparison.OrdinalIgnoreCase))selectedModule="Internship";
