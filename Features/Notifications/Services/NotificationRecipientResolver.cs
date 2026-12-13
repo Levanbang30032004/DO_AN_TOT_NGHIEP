@@ -58,10 +58,28 @@ public sealed class NotificationRecipientResolver(DoAnDbContext db, InternshipPo
             s.Class.Major.DepartmentId == round.DepartmentId && s.Gpa >= InternshipEligibility.RequiredGpa && s.Gpa <= 4 &&
             !db.InternshipPlacements.Any(p => p.StudentId == s.StudentId && p.InternshipRoundId == round.InternshipRoundId && p.Status != "Dropped") &&
             (positionId == null || !db.InternshipApplications.Any(a => a.StudentId == s.StudentId && a.PositionId == positionId)));
-    internal async Task<int[]> EligibleInternshipStudentsAsync(InternshipRound round, InternshipEligibility eligibility, int? positionId, DateTime now)
+    // Approval has changed the tracked position to Approved inside the existing
+    // transaction, before SaveChanges. Use that validated state for the initial
+    // announcement; persisted lookups below are used by reminders/supplements.
+    internal Task<int[]> EligibleInternshipStudentsForPositionAsync(InternshipPosition position, DateTime now) =>
+        policy is null ? Task.FromResult(Array.Empty<int>()) : EligibleInternshipStudentsAsync(
+            position.InternshipRound, policy.ForRound(position.InternshipRoundId), position.PositionId, now, position);
+
+    internal async Task<int[]> EligibleInternshipStudentsAsync(InternshipRound round, InternshipEligibility eligibility, int? positionId, DateTime now, InternshipPosition? position = null)
     {
         if (!InternshipSupport.RegistrationOpen(round, now)) return [];
-        var rows = await InternshipCandidates(round, positionId).OrderBy(s => s.StudentId).Select(s=>new {
+        var candidatesQuery = InternshipCandidates(round, positionId);
+        if (positionId.HasValue)
+        {
+            position ??= await db.InternshipPositions.AsNoTracking().SingleOrDefaultAsync(p => p.PositionId == positionId);
+            if (position is null || position.InternshipRoundId != round.InternshipRoundId || position.ApprovalStatus != "Approved" || position.Deadline < now) return [];
+            var companies = db.Companies.AsNoTracking().Where(c => c.CompanyId == position.CompanyId && c.VerificationStatus == "Approved" &&
+                c.CompanyNavigation.IsActive && c.CompanyNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Employer));
+            if (db.Stage3Enabled) companies = companies.Where(c => c.PartnershipStatus != "Suspended");
+            if (!await companies.AnyAsync() || await InternshipCapacity.Seats(db).CountAsync(s => s.PositionId == positionId) >= position.Quota) return [];
+            if (db.Stage3Enabled && position.TargetMajorId is int majorId) candidatesQuery = candidatesQuery.Where(s => s.Class.MajorId == majorId);
+        }
+        var rows = await candidatesQuery.OrderBy(s => s.StudentId).Select(s=>new {
             s.StudentId,s.Gpa,s.ClassId,s.Class.CohortYear,s.Class.MajorId,s.Class.Major.DepartmentId
         }).ToArrayAsync();
         // Policy needs GPA, faculty/cohort and an active Student role, not full Users/password records.

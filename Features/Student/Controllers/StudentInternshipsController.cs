@@ -14,7 +14,18 @@ public sealed class StudentInternshipsController(InternshipRecruitmentService re
     private const string Root = "/Student/Internships";
     private InternshipActor Actor => new(User.UserId(), AppRoles.Student);
     [HttpGet("")] public async Task<IActionResult> Index(string? search, int? roundId, int page = 1,int? companyId=null,string? location=null,string? status=null,string? capacity=null) => Page("Positions", await recruitment.ListAsync(Actor, search, roundId, page,companyId,location,status,capacity), Actor.Role, Root);
-    [HttpGet("Position/{id:int}")] public async Task<IActionResult> Position(int id) => Page("Position", await recruitment.DetailsAsync(id, Actor), Actor.Role, Root);
+    [HttpGet("Position/{id:int}")]
+    public async Task<IActionResult> Position(int id)
+    {
+        try { return Page("Position", await recruitment.DetailsAsync(id, Actor), Actor.Role, Root); }
+        catch (InternshipRuleException error) when (error.Status is 403 or 404)
+        {
+            // Do not query the inaccessible position again or expose its title,
+            // company, quota or reason. Existing own-application history is
+            // resolved by DetailsAsync before reaching this generic response.
+            return UnavailablePosition(error.Status, Actor.Role, Root);
+        }
+    }
     [HttpGet("Apply/{id:int}")] public Task<IActionResult> Apply(int id) => ApplicationForm(id, new());
     private async Task<IActionResult> ApplicationForm(int id, InternshipApplicationForm form)
     {

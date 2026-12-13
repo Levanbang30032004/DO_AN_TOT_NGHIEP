@@ -30,6 +30,11 @@ public static async Task<int> Main(string[] args)
 
 static async Task Run(string[] args)
 {
+    if(args.SequenceEqual(new[]{"--recruitment-realtime-host","--allow-scoped-test-writes","--keep-running"})){await RecruitmentRealtimeHost();return;}
+    if(args.SequenceEqual(new[]{"--recruitment-main-audience-read-only"})){await RecruitmentMainAudience();return;}
+    if(args.SequenceEqual(new[]{"--recruitment-availability","--allow-test-database-writes"})){await RecruitmentAvailabilityChecks();return;}
+    if(args.SequenceEqual(new[]{"--recruitment-availability-closed","--allow-test-database-writes"})){await RecruitmentAvailabilityClosedChecks();return;}
+    if(args.SequenceEqual(new[]{"--report-figures-host","--read-only","--keep-running"})){await ReportFiguresHost();return;}
     if(args.SequenceEqual(new[]{"--fixlab10-integrated","--allow-test-database-writes"})){await ReleaseIntegrated();return;}
     if(args.SequenceEqual(new[]{"--fixlab10-verify-read-only"})){await ReleaseVerify();return;}
     if(args.SequenceEqual(new[]{"--fixlab10-chain","--allow-test-database-writes"})){await ReleaseChain();return;}

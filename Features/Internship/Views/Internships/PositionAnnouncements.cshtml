@@ -3,7 +3,7 @@
 <partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
 <section class="x_panel"><div class="x_content">
     <h2>@Model.Title</h2><p><strong>@Model.Company</strong> · Hạn nộp @InternshipText.Local(Model.Deadline) (giờ Việt Nam)</p>
-    <p>Chỉ xem trước, chưa gửi thông báo. Dành cho sinh viên có đăng ký học phần chính thức, đạt GPA, đúng khoa/đợt, chưa ứng tuyển và chưa có phân công thực tập trong đợt.</p>
+    <p>Chỉ xem trước, chưa gửi thông báo. Dành cho sinh viên có đăng ký học phần chính thức, đạt GPA, đúng khoa/ngành và đợt, chưa ứng tuyển và chưa có phân công thực tập trong đợt.</p>
     @if(Model.BlockReason is not null) { <div class="alert alert-warning" role="status">@Model.BlockReason</div> }
     else {
         <dl><dt>Sinh viên hiện đủ điều kiện</dt><dd>@Model.Eligible</dd><dt>Đã nhận thông báo tin này</dt><dd>@Model.AlreadyNotified</dd><dt>Sẽ nhận thông báo bổ sung</dt><dd>@Model.NewRecipients</dd></dl>
@@ -17,5 +17,6 @@
             </form>
         } else { <p class="text-muted">Không có người nhận mới. Có thể xem trước lại sau khi học vụ thay đổi và tin vẫn còn hạn.</p> }
     }
+    <a asp-action="Position" asp-route-id="@Model.PositionId" class="btn btn-default">Chi tiết vị trí</a>
     <a asp-action="Positions" class="btn btn-default">Quay lại tin tuyển</a>
 </div></section>

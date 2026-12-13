@@ -9,6 +9,11 @@ namespace DoAnTotNghiep.Features.Internship.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public abstract class InternshipControllerBase : Controller
 {
+    protected ViewResult UnavailablePosition(int status, string role, string basePath)
+    {
+        Response.StatusCode = status;
+        return Page("PositionUnavailable", status, role, basePath);
+    }
     protected ViewResult Page(string view, object model, string role, string basePath)
     {
         ViewData["DashboardRole"] = role; ViewData["InternshipBase"] = basePath;

@@ -1,0 +1,26 @@
+@model int
+@{
+    ViewData["Title"] = Model == 403 ? "Không có quyền truy cập tin tuyển" : "Tin tuyển không còn khả dụng";
+}
+@section Styles { <link rel="stylesheet" href="~/css/internship-unavailable.css" asp-append-version="true" /> }
+<section class="internship-unavailable" aria-labelledby="unavailable-title">
+    <header>
+        <span class="unavailable-symbol" aria-hidden="true"><i class="fa fa-file-text-o"></i></span>
+        <p>THÔNG TIN TUYỂN DỤNG</p>
+        <h1 id="unavailable-title">@ViewData["Title"]</h1>
+        <span class="unavailable-code">HTTP @Model</span>
+    </header>
+    <div class="unavailable-content">
+        @if(Model == 403) {
+            <p>Tài khoản hiện tại không có quyền xem thông tin này. Bạn có thể quay lại danh sách tuyển dụng trong phạm vi của mình.</p>
+        } else {
+            <p>Tin có thể đã đóng, hết hạn hoặc không còn thuộc phạm vi bạn được phép xem. Hãy quay lại danh sách để tìm các cơ hội thực tập đang phù hợp.</p>
+        }
+        <div class="unavailable-note"><i class="fa fa-info-circle" aria-hidden="true"></i><p>Thông báo cũ được giữ để đối chiếu lịch sử. Nếu đã ứng tuyển, bạn có thể xem hồ sơ và kết quả xử lý trong mục Hồ sơ ứng tuyển của tôi.</p></div>
+        <nav class="unavailable-actions" aria-label="Tiếp tục sử dụng website">
+            <a class="unavailable-primary" href="/Student/Internships"><i class="fa fa-arrow-left" aria-hidden="true"></i>Danh sách tuyển dụng</a>
+            <a href="/Notifications"><i class="fa fa-bell-o" aria-hidden="true"></i>Thông báo của tôi</a>
+            <a href="/Student/Internships/Applications">Hồ sơ ứng tuyển của tôi</a>
+        </nav>
+    </div>
+</section>

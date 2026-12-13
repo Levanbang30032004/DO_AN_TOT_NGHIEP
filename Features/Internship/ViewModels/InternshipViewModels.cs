@@ -32,7 +32,11 @@ public record InternshipPage<T>(IReadOnlyList<T> Rows, int Total, int Page, stri
     public RecruitmentStatistics? Statistics {get;init;}
 }
 public record RecruitmentStatistics(int Total,int Pending,int Approved,int Rejected,int Accepting,int Applications,int Accepted,int Reserved);
-public record InternshipRoundEligibility(int RoundId, string Round, DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment Academic);
+public record InternshipRoundEligibility(int RoundId, string Round, DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment Academic)
+{
+    public DateTime? RegistrationStart { get; init; }
+    public DateTime? RegistrationEnd { get; init; }
+}
 public record InternshipRoundRow(int Id, string Name, string Department, string Term, DateTime RegistrationStart,
     DateTime RegistrationEnd, DateOnly Start, DateOnly End, string Status, string Version, string Eligibility, bool EligibilityConfigured = true)
 {

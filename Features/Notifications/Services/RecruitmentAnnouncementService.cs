@@ -21,17 +21,21 @@ public sealed class RecruitmentAnnouncementService(DoAnDbContext db, InternshipP
     private static string Url(int id) => "/Student/Internships/Position/"+id;
     private static async Task<Audience> ResolveAsync(DoAnDbContext db, InternshipPolicy policy, InternshipPosition position, DateTime now)
     {
+        policy.Refresh();
         var company = await db.Companies.AsNoTracking().Where(c=>c.CompanyId==position.CompanyId).Select(c=>new {
             c.CompanyName,Valid=c.VerificationStatus=="Approved" && c.CompanyNavigation!=null && c.CompanyNavigation.IsActive &&
-                c.CompanyNavigation.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Employer)
+                c.CompanyNavigation.UserRoles.Any(r=>r.Role.RoleCode==AppRoles.Employer),
+            Suspended=db.Stage3Enabled && c.PartnershipStatus=="Suspended"
         }).SingleOrDefaultAsync();
         var reason = company?.Valid!=true ? "Doanh nghiệp cần được xác minh và có tài khoản Employer hoạt động." :
+            company.Suspended ? "Doanh nghiệp đang tạm dừng tuyển dụng; không gửi thông báo." :
             position.ApprovalStatus!="Approved" ? "Tin chưa được duyệt hoặc đã đóng; không gửi cho sinh viên." :
             position.Deadline<now ? "Tin đã hết hạn ứng tuyển; không gửi thông báo." :
-            !InternshipSupport.RegistrationOpen(position.InternshipRound,now) ? "Đợt chưa trong thời gian mở đăng ký; không gửi thông báo." :
+            now < position.InternshipRound.RegistrationStart ? $"Đợt chưa đến giờ đăng ký: mở từ {InternshipSupport.Local(position.InternshipRound.RegistrationStart):dd/MM/yyyy HH:mm} (UTC+7). Sau giờ mở, Admin có thể xem trước và gửi thông báo bổ sung." :
+            !InternshipSupport.RegistrationOpen(position.InternshipRound,now) ? "Đợt không còn trong thời gian mở đăng ký; không gửi thông báo." :
             await InternshipCapacity.Seats(db).CountAsync(p=>p.PositionId==position.PositionId)>=position.Quota ? "Vị trí đã đủ chỉ tiêu; không gửi thông báo." : null;
         if(reason is not null)return new(company?.CompanyName??"",[],[],reason);
-        var eligible = await new NotificationRecipientResolver(db,policy).EligibleInternshipStudentsAsync(position.InternshipRoundId,position.PositionId,now);
+        var eligible = await new NotificationRecipientResolver(db,policy).EligibleInternshipStudentsForPositionAsync(position,now);
         var url=Url(position.PositionId);
         var sent = (await db.Notifications.AsNoTracking().Where(n=>n.TargetUrl==url).Select(n=>n.RecipientUserId).Distinct().ToArrayAsync())
             .Concat(db.Notifications.Local.Where(n=>n.TargetUrl==url).Select(n=>n.RecipientUserId)).ToHashSet();

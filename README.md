@@ -1,5 +1,76 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+## Sửa tuyển dụng và kiểm thông báo trực tiếp — 13/12/2026
+
+SQL main chỉ đọc xác nhận tin #3/#4 chưa hiện vì đợt #5 mở lúc23:42 ngày13/12
+(UTC+7), muộn hơn lúc duyệt/kiểm. Tin #2 đã Closed/hết hạn, Student chưa
+ứng tuyển nên404 đúng; đã thay lỗi text/plain bằng Razor navy/mint giữ403/404
+và không lộ tin ngoài quyền. Thêm giải thích giờ mở cho Student, liên kết
+preview/gửi bổ sung cho Admin; resolver kiểm đúng ngành và công ty Suspended,
+giữ học vụ/lịch/quota và chống gửi trùng. Không tự gửi bù hoặc sửa lịch main.
+Build 0 lỗi/0 cảnh báo; giữ kết quả SQL/HTTP 36 ca và Chrome desktop 9 ca đã
+đạt. Đã kiểm thêm Chrome ba vai trò 18/18 và sau restart 7/7: Employer đăng
+tin #65/đợt217, Admin nhận trực tiếp rồi duyệt, Employer nhận kết quả,
+Student online nhận trong 1,17 giây không tải lại, Student offline thấy khi
+đăng nhập. SQL lưu 18 lời mời đúng khoa/ngành, hồ sơ #37 Pending và thông
+báo hồ sơ cho Employer; không trùng khi lặp request/restart, chưa giữ chỗ.
+Mọi hàng có trước, 214 tệp cũ và main khớp; chỉ thêm một CV tổng hợp hợp lệ.
+Main giữ 40/369/22/1, 318 phân công, ba thiếu GPA, khóa luận2 Draft.
+
+Đọc main lúc 20:30 (UTC+7): mỗi tin #3/#4 vẫn 0 thông báo; dự kiến 318 người
+cho mỗi tin sau 23:42 nếu dữ liệu không đổi, bao gồm Student #115. CSV đối
+tượng nằm ngoài Git tại workspace `.qa/recruitment-audience-20261213`.
+**Chưa gửi bù main**; phải được chủ dự án phê duyệt, xem lại preview tại
+thời điểm gửi và không đổi lịch để vượt điều kiện.
+
+Phiên 5107 hiện do chủ dự án mở, PID27432 từ 17:40; DLL Debug đã có phương
+thức xử lý trang lỗi và resolver mới. Tác vụ không build/restart phiên này,
+không ghi main. Host kiểm 5127 đã dừng đúng manifest; mở lại khi cần bằng
+`scripts/start-recruitment-realtime.ps1`, dừng bằng
+`scripts/stop-recruitment-realtime.ps1` (RAM≥1,8GiB, C/F≥21GiB).
+Xem [bàn giao, nguyên nhân, ảnh và cách kiểm ba vai trò](docs/recruitment-availability-fix-20261213.md).
+
+## Giao diện chi tiết vị trí thực tập — 13/12/2026
+
+Đã chỉnh trang Position dùng chung Admin/Employer/Student: tiêu đề navy/mint,
+trạng thái duyệt và hết hạn riêng, thẻ số chỗ còn lại/tải dùng chung, nội dung
+công việc và doanh nghiệp, điều kiện học vụ mở rộng. Liên kết hồ sơ và quay
+lại giữ đúng vị trí/đợt; giữ quyền và điều kiện ứng tuyển/sửa tin hiện có.
+Build Release 0 lỗi/0 cảnh báo; Chrome 15/15, desktop1440/1366/1024, không
+tràn trang hoặc lỗi JavaScript. Ảnh/kết quả tại
+`.qa/test-results/position-ui-20261213`. Chỉ sửa Razor/CSS, không schema hoặc
+dữ liệu nghiệp vụ; phiên kiểm chỉ đọc5127 đã dừng. **Đã cập nhật đúng Debug
+và mở lại5107 ngày13/12**, sau khi chủ dự án tự dừng bản cũ và giải phóng RAM.
+Build Debug0 lỗi/0 cảnh báo; DLL mới chứa mẫu Position, CSS mới trả200,
+đường dẫn Position/3 yêu cầu đăng nhập đúng quyền. Số liệu main40/369/22/1,
+318 phân công, ba thiếu GPA và khóa luận2 Draft trước/sau khớp. Sau khi mở
+kiểm, đã dừng đúng phiên5107 theo yêu cầu chủ dự án tự chạy; giữ Debug mới,
+chưa tự nghiệm thu. Biên nhận Debug/host trong
+thư mục kiểm trên. **Phải build đúng đầu ra khi có thay đổi:** `dotnet run --no-build`
+mặc định nạp `bin/Debug/net10.0`, không nạp bản Release đã kiểm trong artifacts.
+Đã phát hiện và thay binary Debug cũ ngày03/12 được dùng khi mở lại trước đó.
+Dừng website từ terminal/IDE, chạy `scripts/build-local-debug.ps1`, rồi mới
+mở lại profile `http`. Công cụ giữ guard RAM/dung lượng và từ chối build khi
+5107 còn tiến trình; không tự đóng phiên người dùng hoặc sửa database.
+
+## Bộ hình báo cáo chương 3 — 12/12/2026
+
+Đã chụp Chrome thật đủ 25 số hình 3.1–3.25, gồm 49 PNG gốc, Word có
+chú thích và PDF 52 trang. Gói tại workspace:
+`Hinh_bao_cao_do_an_Chuong_3_20261212.zip`; bản giải nén trong
+`Ban_giao_hinh_bao_cao_20261212`. Xem `HUONG_DAN.txt` để mở lại website
+chỉ đọc bằng `scripts/start-report-figures.ps1`, URL
+http://localhost:5127/Account/Login; dừng bằng `scripts/stop-report-figures.ps1`.
+Đã dừng phiên sau chụp theo lựa chọn của chủ dự án, giữ guard tài nguyên.
+
+Ảnh 3.11 dùng GPA-01 hiện hành. 3.19–3.20 có chú thích luồng nguyện vọng
+khóa luận lịch sử; 3.25 công bố riêng từng học phần, không tổng hợp theo
+tín chỉ/GV-08. Danh sách xét duyệt doanh nghiệp đang trống được thể hiện
+đúng thực tế, kèm hồ sơ đối tác đã xác minh. Không tạo dữ liệu để chụp.
+SQL main/shared và 214 tệp nghiệp vụ/keys trước–sau khớp; giữ
+40 bảng/369 cột/22 trigger/1 sequence, 318 phân công và ba thiếu GPA.
+Không kích hoạt main hoặc thay trạng thái nghiệm thu FIXLAB.
+
 <!-- fixlab10-20261210:start -->
 ## FIXLAB-10 — tích hợp và chuẩn bị vận hành — 10/12/2026
 
