@@ -1,5 +1,10 @@
 # Vận hành phiên bản FIXLAB cuối
 
+Cập nhật13/12/2026: đã chuẩn bị candidate Production trên đúng laptop và
+checkpoint mới cho RuntimeMain; xem [bàn giao chuẩn bị kích hoạt](main-activation-preparation-20261213.md).
+Các đường dẫn, số file publish và checkpoint ngày10/12 bên dưới là bằng
+chứng lịch sử được giữ.03/05/06 vẫn chưa được kích hoạt; chưa tự nghiệm thu.
+
 Tài liệu chuẩn bị; chưa cấp quyền triển khai/kích hoạt main. FIXLAB-02 R2
 đã nghiệm thu,03–09 chờ chủ dự án. Không dùng tài khoản QA trên main.
 

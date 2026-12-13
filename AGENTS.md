@@ -1,5 +1,16 @@
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
+## FIXLAB-10C — bàn giao có điều kiện ngày13/12/2026
+
+Được chuẩn bị triển khai Production trên laptop hiện tại với RuntimeMain,
+keys/identity/main hiện có; không tự đánh dấu nghiệm thu toàn bộ. Chủ dự án
+yêu cầu một bảng phê duyệt cuối, chờ xác nhận trước đổi host5107 hoặc bật
+workflow03/05/06. Chỉ sau xác nhận mới chuyển đổi và smoke test bốn vai trò;
+không tạo/resetDB, ghi fixture main, đổi chính sách/schema, mở11 hoặc Git
+stage/commit/push. Tiếp tục bảo toàn318 và40/369/22/1. Xem
+docs/fixlab10c-deployment-approval.md; điều kiện nghiệm thu toàn bộ trong
+ghi chú10 cũ không được dùng để phủ nhận hình thức bàn giao có điều kiện mới.
+
 ## FIXLAB-10 — bản phát hành và kiểm tích hợp 10/12/2026
 
 Từ a9300d7, chỉ A+B an toàn, chưa kích hoạt main hoặc nghiệm thu thay chủ dự

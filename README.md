@@ -1,5 +1,44 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+## FIXLAB-10C — chờ phê duyệt chuyển sang vận hành có điều kiện
+
+Từ811e581, đã chốt một [bảng xác nhận triển khai](docs/fixlab10c-deployment-approval.md).
+Đối chiếu22:02 ngày13/12:41 bảng và mọi tệp checkpoint21:39 vẫn khớp,
+không cần backup trùng;722 file publish khớp hash. Giữ40/369/22/1 và318
+phân công. Production candidate RuntimeMain/keys/HTTPS đã chuẩn bị, chưa
+trust hoặc bật03/05/06. RAM gần nhất1,30GiB chưa đủ mở host; SMTP chưa có.
+Đề nghị sau duyệt bật03/05/06 và nhắc hạn theo chính sách hiện có, không
+gửi bù tin tuyển hoặc thay dữ liệu nghiệp vụ. Điều kiện0 vị trí tham gia
+và lịch đợt5 độc lập với kích hoạt. Không tự nghiệm thu toàn bộ hoặc mở11.
+
+Chỉ sau chủ dự án xác nhận bảng mới chuyển host và smoke bốn vai trò thật.
+Đã chuẩn bị lệnh một bước `F:\DO_AN_TOT_NGHIEP\KHOI_DONG_WEBSITE.ps1`;
+chưa có active config/approval nên không tự mở website. Không stage/commit/push.
+
+## Chuẩn bị kích hoạt main trên laptop — 13/12/2026
+
+Từ811e581, đã chuẩn bị Production **chưa kích hoạt** cho03/05/06. Cấu hình
+Development hiện có chỉ bật Stage3; nguyện vọng bị chặn cả do workflow tắt,
+chưa tới lịch23:42 ngày13/12 và main không có vị trí tham gia điều phối:
+doanh nghiệp None, AllocationEnabled=false.321 học phần/318 GPA và GVHD,
+ba thiếu GPA giữ nguyên; phân bổ chỉ sau23:59 ngày15/12.
+
+Refresh đúng publish FIXLAB-10,722 tệp/457,27MiB, inventory riêng tư đạt;
+method IL khớp Release đã kiểm, không chạy lại suite. Candidate tắt trong
+`F:\DO_AN_TOT_NGHIEP\RuntimeMain`, kho riêng có ACL và hash main khớp,
+giữ4 application keys, chuẩn bị key05 riêng và chứng chỉ localhost chưa trust.
+Chủ dự án tự dừng5107 để backup: checkpoint cuối
+`.qa/main-activation-backup-20261213T143941Z` tại workspace, SQL COPY_ONLY/
+CHECKSUM/VERIFYONLY và41 bảng/tệp khớp, bản sao keys giải mã được. Tái dùng
+restore thực tế FIXLAB-10, không restore mới hoặc tạoDB.
+
+Chưa tạo active config/phê duyệt/binding main hoặc bật cờ. Công cụ start có
+guard approval/identity/backup/RAM và không tự dừng host.5107/5127 hiện đã
+dừng; RAM cuối1,13GiB chưa đủ mở website. Giữ40/369/22/1,318 phân công,
+schema/lịch/GPA/đối tác/lịch sử và nghiệm thu hiện tại. Cần chủ dự án duyệt
+Production/HTTPS/03/05/06 và quyết định đối tác/vị trí tham gia riêng.
+Xem [bàn giao có điều kiện, cấu hình, backup và rollback](docs/main-activation-preparation-20261213.md).
+
 ## Sửa tuyển dụng và kiểm thông báo trực tiếp — 13/12/2026
 
 SQL main chỉ đọc xác nhận tin #3/#4 chưa hiện vì đợt #5 mở lúc23:42 ngày13/12

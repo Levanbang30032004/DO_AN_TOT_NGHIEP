@@ -1,5 +1,26 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
+## FIXLAB-10C — chờ xác nhận chuyển sang vận hành có điều kiện
+
+Yêu cầu13/12 cho phép hình thức bàn giao có điều kiện, không đòi nghiệm thu
+lại toàn bộ trước khi trình triển khai. Đã hoàn tất kiểm phát sinh, publish,
+keys/ACL/HTTPS candidate và một [bảng phê duyệt cuối](fixlab10c-deployment-approval.md).
+Chưa nạp Production/đổi host/bật03/05/06 hoặc trust. Sau xác nhận mới chuyển
+đổi, smoke bốn vai trò và cập nhật kết quả thật; không tự nhận đã nghiệm thu,
+không mở FIXLAB-11. Cần đủ RAM, SMTP là giới hạn bàn giao; nghiệp vụ đợt5
+vẫn phụ thuộc lịch/đối tác/vị trí/chỉ tiêu, không tự sửa dữ liệu.
+
+## Chuẩn bị kích hoạt trên laptop — 13/12/2026
+
+Từ811e581: chuẩn bị Production03/05/06, refresh publish và backup đồng bộ
+đã đạt; **chưa kích hoạt, chưa đổi trạng thái nghiệm thu**. Candidate có
+đường dẫn/keys riêng main, giữ4 application keys, binding chưa khởi tạo;
+chứng chỉ localhost mới chưa trust. Chủ dự án đã tự dừng5107 để backup;
+không tự restart hoặc ghi nghiệp vụ main.0 vị trí phân bổ hợp lệ và lịch
+đợt5 là điều kiện độc lập với cờ cấu hình. Tái dùng kết quả FIXLAB-10 và
+restore đã đạt; không chạy lại suite02–10. Đã cập nhật hai README.
+Xem [bàn giao có điều kiện, quyết định cần duyệt và rollback](main-activation-preparation-20261213.md).
+
 <!-- fixlab10-20261210:start -->
 ## FIXLAB-10 — tích hợp và chuẩn bị vận hành — 10/12/2026
 
