@@ -6,7 +6,10 @@ foreach($driveName in @('C','F')){if((Get-PSDrive $driveName).Free -lt 21GB){thr
 if(@(Get-NetTCPConnection -State Listen -LocalPort 5107 -ErrorAction SilentlyContinue).Count){throw '5107 occupied; the owner must stop their host. No process was replaced.'}
 $folder=[IO.Path]::GetFullPath((Join-Path $repoRoot '../../RuntimeMain'))
 $active=Join-Path $folder 'production.active.json';$approvalFile=Join-Path $folder 'owner-activation-approval.json'
-if(-not(Test-Path -LiteralPath $active) -or -not(Test-Path -LiteralPath $approvalFile)){throw 'No separately approved active configuration. Preparation cannot activate itself.'}
+if(-not(Test-Path -LiteralPath $active) -or -not(Test-Path -LiteralPath $approvalFile)){
+ if(-not(Test-Path -LiteralPath (Join-Path $folder 'owner-authorization-received.json'))){throw 'No owner authorization exists. The launcher cannot approve activation.'}
+ & (Join-Path $PSScriptRoot 'activate-main-production.ps1')
+}
 $approval=Get-Content -LiteralPath $approvalFile -Raw -Encoding UTF8|ConvertFrom-Json
 if([string]::IsNullOrWhiteSpace($ApprovalReference)){$ApprovalReference=[string]$approval.Reference}
 if(-not $approval.Approved -or $ApprovalReference.Length -lt 10 -or $approval.Reference -cne $ApprovalReference -or $approval.ConfigurationSha256 -cne (Get-FileHash $active).Hash -or $approval.WindowsIdentity -cne [Security.Principal.WindowsIdentity]::GetCurrent().Name){throw 'Exact owner/config/identity activation approval required.'}

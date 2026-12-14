@@ -1,5 +1,96 @@
 # FIXLAB-10C — xác nhận chuyển sang vận hành có điều kiện
 
+## Trạng thái thực tế sau khi chủ dự án chạy launcher
+
+Đã xác minh active config/owner approval tồn tại và hash khớp. Receipt ghi
+host Production PID23892 sẵn sàng lúc22:46 ngày13/12, đúng publish722 tệp
+(DLL6709DECD…17EC83C), Mode03/05 Production, Stage3/03/05/06/nhắc hạn bật,
+Email Disabled. Chứng chỉ đúng thumbprint đã được trust ở CurrentUser.
+Không còn ở trạng thái chưa tạo active config; các mục bị chặn RAM trước
+đây bên dưới là lịch sử trước lần chủ dự án chạy thành công này.
+
+Lúc22:54–22:55, HTTPS trang chủ/đăng nhập/CSS/JS trả200, chứng chỉ được kiểm
+bình thường, không bypassTLS. URL khu vực bốn vai trò khi chưa đăng nhập
+chuyển về Login đúng quyền. HTTP trên cùng5107 không được phục vụ nên lỗi
+empty response khi người dùng mở bookmarkHTTP cũ; phải dùng
+`https://localhost:5107/Account/Login`.
+
+Lần kiểm22:57 phát hiện **PID23892 đã dừng**, cả5107/5127 trống, HTTPS từ
+chối kết nối. Chưa xác định nguyên nhân dừng, chưa có bằng chứng crash từ
+event ứng dụng đã đọc; không kết luận là OOM hay người dùng đóng terminal.
+RAM lúc đó0,86GiB, dưới1,8GiB trước mở host. Không tự restart khi thiếu guard.
+Receipt22:46 là lịch sử khởi động, không được dùng thay kiểm cổng/process
+hiện tại. Launcher đã in rõ URLHTTPS và yêu cầu giữ terminal mở khi dùng.
+
+**Chưa hoàn tất smoke đăng nhập bốn vai trò thật, kiểm Excel/tệp qua phiên
+Production hoặc đối chiếu toàn bộ SQL sau triển khai.** Các GET công khai
+đạt không thay kết quả authenticated smoke. Giữ cấu hình/keys/binding và dữ
+liệu mới; không quay về kho cũ hoặc tự đánh dấu nghiệm thu/bàn giao hoàn tất.
+
+## Căn cứ phê duyệt đã nhận
+
+Chủ dự án đã xác nhận trực tiếp **phê duyệt kích hoạt FIXLAB-10C theo bảng
+tại commit0926ff89b709511d0e90d6e96a425c8d30d3dc39**. Căn cứ lưu riêng tại
+`RuntimeMain/owner-authorization-received.json`, reference
+`FIXLAB-10C-OWNER-APPROVAL-0926ff89-20261213`; không cần hỏi lại quyền kích hoạt.
+Được chuyển Production/RuntimeMain, trust đúng certificate ở CurrentUser,
+bật Stage3/03/05/06 và nhắc hạn, smoke bốn vai trò, giữ host sau bàn giao.
+Giữ nguyên mọi giới hạn nghiệp vụ, Email Disabled và bàn giao có điều kiện.
+
+**Trạng thái triển khai đang chờ đủ tài nguyên:** HEAD đúng0926ff89, cổng
+5107/5127 trống, C90,36GiB/F42,45GiB, identity đúng; RAM hai lần đo đầu
+chỉ0,96GiB nên chưa đạt guard1,8GiB. Đã yêu cầu chủ dự án giải phóng và
+chưa tạo active config, đổi flag, trust hoặc mở listener. Quyền đã có không
+thay điều kiện an toàn; không đánh dấu triển khai thành công khi chưa chạy.
+
+Các mô tả “chưa phê duyệt” dưới đây là lịch sử lúc trình bảng trước xác nhận
+trên; bằng chứng kiểm trước kích hoạt/khởi động sẽ được bổ sung theo thực tế.
+
+### Lệnh khởi động đã nối bước kích hoạt đầu tiên
+
+Sau khi chủ dự án báo lỗi `No separately approved active configuration`,
+đã bổ sung `scripts/activate-main-production.ps1` vào luồng gọi của
+`start-main-production.ps1`. `KHOI_DONG_WEBSITE.ps1` vẫn là lệnh duy nhất.
+Nếu hai tệp active/approval chưa có, launcher dùng **căn cứ đã lưu từ xác
+nhận thật** để thực hiện bước chuyển đổi; không tạo một phê duyệt mới hoặc
+yêu cầu chủ dự án duyệt lại.
+
+Trước khi tạo tệp, script kiểm RAM1,8GiB/đĩa/cổng/identity/ACL,722 hash,
+checksum/hash checkpoint, SQL41 bảng, tệp và Production preflight/schema/
+keys/school-plan/chứng chỉ. Nếu SQL đã phát sinh và kho còn khớp, tạo backup
+đồng bộ mới trong maintenance đã được chủ dự án cho phép. Nếu kho lệch hoặc
+SQL timeout thì dừng với lỗi đó, không ghi đè kho chuẩn bị hoặc dùng snapshot
+cũ để cho qua. Kiểm đạt mới trust đúng CER, tạo active/approval với hash
+cấu hình và căn cứ chủ dự án; giữ Email Disabled và chỉ bật các cờ được duyệt.
+Lock kích hoạt chống chạy đồng thời; không ghi đè tệp active khác nội dung.
+
+Đã kiểm cú pháp ba script và thử nhánh chặn RAM mới: đo1,27GiB, script
+chặn ở1,26GiB trước mọi thao tác. Tệp active/approval vẫn chưa tồn tại,
+certificate chưa trust,5107/5127 trống. **Chưa có lần kích hoạt thành công
+hoặc smoke test bốn vai trò**; không đổi trạng thái bàn giao thành đã chạy.
+Khi RAM đủ, lệnh một bước sẽ đi tiếp đầy đủ luồng trên, không còn dừng ở
+thông báo thiếu active config dù đã có phê duyệt.
+
+### Điểm dừng an toàn lúc22:17 ngày13/12
+
+RAM mới nhất1,07GiB, chưa đạt1,8GiB. Cổng5107/5127 vẫn trống. Lượt SELECT
+đối chiếu41 bảng trước chuyển đổi đã timeout; chưa có snapshot đầy đủ mới
+để xác nhận checkpoint21:39 còn đồng bộ ở thời điểm kích hoạt. Các SELECT
+nhỏ vẫn hoàn tất; chưa kết luận nguyên nhân timeout là do RAM hoặc SQL Server.
+Không dừng/reconfigure SQL Server hoặc kill session để ép kiểm đạt.
+
+Đã giữ chặn: chưa tạo `production.active.json`/biên nhận active-config,
+chưa đổi Enabled/Approved hiệu lực, trust chứng chỉ hoặc mở website. Chưa
+backup mới, smoke test, gửi nhắc hạn hoặc ghi nghiệp vụ main. Không báo
+triển khai hoàn tất. Bằng chứng `activation-blocked.json` tại thư mục kiểm.
+
+Sau khi RAM đạt guard, chỉ tiếp tục đối chiếu cần thiết; nếu SQL còn timeout
+thì chẩn đoán riêng trước kích hoạt. Nếu có phát sinh SQL/tệp phải backup mới
+trong maintenance đã được xác nhận. Phê duyệt của chủ dự án vẫn còn hiệu lực,
+không yêu cầu duyệt lại. Các credential lịch sử TEST_S2 vừa đối chiếu mang
+nhãn TEST/không thuộc đợt5 nên không dùng để giả kết quả smoke bốn vai trò
+thật; giữ tài khoản và mật khẩu cũ, không reset hoặc tạo thêm để kiểm main.
+
 Ngày13/12/2026, giờ Việt Nam. Từ commit
 `811e58106d2f526dc60a409a2c33721608749332` cùng công cụ chuẩn bị đang ở
 working tree. **Đã chuẩn bị; chưa phê duyệt kích hoạt, chưa nạp Production,

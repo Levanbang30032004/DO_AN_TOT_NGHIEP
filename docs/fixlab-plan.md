@@ -1,5 +1,30 @@
 # Kế hoạch FIXLAB theo góp ý ngày 04/12/2026
 
+## FIXLAB-10C — cập nhật thực tế22:57 ngày13/12
+
+Active/approval đã tạo, chứng chỉ đã trust, publish Production mở thành
+công22:46, Stage3/03/05/06/nhắc hạn bật. HTTPS/đăng nhập/tài nguyên công
+khai đã trả200, dùng https://localhost:5107. Sau đó PID23892 dừng, cổng
+trống và RAM0,86GiB dưới guard nên chưa mở lại; chưa kết luận nguyên nhân.
+Chưa hoàn tất authenticated smoke bốn vai trò/Excel/tệp và đối chiếu sau
+triển khai, không tự nghiệm thu. Xem [trạng thái10C](fixlab10c-deployment-approval.md).
+
+## FIXLAB-10C — phê duyệt đã nhận, triển khai chờ guard
+
+Đã nối bước kích hoạt đầu tiên vào lệnh khởi động: kiểm tài nguyên, bản
+phát hành, checkpoint/SQL/tệp/keys trước khi trust và tạo active/approval
+đúng xác nhận thật. Chưa áp dụng vì RAM mới nhất1,27GiB<1,8GiB; guard đã
+kiểm và không hạ. Không coi việc sửa launcher là đã triển khai hoặc smoke.
+
+Chủ dự án đã duyệt kích hoạt theo bảng tại0926ff89. Phạm vi Production/
+RuntimeMain/HTTPS localhost5107, Stage3/03/05/06/nhắc hạn và giữ host sau
+bàn giao đã có quyền, không xin lại. Lần đo trước chuyển RAM0,96GiB chưa
+đạt1,8GiB, nên chưa bật/trust/mở; tiếp tục đúng điểm sau khi đủ tài nguyên.
+Lúc22:17 còn1,07GiB và đối chiếu snapshot SQL timeout; chưa xác minh được
+checkpoint ở thời điểm chuyển đổi, không dùng kết quả cũ để vượt điều kiện.
+Giữ các giới hạn nghiệp vụ, Email Disabled và trạng thái bàn giao có điều
+kiện, không tự nghiệm thu toàn bộ. Xem [bàn giao10C](fixlab10c-deployment-approval.md).
+
 ## FIXLAB-10C — chờ xác nhận chuyển sang vận hành có điều kiện
 
 Yêu cầu13/12 cho phép hình thức bàn giao có điều kiện, không đòi nghiệm thu

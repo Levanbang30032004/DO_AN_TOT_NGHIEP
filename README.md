@@ -1,5 +1,35 @@
 # Đồ án tốt nghiệp — Lê Văn Bằng
 
+## FIXLAB-10C — đã tạo cấu hình Production; phiên chạy hiện dừng
+
+Chủ dự án chạy launcher thành công lúc22:46 ngày13/12: active/approval hash
+khớp, đúng publish, chứng chỉ đã trust; Stage3/03/05/06/nhắc hạn bật,
+Email Disabled. HTTPS/Login/CSS/JS200, anonymous bốn khu vực về Login.
+Phải dùng **https://localhost:5107**, HTTP cùng cổng không được phục vụ.
+Lần kiểm22:57 PID23892 không còn, cổng trống, RAM0,86GiB; không tự restart
+dưới guard1,8GiB, chưa kết luận nguyên nhân dừng. Khởi động lại bằng
+`KHOI_DONG_WEBSITE.ps1` khi đủ RAM và giữ terminal mở. Chưa hoàn tất smoke
+đăng nhập bốn vai trò/Excel/tệp hoặc toàn bộ đối chiếu sau triển khai;
+không coi receipt cũ là host đang chạy. Xem [trạng thái10C](docs/fixlab10c-deployment-approval.md).
+
+## FIXLAB-10C — đã được phê duyệt, chờ đủ guard để chuyển đổi
+
+Đã sửa bước đầu của lệnh khởi động: nếu chưa có active config/approval,
+`start-main-production.ps1` gọi `activate-main-production.ps1` để kiểm đủ
+điều kiện và tạo từ phê duyệt thật đã lưu. Không còn yêu cầu chuẩn bị active
+thủ công. Guard RAM mới đã kiểm: đo1,27GiB và chặn trước tạo tệp/trust/mở.
+Chưa kích hoạt thành công hoặc smoke bốn vai trò; tiếp tục khi đạt1,8GiB.
+
+Chủ dự án đã phê duyệt theo bảng tại0926ff89: Production/RuntimeMain/HTTPS
+localhost5107, Stage3/03/05/06, certificate CurrentUser và nhắc hạn; giữ
+Email Disabled và host chạy sau bàn giao. Không cần xin lại quyền. Lần kiểm
+trước chuyển RAM0,96GiB dưới guard1,8GiB; chưa tạo active config/trust/bật
+workflow hoặc mở host. Đĩa/cổng/identity đạt. Lúc22:17 RAM1,07GiB vẫn thiếu;
+đối chiếu đầy đủ SQL timeout nên chưa xác nhận checkpoint còn đồng bộ ở
+thời điểm chuyển đổi. Giữ chặn, không kích hoạt dựa trên bằng chứng cũ.
+Không tự ghi nhận nghiệm thu toàn bộ. Chi tiết/căn cứ tại
+[bàn giao10C](docs/fixlab10c-deployment-approval.md).
+
 ## FIXLAB-10C — chờ phê duyệt chuyển sang vận hành có điều kiện
 
 Từ811e581, đã chốt một [bảng xác nhận triển khai](docs/fixlab10c-deployment-approval.md).

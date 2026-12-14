@@ -2,6 +2,14 @@
 
 ## FIXLAB-10C — bàn giao có điều kiện ngày13/12/2026
 
+Đã có phê duyệt kích hoạt từ chủ dự án theo commit0926ff89, không xin lại:
+Production/RuntimeMain/HTTPS localhost5107, main và identity hiện tại,
+Stage3/03/05/06/nhắc hạn; trust đúng certificate CurrentUser sau đủ guard.
+Giữ Email Disabled, không chốt nghiệp vụ/gửi bù tin3/4/đổi dữ liệu hoặc
+nghiệm thu toàn bộ. Sau chuyển đổi kiểm bốn vai trò và giữ host hoạt động.
+Nếu RAM<1,8GiB hoặc điều kiện an toàn khác chưa đạt phải dừng trước bật.
+Các mục chờ duyệt phía dưới là lịch sử trước xác nhận mới này.
+
 Được chuẩn bị triển khai Production trên laptop hiện tại với RuntimeMain,
 keys/identity/main hiện có; không tự đánh dấu nghiệm thu toàn bộ. Chủ dự án
 yêu cầu một bảng phê duyệt cuối, chờ xác nhận trước đổi host5107 hoặc bật
