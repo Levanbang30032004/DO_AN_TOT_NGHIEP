@@ -35,8 +35,14 @@ public sealed class StudentExcelService
         if (lastColumn is not (LegacyColumnCount or CreditsColumn))
             throw new InvalidDataException("Dùng đúng 5 cột của mẫu cũ hoặc 7 cột của mẫu mới.");
         for (var column = 1; column <= lastColumn; column++)
-            if (sheet.Cell(1, column).HasFormula || sheet.Cell(1, column).GetString().Trim() != Headers[column - 1])
+        {
+            var cell = sheet.Cell(1, column);
+            // Chấp nhận tên cột đã phát hành ở mẫu 7 cột trước khi chuẩn hóa.
+            var header = cell.HasFormula ? "" : cell.GetString().Trim();
+            var previousCreditsHeader = column == CreditsColumn && header == "Tín chỉ tích lũy";
+            if (header != Headers[column - 1] && !previousCreditsHeader)
                 throw new InvalidDataException($"Sai tiêu đề ở cột {column}. Tên cột cần là {Headers[column - 1]}.");
+        }
         var lastRow = sheet.LastRowUsed(XLCellsUsedOptions.Contents)?.RowNumber() ?? 1;
         if (lastRow > MaxRows + 1) throw new InvalidDataException($"Mỗi file tối đa {MaxRows} dòng dữ liệu, từ dòng 2 đến {MaxRows + 1}.");
         var rows = new List<StudentImportInput>();
