@@ -1,3 +1,28 @@
+# Chỉ dẫn đọc hiện hành — CLEANUP-01, ngày15/12/2026
+
+Phần dưới giữ nguyên toàn bộ hướng dẫn và quyết định gốc. Khi gặp trạng thái
+lịch sử mâu thuẫn, áp dụng xác nhận mới hơn của chủ dự án trong cùng phạm vi;
+không dùng phê duyệt DDL hoặc câu chờ phê duyệt cũ để mở rộng quyền hiện tại.
+
+- Đọc [README](README.md), [mục lục](docs/INDEX.md),
+  [nghiệp vụ](docs/business-rules.md) và [PROJECT_MAP](PROJECT_MAP.md).
+- FIXLAB-10C đã được phê duyệt Production/RuntimeMain/HTTPS5107,
+  Stage3/03/05/06/nhắc hạn, Email Disabled; không hỏi lại quyền này.
+  Bàn giao có điều kiện, không tự ghi nghiệm thu toàn bộ. Khởi động vẫn phải
+  đạt guard RAM1,8GiB/đĩa/identity/SQL/keys/checkpoint/receipt.
+- Giữ40 bảng/369 cột/22 trigger/1 sequence, sysdiagrams,318 phân công và dữ
+  liệu mới phát sinh. Không schema/migration/reset DB hoặc fixture trên main.
+- Giữ GPA-01, nguyện vọng1–N và phân bổ từng lượt NV/GPA/mã/ID. Hai học phần
+  công bố riêng; GV-08 ngoài luồng thường, giữ mã/endpoint/dữ liệu lịch sử.
+- Với CLEANUP-01: chỉ sửa tài liệu đã đối chiếu an toàn; không thay mã website,
+  giao diện, route/API, quyền, dependency, script, binary, cấu hình, tệp hoặc
+  dữ liệu nghiệp vụ. Chưa rõ phụ thuộc thì giữ. Không tự restart5107.
+- Chỉ kiểm phần ảnh hưởng; không sửa receipt/hash/guard hoặc chạy lại toàn bộ
+  FIXLAB đã đạt. Không tự stage/commit/push. Xem
+  [phạm vi và kết quả CLEANUP](docs/cleanup01-handover.md).
+
+---
+
 # Hướng dẫn kỹ thuật ASP.NET Core MVC
 
 ## FIXLAB-10C — bàn giao có điều kiện ngày13/12/2026

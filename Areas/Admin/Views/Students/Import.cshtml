@@ -5,7 +5,12 @@
 <section class="x_panel"><div class="x_title"><h2>1. Tải danh sách và kiểm tra</h2><div class="clearfix"></div></div><div class="x_content">
     <div asp-validation-summary="All" class="account-errors" role="alert"></div>
     <p><a class="btn btn-default" asp-action="Template"><i class="fa fa-download" aria-hidden="true"></i> Tải tệp Excel mẫu</a></p>
-    <p>Điền trang tính đầu tiên theo 5 cột: <strong>MaSinhVien, HoTen, Email, Lop, SoDienThoai</strong>. Điện thoại có thể bỏ trống. Cột Lop dùng đúng tên lớp trong trang tính DanhSachLop của file mẫu.</p>
+    <p>Điền trang tính SinhVien theo mẫu. Hai cột cuối là <strong>GPA</strong> và <strong>TinChiTichLuy</strong>. Hệ thống vẫn đọc mẫu cũ có 5 cột. Dùng tên lớp từ trang tính DanhSachLop.</p>
+    <ul>
+        <li>GPA từ 0 đến 4, tối đa hai chữ số thập phân. Có thể nhập 3.25 hoặc 3,25. Bỏ trống nếu chưa có GPA.</li>
+        <li>Tín chỉ tích lũy là số nguyên không âm. Bỏ trống sẽ dùng mặc định 0.</li>
+        <li>Dòng trùng mã sinh viên hoặc email sẽ bị bỏ qua. Hồ sơ hiện có được giữ nguyên.</li>
+    </ul>
     <p class="management-hint">Tối đa 10.000 dòng mỗi đợt, tệp .xlsx không quá 10 MB; danh sách lớn hơn có thể chia nhiều đợt. Giữ mã sinh viên và điện thoại ở định dạng văn bản (Text) để không mất số 0 đầu. Không dùng công thức trong các ô nhập.</p>
     <form method="post" asp-action="Preview" enctype="multipart/form-data">
         <div class="account-field"><label for="file">Tệp danh sách sinh viên (.xlsx)</label><input type="file" id="file" name="file" accept=".xlsx" required /></div>
@@ -16,15 +21,22 @@
 {
     <section class="x_panel"><div class="x_title"><h2>@(Model.Saved ? "Kết quả nhập danh sách" : "2. Xem trước và xác nhận")</h2><div class="clearfix"></div></div><div class="x_content">
         @if (Model.Saved) { <div class="alert alert-success" role="status">Đã lưu @savedCount sinh viên; bỏ qua @(Model.Rows.Count - savedCount) dòng lỗi. @(Model.HandoverId is null ? "Chưa có tài khoản mới cần bàn giao." : "Tải Excel bàn giao để nhận danh sách tài khoản và mật khẩu ban đầu riêng.")</div> }
-        else { <p><strong>@validCount dòng hợp lệ</strong> · @(Model.Rows.Count - validCount) dòng lỗi · Chưa lưu dữ liệu. Bản xem trước có hạn 15 phút.</p> }
+        else { <p>Chưa lưu dữ liệu. Bản xem trước có hạn 15 phút.</p> }
+        <p><strong>@Model.Rows.Count dòng</strong> · @validCount hợp lệ · @(Model.Rows.Count - validCount) lỗi · @Model.Rows.Count(r => r.MissingGpa) chưa có GPA · @Model.Rows.Count(r => r.BelowGpa) GPA dưới 2</p>
         @if (Model.HandoverId is not null) { <partial name="_HandoverDownload" model="Model.HandoverId" /> }
-        <div class="table-responsive"><table class="table admin-table"><thead><tr><th scope="col">Dòng Excel</th><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Lớp</th><th scope="col">Điện thoại</th><th scope="col">Kết quả kiểm tra</th></tr></thead><tbody>
+        <div class="table-responsive"><table class="table admin-table"><thead><tr><th scope="col">Dòng Excel</th><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Lớp</th><th scope="col">Điện thoại</th><th scope="col">GPA / 4</th><th scope="col">Tín chỉ tích lũy</th><th scope="col">Kết quả kiểm tra</th></tr></thead><tbody>
         @foreach (var row in Model.Rows)
         {
             <tr><td>@row.Input.RowNumber</td><td>@row.Input.StudentCode</td><td>@row.Input.FullName</td><td>@row.Input.Email</td><td>@row.Input.ClassName</td><td>@row.Input.PhoneNumber</td>
-                <td>@if (!row.Valid) { <ul>@foreach (var error in row.Errors) { <li class="text-danger">@error</li> }</ul> }
+                <td>@(row.Gpa?.ToString("0.00") ?? (row.MissingGpa ? "Chưa có" : "—"))</td>
+                <td>@(row.AccumulatedCredits?.ToString() ?? "—")</td>
+                <td>@if (!row.Valid) { <span class="label label-danger">Lỗi</span><ul>@foreach (var error in row.Errors) { <li class="text-danger">@error</li> }</ul> }
                     else if (row.UserId is not null) { <span class="label label-success">Đã lưu</span> }
                     else { <span class="label label-success">Hợp lệ</span> }
+                    @if (row.Valid && (row.MissingGpa || row.BelowGpa))
+                    {
+                        <p class="text-warning"><strong>Cảnh báo</strong> · @(row.MissingGpa ? "Chưa có GPA" : "GPA dưới 2"). Vẫn có thể cấp tài khoản.</p>
+                    }
                 </td></tr>
         }
         </tbody></table></div>

@@ -10,7 +10,11 @@
             <div class="account-field"><label asp-for="StudentCode">Mã sinh viên</label><input asp-for="StudentCode" class="form-control" maxlength="20" required /><span asp-validation-for="StudentCode"></span></div>
             <div class="account-field"><label asp-for="ClassId">Lớp</label><select asp-for="ClassId" class="form-control" required><option value="">Chọn lớp</option>@foreach (var c in Model.Classes) { <option value="@c.Id">@c.Label</option> }</select><span asp-validation-for="ClassId"></span></div>
         </div>
-        <p class="management-hint">Sau khi lưu, Admin tải Excel một lần chứa email và mật khẩu ban đầu riêng. Sinh viên đăng nhập sử dụng ngay và có thể tự đổi mật khẩu khi muốn. GPA và tín chỉ được Admin cập nhật sau khi đối chiếu.</p>
+        <div class="management-grid">
+            <div class="account-field"><label asp-for="GpaText">GPA thang 4</label><input asp-for="GpaText" inputmode="decimal" maxlength="64" class="form-control" placeholder="Ví dụ 3,25" /><span asp-validation-for="GpaText"></span></div>
+            <div class="account-field"><label asp-for="AccumulatedCreditsText">Tín chỉ tích lũy</label><input asp-for="AccumulatedCreditsText" inputmode="numeric" maxlength="64" class="form-control" /><span asp-validation-for="AccumulatedCreditsText"></span></div>
+        </div>
+        <p class="management-hint">GPA có thể bỏ trống. Tín chỉ tích lũy bỏ trống sẽ lưu 0. Sau khi tạo tài khoản, tải Excel bàn giao một lần để nhận mật khẩu ban đầu.</p>
         <button class="btn btn-success" type="submit" disabled="@(Model.Classes.Count == 0)">Thêm sinh viên</button>
         @if (Model.Classes.Count == 0) { <p class="account-errors">Cần thêm lớp trong Danh mục đào tạo trước khi cấp tài khoản sinh viên.</p> }
     </form>

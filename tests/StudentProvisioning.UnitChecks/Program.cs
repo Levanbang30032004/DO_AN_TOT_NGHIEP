@@ -15,6 +15,9 @@ static void Check(bool value, string message)
     Console.WriteLine("PASS: " + message);
 }
 
+await StudentAcademicImportChecks.RunAsync(Check);
+if (args.SequenceEqual(["--academic-input-only"])) return;
+
 var passwords = Enumerable.Range(0, 10_000).Select(_ => TemporaryStudentPassword.Generate()).ToArray();
 Check(passwords.Distinct().Count() == 10_000, "10,000 generated temporary passwords are distinct");
 Check(passwords.All(p => p.Length == 16 && p.Any(char.IsUpper) && p.Any(char.IsLower) && p.Any(char.IsDigit) && p.Any(c => !char.IsLetterOrDigit(c))),
@@ -93,6 +96,11 @@ Check(store.Take(1, "invalid") is null, "Malformed handover identifiers are reje
 var restartId = store.Save(1, handover!);
 using var restarted = new StudentHandoverStore(protection, clock);
 Check(restarted.Take(1, restartId) is null, "An application restart does not expose or recover old handover data");
+if (args.SequenceEqual(["--no-database"]))
+{
+    Console.WriteLine("Provisioning checks without database writes passed.");
+    return;
+}
 await ProvisioningInMemoryChecks.RunAsync(Check);
 Console.WriteLine("All provisioning checks passed. Only in-memory SQLite was used; no SQL Server or email service was accessed.");
 

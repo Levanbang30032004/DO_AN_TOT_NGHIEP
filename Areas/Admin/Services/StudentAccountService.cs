@@ -27,10 +27,11 @@ public sealed class StudentAccountService(DoAnDbContext db, IPasswordHasher<User
         var students = await query.OrderBy(s => s.StudentCode).Skip((page - 1) * 20).Take(20)
             .Select(s => new { s.StudentId, s.StudentCode, s.Class.ClassName,
                 s.Class.Major.MajorName, s.Class.Major.Department.DepartmentName, s.StudentNavigation.FullName,
-                s.StudentNavigation.Email, s.StudentNavigation.IsActive, s.StudentNavigation.PasswordHash,
+                s.StudentNavigation.Email, s.StudentNavigation.IsActive, s.StudentNavigation.PasswordHash, s.Gpa, s.AccumulatedCredits,
                 HasRole = s.StudentNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student) }).ToListAsync();
         return new(students.Select(s => new StudentAccountRow(s.StudentId, s.StudentCode, s.FullName, s.Email,
-            s.ClassName, s.MajorName, s.DepartmentName, s.IsActive, s.HasRole, AccountClaims.Version(s.PasswordHash))).ToArray(), search, classId,
+            s.ClassName, s.MajorName, s.DepartmentName, s.IsActive, s.HasRole, AccountClaims.Version(s.PasswordHash),
+            s.Gpa, s.AccumulatedCredits)).ToArray(), search, classId,
             await ClassesAsync(), page, count);
     }
 
@@ -72,7 +73,8 @@ public sealed class StudentAccountService(DoAnDbContext db, IPasswordHasher<User
             if (usedCodes.Contains(row.StudentCode)) errors.Add("Mã sinh viên đã tồn tại trong hệ thống.");
             if (duplicateEmails.Contains(row.Email)) errors.Add("Email trùng với dòng khác trong file.");
             if (duplicateCodes.Contains(row.StudentCode)) errors.Add("Mã sinh viên trùng với dòng khác trong file.");
-            result.Add(new(row, classId > 0 ? classId : null, errors.Distinct().ToArray()));
+            var (gpa, credits) = StudentAcademicInput.Validate(row, errors);
+            result.Add(new(row, classId > 0 ? classId : null, errors.Distinct().ToArray(), Gpa: gpa, AccumulatedCredits: credits));
         }
         return result;
     }
@@ -80,7 +82,8 @@ public sealed class StudentAccountService(DoAnDbContext db, IPasswordHasher<User
     public async Task<StudentProvisionResult> CreateAsync(CreateStudentForm form, int actor)
     {
         var className = await db.Classes.Where(c => c.ClassId == form.ClassId).Select(c => c.ClassName).SingleOrDefaultAsync();
-        return await SaveAsync([new(1, form.StudentCode, form.FullName, form.Email, className ?? "", form.PhoneNumber)], actor);
+        return await SaveAsync([new(1, form.StudentCode, form.FullName, form.Email, className ?? "", form.PhoneNumber,
+            GpaText: form.GpaText, AccumulatedCreditsText: form.AccumulatedCreditsText)], actor);
     }
 
     public async Task<StudentProvisionResult> SaveAsync(IReadOnlyList<StudentImportInput> inputs, int actor)
@@ -109,7 +112,7 @@ public sealed class StudentAccountService(DoAnDbContext db, IPasswordHasher<User
                 credentials.Add(new(row.Input.StudentCode, user.FullName, user.Email, row.Input.ClassName, password));
                 user.UserRoles.Add(new UserRole { RoleId = role.RoleId, AssignedAt = DateTime.UtcNow });
                 user.Student = new Student { StudentCode = row.Input.StudentCode, ClassId = row.ClassId!.Value,
-                    Gpa = null, AccumulatedCredits = 0 };
+                    Gpa = row.Gpa, AccumulatedCredits = row.AccumulatedCredits!.Value };
                 db.Users.Add(user);
                 users.Add(i, user);
             }
