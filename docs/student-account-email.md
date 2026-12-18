@@ -23,6 +23,8 @@ Cấu hình tại môi trường triển khai đã được duyệt với `Email
 
 Cần `Account__PublicBaseUrl` trỏ đến HTTPS mà sinh viên truy cập được. Chỉ bật `StudentAccountEmail__Enabled` sau khi đã bố trí kho tệp/keys riêng tư, cấu hình chính thức được duyệt và hiệu chỉnh tốc độ theo hạn mức tài khoản. Website chỉ chạy localhost trên laptop không cung cấp đường dẫn thiết lập từ thiết bị của sinh viên.
 
+Launcher Production ưu tiên các khóa trong `RuntimeMain/production.active.json` so với biến môi trường cùng tên. Nếu cấu hình được duyệt hiện đặt `Email.Provider=Disabled`, cần duyệt lại cấu hình active khi chuyển sang `Smtp` và khi thay địa chỉ HTTPS. Giữ mật khẩu SMTP ngoài tệp cấu hình được commit. Nhập bí mật trực tiếp vào cơ chế lưu bí mật trên máy chạy website, không đưa vào lệnh có giá trị rõ hoặc gửi qua chat.
+
 ## Đối chiếu triển khai
 
 | Phần | Tệp chính |
@@ -40,8 +42,8 @@ Cần `Account__PublicBaseUrl` trỏ đến HTTPS mà sinh viên truy cập đư
 | SMTP và lỗi | Đạt. Một thư MIME thực đi qua listener SMTP giả loopback, có một người nhận và cả HTML/văn bản. Mô phỏng từ chối vĩnh viễn, lỗi tạm thời và trạng thái bị gián đoạn. |
 | Token và tài khoản | Đạt. Kiểm token bị sửa, hết hạn sau 30 phút, sử dụng lại, token cũ sau thử lại, cập nhật mật khẩu và đăng nhập. Mật khẩu trước đó không đăng nhập được. |
 | Bàn giao và dữ liệu | Đạt trên fixture. Excel tải được, hồ sơ cũ và số bản ghi thực tập/nhóm khóa luận được giữ. |
-| Khôi phục và log | Đã mô phỏng trạng thái `Sending` sót lại khi worker nhận quyền gửi. Chưa kiểm restart cưỡng bức trên SQL Server thật. Các đường ứng dụng chỉ log loại lỗi/trạng thái và không gửi token qua URL HTTP. |
+| Khôi phục và log | Hai tiến trình Release dùng chung kho mã hóa trong lượt thử trên SQL Server tổng hợp `DO_AN_STAGE1_TEST_STAGE3_20261128`. Sau khi tiến trình đầu dừng ngay tại bước SMTP giả đã tiếp nhận, tiến trình sau xử lý đúng một lượt đang chờ và giữ lượt gián đoạn ở trạng thái chưa xác nhận. Hai tài khoản giả mới giữ nguyên. Các đường ứng dụng chỉ log loại lỗi/trạng thái. Token không đi qua URL HTTP. |
 
-Build Debug đạt 0 lỗi và 0 cảnh báo. Bộ kiểm hồi quy chạy trên TestServer và SQLite RAM, không dùng database Development hiện có hoặc Production.
+Build Debug và Release đạt 0 lỗi và 0 cảnh báo. 35 ca kiểm email và 67 ca hồi quy cấp tài khoản chạy trên TestServer hoặc SQLite RAM. Lượt thử khởi động lại dùng đúng database SQL tổng hợp nêu trên với hai tài khoản giả mới. Các bộ kiểm không dùng database Production.
 
 Chrome đã kiểm xác nhận gửi, thư của đúng người nhận, thiết lập mật khẩu, đăng nhập và trạng thái Admin ở 1440 px. Trang trạng thái không tràn chiều ngang toàn trang tại 390 px. Phiên `--browser-host` chỉ mở cổng loopback `5127`. Khi dùng fixture này, mở `/__synthetic-mailbox` để xem thư giả mới nhất. Thêm `?to=<địa chỉ .invalid vừa tạo>` để xem riêng thư của một sinh viên. Hộp thư này thuộc công cụ kiểm thử và không có trong ứng dụng Production.

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Net.Mail;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using DoAnTotNghiep.Areas.Admin.Services;
@@ -21,6 +22,11 @@ internal static class Entry
 {
     public static async Task Main(string[] args)
     {
+        if (args.Length == 3 && args[0] == "--sql-restart-fixture")
+        {
+            await SqlRestartCheck.RunAsync(args[1], args[2]);
+            return;
+        }
         using var fixture = new TestApp();
         fixture.AdditionalConfiguration["Stage3:Enabled"] = "false";
         fixture.AdditionalConfiguration["Internship:Preferences:Enabled"] = "false";
@@ -117,7 +123,7 @@ internal static class Entry
         var setup = "/Account/SetStudentAccountPassword";
         using var recipientClient = Client();
         checks.That((await recipientClient.GetAsync(setup)).IsSuccessStatusCode, "Public setup page renders without consuming link");
-        const string newPassword = "Student_Email_Setup_26!";
+        var newPassword = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)) + "Aa1!";
         checks.That(!Checks.Redirect(await Set(rejectedToken)), "Old link is invalid after retry");
         checks.That(!Checks.Redirect(await Set((token[0] == 'A' ? "B" : "A") + token[1..])), "Tampered token is rejected");
         checks.That(Checks.Redirect(await Set(token)), "Valid link sets password");

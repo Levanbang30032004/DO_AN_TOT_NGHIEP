@@ -1,11 +1,15 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { randomBytes } = require('node:crypto');
 const { chromium } = require('playwright');
 
 const root = 'http://localhost:5127';
 const results = process.argv[2];
 if (!results) throw new Error('Supply an evidence folder.');
+const fixturePassword = process.env.STUDENT_MAIL_FIXTURE_PASSWORD;
+if (!fixturePassword) throw new Error('Supply the synthetic fixture password locally.');
+const setupPassword = randomBytes(24).toString('base64url') + 'Aa1!';
 fs.mkdirSync(results, { recursive: true });
 
 async function main() {
@@ -16,7 +20,7 @@ async function main() {
         admin.on('pageerror', error => errors.push(error.name));
         await admin.goto(root + '/Account/Login');
         await admin.locator('#Email').fill('admin@example.invalid');
-        await admin.locator('#Password').fill('Stage1_Checks_2026!');
+        await admin.locator('#Password').fill(fixturePassword);
         await admin.locator('button[type="submit"]').click();
         await admin.waitForURL(url => url.pathname.startsWith('/Admin'));
         await admin.goto(root + '/Admin/Students/Create');
@@ -44,12 +48,12 @@ async function main() {
         await student.getByText('browser.student@example.invalid').waitFor();
         await student.screenshot({ path: path.join(results, 'email-smtp-gia-lap.png'), fullPage: true });
         await student.getByRole('link', { name: 'Thiết lập mật khẩu' }).click();
-        await student.locator('#NewPassword').fill('Synthetic_Setup_26!');
-        await student.locator('#ConfirmPassword').fill('Synthetic_Setup_26!');
+        await student.locator('#NewPassword').fill(setupPassword);
+        await student.locator('#ConfirmPassword').fill(setupPassword);
         await student.getByRole('button', { name: 'Lưu mật khẩu' }).click();
         await student.waitForURL('**/Account/Login');
         await student.locator('#Email').fill('browser.student@example.invalid');
-        await student.locator('#Password').fill('Synthetic_Setup_26!');
+        await student.locator('#Password').fill(setupPassword);
         await student.locator('button[type="submit"]').click();
         await student.waitForURL(url => url.pathname.startsWith('/Student'));
 
