@@ -2,6 +2,7 @@ using DoAnTotNghiep.Areas.Admin.Services;
 using DoAnTotNghiep.Areas.Admin.ViewModels;
 using DoAnTotNghiep.Features.Shared.Services;
 using DoAnTotNghiep.Security;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -11,11 +12,15 @@ namespace DoAnTotNghiep.Areas.Admin.Controllers;
 
 [Area("Admin"), Authorize(Roles = AppRoles.Admin), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class StudentsController(StudentAccountService service, StudentExcelService excel,
-    StudentImportStore previews, StudentHandoverStore handovers, ILogger<StudentsController> logger) : Controller
+    StudentImportStore previews, StudentHandoverStore handovers, StudentAccountMailService mail,
+    StudentAccountMailStore mailStore, ILogger<StudentsController> logger) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index(string? search, int? classId, int page = 1) =>
-        View(await service.ListAsync(search, classId, page));
+    public async Task<IActionResult> Index(string? search, int? classId, int page = 1)
+    {
+        ViewData["StudentEmailHistory"] = mailStore.Configured;
+        return View(await service.ListAsync(search, classId, page));
+    }
 
     [HttpGet]
     public async Task<IActionResult> Create()
@@ -33,7 +38,8 @@ public class StudentsController(StudentAccountService service, StudentExcelServi
             {
                 var result = await service.CreateAsync(form, User.UserId());
                 var row = result.Rows.Single();
-                if (row.UserId is int id && result.HandoverId is not null) return CreatedView(new(id, row.Input.FullName, row.Input.Email, result.HandoverId));
+                if (row.UserId is int id && result.HandoverId is not null)
+                    return CreatedView(new(id, row.Input.FullName, row.Input.Email, result.HandoverId, OfferMail(result)));
                 foreach (var error in row.Errors) ModelState.AddModelError("", error);
             }
             catch (Exception ex) when (IsExpected(ex)) { AddError(ex); }
@@ -81,7 +87,8 @@ public class StudentsController(StudentAccountService service, StudentExcelServi
             {
                 var result = await service.SaveAsync(inputs, User.UserId());
                 Response.Headers["Referrer-Policy"] = "no-referrer";
-                return View("Import", new StudentImportModel(result.Rows, Saved: true, HandoverId: result.HandoverId));
+                return View("Import", new StudentImportModel(result.Rows, Saved: true, HandoverId: result.HandoverId,
+                    MailBatchId: OfferMail(result)));
             }
             catch (Exception ex) when (IsExpected(ex)) { AddError(ex); }
         }
@@ -122,6 +129,17 @@ public class StudentsController(StudentAccountService service, StudentExcelServi
     {
         Response.Headers["Referrer-Policy"] = "no-referrer";
         return View("Created", result);
+    }
+
+    private Guid? OfferMail(StudentProvisionResult result)
+    {
+        try { return mail.Offer(User.UserId(), result.NewAccounts); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException or InvalidOperationException)
+        {
+            logger.LogWarning("Không tạo được lượt gửi email sau khi cấp tài khoản ({ErrorType}).", e.GetType().Name);
+            ViewData["StudentEmailNotice"] = "Tài khoản đã được tạo. Chưa mở được lượt gửi email. Bạn vẫn có thể tải Excel bàn giao.";
+            return null;
+        }
     }
     private static bool IsExpected(Exception ex) => ex is SqlException or DbUpdateException or InvalidOperationException;
     private void AddError(Exception ex)

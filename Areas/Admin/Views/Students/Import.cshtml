@@ -24,6 +24,11 @@
         else { <p>Chưa lưu dữ liệu. Bản xem trước có hạn 15 phút.</p> }
         <p><strong>@Model.Rows.Count dòng</strong> · @validCount hợp lệ · @(Model.Rows.Count - validCount) lỗi · @Model.Rows.Count(r => r.MissingGpa) chưa có GPA · @Model.Rows.Count(r => r.BelowGpa) GPA dưới 2</p>
         @if (Model.HandoverId is not null) { <partial name="_HandoverDownload" model="Model.HandoverId" /> }
+        @if (Model.MailBatchId is Guid mailBatchId)
+        {
+            <p><a class="btn btn-success" asp-controller="StudentAccountEmails" asp-action="Details" asp-route-id="@mailBatchId">Gửi email cấp tài khoản</a></p>
+        }
+        @if (ViewData["StudentEmailNotice"] is string notice) { <p class="alert alert-info">@notice</p> }
         <div class="table-responsive"><table class="table admin-table"><thead><tr><th scope="col">Dòng Excel</th><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th><th scope="col">Email</th><th scope="col">Lớp</th><th scope="col">Điện thoại</th><th scope="col">GPA / 4</th><th scope="col">Tín chỉ tích lũy</th><th scope="col">Kết quả kiểm tra</th></tr></thead><tbody>
         @foreach (var row in Model.Rows)
         {

@@ -28,9 +28,11 @@ public sealed record StudentImportRow(StudentImportInput Input, int? ClassId, IR
     public bool MissingGpa => !Input.GpaHasFormula && string.IsNullOrWhiteSpace(Input.GpaText);
     public bool BelowGpa => Gpa is < DoAnTotNghiep.Features.Shared.Services.CourseEnrollmentEligibility.RequiredGpa;
 }
-public sealed record StudentImportModel(IReadOnlyList<StudentImportRow> Rows, string? PreviewId = null, bool Saved = false, string? HandoverId = null);
-public sealed record StudentProvisionResult(IReadOnlyList<StudentImportRow> Rows, string? HandoverId);
-public sealed record StudentCreatedModel(int UserId, string FullName, string Email, string HandoverId);
+public sealed record StudentImportModel(IReadOnlyList<StudentImportRow> Rows, string? PreviewId = null, bool Saved = false,
+    string? HandoverId = null, Guid? MailBatchId = null);
+public sealed record StudentProvisionResult(IReadOnlyList<StudentImportRow> Rows, string? HandoverId,
+    Services.StudentMailRecipient[]? NewAccounts = null);
+public sealed record StudentCreatedModel(int UserId, string FullName, string Email, string HandoverId, Guid? MailBatchId = null);
 public sealed record StudentAccountRow(int Id, string Code, string FullName, string Email,
     string ClassName, string MajorName, string DepartmentName, bool Active, bool HasStudentRole, string PasswordVersion,
     decimal? Gpa, int AccumulatedCredits);

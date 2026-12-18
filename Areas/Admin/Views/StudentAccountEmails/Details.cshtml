@@ -1,0 +1,113 @@
+@using DoAnTotNghiep.Areas.Admin.Services
+@using DoAnTotNghiep.Areas.Admin.ViewModels
+@model StudentMailDetails
+@{
+    ViewData["Title"] = "Email cấp tài khoản sinh viên";
+    var failed = Model.Counts.GetValueOrDefault(StudentMailStatus.Failed);
+}
+<div class="admin-page-heading">
+    <div><p class="page-eyebrow">BÀN GIAO TÀI KHOẢN</p><h1>Email cấp tài khoản sinh viên</h1><p>Chỉ những sinh viên được tạo thành công trong lượt này mới xuất hiện ở đây.</p></div>
+    <a class="btn btn-default" asp-controller="Students" asp-action="Index">← Danh sách sinh viên</a>
+</div>
+@if (TempData["StudentEmailResult"] is string message)
+{
+    <div class="alert alert-info" role="status">@message</div>
+}
+<section class="x_panel"><div class="x_content">
+    <p><strong>@Model.Total</strong> tài khoản mới · <strong>@Model.PasswordsSet</strong> đã thiết lập mật khẩu qua liên kết</p>
+    <p>
+    @foreach (var status in Enum.GetValues<StudentMailStatus>())
+    {
+        <span class="label label-default">@StudentMailDetails.Label(status) · @Model.Counts.GetValueOrDefault(status)</span>
+    }
+    </p>
+    <p class="management-hint">SMTP đã tiếp nhận nghĩa là máy chủ email đã nhận yêu cầu chuyển thư. Thư chưa xác nhận sẽ không tự gửi lại để tránh gửi trùng.</p>
+    @if (!Model.CanSend)
+    {
+        <div class="alert alert-info">Lượt này đã hết hạn gửi hoặc dịch vụ email chưa sẵn sàng. Bạn có thể xem lại trạng thái bên dưới.</div>
+    }
+    else if (!Model.WasQueued && Model.Eligible > 0)
+    {
+        <form method="post" asp-action="Queue" asp-route-id="@Model.Id">
+            <p>Lượt này sẽ gửi riêng cho tối đa <strong>@Model.Eligible sinh viên mới</strong>.</p>
+            <label><input type="checkbox" name="confirm" value="true" required /> Gửi thông tin tài khoản qua email cho sinh viên</label>
+            <button class="btn btn-success" type="submit">Xác nhận gửi email</button>
+        </form>
+    }
+    else if (failed > 0)
+    {
+        <form method="post" asp-action="Retry" asp-route-id="@Model.Id">
+            <label><input type="checkbox" name="confirm" value="true" required /> Xác nhận thử lại @failed email thất bại</label>
+            <button class="btn btn-default" type="submit">Gửi lại email thất bại</button>
+        </form>
+    }
+    else if (!Model.WasQueued && Model.Eligible == 0)
+    {
+        <p>Không có địa chỉ thử nghiệm hợp lệ trong lượt này.</p>
+    }
+</div></section>
+
+<section class="x_panel"><div class="x_content">
+    <form method="get" asp-action="Details" class="form-inline">
+        <input type="hidden" name="id" value="@Model.Id" />
+        <label for="mail-search">Tìm sinh viên</label>
+        <input class="form-control" id="mail-search" name="search" value="@Model.Search" placeholder="Mã, tên hoặc email" />
+        <label for="mail-status">Trạng thái</label>
+        <select id="mail-status" name="status" class="form-control">
+            <option value="">Tất cả trạng thái</option>
+            @foreach (var status in Enum.GetValues<StudentMailStatus>())
+            {
+                <option value="@status" selected="@(Model.Status == status ? "selected" : null)">@StudentMailDetails.Label(status)</option>
+            }
+        </select>
+        <button class="btn btn-default" type="submit">Áp dụng</button>
+        <a class="btn btn-default" asp-action="Details" asp-route-id="@Model.Id" asp-route-search="@Model.Search"
+            asp-route-status="@Model.Status" asp-route-page="@Model.Page">Làm mới trạng thái</a>
+    </form>
+    <p>@Model.Filtered / @Model.Total kết quả</p>
+    @if (Model.Rows.Count == 0) { <p>Không có sinh viên phù hợp với bộ lọc.</p> }
+    else
+    {
+        <div class="table-responsive"><table class="table admin-table">
+            <thead><tr><th scope="col">STT</th><th scope="col">Mã sinh viên</th><th scope="col">Họ tên</th>
+                <th scope="col">Lớp</th><th scope="col">Email</th><th scope="col">Trạng thái</th>
+                <th scope="col">Tiếp nhận (giờ VN)</th><th scope="col">Lần thử</th><th scope="col">Mật khẩu</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody>
+            @{ var number = (Model.Page - 1) * 25; }
+            @foreach (var row in Model.Rows)
+            {
+                <tr><td>@(++number)</td><td>@row.Recipient.Code</td><td>@row.Recipient.FullName</td>
+                    <td>@row.Recipient.ClassName</td><td>@row.Recipient.Email</td>
+                    <td>@StudentMailDetails.Label(row.Delivery.Status)</td>
+                    <td>@(row.Delivery.AcceptedAt?.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                    <td>@row.Delivery.Attempts</td><td>@(row.Delivery.PasswordSetAt is null ? "Chưa đặt qua liên kết" : "Đã thiết lập")</td>
+                    <td>
+                        @if (Model.CanSend && row.Delivery.Status == StudentMailStatus.Failed)
+                        {
+                            <form method="post" asp-action="Retry" asp-route-id="@Model.Id" asp-route-userId="@row.Recipient.UserId">
+                                <button class="btn btn-default btn-sm" name="confirm" value="true" type="submit">Gửi lại</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    @if (Model.Pages > 1)
+    {
+        <nav aria-label="Trang kết quả email">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-default" asp-action="Details" asp-route-id="@Model.Id" asp-route-search="@Model.Search"
+                    asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">← Trang trước</a>
+            }
+            <span>Trang @Model.Page / @Model.Pages</span>
+            @if (Model.Page < Model.Pages)
+            {
+                <a class="btn btn-default" asp-action="Details" asp-route-id="@Model.Id" asp-route-search="@Model.Search"
+                    asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Trang sau →</a>
+            }
+        </nav>
+    }
+</div></section>

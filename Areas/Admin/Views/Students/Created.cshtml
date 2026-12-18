@@ -5,5 +5,10 @@
 <section class="x_panel"><div class="x_content">
     <div class="alert alert-success">Đã cấp tài khoản và mật khẩu ban đầu riêng. Sinh viên đăng nhập sử dụng ngay; đổi mật khẩu tự nguyện trong Hồ sơ cá nhân.</div>
     <partial name="_HandoverDownload" model="Model.HandoverId" />
+    @if (Model.MailBatchId is Guid mailBatchId)
+    {
+        <p><a class="btn btn-success" asp-controller="StudentAccountEmails" asp-action="Details" asp-route-id="@mailBatchId">Gửi email cấp tài khoản</a></p>
+    }
+    @if (ViewData["StudentEmailNotice"] is string notice) { <p class="alert alert-info">@notice</p> }
     <a class="btn btn-success" asp-action="Create">Thêm sinh viên tiếp</a><a class="btn btn-default" asp-controller="Accounts" asp-action="Edit" asp-route-id="@Model.UserId">Xem hồ sơ tài khoản</a>
 </div></section>

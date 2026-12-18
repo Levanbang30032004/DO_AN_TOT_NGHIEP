@@ -12,6 +12,7 @@ giữ nguyên đường dẫn, nội dung và bằng chứng.
 | Quy tắc đang áp dụng, cùng các quyết định gốc | [AGENTS](../AGENTS.md), [nghiệp vụ](business-rules.md) |
 | Tìm controller/service/view/tài nguyên | [Bản đồ source](../PROJECT_MAP.md), [bảo trì](MAINTENANCE_GUIDE.md) |
 | Chạy kiểm có phạm vi, dùng lại fixture | [Kiểm thử](testing.md) |
+| Gửi email cho tài khoản sinh viên mới và kiểm thử SMTP | [Email cấp tài khoản](student-account-email.md) |
 | Phê duyệt và trạng thái chuyển Production | [FIXLAB-10C](fixlab10c-deployment-approval.md) |
 | Kho chính thức, keys, checkpoint và rollback | [Chuẩn bị main](main-activation-preparation-20261213.md), [vận hành](fixlab10-operations.md) |
 | Nghiệp vụ và tiến độ từng giai đoạn | [Kế hoạch FIXLAB](fixlab-plan.md), [mục lục lịch sử](history-index.md) |

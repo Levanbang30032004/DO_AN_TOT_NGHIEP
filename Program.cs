@@ -116,6 +116,9 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<StudentImportStore>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<StudentHandoverStore>();
+builder.Services.AddSingleton<StudentAccountMailStore>();
+builder.Services.AddScoped<StudentAccountMailService>();
+builder.Services.AddHostedService<StudentAccountMailWorker>();
 var protection = builder.Services.AddDataProtection().SetApplicationName(builder.Configuration["Account:DataProtectionApplicationName"]??"DoAnTotNghiep");
 if (builder.Configuration["Account:DataProtectionKeyDirectory"] is string keyDirectory)
 {

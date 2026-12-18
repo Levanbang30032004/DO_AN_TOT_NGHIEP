@@ -126,7 +126,11 @@ public sealed class StudentAccountService(DoAnDbContext db, IPasswordHasher<User
             if (credentials.Count > 0) handoverId = handovers.Save(actor, StudentHandoverExcel.Create(credentials));
             await db.SaveChangesAsync();
             await tx.CommitAsync();
-            return new(rows, handoverId);
+            return new(rows, handoverId, users.Select(pair => {
+                var input = rows[pair.Key].Input;
+                return new StudentMailRecipient(pair.Value.UserId, input.StudentCode, input.FullName, input.ClassName,
+                    input.Email, AccountClaims.Version(pair.Value.PasswordHash));
+            }).ToArray());
         }
         catch
         {

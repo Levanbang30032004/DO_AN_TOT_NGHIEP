@@ -1,0 +1,36 @@
+@using DoAnTotNghiep.Areas.Admin.ViewModels
+@model StudentMailHistory
+@{ ViewData["Title"] = "Lịch sử email cấp tài khoản"; }
+<div class="admin-page-heading">
+    <div><p class="page-eyebrow">BÀN GIAO TÀI KHOẢN</p><h1>Lịch sử email cấp tài khoản</h1><p>Các lượt tạo sinh viên mới của tài khoản quản trị hiện tại.</p></div>
+    <a class="btn btn-default" asp-controller="Students" asp-action="Index">← Danh sách sinh viên</a>
+</div>
+<section class="x_panel"><div class="x_content">
+    @if (Model.Rows.Count == 0)
+    {
+        <p>Chưa có lượt gửi email cấp tài khoản.</p>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table admin-table">
+            <thead><tr><th scope="col">Ngày tạo (giờ VN)</th><th scope="col">Tài khoản mới</th><th scope="col">Xác nhận gửi</th><th scope="col">Chi tiết</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr><td>@row.CreatedAt.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@row.Recipients</td>
+                    <td>@(row.QueuedAt?.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm") ?? "Chưa xác nhận")</td>
+                    <td><a asp-action="Details" asp-route-id="@row.Id">Xem trạng thái</a></td></tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    @if (Model.Pages > 1)
+    {
+        <nav aria-label="Trang lịch sử email">
+            @if (Model.Page > 1) { <a class="btn btn-default" asp-route-page="@(Model.Page - 1)">← Trang trước</a> }
+            <span>Trang @Model.Page / @Model.Pages</span>
+            @if (Model.Page < Model.Pages) { <a class="btn btn-default" asp-route-page="@(Model.Page + 1)">Trang sau →</a> }
+        </nav>
+    }
+</div></section>

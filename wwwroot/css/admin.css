@@ -6,7 +6,7 @@ body.admin-preview { font-family: "Segoe UI", Arial, sans-serif; color: #34495e;
 .admin-preview .site_title { font-size: 19px; height: 75px; line-height: 75px; padding-left: 20px; font-weight: 600; }
 .admin-preview .site_title i { border: 0; padding: 0; color: #71dfc4; margin-right: 6px; font-size: 24px; }
 .admin-profile { display: flex; gap: 13px; align-items: center; padding: 22px 19px 32px; }
-.profile-monogram { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #456177; border: 2px solid #0f1316; font-size: 19px; font-weight: 600; }
+.profile-monogram { width: 42px; height: 42px; flex: 0 0 42px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #456177; border: 2px solid #5e7e94; font-size: 19px; font-weight: 600; }
 .profile-copy { display: flex; flex-direction: column; gap: 5px; }
 .profile-copy > span { color: #adc3d6; font-size: 11px; }
 .profile-copy > strong { color: #fff; font-size: 12px; font-weight: 500; }

@@ -4,13 +4,14 @@ using System.Text;
 
 namespace DoAnTotNghiep.Features.Notifications.Services;
 
-public sealed record OutgoingEmail(string Recipient, string Subject, string Html);
+public sealed record OutgoingEmail(string Recipient, string Subject, string Html, string? PlainText = null);
 public interface IEmailSender
 {
     bool Available { get; }
     Task SendAsync(OutgoingEmail message, CancellationToken cancellation = default);
 }
-public sealed record SmtpSettings(string Host, int Port, string From, string? Username, string? Password, bool StartTls);
+public sealed record SmtpSettings(string Host, int Port, string From, string? Username, string? Password, bool StartTls,
+    string? FromName = null);
 public interface ISmtpTransport
 {
     Task SendAsync(SmtpSettings settings, OutgoingEmail message, CancellationToken cancellation);
@@ -25,8 +26,14 @@ public sealed class SystemSmtpTransport : ISmtpTransport
             DeliveryMethod = SmtpDeliveryMethod.Network,
             Credentials = settings.Username is null ? null : new NetworkCredential(settings.Username, settings.Password)
         };
-        using var mail = new MailMessage(new MailAddress(settings.From), new MailAddress(message.Recipient))
+        using var mail = new MailMessage(new MailAddress(settings.From, settings.FromName, Encoding.UTF8), new MailAddress(message.Recipient))
         { Subject = message.Subject, SubjectEncoding = Encoding.UTF8, Body = message.Html, BodyEncoding = Encoding.UTF8, IsBodyHtml = true };
+        if (message.PlainText is { } text)
+        {
+            mail.Body = "";
+            mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(text, Encoding.UTF8, "text/plain"));
+            mail.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(message.Html, Encoding.UTF8, "text/html"));
+        }
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
         await client.SendMailAsync(mail, timeout.Token);
@@ -52,7 +59,9 @@ public sealed class ConfiguredEmailSender(IWebHostEnvironment environment, IConf
         // Plain SMTP is possible only against a numeric loopback in a dedicated test environment.
         if (!startTls && !(environment.IsEnvironment("Testing") && IPAddress.TryParse(host, out var ip) && IPAddress.IsLoopback(ip))) return null;
         if (port == 465) return null; // SmtpClient supports STARTTLS, not implicit TLS.
-        return new(host, port, from!, string.IsNullOrWhiteSpace(username) ? null : username, password, startTls);
+        var fromName = configuration["Email:Smtp:FromName"];
+        if (fromName?.IndexOfAny(['\r', '\n']) >= 0) return null;
+        return new(host, port, from!, string.IsNullOrWhiteSpace(username) ? null : username, password, startTls, fromName);
     }
     public async Task SendAsync(OutgoingEmail message, CancellationToken cancellation = default)
     {
