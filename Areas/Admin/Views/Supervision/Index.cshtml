@@ -27,6 +27,27 @@ else{<div class="supervision-stats supervision-stats-source"><div><strong>@Model
 else{<p class="supervision-notice">Đợt chưa ở trạng thái cho phép phân công. Giữ nguyên lịch và trạng thái hiện tại.</p>}
 </section>
 <partial name="_Balance" model="new DoAnTotNghiep.Areas.Admin.ViewModels.SupervisionBalancePanel(Model.Balance,false)" />}
+@if(canPrepare && Model.Module=="Thesis" && Supervision.WorkflowEnabled)
+{
+    <section class="x_panel">
+        <div class="x_title"><h2>Nhập Excel danh sách GVHD đã đối chiếu</h2><div class="clearfix"></div></div>
+        <p>Hệ thống giữ từng cặp sinh viên – GVHD trong tệp. Kiểm tra toàn bộ danh sách trước khi lưu và gửi giảng viên phản hồi.</p>
+        <form method="post" asp-action="Preview" enctype="multipart/form-data" data-supervision-busy>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Module" value="@Model.Module" />
+            <input type="hidden" name="RoundId" value="@Model.RoundId" />
+            <input type="hidden" name="Mode" value="School" />
+            <div class="supervision-filters">
+                <label>Tệp danh sách<input type="file" name="File" accept=".xlsx" required class="form-control" /></label>
+                <label>Nguồn / quyết định<input name="Reference" required maxlength="220" class="form-control" value="@(ViewData.ModelState["Reference"]?.AttemptedValue)" /></label>
+                <label>Lý do<input name="Reason" required minlength="3" maxlength="500" class="form-control" value="@(ViewData.ModelState["Reason"]?.AttemptedValue)" /></label>
+            </div>
+            <a class="btn btn-default" href="@Url.Action("Template",new{module=Model.Module,roundId=Model.RoundId})">Tải mẫu Excel</a>
+            <button class="btn btn-success" type="submit">Xem trước danh sách Excel</button>
+            <span role="status" data-busy-status></span>
+        </form>
+    </section>
+}
 <div class="x_panel"><div class="x_title"><h2>Phạm vi và tìm kiếm</h2><div class="clearfix"></div></div><div class="x_content">
 <form method="get" class="supervision-filters" data-supervision-filter>
 <label>Học phần<select name="module" class="form-control"><option value="Internship" selected="@(Model.Module=="Internship")">Thực tập</option><option value="Thesis" selected="@(Model.Module=="Thesis")">Đồ án</option></select></label>
@@ -55,7 +76,7 @@ else{<p class="supervision-notice">Đợt chưa ở trạng thái cho phép phâ
 <label>Nguồn / quyết định<input name="Reference" required maxlength="220" class="form-control" /></label>
 <label>Lý do<input name="Reason" required minlength="3" maxlength="500" class="form-control" /></label></div>
 <label><input type="checkbox" name="ReplaceExisting" value="true" /> Điều chỉnh phân công đã có theo lý do trên (không áp dụng tự động)</label><p><a href="@Url.Action("Template",new{module=Model.Module,roundId=Model.RoundId})">Tải mẫu Excel</a></p><button class="btn btn-success">Xem trước và kiểm tra điều kiện</button></fieldset>}
-@if(canPrepare&&Supervision.WorkflowEnabled){<p class="supervision-notice">Quy trình dùng phương án GPA-01 đã lưu để lấy phản hồi. Điều chuyển thủ công được thực hiện trong phương án trước khi gửi lại; phân công chính thức cũ được giữ nguyên.</p>}
+@if(canPrepare&&Supervision.WorkflowEnabled){<p class="supervision-notice">Với phương án GPA-01, Admin có thể điều chuyển sinh viên dự kiến trước khi gửi lại. Phân công chính thức cũ được giữ nguyên.</p>}
 </form>
 <nav aria-label="Phân trang sinh viên"><ul class="pagination">@for(var p=Math.Max(1,Model.Page-2);p<=Math.Min(Model.Pages,Model.Page+2);p++){<li class="@(p==Model.Page?"active":"")"><a href="@Url.Action("Index",new{module=Model.Module,roundId=Model.RoundId,search=Model.Search,filter=Model.Filter,lecturerId=Model.LecturerId,page=p})" aria-current="@(p==Model.Page?"page":null)">@p</a></li>}</ul></nav>
 </div></div></div>

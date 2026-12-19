@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace DoAnTotNghiep.Areas.Admin.ViewModels;
 
@@ -54,6 +55,16 @@ public sealed record SupervisionChoice(int StudentId,int EnrollmentId,int Lectur
   public bool CanAdjust {get;init;} public int? OriginalLecturerId {get;init;} public bool ManuallyAdjusted {get;init;} }
 public sealed record SupervisionPreview(Guid Token,int Owner,string Module,int RoundId,string Mode,string Reason,string Reference,
     DateTimeOffset Expires,string Fingerprint,bool ReplaceExisting,IReadOnlyList<SupervisionChoice> Rows)
-{ public IReadOnlyList<SupervisorBalance> Balance {get;init;}=[]; public int Preserved {get;init;} public string Policy {get;init;}=""; public int AdjustmentCount {get;init;} }
+{
+    public IReadOnlyList<SupervisorBalance> Balance {get;init;}=[];
+    public int Preserved {get;init;}
+    public string Policy {get;init;}="";
+    public int AdjustmentCount {get;init;}
+
+    [JsonIgnore] public bool IsThesisExcel => Module == "Thesis" && Mode == "School";
+    [JsonIgnore] public bool CanSaveForFeedback => !ReplaceExisting &&
+        (Mode == "Auto" && Rows.Any(row => row.Error == null) ||
+         IsThesisExcel && Rows.Count > 0 && Rows.All(row => row.Error == null && row.PreviousLecturerId == null));
+}
 public sealed record MySupervisionRow(string Module,string Round,string StudentCode,string StudentName,string ClassName,
     string? LecturerName,string? Email,string? Phone,string Status,bool Official);

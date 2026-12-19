@@ -22,7 +22,7 @@ public sealed class SupervisionPlansController(SupervisionService service):Inter
     [HttpPost("Create")]
     public async Task<IActionResult> Create(SupervisionPlanCreateForm form)
     {
-        try {var id=await service.CreatePlanAsync(form.PreviewToken,User.UserId());TempData["InternshipSuccess"]="Đã lưu phương án. Kiểm tra rồi gửi đến giảng viên.";return RedirectToAction(nameof(Details),new{id});}
+        try {var id=await service.CreatePlanAsync(form.PreviewToken,User.UserId(),form.ConfirmExcelMapping);TempData["InternshipSuccess"]="Đã lưu phương án. Kiểm tra rồi gửi đến giảng viên.";return RedirectToAction(nameof(Details),new{id});}
         catch(InternshipRuleException e)when(e.Status is 409 or 422){TempData["WorkflowError"]=e.Message;return RedirectToAction(nameof(Index));}
     }
     [HttpPost("{id:guid}/Send")]

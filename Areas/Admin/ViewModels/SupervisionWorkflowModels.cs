@@ -28,6 +28,7 @@ public sealed record LecturerPlanPage(Guid Id,string Module,int RoundId,int Vers
 public sealed class SupervisionPlanCreateForm
 {
     public Guid PreviewToken{get;set;}
+    public bool ConfirmExcelMapping {get;set;}
 }
 public class SupervisionPlanActionForm
 {

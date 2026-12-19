@@ -83,6 +83,7 @@ static async Task Run(string[] args)
     if(args.SequenceEqual(new[]{"--fixlab04-owner-advance","--allow-test-database-writes"})){await AgreementOwnerAdvance();return;}
     if(args.SequenceEqual(new[]{"--fixlab04-final-guard","--allow-test-database-writes"})){await AgreementFinalGuard();return;}
     if(args.SequenceEqual(new[]{"--fixlab03-deployment-checks"})){await WorkflowDeploymentChecks();return;}
+    if(args.SequenceEqual(new[]{"--fixlab03-thesis-excel","--allow-test-database-writes"})){await WorkflowThesisExcel();return;}
     if(args.Length==2&&args[0]=="--fixlab03-readiness-sql"&&args[1] is "before" or "after"){await WorkflowReadinessSql(args[1]);return;}
     if(args.SequenceEqual(new[]{"--fixlab03-readiness-prepare","--allow-test-database-writes"})){await WorkflowPrepareThesis();return;}
     if(args.SequenceEqual(new[]{"--fixlab03-readiness-owner","--allow-test-database-writes"})){await WorkflowPrepareAcceptance("readiness-owner",false);return;}

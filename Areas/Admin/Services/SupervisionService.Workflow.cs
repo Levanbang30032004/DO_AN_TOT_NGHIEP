@@ -30,10 +30,13 @@ public sealed partial class SupervisionService
         var theses=await db.ThesisRounds.AsNoTracking().Where(r=>ids.Contains(r.ThesisRoundId)).ToDictionaryAsync(r=>r.ThesisRoundId,r=>r.RoundName);
         return plans.Select(p=>p with{RoundName=(p.Module=="Internship"?internships:theses).GetValueOrDefault(p.RoundId,"Đợt không còn trong SQL")}).ToArray();
     }
-    public async Task<Guid> CreatePlanAsync(Guid token,int actor)
+    public async Task<Guid> CreatePlanAsync(Guid token,int actor,bool confirmExcelMapping=false)
     {
         RequireWorkflow();var preview=await GetPreviewAsync(token,actor);
-        Require(preview.Mode=="Auto"&&!preview.ReplaceExisting&&preview.Rows.Any(r=>r.Error==null),"Chỉ lưu phương án tự động có sinh viên đủ điều kiện chưa được phân công.");
+        Require(preview.CanSaveForFeedback,preview.IsThesisExcel
+            ?"Tất cả dòng Excel khóa luận phải hợp lệ và sinh viên chưa có phân công trước khi lưu phương án."
+            :"Chỉ lưu phương án tự động có sinh viên đủ điều kiện hoặc danh sách Excel phân công khóa luận.");
+        Require(!preview.IsThesisExcel||confirmExcelMapping,"Admin cần xác nhận đã đối chiếu từng cặp sinh viên – giảng viên trong Excel và đúng đợt khóa luận.");
         await using var fileLock=await workflow.LockAsync(preview.Module,preview.RoundId);
         await using var transaction=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);await LockAsync();
         preview=await GetPreviewAsync(token,actor);var source=await ReadAsync(preview.Module,preview.RoundId);
@@ -49,7 +52,7 @@ public sealed partial class SupervisionService
         var source=await ReadAsync(plan.Module,plan.RoundId);var current=source.Fingerprint==plan.Current.Preview.Fingerprint;
         var warning=plan.Status is "Committing" or "RecoveryRequired"?"Cần đối chiếu tệp và SQL trước khi tiếp tục. Dùng Kiểm tra/khôi phục; không chốt lại.":
             plan.Status!="Committed"&&!current?"Dữ liệu hoặc định mức đã đổi. Tạo lại phiên bản từ dữ liệu hiện tại và gửi lại để lấy phản hồi mới.":null;
-        return new(plan,current,plan.Status=="Sent"&&current&&AllAgree(plan.Current),warning);
+        return new(plan,current,plan.Status=="Sent"&&current&&plan.Current.Preview.CanSaveForFeedback&&AllAgree(plan.Current),warning);
     }
     public async Task SendPlanAsync(Guid id,int sequence,int actor)
     {
@@ -58,7 +61,7 @@ public sealed partial class SupervisionService
         await using var transaction=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);await LockAsync();var plan=Reload(found);
         Mutable(plan);Sequence(plan,sequence);Require(plan.Status=="Draft","Phiên bản đã gửi; điều chỉnh thành phiên bản mới trước khi gửi lại.",409);
         var source=await ReadAsync(plan.Module,plan.RoundId);Require(source.Fingerprint==plan.Current.Preview.Fingerprint,"Nguồn đã thay đổi. Tạo lại phiên bản từ dữ liệu hiện tại.",409);
-        Require(plan.Current.Preview.Rows.Any(r=>r.Error==null),"Không có sinh viên đủ điều kiện để gửi.");
+        Require(plan.Current.Preview.CanSaveForFeedback,"Phương án không đủ điều kiện để gửi. Kiểm tra dữ liệu và phiên bản hiện tại.");
         var version=plan.Current with{Sent=clock.GetUtcNow(),SentBy=actor};
         workflow.Append(plan,plan with{Status="Sent",Versions=plan.Versions.Take(plan.Versions.Count-1).Append(version).ToArray()},"Sent");
         await transaction.CommitAsync();
@@ -68,6 +71,7 @@ public sealed partial class SupervisionService
         RequireWorkflow();await AdminAsync(actor);var found=FindPlan(id);
         await using var fileLock=await workflow.LockAsync(found.Module,found.RoundId);
         await using var transaction=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);await LockAsync();var plan=Reload(found);Mutable(plan);Sequence(plan,form.Sequence);
+        Require(plan.Current.Preview.Mode=="Auto","Danh sách Excel đã đối chiếu giữ nguyên từng cặp sinh viên – giảng viên.");
         var reason=form.Reason?.Trim()??"";Require(reason.Length is >=3 and <=500,"Nhập lý do điều chỉnh từ 3 đến 500 ký tự.");
         var source=await ReadAsync(plan.Module,plan.RoundId);Require(source.Fingerprint==plan.Current.Preview.Fingerprint,"Nguồn đã đổi; dùng Tạo lại từ dữ liệu hiện tại.",409);
         var rows=plan.Current.Preview.Rows;var changes=form.Changes??[];
@@ -94,10 +98,28 @@ public sealed partial class SupervisionService
         RequireWorkflow();await AdminAsync(actor);var found=FindPlan(id);
         await using var fileLock=await workflow.LockAsync(found.Module,found.RoundId);
         await using var transaction=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);await LockAsync();var plan=Reload(found);Mutable(plan);Sequence(plan,sequence);
-        var token=await PreviewAsync(new(){Module=plan.Module,RoundId=plan.RoundId,Mode="Auto",Reference=plan.Current.Preview.Reference,Reason=plan.Current.Preview.Reason},actor);
-        var preview=await GetPreviewAsync(token,actor);Require(preview.Rows.Any(r=>r.Error==null),"Không còn sinh viên đủ điều kiện chưa phân công. Đối chiếu SQL/khôi phục trước khi tiếp tục.",409);
+        var current=plan.Current.Preview;
+        var form=new SupervisionPreviewForm{Module=plan.Module,RoundId=plan.RoundId,Mode=current.Mode,Reference=current.Reference,Reason=current.Reason};
+        SupervisionPreview preview;
+        if(current.IsThesisExcel)
+        {
+            var source=await ReadAsync(plan.Module,plan.RoundId);
+            Require(source.Status is "Open" or "InProgress" or "Defense","Đợt đã đóng.",409);
+            var pairs=current.Rows.Select(row=>(row.StudentId,row.LecturerId,(string?)null)).ToArray();
+            preview=BuildPreview(source,form,pairs,actor);
+            Require(preview.CanSaveForFeedback&&preview.Rows.Zip(current.Rows).All(pair=>
+                pair.First.EnrollmentId==pair.Second.EnrollmentId&&pair.First.StudentCode==pair.Second.StudentCode),
+                "Danh sách Excel không còn khớp hồ sơ học phần hoặc định mức. Không chuyển sinh viên cho giảng viên khác.",409);
+        }
+        else
+        {
+            var token=await PreviewAsync(form,actor);
+            preview=await GetPreviewAsync(token,actor);
+            Require(preview.CanSaveForFeedback,"Không còn sinh viên đủ điều kiện chưa phân công. Đối chiếu SQL/khôi phục trước khi tiếp tục.",409);
+            previews.Remove(token);
+        }
         var next=new SupervisionPlanVersion(plan.Current.Number+1,preview with{Token=Guid.NewGuid()},clock.GetUtcNow(),actor,null,null,[]);
-        workflow.Append(plan,plan with{Status="Draft",Versions=plan.Versions.Append(next).ToArray(),Intent=null,RecoveryNote=null},"Rebased");previews.Remove(token);await transaction.CommitAsync();
+        workflow.Append(plan,plan with{Status="Draft",Versions=plan.Versions.Append(next).ToArray(),Intent=null,RecoveryNote=null},"Rebased");await transaction.CommitAsync();
     }
     private async Task LecturerAsync(int actor)
     {RequireWorkflow();await InternshipSupport.AuthorizeAsync(db,new(actor,AppRoles.Lecturer),AppRoles.Lecturer);}
@@ -141,12 +163,12 @@ public sealed partial class SupervisionService
     {
         RequireWorkflow();await AdminAsync(actor);var found=FindPlan(id);await using var fileLock=await workflow.LockAsync(found.Module,found.RoundId);
         await using var transaction=await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);await LockAsync();var plan=Reload(found);
-        Mutable(plan);Sequence(plan,sequence);Require(plan.Status=="Sent"&&AllAgree(plan.Current),"Cần phản hồi đồng ý của đủ giảng viên trên đúng phiên bản đang gửi trước khi Admin chốt.",409);
+        Mutable(plan);Sequence(plan,sequence);Require(plan.Status=="Sent"&&plan.Current.Preview.CanSaveForFeedback&&AllAgree(plan.Current),"Cần phương án hợp lệ và phản hồi đồng ý của đủ giảng viên trên đúng phiên bản đang gửi trước khi Admin chốt.",409);
         var source=await ReadAsync(plan.Module,plan.RoundId);Require(source.Fingerprint==plan.Current.Preview.Fingerprint,"Nguồn đã đổi; không chốt phương án cũ.",409);
         var intent=new SupervisionCommitIntent(Guid.NewGuid(),plan.Current.Preview.Token,actor,clock.GetUtcNow());
         var pending=workflow.Append(plan,plan with{Status="Committing",Intent=intent},"PreparingCommit");
         try{
-            workflowFaults.Hit("IntentSaved");await ApplyConfirmationAsync(plan.Current.Preview,actor,false,true);
+            workflowFaults.Hit("IntentSaved");await ApplyConfirmationAsync(plan.Current.Preview,actor,plan.Current.Preview.IsThesisExcel,true);
             workflowFaults.Hit("BeforeSqlCommit");await transaction.CommitAsync();workflowFaults.Hit("SqlCommitted");
             workflow.Append(pending,pending with{Status="Committed",CommittedAt=clock.GetUtcNow(),RecoveryNote=null},"Committed");workflowFaults.Hit("ReceiptSaved");
         }catch{db.ChangeTracker.Clear();throw;}
@@ -161,7 +183,7 @@ public sealed partial class SupervisionService
         foreach(var receipt in receipts){
             try{using var json=JsonDocument.Parse(receipt.DetailDescription!);var data=json.RootElement;var row=choices.SingleOrDefault(r=>r.EnrollmentId.ToString()==receipt.EntityId);
                 if(row==null||data.GetProperty("Preview").GetGuid()!=plan.Current.Preview.Token||data.GetProperty("Module").GetString()!=plan.Module||data.GetProperty("RoundId").GetInt32()!=plan.RoundId||
-                    data.GetProperty("New").GetInt32()!=row.LecturerId||data.GetProperty("Source").GetString()!=(row.ManuallyAdjusted?"Manual":"Auto")||receipt.ActorUserId==null||
+                    data.GetProperty("New").GetInt32()!=row.LecturerId||data.GetProperty("Source").GetString()!=AssignmentSource(plan.Current.Preview,row,true)||receipt.ActorUserId==null||
                     (plan.Intent!=null&&receipt.ActorUserId!=plan.Intent.Actor)||!matched.Add(row.EnrollmentId))valid=false;
             }catch(Exception e)when(e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException){valid=false;}
         }

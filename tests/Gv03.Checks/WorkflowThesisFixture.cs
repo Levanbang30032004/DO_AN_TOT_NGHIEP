@@ -13,7 +13,7 @@ using Stage1Checks;
 namespace Gv03Checks;
 internal static partial class Entry
 {
-    private static async Task WorkflowPrepareThesis()
+    private static async Task<int> WorkflowPrepareThesis(string name="[TEST FIXLAB-03 READINESS THESIS]")
     {
         Directory.CreateDirectory(ReadinessFolder);using var main=new MainLoginFactory(Directory.GetCurrentDirectory());var connection=new SqlConnectionStringBuilder(main.Connection){InitialCatalog="DO_AN_STAGE1_TEST_STAGE3_20261128"}.ConnectionString;
         await Stage3SchemaVerifier.VerifyAsync(connection);var preserved=await CaptureExistingAsync(connection);
@@ -23,7 +23,7 @@ internal static partial class Entry
         var sample=await app.ReadAsync(async db=>await db.CourseEnrollments.Where(e=>e.InternshipRoundId==214).Include(e=>e.Student).ThenInclude(s=>s.Class).ThenInclude(c=>c.Major).Include(e=>e.Scope).OrderBy(e=>e.Student.StudentCode).ToArrayAsync());
         var chosen=sample.Where(e=>SupervisionBalancer.ValidGpa(e.Student.Gpa)).Take(6).Concat(sample.Where(e=>e.Student.Gpa==null)).ToArray();var first=chosen[0];
         var term=await app.ReadAsync(db=>db.InternshipRounds.Where(r=>r.InternshipRoundId==214).Select(r=>r.TermId).SingleAsync());
-        const string name="[TEST FIXLAB-03 READINESS THESIS]";var round=await app.ReadAsync(db=>db.ThesisRounds.Where(r=>r.RoundName==name).Select(r=>(int?)r.ThesisRoundId).SingleOrDefaultAsync());
+        var round=await app.ReadAsync(db=>db.ThesisRounds.Where(r=>r.RoundName==name).Select(r=>(int?)r.ThesisRoundId).SingleOrDefaultAsync());
         if(round==null){app.Clock.Advance(TimeSpan.FromHours(-3));var local=DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime;
             round=await Use<ThesisRoundService,int>(s=>s.SaveAsync(0,new(){Name=name,TermId=term,DepartmentId=first.Student.Class.Major.DepartmentId,MaxGroupSize=4,TopicProposalEnd=local.AddHours(-2),RegistrationStart=local.AddHours(-1),RegistrationEnd=local.AddDays(5),DefenseDate=DateOnly.FromDateTime(local.AddDays(30))},new(native.Admin,"Admin")));
             var topic=await Use<ThesisTopicService,int>(s=>s.SaveAsync(0,new(){ThesisRoundId=round.Value,Title="Nghiên cứu quy trình phân công và phản hồi có phiên bản",Description="Đề tài tổng hợp kiểm điều kiện mở đợt khóa luận cho kiểm thử workflow; không phải đề tài main.",MaxGroupCount=2,MaxStudentsPerGroup=4,Technologies="ASP.NET Core"},new(native.Lecturers[0],"Lecturer")));
@@ -37,7 +37,9 @@ internal static partial class Entry
         foreach(var teacher in native.Lecturers){if(!await app.ReadAsync(db=>db.RoundLecturerQuotas.AnyAsync(q=>q.ThesisRoundId==id&&q.LecturerId==teacher)))await Use<SupervisionService,int>(s=>s.SaveQuotaAsync(new(){Module="Thesis",RoundId=id,LecturerId=teacher,StudentLimit=4,Version="new"},native.Admin));}
         if(!await app.ReadAsync(db=>db.CourseEnrollments.AnyAsync(e=>e.ThesisRoundId==id&&e.SupervisorLecturerId!=null))){var token=await Use<SupervisionService,Guid>(s=>s.PreviewAsync(new(){Module="Thesis",RoundId=id,Mode="Manual",StudentIds=[first.StudentId],LecturerId=native.Lecturers[0],Reason="Preserve fixed synthetic assignment",Reference="Readiness test"},native.Admin));await Use<SupervisionService,int>(s=>s.ConfirmAsync(token,native.Admin,false));}
         var pending=chosen.First(e=>e.StudentId!=first.StudentId&&SupervisionBalancer.ValidGpa(e.Student.Gpa));
-        File.WriteAllText(Path.Combine(ReadinessFolder,"fixture.json"),JsonSerializer.Serialize(new{InternshipRound=214,InternshipPlan="bdc6aaba-9557-45aa-943b-e4637e4da0b8",ThesisRound=id,PendingStudent=pending.StudentId,PendingCode=pending.Student.StudentCode,Admin=native.Admin,Lecturers=native.Lecturers},new JsonSerializerOptions{WriteIndented=true}));
+        if(name=="[TEST FIXLAB-03 READINESS THESIS]")
+            File.WriteAllText(Path.Combine(ReadinessFolder,"fixture.json"),JsonSerializer.Serialize(new{InternshipRound=214,InternshipPlan="bdc6aaba-9557-45aa-943b-e4637e4da0b8",ThesisRound=id,PendingStudent=pending.StudentId,PendingCode=pending.Student.StudentCode,Admin=native.Admin,Lecturers=native.Lecturers},new JsonSerializerOptions{WriteIndented=true}));
         await VerifyExistingAsync(connection,preserved);Console.WriteLine("PASS readiness thesis fixture prepared via services; original rows preserved; no main writes");
+        return id;
     }
 }

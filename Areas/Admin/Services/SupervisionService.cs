@@ -190,6 +190,15 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
                 explanations[decision.StudentId]=decision.Explanation;
             }
         }
+        var preview=BuildPreview(snapshot,form,candidates,actor,school,explanations);
+        previews.Save(preview);
+        return preview.Token;
+    }
+
+    private SupervisionPreview BuildPreview(Snapshot snapshot,SupervisionPreviewForm form,
+        IReadOnlyList<(int Student,int Lecturer,string? Error)> candidates,int actor,
+        SchoolSupervisionPlan? school=null,IReadOnlyDictionary<int,string>? explanations=null)
+    {
         var duplicate=candidates.GroupBy(x=>x.Student).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet();
         var projected=snapshot.Lecturers.ToDictionary(l=>l.Id,l=>l.Load);var choices=new List<SupervisionChoice>();
         foreach(var row in candidates) {
@@ -209,12 +218,12 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
                 e==null?"":Convert.ToHexString(e.RowVersion),e?.SupervisorLecturerId,error){Gpa=s?.Gpa,ClassName=s?.Class.ClassName??"",OriginalLecturerId=row.Lecturer>0?row.Lecturer:null,
                     CanAdjust=form.Mode=="Auto"&&s!=null&&e?.SupervisorLecturerId==null&&Assess(s,form.Module,form.RoundId,snapshot.Department).CanRegister&&
                         !(school?.Modules?.Contains(form.Module)==true&&school.Rows.Any(r=>r.StudentId==s.StudentId&&r.Source=="School")),
-                    Explanation=explanations.GetValueOrDefault(row.Student)??(error==null?"Theo lựa chọn và căn cứ của Admin; kiểm định mức trước khi xác nhận.":"")});
+                    Explanation=explanations?.GetValueOrDefault(row.Student)??(error==null?"Theo lựa chọn và căn cứ của Admin; kiểm định mức trước khi xác nhận.":"")});
         }
-        Require(choices.Count>0,"Không có sinh viên cần phân công.");var token=Guid.NewGuid();
+        Require(choices.Count>0,"Không có sinh viên cần phân công.");
         var officialRows=OfficialRows(snapshot);
-        previews.Save(new(token,actor,form.Module,form.RoundId,form.Mode,form.Reason.Trim(),form.Reference.Trim(),clock.GetUtcNow().AddMinutes(15),snapshot.Fingerprint,form.ReplaceExisting,choices){
-            Balance=SupervisionBalancer.Summarize(snapshot.Lecturers,officialRows,choices),Preserved=officialRows.Count(r=>!choices.Any(c=>c.StudentId==r.Id&&c.Error==null)),Policy=form.Mode=="Auto"?SupervisionBalancer.Policy:"Admin"});return token;
+        return new(Guid.NewGuid(),actor,form.Module,form.RoundId,form.Mode,form.Reason.Trim(),form.Reference.Trim(),clock.GetUtcNow().AddMinutes(15),snapshot.Fingerprint,form.ReplaceExisting,choices){
+            Balance=SupervisionBalancer.Summarize(snapshot.Lecturers,officialRows,choices),Preserved=officialRows.Count(r=>!choices.Any(c=>c.StudentId==r.Id&&c.Error==null)),Policy=form.Mode=="Auto"?SupervisionBalancer.Policy:"Admin"};
     }
     public async Task<SupervisionPreview> GetPreviewAsync(Guid token,int actor)
     {await AdminAsync(actor);var p=previews.Read(token,actor);Require(p!=null&&p.Expires>clock.GetUtcNow(),"Xem trước đã hết hạn hoặc không thuộc tài khoản này.",404);return p!;}
@@ -228,6 +237,12 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
             await tx.CommitAsync();previews.Remove(token);return p.RoundId;
         }catch{db.ChangeTracker.Clear();throw;}
     }
+    private static string AssignmentSource(SupervisionPreview preview,SupervisionChoice row,bool durable)
+    {
+        if(row.ManuallyAdjusted || durable && preview.IsThesisExcel) return "Manual";
+        return preview.Mode.StartsWith("School",StringComparison.Ordinal) ? "School" : preview.Mode;
+    }
+
     // Caller holds the SQL supervision lock and Serializable transaction.
     // Used by both the accepted cache flow and the durable, consented workflow.
     private async Task ApplyConfirmationAsync(SupervisionPreview p,int actor,bool confirmSchoolMapping,bool durable)
@@ -241,8 +256,8 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
             var student=s.Students.Single(x=>x.StudentId==r.StudentId);Require(Assess(student,p.Module,p.RoundId,s.Department).CanRegister,"Điều kiện học vụ đã thay đổi.",409);
             var e=s.Enrollments.Single(x=>x.EnrollmentId==r.EnrollmentId);Require(Convert.ToHexString(e.RowVersion)==r.Version&&e.SupervisorLecturerId==r.PreviousLecturerId,"Phân công đã thay đổi.",409);
         }
-        var now=clock.GetUtcNow().UtcDateTime;var source=p.Mode.StartsWith("School",StringComparison.Ordinal)?"School":p.Mode;
-        foreach(var group in valid.GroupBy(r=>new{r.LecturerId,Source=r.ManuallyAdjusted?"Manual":source})) {
+        var now=clock.GetUtcNow().UtcDateTime;
+        foreach(var group in valid.GroupBy(r=>new{r.LecturerId,Source=AssignmentSource(p,r,durable)})) {
             var ids=group.Select(r=>r.EnrollmentId).ToArray();
             var count=await db.CourseEnrollments.Where(e=>ids.Contains(e.EnrollmentId)).ExecuteUpdateAsync(set=>set
                 .SetProperty(e=>e.SupervisorLecturerId,group.Key.LecturerId).SetProperty(e=>e.AssignedByUserId,actor).SetProperty(e=>e.AssignedAt,now)
@@ -250,7 +265,7 @@ public sealed partial class SupervisionService(DoAnDbContext db,ICourseEnrollmen
             Require(count==ids.Length,"Danh sách đã thay đổi.",409);
         }
         foreach(var r in valid)Log(db,actor,"GV03.SupervisorAssigned","CourseEnrollment",r.EnrollmentId,
-            JsonSerializer.Serialize(new{p.Module,p.RoundId,Previous=r.PreviousLecturerId,New=r.LecturerId,Source=r.ManuallyAdjusted?"Manual":source,p.Reason,p.Reference,Preview=p.Token}));
+            JsonSerializer.Serialize(new{p.Module,p.RoundId,Previous=r.PreviousLecturerId,New=r.LecturerId,Source=AssignmentSource(p,r,durable),p.Reason,p.Reference,Preview=p.Token}));
         NotificationWriter.Add(db,now,valid.Select(r=>r.StudentId),"Phân công giảng viên hướng dẫn","Nhà trường đã cập nhật phân công hướng dẫn chính thức. Xem thông tin tại Giảng viên hướng dẫn.","/Student/Supervision");
         if(durable)NotificationWriter.Add(db,now,valid.Select(r=>r.LecturerId),"Danh sách hướng dẫn đã chốt","Nhà trường đã chốt danh sách hướng dẫn chính thức. Xem Sinh viên được phân công hướng dẫn.","/Lecturer/Supervision");
         await db.SaveChangesAsync();
