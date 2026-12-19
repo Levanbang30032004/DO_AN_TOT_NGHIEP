@@ -57,7 +57,7 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
     private IQueryable<ReportDataRow> Query(ReportFilter f)
     {
         IQueryable<ReportDataRow> query;
-        var selfFound = db.SelfFoundTrialEnabled;
+        var selfFound = db.SelfFoundEnabled;
         if (f.Kind == "Placements") query = Placements(f).Select(p => new ReportDataRow {
             Id = p.PlacementId, DetailId = 0, Module = "Internship", RoundId = p.InternshipRoundId, Round = p.InternshipRound.RoundName,
             DepartmentId = p.InternshipRound.DepartmentId, Department = p.InternshipRound.Department.DepartmentName,
@@ -120,7 +120,7 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
             new("Đề tài chờ duyệt", topics.Where(t => t.Status == "Pending").Sum(t => t.Count)),
             new("Nhóm đã ghép", await groups.CountAsync(g => g.ThesisRegistrations.Any(r => r.Status == "Approved"))),
             new("Nhóm chưa ghép", await groups.CountAsync(g => !g.ThesisRegistrations.Any(r => r.Status == "Approved"))) };
-        if (db.SelfFoundTrialEnabled && f.InternshipRoundId is int internshipRound && f.CompanyId == null && f.Module != "Thesis")
+        if (db.SelfFoundEnabled && f.InternshipRoundId is int internshipRound && f.CompanyId == null && f.Module != "Thesis")
         {
             var counts = await InternshipPlacementSummary.ReadAsync(db, internshipRound, f.MajorId);
             rows.AddRange([

@@ -49,7 +49,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
             p.SupervisorLecturer!.LecturerNavigation.IsActive && p.SupervisorLecturer.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer),
             StoredScore=p.FinalScore, Context=p.Status,SecondEvaluatorName=p.SupervisorLecturer==null?null:p.SupervisorLecturer.LecturerNavigation.FullName,
             ExternalEnterpriseEvaluationId = null });
-        if (!db.SelfFoundTrialEnabled) return regular;
+        if (!db.SelfFoundEnabled) return regular;
         var approved = db.SelfFoundInternshipRequests.AsNoTracking().Where(r => r.Status == "Approved" && r.PlacementId != null);
         var outside = from request in approved
                       join p in db.InternshipPlacements.AsNoTracking() on request.PlacementId equals (int?)p.PlacementId
@@ -177,7 +177,7 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         var cards = await Evidence(query.Where(e=>
             e.Template.ModuleType=="Internship" && e.InternshipPlacementId!=null && placements.Contains(e.InternshipPlacementId.Value) ||
             e.Template.ModuleType=="Thesis" && e.ThesisGroupId!=null && groups.Contains(e.ThesisGroupId.Value) && (e.StudentId==null || students.Contains(e.StudentId.Value)))).ToArrayAsync();
-        if (db.SelfFoundTrialEnabled)
+        if (db.SelfFoundEnabled)
         {
             var signed = slots.Where(s => s.ExternalEnterpriseEvaluationId.HasValue).Select(s => s.ExternalEnterpriseEvaluationId!.Value).ToHashSet();
             for (var i = 0; i < cards.Length; i++)

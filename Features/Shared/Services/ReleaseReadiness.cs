@@ -40,7 +40,8 @@ public static class ReleaseReadiness
             await using var command = sql.CreateCommand();
             command.CommandText = "SELECT DB_NAME()";
             connected = string.Equals((string?)await command.ExecuteScalarAsync(), database, StringComparison.Ordinal);
-            await Stage3SchemaVerifier.VerifyAsync(target.ConnectionString);
+            await Stage3SchemaVerifier.VerifyAsync(target.ConnectionString,
+                configuration.GetValue<bool>("Internship:SelfFound:Enabled"), environment.EnvironmentName);
             schema = true;
         }
         catch (Exception e) when (e is SqlException or InvalidOperationException or ArgumentException)

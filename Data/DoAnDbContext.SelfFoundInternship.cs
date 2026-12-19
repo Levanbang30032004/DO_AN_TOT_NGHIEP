@@ -10,7 +10,7 @@ public partial class DoAnDbContext
 
     private void ConfigureSelfFoundInternship(ModelBuilder model)
     {
-        if (!SelfFoundTrialEnabled)
+        if (!SelfFoundEnabled)
         {
             model.Ignore<SelfFoundRequest>();
             model.Ignore<SelfFoundEvent>();

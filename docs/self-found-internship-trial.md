@@ -70,6 +70,8 @@ Trong bản thử, sinh viên được gửi hồ sơ khi đợt đã đến th�
 | 34 | Hồi quy chấm điểm Employer có tài khoản | CHƯA KIỂM THỬ luồng chấm mới của Employer. Luồng tự tìm đã kiểm riêng. |
 | 35 | Chrome desktop và điện thoại | PASS tại 1440, 1366 và 390 px. Kiểm chiều rộng trang ở 390 px. |
 
+Các ca 16, 32, 33 và 34 được bổ sung trong lượt chuẩn hóa chính thức, trên đợt giả #223 và #224. Xem [kết quả hồi quy trước khi chuyển phiên](self-found-internship-deployment.md#hồi-quy-trước-khi-chuyển-phiên).
+
 Thu hồi bản nháp cũng đã kiểm trên hồ sơ #3. SQL lưu trạng thái Withdrawn và giữ hai sự kiện.
 
 ### Tệp triển khai

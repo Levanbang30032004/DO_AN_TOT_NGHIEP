@@ -1,6 +1,6 @@
 # Ma trận chức năng hiện hành — 27/11/2026
 
-## Bản thử riêng 19/12/2026 — thực tập tự tìm
+## Thực tập tự tìm — chuẩn hóa triển khai 19/12/2026
 
 | Vai trò | Chức năng | Điều kiện và nguồn dữ liệu |
 |---|---|---|
@@ -9,7 +9,7 @@
 | Lecturer | Xem hồ sơ thuộc phân công, đối chiếu nhật ký có xác nhận và theo dõi tiến độ | Dùng nhật ký, báo cáo và thẩm định hiện hành. Phê duyệt hồ sơ thuộc Admin. |
 | Student / Admin | Tải mẫu, nộp phiếu có chữ ký, đối chiếu và nhập điểm doanh nghiệp | Student chỉ nộp tài liệu. Admin nhập điểm theo rubric, lưu nguồn phiếu và lịch sử hiệu chỉnh. Giữ trọng số, khóa điểm và công bố theo đợt. |
 
-Chỉ chạy trên host 7187 và database biệt lập. Xem hướng dẫn và bằng chứng trong [Thực tập tự tìm trên môi trường thử](self-found-internship-trial.md).
+Các ca ghi dữ liệu dùng host 7187 và database biệt lập. Development và Production bật riêng khi schema và cấu hình khớp. Xem [hướng dẫn triển khai và kết quả hồi quy](self-found-internship-deployment.md).
 
 **Quyết định thay thế ngày 28/11/2026:** cả hai học phần dùng GPA từ 2.0/4
 và danh sách học phần chính thức đã tiếp nhận đúng khoa, khóa đào tạo, chương trình và đợt;

@@ -1,3 +1,4 @@
+param([switch]$WithPreferenceRegression)
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $workspace = (Resolve-Path (Join-Path $repository '../..')).Path
@@ -48,7 +49,7 @@ $settings = @{
     AllowedHosts = 'localhost'
     ConnectionStrings__DefaultConnection = $sql.ConnectionString
     Stage3__Enabled = 'true'
-    Internship__SelfFoundTrial__Enabled = 'true'
+    Internship__SelfFound__Enabled = 'true'
     Internship__FileDirectory = (Join-Path $storage 'InternshipFiles')
     Thesis__FileDirectory = (Join-Path $storage 'ThesisFiles')
     Account__AvatarDirectory = (Join-Path $storage 'Avatars')
@@ -63,6 +64,20 @@ $settings = @{
     Email__Provider = 'Disabled'
     StudentAccountEmail__Enabled = 'false'
     StudentAccountEmail__Directory = (Join-Path $storage 'StudentAccountEmail')
+}
+if ($WithPreferenceRegression) {
+    $keys = Join-Path $storage 'preference-keys'
+    if (-not @(Get-ChildItem -LiteralPath $keys -Filter 'key-*.xml' -File).Count) {
+        throw 'Prepare the dedicated trial preference key ring before starting FIXLAB-06 regression.'
+    }
+    $settings['Internship__Preferences__Enabled'] = 'true'
+    $settings['Internship__Preferences__Mode'] = 'Trial'
+    $settings['Internship__Preferences__DeploymentId'] = 'self-found-regression-v1'
+    $settings['Internship__Preferences__ExpectedServer'] = $context.DataSource
+    $settings['Internship__Preferences__ExpectedDatabase'] = $database
+    $settings['Internship__Preferences__ExpectedEnvironment'] = 'Development'
+    $settings['Internship__Preferences__KeyDirectory'] = $keys
+    $settings['Internship__PreferenceAllocation__Enabled'] = 'true'
 }
 $prior = @{}
 try {

@@ -7,18 +7,18 @@ namespace DoAnTotNghiep.Data;
 public sealed class Stage3SchemaState(bool enabled = false)
 {
     public bool Enabled { get; internal set; } = enabled;
-    public bool SelfFoundTrialEnabled { get; internal set; }
+    public bool SelfFoundEnabled { get; internal set; }
 }
 public sealed class Stage3ModelCacheKeyFactory : IModelCacheKeyFactory
 {
     public object Create(DbContext context, bool designTime) =>
         (context.GetType(), (context as DoAnDbContext)?.Stage3Enabled == true,
-            (context as DoAnDbContext)?.SelfFoundTrialEnabled == true, designTime);
+            (context as DoAnDbContext)?.SelfFoundEnabled == true, designTime);
 }
 public partial class DoAnDbContext
 {
     public bool Stage3Enabled { get; }
-    public bool SelfFoundTrialEnabled { get; }
+    public bool SelfFoundEnabled { get; }
     public DbSet<TrainingCohort> TrainingCohorts {get;set;}
     public DbSet<TrainingProgramVersion> TrainingProgramVersions {get;set;}
     public DbSet<RoundTrainingScope> RoundTrainingScopes {get;set;}

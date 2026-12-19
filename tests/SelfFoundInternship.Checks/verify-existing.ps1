@@ -1,3 +1,4 @@
+param([switch]$WithRolloutRegression)
 $ErrorActionPreference = 'Stop'
 $repository = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $workspace = (Resolve-Path (Join-Path $repository '../..')).Path
@@ -20,6 +21,14 @@ try {
         else {
             $predicate = (Quote-SqlIdentifier $key.Key) + '<=@bound'
             $params['bound'] = $key.Max
+        }
+        # Company keys for new organizations use a descending negative sequence.
+        # Exclude exactly the one synthetic row inserted by rollout-regression-fixture.sql.
+        if ($WithRolloutRegression -and $row.Table -ceq 'Companies') {
+            $fixtureCompany = Invoke-DeploymentScalar $connection "SELECT c.CompanyId FROM dbo.Companies c JOIN dbo.Users u ON u.UserId=c.EmployerUserId WHERE u.Email='self-found-employer@example.invalid' AND c.CompanyName=N'[TEST] Đơn vị tuyển dụng có tài khoản'"
+            if ($fixtureCompany -isnot [int] -or $fixtureCompany -ge 0) { throw 'Expected the isolated regression company.' }
+            $predicate += ' AND CompanyId<>@fixtureCompany'
+            $params['fixtureCompany'] = $fixtureCompany
         }
         $query = "SELECT COUNT_BIG(*) AS Rows,CONVERT(varchar(64),HASHBYTES('SHA2_256',CONVERT(nvarchar(max),(SELECT $columns FROM $name WHERE $predicate ORDER BY $order FOR JSON PATH,INCLUDE_NULL_VALUES))),2) AS Digest FROM $name WHERE $predicate"
         $actual = (Invoke-DeploymentTable $connection $query $params).Rows[0]

@@ -12,37 +12,41 @@ public static class Stage3SchemaVerifier
     // verified on shared SQL and an actual restore of the current main backup.
     public const string ExpectedMainFingerprint = "513A26E459A49846265DB42DFD8A9E021BE370D67935AAB0C81D2BD6B6C78FAE";
     internal const string SelfFoundTrialDatabase = "DO_AN_STAGE1_TEST_SELF_FOUND_20261219";
-    internal const string SelfFoundTrialFingerprint = "8272AB23F4198DE3E3AF453C7BB53B35AD3DD9CE78DE357252F1605CABAB2835";
+    internal const string DevelopmentDatabase = "DO_AN_STAGE1_TEST_STAGE3_20261128";
+    internal const string MainDatabase = "DO_AN_TOT_NGHIEP";
+    internal const string SelfFoundDevelopmentFingerprint = "8272AB23F4198DE3E3AF453C7BB53B35AD3DD9CE78DE357252F1605CABAB2835";
+    internal const string SelfFoundMainFingerprint = "2FE157357AD7B8CF5B82EADA85BEB85B0D9C1D23174B71D62374E8845DFB2F3B";
 
-    public static async Task VerifyAsync(string connectionString)
-        => await VerifyCoreAsync(connectionString, null);
-
-    internal static async Task VerifySelfFoundTrialAsync(string connectionString)
+    public static async Task VerifyAsync(string connectionString, bool selfFoundEnabled = false, string? environment = null)
     {
-        var connection = new SqlConnectionStringBuilder(connectionString);
-        if (connection.InitialCatalog != SelfFoundTrialDatabase || !connection.IntegratedSecurity)
-            throw new InvalidOperationException("A separately verified, dedicated self-found internship trial database is required.");
-        await VerifyCoreAsync(connectionString, SelfFoundTrialFingerprint);
-    }
+        var settings = new SqlConnectionStringBuilder(connectionString);
+        if (environment == "Production" && settings.InitialCatalog is DevelopmentDatabase or SelfFoundTrialDatabase)
+            throw new InvalidOperationException("Production cannot run against a self-found trial or Development database.");
+        var expanded = settings.InitialCatalog switch
+        {
+            DevelopmentDatabase when !selfFoundEnabled || environment == "Development" => SelfFoundDevelopmentFingerprint,
+            SelfFoundTrialDatabase when !selfFoundEnabled || environment == "Development" => SelfFoundDevelopmentFingerprint,
+            MainDatabase when !selfFoundEnabled || environment == "Production" => SelfFoundMainFingerprint,
+            _ => null
+        };
+        if (selfFoundEnabled && (expanded is null || !settings.IntegratedSecurity))
+            throw new InvalidOperationException("Self-found internships require an approved database for this environment and Windows authentication.");
 
-    private static async Task VerifyCoreAsync(string connectionString, string? trialFingerprint)
-    {
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand(); command.CommandTimeout=30;
         command.CommandText = MetadataSql;
         var fingerprint = (string?)await command.ExecuteScalarAsync();
-        if (trialFingerprint is not null)
+        if (expanded is not null && fingerprint == expanded)
         {
-            if (fingerprint != trialFingerprint)
-                throw new InvalidOperationException("Self-found internship trial metadata does not match its installation receipt.");
-            command.CommandText = "SELECT CASE WHEN OBJECT_ID('dbo.SelfFoundInternshipRequests','U') IS NOT NULL AND OBJECT_ID('dbo.SelfFoundInternshipEvents','U') IS NOT NULL AND CONVERT(nvarchar(128),SERVERPROPERTY('MachineName')) = @machine THEN 1 ELSE 0 END";
+            command.CommandText = "SELECT CASE WHEN DB_NAME()=@database AND CONVERT(nvarchar(128),SERVERPROPERTY('MachineName'))=@machine THEN 1 ELSE 0 END";
+            command.Parameters.AddWithValue("@database", settings.InitialCatalog);
             command.Parameters.AddWithValue("@machine", Environment.MachineName);
-            if ((int?)await command.ExecuteScalarAsync() != 1)
-                throw new InvalidOperationException("Self-found internship trial requires both new tables on the local SQL instance.");
+            if (!settings.IntegratedSecurity || (int?)await command.ExecuteScalarAsync() != 1)
+                throw new InvalidOperationException("Self-found internships require the exact local SQL database.");
+            return;
         }
-        else if (!string.Equals(fingerprint, ExpectedFingerprint, StringComparison.Ordinal) &&
-            !string.Equals(fingerprint, ExpectedMainFingerprint, StringComparison.Ordinal))
+        if (selfFoundEnabled || fingerprint != ExpectedFingerprint && fingerprint != ExpectedMainFingerprint)
             throw new InvalidOperationException("Stage 3 schema is incompatible. Keep Stage3:Enabled=false until the reviewed SQL deployment is verified.");
     }
     private const string MetadataSql = """

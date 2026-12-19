@@ -1,10 +1,11 @@
 using System.Data.Common;
 using System.Text.Json;
+using DoAnTotNghiep.Data;
 
 namespace DoAnTotNghiep.Features.Internship.Services;
 
 public sealed record PreferenceReadiness(bool Enabled,string Message);
-public sealed class InternshipPreferenceDeployment(IConfiguration config,IWebHostEnvironment env)
+public sealed class InternshipPreferenceDeployment(IConfiguration config,IWebHostEnvironment env, Stage3SchemaState? schema = null)
 {
     public string Get(string key)=>config["Internship:Preferences:"+key]?.Trim()??"";
     public string Root=>Path.Combine(Path.GetFullPath(config["Internship:FileDirectory"]??Path.Combine(env.ContentRootPath,"App_Data","InternshipFiles")),"preferences");
@@ -23,7 +24,10 @@ public sealed class InternshipPreferenceDeployment(IConfiguration config,IWebHos
         if(Get("Mode") is not("Trial" or "Production")||Get("DeploymentId").Length<8)return Off("Thiếu định danh triển khai nguyện vọng.");
         if(!connection.GetType().Name.Contains("SqlConnection",StringComparison.Ordinal)||Get("ExpectedServer")==""||Get("ExpectedDatabase")==""||
             !connection.DataSource.Equals(Get("ExpectedServer"),StringComparison.OrdinalIgnoreCase)||!connection.Database.Equals(Get("ExpectedDatabase"),StringComparison.OrdinalIgnoreCase)||env.EnvironmentName!=Get("ExpectedEnvironment"))return Off("SQL hoặc môi trường không khớp cấu hình nguyện vọng đã duyệt.");
-        if(Get("Mode")=="Trial"&&(!connection.Database.Equals("DO_AN_STAGE1_TEST_STAGE3_20261128",StringComparison.Ordinal)||env.IsProduction()))return Off("Trial chỉ được dùng database tổng hợp đã duyệt.");
+        var isolatedRegression = connection.Database == Stage3SchemaVerifier.SelfFoundTrialDatabase &&
+            env.IsDevelopment() && schema is { Enabled: true, SelfFoundEnabled: true } &&
+            Get("DeploymentId") == "self-found-regression-v1";
+        if(Get("Mode")=="Trial"&&(!connection.Database.Equals(Stage3SchemaVerifier.DevelopmentDatabase,StringComparison.Ordinal)&&!isolatedRegression||env.IsProduction()))return Off("Trial chỉ được dùng database tổng hợp đã duyệt.");
         if(Get("Mode")=="Production"&&(connection.Database!="DO_AN_TOT_NGHIEP"||!env.IsProduction()||!bool.TryParse(Get("ProductionActivation:Approved"),out var approved)||!approved||Get("ProductionActivation:Reference").Length<10))return Off("Chưa có phê duyệt kích hoạt nguyện vọng trên main.");
         try{
             if(!Path.IsPathFullyQualified(config["Internship:FileDirectory"]??"")||!Path.IsPathFullyQualified(Keys))return Off("Kho và keys phải có đường dẫn tuyệt đối, lưu bền vững.");

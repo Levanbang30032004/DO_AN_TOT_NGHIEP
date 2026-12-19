@@ -18,11 +18,11 @@ public sealed partial class ExecutionProgressService
         var ps=await db.InternshipPlacements.AsNoTracking().Where(p=>students.Contains(p.StudentId)&&roundIds.Contains(p.InternshipRoundId)&&p.Status!="Dropped")
             .Include(p=>p.Company).Include(p=>p.AllocationPosition).Include(p=>p.Application).ThenInclude(a=>a!.Position).ToArrayAsync();
         var ids=ps.Select(p=>p.PlacementId).ToArray();
-        var external = db.SelfFoundTrialEnabled
+        var external = db.SelfFoundEnabled
             ? await db.SelfFoundInternshipRequests.AsNoTracking().Where(r => r.Status == "Approved" && r.PlacementId != null && ids.Contains(r.PlacementId.Value))
                 .Select(r => new { r.PlacementId, r.Position }).ToDictionaryAsync(r => r.PlacementId!.Value, r => r.Position)
             : [];
-        var offline = db.SelfFoundTrialEnabled
+        var offline = db.SelfFoundEnabled
             ? await (from request in db.SelfFoundInternshipRequests.AsNoTracking()
                      join entry in db.SelfFoundInternshipEvents.AsNoTracking() on request.Id equals entry.RequestId
                      where request.Status == "Approved" && request.PlacementId != null &&

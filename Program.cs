@@ -20,7 +20,9 @@ using Microsoft.AspNetCore.Mvc;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
-var selfFoundTrial = builder.Configuration.GetValue<bool>("Internship:SelfFoundTrial:Enabled");
+var selfFound = builder.Configuration.GetValue<bool>("Internship:SelfFound:Enabled");
+var selfFoundTrial = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(
+    builder.Configuration.GetConnectionString("DefaultConnection") ?? "").InitialCatalog == Stage3SchemaVerifier.SelfFoundTrialDatabase;
 
 // 1. Đăng ký ASP.NET Core MVC
 builder.Services.AddControllersWithViews(options =>
@@ -185,18 +187,15 @@ if (app.Environment.IsDevelopment())
     app.Logger.LogInformation("Local runtime GC: {GcMode}; logical processors: {ProcessorCount}",
         System.Runtime.GCSettings.IsServerGC ? "Server" : "Workstation", Environment.ProcessorCount);
 }
-if (selfFoundTrial && (!app.Environment.IsDevelopment() || !builder.Configuration.GetValue<bool>("Stage3:Enabled")))
-    throw new InvalidOperationException("Self-found internship trial requires Development and Stage3.");
+if (selfFound && !builder.Configuration.GetValue<bool>("Stage3:Enabled"))
+    throw new InvalidOperationException("Self-found internships require verified Stage3.");
 if (builder.Configuration.GetValue<bool>("Stage3:Enabled"))
 {
     var connection = builder.Configuration.GetConnectionString("DefaultConnection") ?? "";
     var state = app.Services.GetRequiredService<Stage3SchemaState>();
-    if (selfFoundTrial)
-        await Stage3SchemaVerifier.VerifySelfFoundTrialAsync(connection);
-    else
-        await Stage3SchemaVerifier.VerifyAsync(connection);
+    await Stage3SchemaVerifier.VerifyAsync(connection, selfFound, app.Environment.EnvironmentName);
     state.Enabled = true;
-    state.SelfFoundTrialEnabled = selfFoundTrial;
+    state.SelfFoundEnabled = selfFound;
 }
 
 // Lệnh nội bộ, không mở một URL tạo Admin cho khách truy cập.

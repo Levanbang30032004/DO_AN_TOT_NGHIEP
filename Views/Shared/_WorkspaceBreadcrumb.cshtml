@@ -2,7 +2,7 @@
 @inject DoAnTotNghiep.Data.Stage3SchemaState Stage3Mode
 @inject DoAnTotNghiep.Areas.Admin.Services.SupervisionService Supervision
 @{var role=ViewData["DashboardRole"] as string??AppRoles.DefaultRole(User)!;
-var menu=WorkspaceNavigation.Build(role,Context.Request,Stage3Mode.Enabled,Supervision.WorkflowEnabled,ViewContext.RouteData.Values["module"]?.ToString()??ViewData.Model?.GetType().GetProperty("Module")?.GetValue(ViewData.Model)?.ToString(),Stage3Mode.SelfFoundTrialEnabled);
+var menu=WorkspaceNavigation.Build(role,Context.Request,Stage3Mode.Enabled,Supervision.WorkflowEnabled,ViewContext.RouteData.Values["module"]?.ToString()??ViewData.Model?.GetType().GetProperty("Module")?.GetValue(ViewData.Model)?.ToString(),Stage3Mode.SelfFoundEnabled);
 var title=ViewData["Title"]?.ToString()??"Chi tiết";}
 <nav class="workspace-breadcrumb" aria-label="Đường dẫn trang">
     <ol>

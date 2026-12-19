@@ -21,7 +21,7 @@ public sealed partial class SelfFoundInternshipService(DoAnDbContext db, Interns
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
     private async Task Authorize(InternshipActor actor, params string[] roles)
     {
-        Require(db.SelfFoundTrialEnabled, "Tính năng chưa được mở trên môi trường này.", 404);
+        Require(db.SelfFoundEnabled, "Tính năng chưa được mở trên môi trường này.", 404);
         await AuthorizeAsync(db, actor, roles);
     }
 

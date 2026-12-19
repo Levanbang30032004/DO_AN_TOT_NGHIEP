@@ -54,7 +54,7 @@ public sealed partial class InternshipPlacementService(DoAnDbContext db, TimePro
     {
         var p = await FindAsync(id, actor);
         var diaries = await db.InternshipDiaries.AsNoTracking().Where(d => d.PlacementId == id).OrderBy(d => d.WeekNumber).ToListAsync();
-        var selfFound = db.SelfFoundTrialEnabled && p.CompanyId == null
+        var selfFound = db.SelfFoundEnabled && p.CompanyId == null
             ? await db.SelfFoundInternshipRequests.AsNoTracking().Where(r => r.PlacementId == id && r.Status == "Approved")
                 .Select(r => new { r.Id, r.Position }).SingleOrDefaultAsync() : null;
         var diaryReceipts = selfFound == null ? [] : await db.SelfFoundInternshipEvents.AsNoTracking()

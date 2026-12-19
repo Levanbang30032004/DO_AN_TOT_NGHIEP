@@ -11,7 +11,7 @@ public partial class DoAnDbContext : DbContext
         : base(options)
     {
         Stage3Enabled = stage3?.Enabled == true;
-        SelfFoundTrialEnabled = stage3?.SelfFoundTrialEnabled == true;
+        SelfFoundEnabled = stage3?.SelfFoundEnabled == true;
     }
 
     public virtual DbSet<AcademicTerm> AcademicTerms { get; set; }
