@@ -35,7 +35,9 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
 
     private IQueryable<FinalResultSlot> Slots(string module)
     {
-        if (module == "Internship") return db.InternshipPlacements.AsNoTracking().Select(p => new FinalResultSlot {
+        if (module == "Internship")
+        {
+        var regular = db.InternshipPlacements.AsNoTracking().Select(p => new FinalResultSlot {
             Module="Internship", Id=p.PlacementId, StudentId=p.StudentId, Code=p.Student.StudentCode, Name=p.Student.StudentNavigation.FullName,
             Round=p.InternshipRound.RoundName, RoundId=p.InternshipRoundId, DepartmentId=p.InternshipRound.DepartmentId, GroupId=null,
             AssignmentRevision=db.AuditLogs.Where(l => l.EntityName=="InternshipPlacement" && l.EntityId==p.PlacementId.ToString() && l.ActionType=="Internship.LecturerAssigned").Max(l => (long?)l.LogId) ?? 0,
@@ -45,7 +47,33 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
             p.CompanyId != null && p.SupervisorLecturerId != null && p.Company!.CompanyNavigation.UserId != p.StudentId && p.SupervisorLecturerId != p.StudentId &&
             p.Company!.VerificationStatus == "Approved" && p.Company.CompanyNavigation.IsActive && p.Company.CompanyNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Employer) &&
             p.SupervisorLecturer!.LecturerNavigation.IsActive && p.SupervisorLecturer.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer),
-            StoredScore=p.FinalScore, Context=p.Status,SecondEvaluatorName=p.SupervisorLecturer==null?null:p.SupervisorLecturer.LecturerNavigation.FullName });
+            StoredScore=p.FinalScore, Context=p.Status,SecondEvaluatorName=p.SupervisorLecturer==null?null:p.SupervisorLecturer.LecturerNavigation.FullName,
+            ExternalEnterpriseEvaluationId = null });
+        if (!db.SelfFoundTrialEnabled) return regular;
+        var approved = db.SelfFoundInternshipRequests.AsNoTracking().Where(r => r.Status == "Approved" && r.PlacementId != null);
+        var outside = from request in approved
+                      join p in db.InternshipPlacements.AsNoTracking() on request.PlacementId equals (int?)p.PlacementId
+                      let card = db.SelfFoundInternshipEvents.Where(e => e.RequestId == request.Id &&
+                          e.Kind == "AssessmentRecorded" && e.EvaluationId != null).OrderByDescending(e => e.Id).FirstOrDefault()
+                      select new FinalResultSlot
+                      {
+                          Module = "Internship", Id = p.PlacementId, StudentId = p.StudentId, Code = p.Student.StudentCode,
+                          Name = p.Student.StudentNavigation.FullName, Round = p.InternshipRound.RoundName, RoundId = p.InternshipRoundId,
+                          DepartmentId = p.InternshipRound.DepartmentId, GroupId = null,
+                          AssignmentRevision = db.AuditLogs.Where(l => l.EntityName == "InternshipPlacement" && l.EntityId == p.PlacementId.ToString() &&
+                              l.ActionType == "Internship.LecturerAssigned").Max(l => (long?)l.LogId) ?? 0,
+                          Subject = request.CompanyName, FirstEvaluator = card == null ? null : (int?)card.ActorId,
+                          SecondEvaluator = p.SupervisorLecturerId, ExternalEnterpriseEvaluationId = card == null ? null : card.EvaluationId,
+                          Eligible = (p.Status == "Active" || p.Status == "Completed") && p.CompanyId == null && p.Student.StudentNavigation.IsActive &&
+                              p.Student.StudentNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Student) &&
+                              p.Student.Class.Major.DepartmentId == p.InternshipRound.DepartmentId && p.SupervisorLecturerId != null &&
+                              p.SupervisorLecturerId != p.StudentId && p.SupervisorLecturer!.DepartmentId == p.InternshipRound.DepartmentId &&
+                              p.SupervisorLecturer.LecturerNavigation.IsActive && p.SupervisorLecturer.LecturerNavigation.UserRoles.Any(r => r.Role.RoleCode == AppRoles.Lecturer),
+                          StoredScore = p.FinalScore, Context = p.Status,
+                          SecondEvaluatorName = p.SupervisorLecturer == null ? null : p.SupervisorLecturer.LecturerNavigation.FullName
+                      };
+        return regular.Where(p => !approved.Any(r => r.PlacementId == p.Id)).Concat(outside);
+        }
         return db.ThesisGroupMembers.AsNoTracking().Where(m => m.MemberStatus == "Active").Select(m => new FinalResultSlot {
             Module="Thesis",Id=m.GroupMemberId,StudentId=m.StudentId,Code=m.Student.StudentCode,Name=m.Student.StudentNavigation.FullName,
             Round=m.ThesisGroup.ThesisRound.RoundName,RoundId=m.ThesisRoundId,DepartmentId=m.ThesisGroup.ThesisRound.DepartmentId,GroupId=m.GroupId,
@@ -146,9 +174,16 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
         var students=slots.Select(s=>s.StudentId).Distinct().ToArray();
         var query=db.Evaluations.AsNoTracking();
         if(db.Stage3Enabled)query=query.Where(e=>!db.Evaluations.Any(n=>n.SupersedesEvaluationId==e.EvaluationId));
-        return await Evidence(query.Where(e=>
+        var cards = await Evidence(query.Where(e=>
             e.Template.ModuleType=="Internship" && e.InternshipPlacementId!=null && placements.Contains(e.InternshipPlacementId.Value) ||
             e.Template.ModuleType=="Thesis" && e.ThesisGroupId!=null && groups.Contains(e.ThesisGroupId.Value) && (e.StudentId==null || students.Contains(e.StudentId.Value)))).ToArrayAsync();
+        if (db.SelfFoundTrialEnabled)
+        {
+            var signed = slots.Where(s => s.ExternalEnterpriseEvaluationId.HasValue).Select(s => s.ExternalEnterpriseEvaluationId!.Value).ToHashSet();
+            for (var i = 0; i < cards.Length; i++)
+                if (signed.Contains(cards[i].EvaluationId)) cards[i] = cards[i] with { Evaluator = "Phiếu doanh nghiệp ngoài · Admin nhập hộ: " + cards[i].Evaluator };
+        }
+        return cards;
     }
     private static IReadOnlyList<ResultComponent> SelectComponents(FinalResultSlot s, IReadOnlyList<ResultComponent> evidence, out string? reason)
     {
@@ -160,7 +195,9 @@ public sealed partial class FinalResultService(DoAnDbContext db, TimeProvider cl
             var types = module == "Internship" ? new[] {"Enterprise","InternshipLecturer"} : new[] {"ThesisSupervisor","ThesisReviewer"};
             var graders = new[] {s.FirstEvaluator, s.SecondEvaluator};
             for (var i = 0; i < 2; i++) {
-                var valid = all.Where(c => c.Type == types[i] && c.EvaluatorId == graders[i] && Valid(c)).ToArray();
+                var valid = all.Where(c => c.Type == types[i] && c.EvaluatorId == graders[i] &&
+                    (i != 0 || s.ExternalEnterpriseEvaluationId == null ||
+                        (c.EvaluationId == s.ExternalEnterpriseEvaluationId && c.EvidenceFileUrl != null)) && Valid(c)).ToArray();
                 var individual = valid.Where(c => c.Target == "ThesisIndividual").ToArray();
                 var chosen = individual.Length > 0 ? individual : valid;
                 if (chosen.Length != 1) { reason ??= chosen.Length == 0 ? "Thiếu phiếu hợp lệ: " + GradingText.Evaluator(types[i]) + "." : "Có nhiều phiếu cùng thành phần; cần nhà trường đối chiếu trước khi tổng hợp."; continue; }

@@ -1,0 +1,156 @@
+@model SelfFoundEditor
+@{
+    var root = (string)ViewData["SelfFoundRoot"]!;
+    var role = (string)ViewData["DashboardRole"]!;
+    var request = Model.Request;
+    var student = role == AppRoles.Student;
+    var editable = student && request?.Status is (null or "Draft" or "NeedRevision");
+    var decision = role == AppRoles.Admin && request?.Status == "PendingApproval";
+    ViewData["Title"] = request == null ? "Đăng ký nơi thực tập tự tìm" : "Hồ sơ thực tập tự tìm";
+}
+@section Styles { <link rel="stylesheet" href="~/css/self-found-internship.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/js/recruitment.js" asp-append-version="true"></script> }
+<div class="self-found">
+<h1>@ViewData["Title"]</h1>
+<div class="self-found-actions"><a class="btn btn-default" href="@root">Về danh sách</a>
+    @if (request != null) { <span class="self-found-badge" data-state="@request.Status">@SelfFoundText.Label(request.Status)</span> }
+    @if (request?.PlacementId is int placement)
+    {
+        <a class="btn btn-success" href="@(role == AppRoles.Admin ? "/Admin/InternshipRounds/Placement/" + placement : "/" + role + "/Internships/Placement/" + placement)">Mở nơi thực tập chính thức</a>
+        @if (role != AppRoles.Lecturer) { <a class="btn btn-default" href="@root/@request.Id/Assessment">Phiếu đánh giá doanh nghiệp</a> }
+    }
+</div>
+@if (TempData["InternshipSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+@if (Model.Conflicts.Count > 0)
+{
+    <aside class="alert alert-warning">
+        @foreach (var conflict in Model.Conflicts) { <p>@conflict</p> }
+    </aside>
+}
+<section class="x_panel">
+    <h2>Sinh viên và học phần</h2>
+    <dl class="self-found-facts">
+        <div><dt>Sinh viên</dt><dd>@Model.Student.Code · @Model.Student.Name</dd></div>
+        <div><dt>Lớp</dt><dd>@Model.Student.ClassName</dd></div>
+        <div><dt>Ngành · Khoa</dt><dd>@Model.Student.Major · @Model.Student.Department</dd></div>
+        <div><dt>Giảng viên hướng dẫn</dt><dd>@(Model.Student.Lecturer ?? "Chưa phân công")</dd></div>
+        <div><dt>Đợt thực tập</dt><dd>@Model.Student.Round</dd></div>
+        <div><dt>Lịch thực hiện của đợt</dt><dd>@Model.Student.RoundStart.ToString("dd/MM/yyyy") – @Model.Student.RoundEnd.ToString("dd/MM/yyyy")</dd></div>
+    </dl>
+</section>
+@if (Model.Preview is not null)
+{
+    <section class="x_panel self-found-preview">
+        <h2>Xem trước hồ sơ chưa lưu</h2>
+        <partial name="~/Features/Internship/Views/SelfFound/_Summary.cshtml" model="Model.Preview" />
+        <p class="self-found-muted">Tệp đính kèm chỉ được nhận khi lưu hoặc gửi. Hãy chọn lại tệp trước khi thực hiện.</p>
+    </section>
+}
+@if (editable)
+{
+    <form method="post" enctype="multipart/form-data" action="@root/Save">
+        @Html.AntiForgeryToken()
+        <input asp-for="Form.RoundId" type="hidden" />
+        <input asp-for="Form.Version" type="hidden" />
+        @if (request != null) { <input type="hidden" name="id" value="@request.Id" /> }
+        <section class="x_panel">
+            <h2>Doanh nghiệp và công việc</h2>
+            <div class="self-found-grid">
+                <label>Tên doanh nghiệp <span class="self-found-required">*</span><input asp-for="Form.CompanyName" class="form-control" /></label>
+                <label>Mã số thuế<input asp-for="Form.TaxCode" class="form-control" /></label>
+                <label class="self-found-wide">Địa chỉ <span class="self-found-required">*</span><input asp-for="Form.Address" class="form-control" /></label>
+                <label>Website<input asp-for="Form.Website" placeholder="https://" class="form-control" /></label>
+                <label>Lĩnh vực hoạt động<input asp-for="Form.Industry" class="form-control" /></label>
+                <label>Vị trí thực tập <span class="self-found-required">*</span><input asp-for="Form.Position" class="form-control" /></label>
+                <label>Bộ phận<input asp-for="Form.Division" class="form-control" /></label>
+                <label class="self-found-wide">Nội dung công việc <span class="self-found-required">*</span><textarea asp-for="Form.WorkDescription" rows="4" class="form-control"></textarea></label>
+                <label>Ngày bắt đầu <span class="self-found-required">*</span><input asp-for="Form.StartDate" type="date" class="form-control" /></label>
+                <label>Ngày kết thúc <span class="self-found-required">*</span><input asp-for="Form.EndDate" type="date" class="form-control" /></label>
+            </div>
+        </section>
+        <section class="x_panel">
+            <h2>Người hướng dẫn tại doanh nghiệp</h2>
+            <div class="self-found-grid">
+                <label>Họ và tên <span class="self-found-required">*</span><input asp-for="Form.MentorName" class="form-control" /></label>
+                <label>Chức vụ<input asp-for="Form.MentorTitle" class="form-control" /></label>
+                <label>Số điện thoại <span class="self-found-required">*</span><input asp-for="Form.MentorPhone" inputmode="tel" class="form-control" /></label>
+                <label>Email<input asp-for="Form.MentorEmail" type="email" class="form-control" /></label>
+            </div>
+        </section>
+        <section class="x_panel">
+            <h2>Minh chứng và cam kết</h2>
+            <p class="self-found-muted">PDF, JPG, JPEG hoặc PNG, tối đa 5 MiB mỗi tệp. Các mục có dấu * bắt buộc khi gửi duyệt.</p>
+            <div class="self-found-grid">
+                <label>Giấy xác nhận tiếp nhận <span class="self-found-required">*</span><input asp-for="Form.Acceptance" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control" /></label>
+                <label>Kế hoạch thực tập<input asp-for="Form.Plan" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control" /></label>
+                <label>Minh chứng bổ sung<input asp-for="Form.Extra" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control" /></label>
+                <label class="self-found-wide self-found-check"><input asp-for="Form.Pledged" /> Tôi cam kết thông tin nơi thực tập và các tài liệu đã cung cấp là chính xác và chịu trách nhiệm về nội dung khai báo.</label>
+            </div>
+            <div class="self-found-actions">
+                <button type="submit" name="operation" value="preview" formnovalidate class="btn btn-default">Xem trước</button>
+                <button type="submit" name="operation" value="save" class="btn btn-default">@(request?.Status == "NeedRevision" ? "Lưu bản bổ sung" : "Lưu nháp")</button>
+                <button type="submit" name="operation" value="submit" class="btn btn-success">@(request?.Status == "NeedRevision" ? "Gửi lại xét duyệt" : "Gửi xét duyệt")</button>
+            </div>
+        </section>
+    </form>
+}
+else if (request != null)
+{
+    <section class="x_panel"><h2>Doanh nghiệp và công việc</h2><partial name="~/Features/Internship/Views/SelfFound/_Summary.cshtml" model="request" /></section>
+}
+@if (request != null)
+{
+    <section class="x_panel">
+        <h2>Minh chứng đã lưu</h2>
+        @if (request.AcceptanceKey == null && request.PlanKey == null && request.ExtraKey == null) { <p>Chưa có tệp đã lưu.</p> }
+        <div class="self-found-actions">
+            @if (request.AcceptanceKey != null) { <a class="btn btn-default" href="@root/@request.Id/File/acceptance">Giấy xác nhận tiếp nhận</a> }
+            @if (request.PlanKey != null) { <a class="btn btn-default" href="@root/@request.Id/File/plan">Kế hoạch thực tập</a> }
+            @if (request.ExtraKey != null) { <a class="btn btn-default" href="@root/@request.Id/File/extra">Minh chứng bổ sung</a> }
+        </div>
+    </section>
+    @if (decision)
+    {
+        <section class="x_panel">
+            <h2>Xét duyệt hồ sơ</h2>
+            <form method="post" action="@root/@request.Id/Decision" data-recruitment-confirm="">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="version" value="@Convert.ToHexString(request.Version)" />
+                <label for="self-found-reason">Nhận xét hoặc lý do</label>
+                <textarea id="self-found-reason" name="reason" class="form-control" rows="3" maxlength="1000">@ViewData["DecisionReason"]</textarea>
+                <p class="self-found-muted">Yêu cầu bổ sung và từ chối cần có lý do.</p>
+                <label class="self-found-check"><input type="checkbox" name="confirmed" value="true" /> Tôi đã đối chiếu giấy tiếp nhận và xác nhận tạo nơi thực tập chính thức.</label>
+                <div class="self-found-actions">
+                    <button type="submit" name="decision" value="Approved" class="btn btn-success"
+                        data-confirm="Phê duyệt hồ sơ và tạo nơi thực tập chính thức cho sinh viên này?">Phê duyệt</button>
+                    <button type="submit" name="decision" value="NeedRevision" class="btn btn-default">Yêu cầu bổ sung</button>
+                    <button type="submit" name="decision" value="Rejected" class="btn btn-default">Từ chối</button>
+                </div>
+            </form>
+        </section>
+    }
+    @if (student && request.Status is ("Draft" or "PendingApproval" or "NeedRevision"))
+    {
+        <form method="post" action="@root/@request.Id/Withdraw">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="version" value="@Convert.ToHexString(request.Version)" />
+            <button type="submit" class="btn btn-default">Thu hồi yêu cầu</button>
+        </form>
+    }
+    <section class="x_panel">
+        <h2>Lịch sử xử lý</h2>
+        @if (Model.History.Count == 0) { <p>Chưa có thao tác nào.</p> }
+        <ol class="self-found-history">
+        @foreach (var item in Model.History)
+        {
+            <li><strong>@SelfFoundText.Label(item.Kind)</strong><small>@item.Actor · @InternshipText.Local(item.Time)</small>
+                @if (item.Reason != null) { <p>@item.Reason</p> }
+                @if (item.HasSnapshot) { <a href="@root/@request.Id/History/@item.Id">Xem phiên bản</a> }
+                @if (item.HasEvidence && role != AppRoles.Lecturer) { <a href="@root/@request.Id/File/assessment?eventId=@item.Id">Tải phiếu đánh giá</a> }
+            </li>
+        }
+        </ol>
+    </section>
+}
+</div>

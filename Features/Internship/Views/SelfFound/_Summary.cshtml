@@ -1,0 +1,13 @@
+@model SelfFoundDetails
+<dl class="self-found-facts">
+    <div><dt>Doanh nghiệp</dt><dd>@Model.CompanyName</dd></div>
+    <div><dt>Địa chỉ</dt><dd>@Model.Address</dd></div>
+    <div><dt>Mã số thuế</dt><dd>@(Model.TaxCode ?? "—")</dd></div>
+    <div><dt>Website</dt><dd>@(Model.Website ?? "—")</dd></div>
+    <div><dt>Lĩnh vực</dt><dd>@(Model.Industry ?? "—")</dd></div>
+    <div><dt>Vị trí · Bộ phận</dt><dd>@Model.Position @Model.Division</dd></div>
+    <div><dt>Thời gian thực tập</dt><dd>@Model.StartDate?.ToString("dd/MM/yyyy") – @Model.EndDate?.ToString("dd/MM/yyyy")</dd></div>
+    <div><dt>Người hướng dẫn tại doanh nghiệp</dt><dd>@Model.MentorName @Model.MentorTitle</dd></div>
+    <div><dt>Liên hệ</dt><dd>@Model.MentorPhone @Model.MentorEmail</dd></div>
+    <div class="self-found-wide"><dt>Nội dung công việc</dt><dd class="self-found-multiline">@Model.WorkDescription</dd></div>
+</dl>

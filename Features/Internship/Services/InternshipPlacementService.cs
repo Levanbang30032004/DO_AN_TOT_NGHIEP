@@ -54,6 +54,13 @@ public sealed partial class InternshipPlacementService(DoAnDbContext db, TimePro
     {
         var p = await FindAsync(id, actor);
         var diaries = await db.InternshipDiaries.AsNoTracking().Where(d => d.PlacementId == id).OrderBy(d => d.WeekNumber).ToListAsync();
+        var selfFound = db.SelfFoundTrialEnabled && p.CompanyId == null
+            ? await db.SelfFoundInternshipRequests.AsNoTracking().Where(r => r.PlacementId == id && r.Status == "Approved")
+                .Select(r => new { r.Id, r.Position }).SingleOrDefaultAsync() : null;
+        var diaryReceipts = selfFound == null ? [] : await db.SelfFoundInternshipEvents.AsNoTracking()
+            .Where(e => e.RequestId == selfFound.Id && e.Kind == "DiaryVerified").Select(e => e.Snapshot).ToArrayAsync();
+        var verified = diaries.Where(d => diaryReceipts.Contains(System.Text.Json.JsonSerializer.Serialize(
+            new SelfFoundInternshipService.DiaryVerification(d.DiaryId, InternshipSupport.Version(d))))).Select(d => d.DiaryId).ToHashSet();
         var reports = await db.InternshipReports.AsNoTracking().Where(r => r.PlacementId == id).Include(r => r.SubmissionFeedbacks)
             .ThenInclude(f => f.AuthorUser).OrderByDescending(r => r.SubmittedAt).ThenByDescending(r => r.ReportId).ToListAsync();
         var lecturers = actor.Role != AppRoles.Admin ? [] : await db.Lecturers.AsNoTracking().Where(l => l.DepartmentId == p.InternshipRound.DepartmentId &&
@@ -70,7 +77,9 @@ public sealed partial class InternshipPlacementService(DoAnDbContext db, TimePro
                 d.Difficulties, d.IsConfirmedByEnterprise, d.EnterpriseComment, d.LecturerFeedback, InternshipSupport.Version(d)){EnterpriseRevision=d.EnterpriseRevisionRequired,LecturerRevision=d.LecturerRevisionRequired,HasEvidence=d.EvidenceFileUrl!=null}).ToArray(),
             reports.Select(r => new InternshipReportRow(r.ReportId, r.ReportType, r.VersionNumber, r.Status, r.StudentNote, r.SubmittedAt,
                 InternshipSupport.Version(r), r.SubmissionFeedbacks.OrderBy(f => f.FeedbackId).Select(f =>
-                    new InternshipFeedbackRow(f.AuthorUser.FullName, f.FeedbackContent, f.RequireRevision, f.CreatedAt)).ToArray())).ToArray(), lecturers, p.InternshipRound.Status){CanSubmit=submitting,CanReview=reviewing,CanRevise=formal&&reviewing,SubmissionHint=submissionHint,NextDiaryWeek=submitting?next?.Number:null,CanSubmitReports=submitting&&new[]{"Outline","Midterm","Final"}.Any(t=>reports.Where(r=>r.ReportType==t).MaxBy(r=>r.VersionNumber)?.Status!="Approved")};
+                    new InternshipFeedbackRow(f.AuthorUser.FullName, f.FeedbackContent, f.RequireRevision, f.CreatedAt)).ToArray())).ToArray(), lecturers, p.InternshipRound.Status){CanSubmit=submitting,CanReview=reviewing,CanRevise=formal&&reviewing,SubmissionHint=submissionHint,NextDiaryWeek=submitting?next?.Number:null,CanSubmitReports=submitting&&new[]{"Outline","Midterm","Final"}.Any(t=>reports.Where(r=>r.ReportType==t).MaxBy(r=>r.VersionNumber)?.Status!="Approved"),
+            SelfFoundRequestId=selfFound?.Id, ExternalAddress=p.ExternalCompanyAddress, ExternalPosition=selfFound?.Position,
+            ExternalMentor=p.EnterpriseSupervisorName, VerifiedExternalDiaries=verified};
     }
     public Task<int> AssignAsync(int id, InternshipAssignForm form, InternshipActor actor) => InternshipSupport.WriteAsync(db, actor, [AppRoles.Admin], async () =>
     {

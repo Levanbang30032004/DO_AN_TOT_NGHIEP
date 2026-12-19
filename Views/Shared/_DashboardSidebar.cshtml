@@ -4,7 +4,7 @@
 @{
     var role=ViewData["DashboardRole"] as string??AppRoles.DefaultRole(User)!;
     var name=User.Identity?.Name??"Tài khoản";
-    var menu=ViewData["WorkspaceMenu"] as WorkspaceMenu??WorkspaceNavigation.Build(role,Context.Request,Stage3Mode.Enabled,Supervision.WorkflowEnabled,ViewContext.RouteData.Values["module"]?.ToString()??ViewData.Model?.GetType().GetProperty("Module")?.GetValue(ViewData.Model)?.ToString());
+    var menu=ViewData["WorkspaceMenu"] as WorkspaceMenu??WorkspaceNavigation.Build(role,Context.Request,Stage3Mode.Enabled,Supervision.WorkflowEnabled,ViewContext.RouteData.Values["module"]?.ToString()??ViewData.Model?.GetType().GetProperty("Module")?.GetValue(ViewData.Model)?.ToString(),Stage3Mode.SelfFoundTrialEnabled);
     ViewData["WorkspaceMenu"]=menu;
 }
 <aside class="col-md-3 left_col workspace-sidebar" aria-label="Điều hướng @AppRoles.Label(role)"><div class="left_col scroll-view">

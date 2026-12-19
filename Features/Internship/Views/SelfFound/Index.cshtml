@@ -1,0 +1,97 @@
+@model SelfFoundPage
+@{
+    var root = (string)ViewData["SelfFoundRoot"]!;
+    var role = (string)ViewData["DashboardRole"]!;
+    var admin = role == AppRoles.Admin;
+    ViewData["Title"] = admin ? "Xét duyệt nơi thực tập tự tìm" : role == AppRoles.Student ? "Đăng ký nơi thực tập tự tìm" : "Sinh viên thực tập tự tìm";
+    var filter = Model.Filter;
+    var ranges = new[]{("RoundId", "Đợt thực tập", filter.RoundId, Model.Rounds),
+        ("DepartmentId", "Khoa", filter.DepartmentId, Model.Departments), ("MajorId", "Ngành", filter.MajorId, Model.Majors),
+        ("ClassId", "Lớp", filter.ClassId, Model.Classes)};
+    string Query(int? page = null) => "?" + string.Join("&", new[]
+    {
+        "search=" + Uri.EscapeDataString(filter.Search ?? ""), "roundId=" + filter.RoundId, "departmentId=" + filter.DepartmentId,
+        "majorId=" + filter.MajorId, "classId=" + filter.ClassId, "status=" + Uri.EscapeDataString(filter.Status ?? ""),
+        "page=" + page
+    });
+}
+@section Styles { <link rel="stylesheet" href="~/css/self-found-internship.css" asp-append-version="true" /> }
+<div class="self-found">
+<h1>@ViewData["Title"]</h1>
+@if (ViewData["StudyRounds"] is SelfFoundStudent[] rounds)
+{
+    <section class="x_panel">
+        <h2>Tạo hồ sơ theo đợt thực tập</h2>
+        @if (rounds.Length == 0)
+        {
+            <p>Bạn chưa có đăng ký học phần thực tập được xác nhận.</p>
+        }
+        else
+        {
+            <form method="get" action="@root/New" class="self-found-filters">
+                <label>Đợt thực tập<select name="roundId" class="form-control">
+                    @foreach (var round in rounds)
+                    {
+                        <option value="@round.RoundId">@round.Round</option>
+                    }
+                </select></label>
+                <button class="btn btn-success">Mở biểu mẫu</button>
+            </form>
+        }
+    </section>
+}
+@if (admin)
+{
+    <div class="self-found-counters">
+        <div><span>Tổng hồ sơ</span><strong>@Model.Total</strong></div>
+        @foreach (var (status, label) in SelfFoundText.States.Where(x => x.Key != "Draft"))
+        {
+            <div><span>@label</span><strong>@Model.Counts.GetValueOrDefault(status)</strong></div>
+        }
+    </div>
+}
+<section class="x_panel">
+    <header class="self-found-heading"><h2>Danh sách hồ sơ</h2>
+        @if (admin) { <a class="btn btn-default" href="@(root + "/Export" + Query())">Xuất Excel theo bộ lọc</a> }
+    </header>
+    <form method="get" action="@root" class="self-found-filters">
+        <label>Tìm kiếm<input name="search" value="@filter.Search" maxlength="150" placeholder="Mã, tên hoặc doanh nghiệp" class="form-control" /></label>
+        @foreach (var (name, label, selected, choices) in ranges.Where(x => x.Item4.Count > 0))
+        {
+            <label>@label<select name="@name" class="form-control">
+                <option value="">Tất cả</option>
+                @foreach (var choice in choices) { <option value="@choice.Id" selected="@(choice.Id == selected)">@choice.Label</option> }
+            </select></label>
+        }
+        <label>Trạng thái<select name="status" class="form-control"><option value="">Tất cả</option>
+            @foreach (var (state, label) in SelfFoundText.States) { <option value="@state" selected="@(state == filter.Status)">@label</option> }
+        </select></label>
+        <button class="btn btn-success">Lọc</button>
+        <a class="btn btn-default" href="@root">Bỏ lọc</a>
+    </form>
+    <p class="self-found-muted">@Model.Matched hồ sơ theo bộ lọc · Trang @Model.Page / @Math.Max(1, (Model.Matched + 19) / 20)</p>
+    @if (Model.Rows.Count == 0) { <p>Không có hồ sơ phù hợp.</p> }
+    else
+    {
+        <div class="table-responsive"><table class="table self-found-table">
+            <thead><tr><th scope="col">STT</th><th scope="col">Sinh viên / Lớp</th><th scope="col">Đợt / GVHD</th><th scope="col">Doanh nghiệp / Vị trí</th>
+                <th scope="col">Ngày gửi</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+            <tbody>
+            @{ var number = (Model.Page - 1) * 20; }
+            @foreach (var row in Model.Rows)
+            {
+                <tr><td>@(++number)</td><td><strong>@row.Student.Name</strong><small>@row.Student.Code · @row.Student.ClassName</small></td>
+                    <td>@row.Student.Round<small>@(row.Student.Lecturer ?? "Chưa phân công")</small></td>
+                    <td><strong>@(string.IsNullOrWhiteSpace(row.Company) ? "Chưa khai báo" : row.Company)</strong><small>@row.Position</small></td>
+                    <td>@(row.SubmittedAt.HasValue ? InternshipText.Local(row.SubmittedAt.Value) : "—")</td>
+                    <td><span class="self-found-badge" data-state="@row.Status">@SelfFoundText.Label(row.Status)</span></td>
+                    <td><a href="@root/@row.Id">Xem hồ sơ</a></td></tr>
+            }
+            </tbody></table></div>
+    }
+    <nav class="self-found-actions" aria-label="Phân trang">
+        @if (Model.Page > 1) { <a class="btn btn-default" href="@(root + Query(Model.Page - 1))">Trang trước</a> }
+        @if (Model.Page * 20 < Model.Matched) { <a class="btn btn-default" href="@(root + Query(Model.Page + 1))">Trang sau</a> }
+    </nav>
+</section>
+</div>

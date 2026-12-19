@@ -1,0 +1,91 @@
+@model SelfFoundAssessment
+@{
+    var root = (string)ViewData["SelfFoundRoot"]!;
+    var role = (string)ViewData["DashboardRole"]!;
+    var assessment = root + "/" + Model.RequestId + "/Assessment";
+    ViewData["Title"] = "Phiếu đánh giá doanh nghiệp ngoài hệ thống";
+}
+@section Styles { <link rel="stylesheet" href="~/css/self-found-internship.css" asp-append-version="true" /> }
+<div class="self-found">
+    <h1>@ViewData["Title"]</h1>
+    <div class="self-found-actions"><a class="btn btn-default" href="@root/@Model.RequestId">Về hồ sơ</a></div>
+    @if (TempData["InternshipSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <section class="x_panel">
+        <h2>@Model.Student</h2>
+        <dl class="self-found-facts">
+            <div><dt>Doanh nghiệp</dt><dd>@Model.Company</dd></div>
+            <div><dt>Người hướng dẫn tại doanh nghiệp</dt><dd>@Model.Mentor</dd></div>
+            <div><dt>Trạng thái</dt><dd>@(Model.State == null ? "Chưa nộp" : SelfFoundText.Label(Model.State))</dd></div>
+            @if (Model.Note != null) { <div><dt>Phản hồi của nhà trường</dt><dd>@Model.Note</dd></div> }
+        </dl>
+        @if (Model.State == "AssessmentSubmitted")
+        {
+            <a class="btn btn-default" href="@root/@Model.RequestId/File/assessment?eventId=@Model.EntryId">Tải phiếu đã nộp</a>
+        }
+    </section>
+    @if (role == AppRoles.Student && Model.State is (null or "AssessmentReturned"))
+    {
+        <section class="x_panel">
+            <h2>Tải mẫu và nộp phiếu đã ký</h2>
+            <p>Chọn mẫu, gửi doanh nghiệp chấm theo từng tiêu chí, ký xác nhận rồi nộp bản PDF, JPG, JPEG hoặc PNG tối đa 5 MiB.</p>
+            @if (Model.Templates.Count == 0) { <p>Chưa có mẫu đánh giá doanh nghiệp đang hoạt động.</p> }
+            else
+            {
+                <div class="self-found-actions">
+                    @foreach (var template in Model.Templates)
+                    {
+                        <a class="btn btn-default" href="@assessment/Template?templateId=@template.Id">Tải mẫu · @template.Label</a>
+                    }
+                </div>
+                <form method="post" enctype="multipart/form-data" action="@assessment/Submit">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="previousEventId" value="@Model.EntryId" />
+                    <div class="self-found-grid">
+                        <label>Mẫu phiếu<select name="templateId" class="form-control" required>
+                            @foreach (var template in Model.Templates) { <option value="@template.Id">@template.Label</option> }
+                        </select></label>
+                        <label>Phiếu có chữ ký<input type="file" name="evidence" accept=".pdf,.jpg,.jpeg,.png" class="form-control" required /></label>
+                    </div>
+                    <div class="self-found-actions"><button type="submit" class="btn btn-success">Nộp phiếu đã ký</button></div>
+                </form>
+            }
+        </section>
+    }
+    @if (role == AppRoles.Admin && Model.Recording is { } form)
+    {
+        <section class="x_panel">
+            <h2>@(form.PreviousId == null ? "Nhập điểm từ phiếu đã ký" : "Hiệu chỉnh điểm từ phiếu đã ký")</h2>
+            <p>@Model.Template · Nguồn điểm là doanh nghiệp, tài khoản đang đăng nhập được ghi là người đối chiếu và nhập hộ.</p>
+            <form method="post" action="@assessment/Record">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Recording.EntryId" value="@form.EntryId" />
+                <input type="hidden" name="Recording.PreviousId" value="@form.PreviousId" />
+                <div class="self-found-grid">
+                    @for (var i = 0; i < Model.Criteria.Count; i++)
+                    {
+                        var part = Model.Criteria[i];
+                        <label>@part.Name (@part.Weight%) · tối đa @part.MaxScore
+                            <input type="hidden" name="Recording.Scores[@i].CriteriaId" value="@part.Id" />
+                            <input name="Recording.Scores[@i].Score" value="@form.Scores.FirstOrDefault(s => s.CriteriaId == part.Id)?.Score" type="text" inputmode="decimal" required class="form-control" />
+                        </label>
+                    }
+                </div>
+                <label>Ghi chú đối chiếu hoặc lý do hiệu chỉnh<textarea name="Recording.Note" maxlength="1000" rows="2" class="form-control" required="@(form.PreviousId.HasValue)"></textarea></label>
+                <div class="self-found-actions"><button type="submit" class="btn btn-success">Lưu điểm theo phiếu</button></div>
+            </form>
+        </section>
+    }
+    @if (role == AppRoles.Admin && Model.State == "AssessmentSubmitted")
+    {
+        <section class="x_panel">
+            <h2>Yêu cầu nộp lại phiếu</h2>
+            <form method="post" action="@assessment/Return">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="entryId" value="@Model.EntryId" />
+                <label>Lý do<textarea name="reason" class="form-control" rows="2" required minlength="3" maxlength="1000"></textarea></label>
+                <div class="self-found-actions"><button class="btn btn-default">Gửi yêu cầu</button></div>
+            </form>
+        </section>
+    }
+</div>

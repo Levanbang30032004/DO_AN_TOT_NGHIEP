@@ -81,6 +81,11 @@ public record InternshipPlacementDetails(InternshipPlacementRow Placement, DateO
     IReadOnlyList<InternshipDiaryRow> Diaries, IReadOnlyList<InternshipReportRow> Reports,
     IReadOnlyList<InternshipChoice> Lecturers, string RoundStatus)
 {
+    public int? SelfFoundRequestId { get; init; }
+    public string? ExternalAddress { get; init; }
+    public string? ExternalPosition { get; init; }
+    public string? ExternalMentor { get; init; }
+    public IReadOnlySet<int> VerifiedExternalDiaries { get; init; } = new HashSet<int>();
     public int Weeks => DoAnTotNghiep.Features.Internship.Services.InternshipCalendar.Weeks(Start,End).Count;
     public bool CanSubmit {get;init;}
     public bool CanReview {get;init;}

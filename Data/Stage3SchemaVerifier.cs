@@ -11,14 +11,37 @@ public static class Stage3SchemaVerifier
     // Owner-approved 03/12/2026: exact one-predicate GV03 cohort correction,
     // verified on shared SQL and an actual restore of the current main backup.
     public const string ExpectedMainFingerprint = "513A26E459A49846265DB42DFD8A9E021BE370D67935AAB0C81D2BD6B6C78FAE";
+    internal const string SelfFoundTrialDatabase = "DO_AN_STAGE1_TEST_SELF_FOUND_20261219";
+    internal const string SelfFoundTrialFingerprint = "8272AB23F4198DE3E3AF453C7BB53B35AD3DD9CE78DE357252F1605CABAB2835";
+
     public static async Task VerifyAsync(string connectionString)
+        => await VerifyCoreAsync(connectionString, null);
+
+    internal static async Task VerifySelfFoundTrialAsync(string connectionString)
+    {
+        var connection = new SqlConnectionStringBuilder(connectionString);
+        if (connection.InitialCatalog != SelfFoundTrialDatabase || !connection.IntegratedSecurity)
+            throw new InvalidOperationException("A separately verified, dedicated self-found internship trial database is required.");
+        await VerifyCoreAsync(connectionString, SelfFoundTrialFingerprint);
+    }
+
+    private static async Task VerifyCoreAsync(string connectionString, string? trialFingerprint)
     {
         await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = connection.CreateCommand(); command.CommandTimeout=30;
         command.CommandText = MetadataSql;
         var fingerprint = (string?)await command.ExecuteScalarAsync();
-        if (!string.Equals(fingerprint, ExpectedFingerprint, StringComparison.Ordinal) &&
+        if (trialFingerprint is not null)
+        {
+            if (fingerprint != trialFingerprint)
+                throw new InvalidOperationException("Self-found internship trial metadata does not match its installation receipt.");
+            command.CommandText = "SELECT CASE WHEN OBJECT_ID('dbo.SelfFoundInternshipRequests','U') IS NOT NULL AND OBJECT_ID('dbo.SelfFoundInternshipEvents','U') IS NOT NULL AND CONVERT(nvarchar(128),SERVERPROPERTY('MachineName')) = @machine THEN 1 ELSE 0 END";
+            command.Parameters.AddWithValue("@machine", Environment.MachineName);
+            if ((int?)await command.ExecuteScalarAsync() != 1)
+                throw new InvalidOperationException("Self-found internship trial requires both new tables on the local SQL instance.");
+        }
+        else if (!string.Equals(fingerprint, ExpectedFingerprint, StringComparison.Ordinal) &&
             !string.Equals(fingerprint, ExpectedMainFingerprint, StringComparison.Ordinal))
             throw new InvalidOperationException("Stage 3 schema is incompatible. Keep Stage3:Enabled=false until the reviewed SQL deployment is verified.");
     }

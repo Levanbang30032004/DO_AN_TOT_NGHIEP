@@ -18,6 +18,17 @@ public sealed partial class ExecutionProgressService
         var ps=await db.InternshipPlacements.AsNoTracking().Where(p=>students.Contains(p.StudentId)&&roundIds.Contains(p.InternshipRoundId)&&p.Status!="Dropped")
             .Include(p=>p.Company).Include(p=>p.AllocationPosition).Include(p=>p.Application).ThenInclude(a=>a!.Position).ToArrayAsync();
         var ids=ps.Select(p=>p.PlacementId).ToArray();
+        var external = db.SelfFoundTrialEnabled
+            ? await db.SelfFoundInternshipRequests.AsNoTracking().Where(r => r.Status == "Approved" && r.PlacementId != null && ids.Contains(r.PlacementId.Value))
+                .Select(r => new { r.PlacementId, r.Position }).ToDictionaryAsync(r => r.PlacementId!.Value, r => r.Position)
+            : [];
+        var offline = db.SelfFoundTrialEnabled
+            ? await (from request in db.SelfFoundInternshipRequests.AsNoTracking()
+                     join entry in db.SelfFoundInternshipEvents.AsNoTracking() on request.Id equals entry.RequestId
+                     where request.Status == "Approved" && request.PlacementId != null &&
+                         ids.Contains(request.PlacementId.Value) && entry.Kind == "DiaryVerified" && entry.Snapshot != null
+                     select new { Placement = request.PlacementId, entry.Id, entry.Snapshot }).ToArrayAsync()
+            : [];
         var receipts=await AppraisalReceipts("Internship",ids);
         var diaries=await db.InternshipDiaries.AsNoTracking().Where(d=>ids.Contains(d.PlacementId)).ToArrayAsync();
         var reports=await db.InternshipReports.AsNoTracking().Where(r=>ids.Contains(r.PlacementId)).Include(r=>r.SubmissionFeedbacks).ThenInclude(f=>f.AuthorUser).ToArrayAsync();
@@ -26,6 +37,10 @@ public sealed partial class ExecutionProgressService
             var r=rounds[e.InternshipRoundId!.Value];var p=ps.SingleOrDefault(p=>p.StudentId==e.StudentId&&p.InternshipRoundId==r.InternshipRoundId);
             if(f.CompanyId.HasValue&&p?.CompanyId!=f.CompanyId)continue;
             var d=diaries.Where(d=>d.PlacementId==p?.PlacementId).OrderBy(d=>d.WeekNumber).ToArray();
+            var verified = offline.Where(v => v.Placement == p?.PlacementId).Select(v => (v.Id, Data:
+                System.Text.Json.JsonSerializer.Deserialize<SelfFoundInternshipService.DiaryVerification>(v.Snapshot!))).ToArray();
+            bool Confirmed(InternshipDiary diary) => diary.IsConfirmedByEnterprise ||
+                verified.Any(v => v.Data?.DiaryId == diary.DiaryId && v.Data.DiaryVersion == InternshipSupport.Version(diary));
             var latest=reports.Where(x=>x.PlacementId==p?.PlacementId).GroupBy(x=>x.ReportType).Select(g=>g.MaxBy(x=>x.VersionNumber)!).ToArray();
             var calendar=InternshipCalendar.Weeks(r.InternshipStart,r.InternshipEnd);var weeks=calendar.Count;var tasks=new List<ExecutionTask>();var missing=0;var overdue=0;
             var accepted=p!=null&&InternshipCalendar.Accepted(p.Status,p.PlacementSource,p.EmployerDecision);
@@ -37,7 +52,7 @@ public sealed partial class ExecutionProgressService
                 var entry=d.SingleOrDefault(x=>x.WeekNumber==period.Number);
                 if(entry==null)missing++;
                 var revision=entry?.EnterpriseRevisionRequired==true||entry?.LecturerRevisionRequired==true;
-                tasks.Add(new("Nhật ký tuần "+period.Number,null,entry==null?(period.Start>today?"Future":period.Contains(today)?"Current":"NotSubmitted"):revision?"NeedsRevision":entry.IsConfirmedByEnterprise?"Confirmed":"Waiting",entry==null?"Kỳ ghi nhật ký; chưa có hạn nộp riêng từng tuần.":entry.IsConfirmedByEnterprise&&!revision?"Doanh nghiệp đã xác nhận nội dung.":"Đã nộp; theo dõi phản hồi của doanh nghiệp và GVHD."){
+                tasks.Add(new("Nhật ký tuần "+period.Number,null,entry==null?(period.Start>today?"Future":period.Contains(today)?"Current":"NotSubmitted"):revision?"NeedsRevision":Confirmed(entry)?"Confirmed":"Waiting",entry==null?"Kỳ ghi nhật ký; chưa có hạn nộp riêng từng tuần.":Confirmed(entry)&&!revision?(entry.IsConfirmedByEnterprise?"Doanh nghiệp đã xác nhận nội dung.":"GVHD đã đối chiếu minh chứng doanh nghiệp xác nhận."):"Đã nộp; theo dõi phản hồi và minh chứng xác nhận."){
                     Kind="Diary",Start=period.Start,End=period.End,Current=period.Contains(today),
                     Url=role==AppRoles.Student&&accepted&&working&&(entry==null?canSubmit&&period.Start<=today:revision||canSubmit&&!entry.IsConfirmedByEnterprise)?entry==null?$"/Student/Internships/Diary/{p!.PlacementId}?week={period.Number}":$"/Student/Internships/EditDiary/{entry.DiaryId}":entry!=null?workUrl+"#diary-"+entry.DiaryId:null,
                     Action=role==AppRoles.Student&&entry==null?"Ghi nhật ký tuần này":role==AppRoles.Student&&(revision||entry?.IsConfirmedByEnterprise==false)?"Xem / bổ sung nhật ký":"Xem nhật ký và phản hồi",
@@ -53,13 +68,14 @@ public sealed partial class ExecutionProgressService
             }
             var assessment=CourseEnrollmentEligibility.Assess(e.Student,"Internship",r.InternshipRoundId,r.DepartmentId,enrollmentSource,clock);
             var formal=assessment.CanRegister&&e.SupervisorLecturerId!=null&&p?.SupervisorLecturerId==e.SupervisorLecturerId;
-            var ready=formal&&accepted&&d.Length==weeks&&d.All(x=>x.IsConfirmedByEnterprise&&!x.EnterpriseRevisionRequired&&!x.LecturerRevisionRequired)&&latest.Count(x=>x.Status=="Approved")==3;
+            var ready=formal&&accepted&&d.Length==weeks&&d.All(x=>Confirmed(x)&&!x.EnterpriseRevisionRequired&&!x.LecturerRevisionRequired)&&latest.Count(x=>x.Status=="Approved")==3;
             var revisions=d.Count(x=>x.EnterpriseRevisionRequired||x.LecturerRevisionRequired)+latest.Count(x=>x.Status=="RevisionRequired");
-            var waiting=latest.Count(x=>x.Status=="Submitted")+d.Count(x=>!x.IsConfirmedByEnterprise&&!x.EnterpriseRevisionRequired&&!x.LecturerRevisionRequired);
+            var waiting=latest.Count(x=>x.Status=="Submitted")+d.Count(x=>!Confirmed(x)&&!x.EnterpriseRevisionRequired&&!x.LecturerRevisionRequired);
             var reason=!assessment.CanRegister?assessment.Reason:!formal?"Chờ GVHD chính thức khớp GV-03.":!accepted?"Chờ phân bổ và doanh nghiệp tiếp nhận hợp lệ.":ready?"Đủ nhật ký được xác nhận và ba loại báo cáo hiện hành đã duyệt; GVHD đối chiếu trước thẩm định.":"Cần hoàn thành nhật ký và các báo cáo theo kế hoạch của đợt.";
             var state=p==null||!accepted||today<r.InternshipStart||d.Length+latest.Length==0?"NotStarted":"InProgress";
-            var row=new ExecutionRow("Internship",p?.PlacementId??0,r.InternshipRoundId,r.RoundName,[e.StudentId],e.Student.StudentCode,e.Student.StudentNavigation.FullName,e.Student.Class.ClassName,e.SupervisorLecturer?.LecturerNavigation.FullName,p?.Company?.CompanyName??p?.ExternalCompanyName,p?.AllocationPosition?.Title??p?.Application?.Position.Title,r.InternshipStart,r.InternshipEnd,state,missing,waiting,revisions,overdue,ready,false,reason,"",accepted&&formal?workUrl:null,accepted&&formal?tasks:[]){
-                TotalUnits=weeks,SubmittedUnits=d.Length,ConfirmedUnits=d.Count(x=>x.IsConfirmedByEnterprise&&!x.EnterpriseRevisionRequired&&!x.LecturerRevisionRequired),ReportTotal=3,ReportsSubmitted=latest.Length,ReportsApproved=latest.Count(x=>x.Status=="Approved"),
+            var title = external.TryGetValue(p?.PlacementId ?? 0, out var position) ? "Tự tìm · " + position : p?.AllocationPosition?.Title ?? p?.Application?.Position.Title;
+            var row=new ExecutionRow("Internship",p?.PlacementId??0,r.InternshipRoundId,r.RoundName,[e.StudentId],e.Student.StudentCode,e.Student.StudentNavigation.FullName,e.Student.Class.ClassName,e.SupervisorLecturer?.LecturerNavigation.FullName,p?.Company?.CompanyName??p?.ExternalCompanyName,title,r.InternshipStart,r.InternshipEnd,state,missing,waiting,revisions,overdue,ready,false,reason,"",accepted&&formal?workUrl:null,accepted&&formal?tasks:[]){
+                TotalUnits=weeks,SubmittedUnits=d.Length,ConfirmedUnits=d.Count(x=>Confirmed(x)&&!x.EnterpriseRevisionRequired&&!x.LecturerRevisionRequired),ReportTotal=3,ReportsSubmitted=latest.Length,ReportsApproved=latest.Count(x=>x.Status=="Approved"),
                 CurrentWeek=calendar.SingleOrDefault(x=>x.Contains(today))?.Number,DaysRemaining=Math.Max(0,r.InternshipEnd.DayNumber-today.DayNumber),CanExecute=formal&&accepted,
                 EnterpriseGuide=string.Join(" · ",new[]{p?.EnterpriseSupervisorName,p?.EnterpriseSupervisorEmail,p?.EnterpriseSupervisorPhone}.Where(x=>!string.IsNullOrWhiteSpace(x))),
                 Contact=e.SupervisorLecturer?.LecturerNavigation.Email,CalendarNote="Tuần tính từ ngày bắt đầu thực tập, mỗi kỳ tối đa 7 ngày. Tuần đã qua chưa có nhật ký được ghi là chưa nộp; hệ thống chưa quy định hạn riêng từng tuần."};
@@ -76,7 +92,8 @@ public sealed partial class ExecutionProgressService
                 p.EmployerDecision,p.EmployerDecisionByUserId,p.EmployerDecisionAt,p.EmployerDecisionReason,
                 p.ExternalCompanyName,p.ExternalCompanyAddress,p.EnterpriseSupervisorName,
                 p.EnterpriseSupervisorEmail,p.EnterpriseSupervisorPhone,p.AcceptanceLetterUrl,p.InternshipPlanUrl});
-            rows.Add(await Finish(row,new{e.EnrollmentId,e.SupervisorLecturerId,Enrollment=Convert.ToHexString(e.RowVersion),assessment.CanRegister,Active=e.Student.StudentNavigation.IsActive,Placement=placementContent,r.InternshipStart,r.InternshipEnd,r.Status,Diaries=d.Select(x=>InternshipSupport.Version(x)),Reports=latest.OrderBy(x=>x.ReportType).Select(x=>new{x.ReportId,x.VersionNumber,x.Status,x.FileUrl,Feedback=x.SubmissionFeedbacks.OrderBy(f=>f.FeedbackId).Select(f=>f.FeedbackId)})},receipts));
+            var snapshot = new{e.EnrollmentId,e.SupervisorLecturerId,Enrollment=Convert.ToHexString(e.RowVersion),assessment.CanRegister,Active=e.Student.StudentNavigation.IsActive,Placement=placementContent,r.InternshipStart,r.InternshipEnd,r.Status,Diaries=d.Select(x=>InternshipSupport.Version(x)),Reports=latest.OrderBy(x=>x.ReportType).Select(x=>new{x.ReportId,x.VersionNumber,x.Status,x.FileUrl,Feedback=x.SubmissionFeedbacks.OrderBy(f=>f.FeedbackId).Select(f=>f.FeedbackId)})};
+            rows.Add(await Finish(row, verified.Length == 0 ? snapshot : new { Content = snapshot, OfflineConfirmation = verified.Select(v => v.Id).Order() }, receipts));
         }
     }
     private async Task ThesisRows(CourseEnrollment[] es,int actor,string role,List<ExecutionRow> rows)

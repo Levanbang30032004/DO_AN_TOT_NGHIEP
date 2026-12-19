@@ -18,5 +18,9 @@ public sealed class InternshipAllocationStore(TimeProvider? clock=null):IDisposa
         return p.Actor==actor?p:null;
     }
     public void Remove(Guid token)=>cache.Remove(token);
+    internal bool HasProposedPlacement(int round, int student) => cache.Keys.OfType<Guid>().Any(token =>
+        cache.TryGetValue(token, out AllocationPreview? preview) && preview is { Demo: false } &&
+        preview.RoundId == round && preview.Expires > time.GetUtcNow() &&
+        preview.Rows.Any(row => row.StudentId == student && row.PositionId != null && row.Error == null));
     public void Dispose()=>cache.Dispose();
 }

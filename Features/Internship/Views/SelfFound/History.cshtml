@@ -1,0 +1,17 @@
+@model SelfFoundRequest
+@{
+    ViewData["Title"] = "Phiên bản hồ sơ thực tập tự tìm";
+    var root = (string)ViewData["SelfFoundRoot"]!;
+    var entry = (int)ViewData["EventId"]!;
+}
+@section Styles { <link rel="stylesheet" href="~/css/self-found-internship.css" asp-append-version="true" /> }
+<div class="self-found">
+    <div class="self-found-actions"><a class="btn btn-default" href="@root/@Model.Id">Về hồ sơ</a><span class="self-found-badge" data-state="@Model.Status">@SelfFoundText.Label(Model.Status)</span></div>
+    <section class="x_panel">
+        <h2>Nội dung tại thời điểm ghi nhận</h2>
+        <partial name="~/Features/Internship/Views/SelfFound/_Summary.cshtml" model="Model" />
+        @if (Model.AcceptanceKey != null) { <a class="btn btn-default" href="@root/@Model.Id/File/acceptance?eventId=@entry">Giấy tiếp nhận của phiên bản</a> }
+        @if (Model.PlanKey != null) { <a class="btn btn-default" href="@root/@Model.Id/File/plan?eventId=@entry">Kế hoạch của phiên bản</a> }
+        @if (Model.ExtraKey != null) { <a class="btn btn-default" href="@root/@Model.Id/File/extra?eventId=@entry">Minh chứng bổ sung của phiên bản</a> }
+    </section>
+</div>

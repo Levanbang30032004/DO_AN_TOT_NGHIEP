@@ -41,6 +41,23 @@ public sealed partial class DashboardService
             Metric("Đợt thực tập đang mở",activeRounds,"/Admin/InternshipRounds","Đang đăng ký/thực hiện, chưa hết thực tập","calendar");Metric("Đợt khóa luận đang mở",thesisRounds,"/Admin/ThesisRounds","Đang đăng ký, thực hiện hoặc bảo vệ","calendar");
             if(db.Stage3Enabled){var withSupervisor=await enrollments.CountAsync(e=>e.SupervisorLecturerId!=null);var missing=await enrollments.CountAsync(e=>e.SupervisorLecturerId==null);
                 Metric("Đăng ký đã có giảng viên",withSupervisor,"/Admin/Supervision","Số đăng ký học phần, có thể cùng sinh viên","user-plus");Metric("Đăng ký chưa có giảng viên",missing,"/Admin/Supervision?filter=Unassigned","Số đăng ký học phần chính thức","user-o");}
+            if (db.SelfFoundTrialEnabled)
+            {
+                var academicRound = await db.InternshipRounds.Where(r => r.Status == "Open" || r.Status == "InProgress")
+                    .OrderByDescending(r => r.InternshipRoundId).Select(r => new { r.InternshipRoundId, r.RoundName }).FirstOrDefaultAsync();
+                if (academicRound != null)
+                {
+                    var data = await InternshipPlacementSummary.ReadAsync(db, academicRound.InternshipRoundId);
+                    var target = $"/Admin/SelfFoundInternships?roundId={academicRound.InternshipRoundId}";
+                    Metric("Sinh viên học phần thực tập",data.Enrolled,target,academicRound.RoundName,"graduation-cap");
+                    Metric("Sinh viên có nơi thực tập",data.Official,"/Admin/InternshipRounds/Placements",academicRound.RoundName,"building-o");
+                    Metric("Sinh viên chưa có nơi thực tập",data.Enrolled-data.Official,target,academicRound.RoundName,"user-o");
+                    Metric("Tự tìm đã phê duyệt",data.SelfFound,target+"&status=Approved",academicRound.RoundName,"map-marker");
+                    Metric("Tự tìm chờ xét duyệt",data.PendingSelfFound,target+"&status=PendingApproval",academicRound.RoundName,"inbox");
+                    Task("Nguồn nơi thực tập", $"Ứng tuyển {data.Applications} · Phân bổ theo nguyện vọng {data.Preferences} · Tự tìm {data.SelfFound} · Nguồn khác {data.Other}.",
+                        target);
+                }
+            }
             var pending=await db.InternshipPositions.CountAsync(p=>p.ApprovalStatus=="Pending");Metric("Tin tuyển chờ xét duyệt",pending,"/Admin/InternshipRounds/Positions?status=Pending","Tất cả đợt, trạng thái chờ","briefcase");
             Task("Xét duyệt tin tuyển",$"{pending} tin đang chờ nhà trường xem xét.","/Admin/InternshipRounds/Positions?status=Pending");
             Task("Theo dõi tiếp nhận thực tập",$"{await placements.CountAsync(p=>p.Status=="PendingApproval")} bố trí đang chờ doanh nghiệp tiếp nhận; {await active.CountAsync()} đang thực hiện trong các đợt mở.","/Admin/InternshipRounds/Placements");

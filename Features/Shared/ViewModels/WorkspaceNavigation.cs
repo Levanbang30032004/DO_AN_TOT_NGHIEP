@@ -11,7 +11,7 @@ public sealed record WorkspaceMenu(IReadOnlyList<WorkspaceGroup> Groups,Workspac
 // controller/service authorization remains responsible for every operation.
 public static class WorkspaceNavigation
 {
-    public static WorkspaceMenu Build(string role,HttpRequest request,bool stage3,bool workflow,string? module=null)
+    public static WorkspaceMenu Build(string role,HttpRequest request,bool stage3,bool workflow,string? module=null,bool selfFound=false)
     {
         var groups=new List<WorkspaceGroup>();
         WorkspaceLink L(string label,string url,string icon,params string[] paths)=>new(label,url,icon,paths.Length==0?[url.Split('?')[0]]:paths);
@@ -54,6 +54,17 @@ public static class WorkspaceNavigation
             G("grading","Đánh giá được giao",L("Đánh giá thực tập",root+"/Evaluations","check-square-o"),L("Hồ sơ đánh giá đồ án",root+"/Defense","graduation-cap"));
         }
         G("account","Tài khoản và hỗ trợ",L(role==AppRoles.Employer?"Hồ sơ doanh nghiệp":"Hồ sơ cá nhân","/Account/Profile","user-circle-o"),L("Đổi mật khẩu","/Account/ChangePassword","lock"),L("Hướng dẫn quy trình","/Home/Guide","question-circle"),L("Trang công khai","/","external-link"));
+        if (selfFound && role is AppRoles.Student or AppRoles.Admin or AppRoles.Lecturer)
+        {
+            var index = groups.FindIndex(g => g.Key == "internship");
+            if (index >= 0)
+            {
+                var group = groups[index];
+                var label = role == AppRoles.Admin ? "Xét duyệt nơi thực tập tự tìm" :
+                    role == AppRoles.Student ? "Đăng ký nơi thực tập tự tìm" : "Sinh viên thực tập tự tìm";
+                groups[index] = group with { Links = [.. group.Links, L(label, root + "/SelfFoundInternships", "map-marker")] };
+            }
+        }
         if(!stage3){
             var disabled=new[]{"/Training","/Supervision","/ThesisAgreement","/InternshipPreferences","/InternshipAllocation","/Allocations","/Defense","/ThesisDefense"};
             for(var i=0;i<groups.Count;i++)groups[i]=groups[i] with{Links=groups[i].Links.Where(l=>!disabled.Any(p=>l.Url.Contains(p,StringComparison.OrdinalIgnoreCase))).ToArray()};

@@ -28,6 +28,7 @@ public sealed record FinalResultSlot
     public int? GroupId { get; init; }
     public string Subject { get; init; } = "";
     public int? FirstEvaluator { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? ExternalEnterpriseEvaluationId { get; init; }
     public int? SecondEvaluator { get; init; }
     public string? SecondEvaluatorName {get;init;}
     public string? ClassName {get;init;}

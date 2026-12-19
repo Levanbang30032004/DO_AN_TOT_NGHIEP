@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+var selfFoundTrial = builder.Configuration.GetValue<bool>("Internship:SelfFoundTrial:Enabled");
 
 // 1. Đăng ký ASP.NET Core MVC
 builder.Services.AddControllersWithViews(options =>
@@ -103,6 +104,7 @@ builder.Services.AddScoped<ThesisGradingService>();
 builder.Services.AddSingleton<GradeBatchStore>();
 builder.Services.AddScoped<InternshipRecruitmentService>();
 builder.Services.AddScoped<InternshipPlacementService>();
+builder.Services.AddScoped<SelfFoundInternshipService>();
 builder.Services.AddScoped<ExecutionProgressService>();
 builder.Services.AddScoped<InternshipPartnerService>();
 builder.Services.AddScoped<InternshipAllocationService>();
@@ -130,7 +132,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
-        options.Cookie.Name = "DoAnTotNghiep.Session";
+        options.Cookie.Name = selfFoundTrial ? "DoAnTotNghiep.SelfFoundTrial.Session" : "DoAnTotNghiep.Session";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
@@ -183,10 +185,18 @@ if (app.Environment.IsDevelopment())
     app.Logger.LogInformation("Local runtime GC: {GcMode}; logical processors: {ProcessorCount}",
         System.Runtime.GCSettings.IsServerGC ? "Server" : "Workstation", Environment.ProcessorCount);
 }
+if (selfFoundTrial && (!app.Environment.IsDevelopment() || !builder.Configuration.GetValue<bool>("Stage3:Enabled")))
+    throw new InvalidOperationException("Self-found internship trial requires Development and Stage3.");
 if (builder.Configuration.GetValue<bool>("Stage3:Enabled"))
 {
-    await Stage3SchemaVerifier.VerifyAsync(builder.Configuration.GetConnectionString("DefaultConnection") ?? "");
-    app.Services.GetRequiredService<Stage3SchemaState>().Enabled = true;
+    var connection = builder.Configuration.GetConnectionString("DefaultConnection") ?? "";
+    var state = app.Services.GetRequiredService<Stage3SchemaState>();
+    if (selfFoundTrial)
+        await Stage3SchemaVerifier.VerifySelfFoundTrialAsync(connection);
+    else
+        await Stage3SchemaVerifier.VerifyAsync(connection);
+    state.Enabled = true;
+    state.SelfFoundTrialEnabled = selfFoundTrial;
 }
 
 // Lệnh nội bộ, không mở một URL tạo Admin cho khách truy cập.

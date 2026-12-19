@@ -32,6 +32,13 @@ public sealed class InternshipPreferenceStore(InternshipPreferenceDeployment dep
         if(round<=0)throw new InternshipRuleException("Không tìm thấy đợt.",404);var folder=Path.Combine(deployment.Root,round.ToString(System.Globalization.CultureInfo.InvariantCulture));InternshipPreferenceDeployment.SafePath(folder);Directory.CreateDirectory(folder);var start=System.Diagnostics.Stopwatch.StartNew();
         while(true){try{return new FileStream(Path.Combine(folder,"snapshot.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}catch(IOException)when(start.ElapsedMilliseconds<5000){await Task.Delay(40);}catch(IOException){throw new InternshipRuleException("Đợt đang được xử lý. Vui lòng thử lại.",409);}}
     }
+    internal async Task<bool> HasCurrentAsync(int round, int student)
+    {
+        var folder = Folder(round, student);
+        if (!Directory.Exists(folder)) return false;
+        await using var handle = await LockAsync(round, student);
+        return Read(round, student).Current != null;
+    }
     private static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
     private void Binding(IDataProtector p)
     {

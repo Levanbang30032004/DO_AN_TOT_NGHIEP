@@ -3,7 +3,12 @@
 <partial name="~/Features/Internship/Views/Internships/_Nav.cshtml" />
 <section class="x_panel"><h2>Kế hoạch thực tập</h2><p>@Model.Weeks tuần theo lịch đợt · Nhật ký còn thiếu: @(Model.MissingWeeks.Count==0?"Không còn":string.Join(", ",Model.MissingWeeks))</p><p>Đề cương, báo cáo giữa kỳ và cuối kỳ được quản lý theo từng phiên bản; bản đã duyệt cần GVHD yêu cầu sửa trước khi nộp lại.</p><a href="/@role/Progress">Theo dõi tiến độ và thẩm định học phần chính thức</a></section>
 <section class="x_panel"><div class="x_content"><p><strong>@Model.Placement.StudentCode</strong> · @Model.Placement.Company · @Model.Placement.Round</p><p>@Model.Start.ToString("dd/MM/yyyy") – @Model.End.ToString("dd/MM/yyyy") · @InternshipText.Status(Model.Placement.Status) · Đợt: @InternshipText.Status(Model.RoundStatus)</p><p>Giảng viên: <strong>@(Model.Placement.Lecturer ?? "Chưa phân công")</strong></p>
-@if(role == AppRoles.Admin) { <form method="post" asp-action="Assign" asp-route-id="@Model.Placement.Id" class="internship-form"><input type="hidden" name="Version" value="@Model.Placement.Version" /><label for="LecturerId">Giảng viên hướng dẫn cùng khoa</label><select id="LecturerId" name="LecturerId" class="form-control" required><option value="">Chọn giảng viên</option>@foreach(var l in Model.Lecturers) { <option value="@l.Id">@l.Label</option> }</select><p class="help-block">Hạn mức của giảng viên trong đợt được kiểm tra lại khi lưu.</p><button class="btn btn-success" type="submit">Lưu phân công</button></form> }
+@if(Model.SelfFoundRequestId is int selfFound) {
+    <p><strong>Tự tìm</strong> · @Model.ExternalPosition · @Model.ExternalAddress</p>
+    <p>Người hướng dẫn tại doanh nghiệp: @Model.ExternalMentor</p>
+    <p><a href="/@role/SelfFoundInternships/@selfFound">Xem hồ sơ và minh chứng tiếp nhận</a></p>
+}
+@if(role == AppRoles.Admin && Model.SelfFoundRequestId == null) { <form method="post" asp-action="Assign" asp-route-id="@Model.Placement.Id" class="internship-form"><input type="hidden" name="Version" value="@Model.Placement.Version" /><label for="LecturerId">Giảng viên hướng dẫn cùng khoa</label><select id="LecturerId" name="LecturerId" class="form-control" required><option value="">Chọn giảng viên</option>@foreach(var l in Model.Lecturers) { <option value="@l.Id">@l.Label</option> }</select><p class="help-block">Hạn mức của giảng viên trong đợt được kiểm tra lại khi lưu.</p><button class="btn btn-success" type="submit">Lưu phân công</button></form> }
 @if(role == AppRoles.Student && Model.NextDiaryWeek.HasValue) { <a asp-action="Diary" asp-route-id="@Model.Placement.Id" asp-route-week="@Model.NextDiaryWeek" class="btn btn-success">Ghi nhật ký tuần @Model.NextDiaryWeek</a> }@if(role==AppRoles.Student&&Model.CanSubmitReports){<a asp-action="Report" asp-route-id="@Model.Placement.Id" class="btn btn-default">Nộp báo cáo PDF</a>}
 @if(role==AppRoles.Student && !Model.CanSubmit){<p class="management-hint">@Model.SubmissionHint</p>@if(Model.CanRevise){@foreach(var report in Model.Reports.Where(r=>r.Status=="RevisionRequired"&&!Model.Reports.Any(n=>n.Type==r.Type&&n.VersionNumber>r.VersionNumber))){<a class="btn btn-default" href="/Student/Internships/Report/@Model.Placement.Id?type=@report.Type">Nộp lại @InternshipText.Status(report.Type)</a>}}}
 </div></section>
@@ -12,6 +17,18 @@
 @foreach(var d in Model.Diaries) { <article class="internship-entry" id="diary-@d.Id"><h3>Tuần @d.Week · @d.Start.ToString("dd/MM/yyyy") – @d.End.ToString("dd/MM/yyyy")</h3><p class="internship-pre"><strong>Công việc:</strong> @d.Tasks</p><p class="internship-pre"><strong>Kết quả:</strong> @d.Results</p><p class="internship-pre"><strong>Khó khăn:</strong> @d.Difficulties</p><p><strong>Doanh nghiệp:</strong> @(d.Confirmed ? "Đã xác nhận" : "Chưa xác nhận")</p><p class="internship-pre">@d.EnterpriseComment</p><p class="internship-pre"><strong>Giảng viên:</strong> @d.LecturerFeedback</p>
 @if(d.HasEvidence){<p><a href="/InternshipFiles/DiaryEvidence/@d.Id">Tải minh chứng nhật ký</a></p>}
 <p><a href="/@role/Progress/Diary/@d.Id/History">Lịch sử nhật ký và phản hồi</a></p>
+@if(Model.SelfFoundRequestId is int requestId) {
+    if(Model.VerifiedExternalDiaries.Contains(d.Id)) { <p><strong>GVHD đã đối chiếu xác nhận của doanh nghiệp.</strong></p> }
+    else if(role == AppRoles.Lecturer && Model.CanReview && d.HasEvidence && !d.EnterpriseRevision && !d.LecturerRevision) {
+        <form method="post" action="/Lecturer/SelfFoundInternships/@requestId/VerifyDiary/@d.Id" class="internship-review">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="version" value="@d.Version" />
+            <label for="offline-@d.Id">Căn cứ đã đối chiếu trên minh chứng có xác nhận của doanh nghiệp</label>
+            <input id="offline-@d.Id" name="reason" class="form-control" required minlength="3" maxlength="1000" />
+            <button class="btn btn-success btn-sm">Ghi nhận đã đối chiếu</button>
+        </form>
+    }
+}
 @if(d.EnterpriseRevision||d.LecturerRevision){<p class="text-warning">Có yêu cầu bổ sung nội dung nhật ký.</p>}
 @if(role==AppRoles.Student&&((Model.CanSubmit&&!d.Confirmed)||(Model.CanRevise&&(d.EnterpriseRevision||d.LecturerRevision)))){<a class="btn btn-default" href="/Student/Internships/EditDiary/@d.Id">Bổ sung nhật ký tuần @d.Week</a>}
 @if(Model.CanReview&&(role is AppRoles.Employer or AppRoles.Lecturer)) { <form method="post" asp-action="ReviewDiary" asp-route-id="@d.Id" class="internship-review"><input type="hidden" name="placementId" value="@Model.Placement.Id" /><input type="hidden" name="Version" value="@d.Version" /><label for="diary-note-@d.Id">Nhận xét tuần @d.Week</label><textarea id="diary-note-@d.Id" name="Note" class="form-control" maxlength="500" required></textarea>@if(role == AppRoles.Employer) { <label class="internship-check"><input type="checkbox" name="Confirm" value="true" checked="@d.Confirmed" /> Xác nhận nội dung nhật ký</label> }<label class="internship-check"><input type="checkbox" name="RequireRevision" value="true" /> Yêu cầu bổ sung (bỏ chọn xác nhận nếu cần sửa)</label><button class="btn btn-success btn-sm" type="submit">Lưu nhận xét</button></form> }

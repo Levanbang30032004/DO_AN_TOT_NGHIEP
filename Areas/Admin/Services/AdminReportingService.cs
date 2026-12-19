@@ -1,5 +1,6 @@
 using DoAnTotNghiep.Features.Evaluation.Services;
 using DoAnTotNghiep.Features.Evaluation.ViewModels;
+using DoAnTotNghiep.Features.Internship.Services;
 using DoAnTotNghiep.Areas.Admin.ViewModels;
 using DoAnTotNghiep.Features.Shared.Services;
 using System.Globalization;
@@ -56,10 +57,16 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
     private IQueryable<ReportDataRow> Query(ReportFilter f)
     {
         IQueryable<ReportDataRow> query;
+        var selfFound = db.SelfFoundTrialEnabled;
         if (f.Kind == "Placements") query = Placements(f).Select(p => new ReportDataRow {
             Id = p.PlacementId, DetailId = 0, Module = "Internship", RoundId = p.InternshipRoundId, Round = p.InternshipRound.RoundName,
             DepartmentId = p.InternshipRound.DepartmentId, Department = p.InternshipRound.Department.DepartmentName,
-            Code = p.Student.StudentCode, Name = p.Student.StudentNavigation.FullName, Subject = "", Party = p.Company == null ? p.ExternalCompanyName ?? "Chưa có doanh nghiệp" : p.Company.CompanyName,
+            Code = p.Student.StudentCode, Name = p.Student.StudentNavigation.FullName,
+            Subject = selfFound && p.CompanyId == null && db.SelfFoundInternshipRequests.Any(r => r.PlacementId == p.PlacementId && r.Status == "Approved") ? "Tự tìm" :
+                selfFound && p.PlacementSource == "School" ? (p.AllocationReason != null && p.AllocationReason.StartsWith("Phân bổ theo NV") ?
+                    "Phân bổ theo nguyện vọng" : "Phân bổ nhà trường") :
+                selfFound && p.ApplicationId != null ? "Ứng tuyển" : "",
+            Party = p.Company == null ? p.ExternalCompanyName ?? "Chưa có doanh nghiệp" : p.Company.CompanyName,
             Supervisor = p.SupervisorLecturer == null ? "Chưa phân công" : p.SupervisorLecturer.LecturerNavigation.FullName, Reviewer = "", Status = p.Status,
             Due = null, Submitted = null, Score = null });
         else if (f.Kind == "Groups") query = Groups(f).Select(g => new ReportDataRow {
@@ -113,6 +120,16 @@ public sealed class AdminReportingService(DoAnDbContext db, TimeProvider clock)
             new("Đề tài chờ duyệt", topics.Where(t => t.Status == "Pending").Sum(t => t.Count)),
             new("Nhóm đã ghép", await groups.CountAsync(g => g.ThesisRegistrations.Any(r => r.Status == "Approved"))),
             new("Nhóm chưa ghép", await groups.CountAsync(g => !g.ThesisRegistrations.Any(r => r.Status == "Approved"))) };
+        if (db.SelfFoundTrialEnabled && f.InternshipRoundId is int internshipRound && f.CompanyId == null && f.Module != "Thesis")
+        {
+            var counts = await InternshipPlacementSummary.ReadAsync(db, internshipRound, f.MajorId);
+            rows.AddRange([
+                new("Sinh viên học phần thực tập", counts.Enrolled), new("Đã có nơi thực tập chính thức", counts.Official),
+                new("Chưa có nơi thực tập chính thức", counts.Enrolled - counts.Official), new("Qua ứng tuyển", counts.Applications),
+                new("Qua phân bổ theo nguyện vọng", counts.Preferences), new("Tự tìm đã được duyệt", counts.SelfFound),
+                new("Tự tìm đang chờ xét duyệt", counts.PendingSelfFound), new("Nguồn khác", counts.Other)
+            ]);
+        }
         var progress = await Progress(f).GroupBy(r => r.Status).Select(g => new { Status = g.Key, Count = g.Count() }).ToListAsync();
         foreach (var status in ReportText.Statuses("Progress")) rows.Add(new("Tiến độ: " + ReportText.Status(status), progress.Where(p => p.Status == status).Sum(p => p.Count)));
         var p = Placements(f).Where(p => (p.Status == "Active" || p.Status == "Completed"));

@@ -1,5 +1,9 @@
 # Quy tắc nghiệp vụ áp dụng khi bàn giao
 
+## Nơi thực tập tự tìm — bản thử biệt lập
+
+Admin chỉ xác nhận sau khi đối chiếu hồ sơ học phần, GPA, GVHD và giấy tiếp nhận. Hồ sơ chờ, nháp, từ chối hay thu hồi chưa phải nơi thực tập chính thức. Lịch sử xử lý được giữ theo phiên bản. Doanh nghiệp ngoài hệ thống dùng phiếu ký và Admin nhập hộ điểm theo tiêu chí sau khi GVHD thẩm định. Tỷ lệ điểm và công bố theo đợt sử dụng quy trình hiện có. Phạm vi bản thử và cấu trúc bổ sung được mô tả trong [hướng dẫn thử thực tập tự tìm](self-found-internship-trial.md).
+
 ## FIXLAB-10 — kiểm tích hợp và chuẩn bị vận hành — 10/12/2026
 
 Yêu cầu riêng từa9300d7: thực hiện A kiểm tích hợp/phát hành và B chuẩn bị,
