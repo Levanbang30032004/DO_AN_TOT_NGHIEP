@@ -157,10 +157,31 @@ internal static partial class Entry
         var mine = await service.LecturerPlanAsync(id, fixture.Lecturers[0]);
         Check(mine.Students.Count == 1 && mine.Students[0].StudentId == eligible[0].StudentId,
             "only the assigned lecturer sees each student's proposed pair");
-        await service.ReplyPlanAsync(id, new()
+        var lecturerEmail = await db.Users.Where(user => user.UserId == fixture.Lecturers[0])
+            .Select(user => user.Email).SingleAsync();
+        var lecturerAccount = logins.RootElement.EnumerateArray().Single(item => item.GetProperty("Email").GetString() == lecturerEmail);
+        using var lecturerClient = app.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        using var lecturerLogin = await Checks.LoginInto(lecturerClient, lecturerEmail, lecturerAccount.GetProperty("Password").GetString());
+        Check(Checks.Redirect(lecturerLogin), "MVC signs in with the synthetic lecturer account");
+        var replyPath = $"/Lecturer/Supervision/Plans/{id}";
+        var replyHtml = await lecturerClient.GetStringAsync(replyPath);
+        Task<HttpResponseMessage> Reply(string decision, string reason) => lecturerClient.PostAsync(replyPath + "/Reply", Checks.Form(
+            ("__RequestVerificationToken", Checks.Token(replyHtml)),
+            ("VersionToken", Checks.Field(replyHtml, "VersionToken")), ("RequestId", Checks.Field(replyHtml, "RequestId")),
+            ("PreviousReply", Checks.Field(replyHtml, "PreviousReply")), ("Decision", decision), ("Reason", reason)));
+        using (var rejected = await Reply("RequestChanges", "   "))
         {
-            VersionToken = mine.VersionToken, RequestId = Guid.NewGuid(), Decision = "Agree"
-        }, mine.Students[0].LecturerId);
+            var message = Checks.Decode(await rejected.Content.ReadAsStringAsync());
+            Check(rejected.StatusCode == HttpStatusCode.UnprocessableEntity &&
+                message.Contains("Đề nghị điều chỉnh cần lý do từ 3 đến 1000 ký tự.", StringComparison.Ordinal) &&
+                (await Page(id)).Plan.Current.Replies.Count == 0, "MVC rejects a change request without a reason");
+        }
+        using (var accepted = await Reply("Agree", ""))
+        {
+            var reply = (await Page(id)).Plan.Current.Replies.SingleOrDefault();
+            Check(accepted.StatusCode == HttpStatusCode.Redirect && reply is { Decision: "Agree", Reason: "" },
+                "MVC accepts an agreement with an empty reason");
+        }
         plan = await Page(id);
         await Reject(() => service.CommitPlanAsync(id, plan.Plan.Sequence, admin), 409, "one of two replies cannot finalize the plan");
         await VerifyExistingAsync(connection, beforeFeedback);

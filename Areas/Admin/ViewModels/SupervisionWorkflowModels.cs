@@ -45,7 +45,7 @@ public sealed class SupervisionReplyForm
     public Guid RequestId{get;set;}
     public Guid? PreviousReply{get;set;}
     public string Decision{get;set;}="Agree";
-    [StringLength(1000)] public string Reason{get;set;}="";
+    [StringLength(1000,ErrorMessage="Lý do không được vượt quá 1.000 ký tự.")] public string? Reason{get;set;}
 }
 public static class WorkflowText
 {
