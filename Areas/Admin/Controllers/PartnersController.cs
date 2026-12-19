@@ -30,7 +30,7 @@ public sealed class PartnersController(InternshipPartnerService partners,Student
     public async Task<IActionResult> Position(int id,int positionId=0)=>await Editor(id,await partners.PositionAsync(id,positionId,User.UserId()));
     private async Task<IActionResult> Editor(int company,PartnerPositionForm form){var d=await partners.DetailsAsync(company,User.UserId());ViewData["PartnerName"]=d.Form.Name;ViewData["Rounds"]=d.Rounds;ViewData["Majors"]=d.Majors;return View("Position",form);}
     [HttpPost("{id:int}/Position/{positionId:int?}")]
-    public Task<IActionResult> SavePosition(int id,int positionId,PartnerPositionForm form){form.CompanyId=id;form.Id=positionId;return Commit(()=>partners.SavePositionAsync(id,positionId,form,User.UserId()),()=>Editor(id,form),_=>"/Admin/Partners/"+id);}
+    public Task<IActionResult> SavePosition([FromRoute] int id,[FromRoute] int positionId,PartnerPositionForm form){form.CompanyId=id;form.Id=positionId;return Commit(()=>partners.SavePositionAsync(id,positionId,form,User.UserId()),()=>Editor(id,form),_=>"/Admin/Partners/"+id);}
     [HttpGet("Handover/{token}")]
     public IActionResult Handover(string token){var file=handovers.Take(User.UserId(),token);return file==null?NotFound():File(file,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","tai-khoan-doanh-nghiep.xlsx");}
 }

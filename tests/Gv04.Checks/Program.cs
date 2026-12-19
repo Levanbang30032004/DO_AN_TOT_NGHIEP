@@ -25,6 +25,7 @@ internal static partial class Entry
 {
     public static async Task<int> Main(string[] args){
         try{
+            if(args.SequenceEqual(new[]{"--partner-position","--allow-isolated-test-writes"})){await PartnerPosition();return 0;}
             if(args.SequenceEqual(new[]{"--native-shared","--allow-test-database-writes"})){await Native();return 0;}
             if(args.SequenceEqual(new[]{"--invariants-shared","--allow-test-database-writes"})){await Invariants();return 0;}
             if(args.SequenceEqual(new[]{"--browser-shared","--allow-test-database-writes"})){await Browser();return 0;}

@@ -28,7 +28,7 @@ public sealed record PartnerSaved(int Id,string? HandoverId);
 public sealed class PartnerPositionForm
 {
     public int Id {get;set;}
-    public string Version {get;set;}="";
+    public string? Version {get;set;}
     public int CompanyId {get;set;}
     [Range(1,int.MaxValue)] public int RoundId {get;set;}
     [Required,StringLength(250)] public string Title {get;set;}="";
