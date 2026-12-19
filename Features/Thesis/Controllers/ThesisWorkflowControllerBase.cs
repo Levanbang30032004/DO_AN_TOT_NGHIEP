@@ -43,7 +43,16 @@ public abstract class ThesisWorkflowControllerBase(ThesisRegistrationService reg
     [HttpGet("")]
     public Task<IActionResult> Index(int? roundId, int page = 1) => Read("Index", () => registrations.ListAsync(Actor, roundId, page));
     [HttpGet("Preferences/{id:int}")]
-    public Task<IActionResult> Preferences([FromRoute] int id) => Read("Preferences", () => registrations.DetailsAsync(id, Actor));
+    public async Task<IActionResult> Preferences([FromRoute] int id)
+    {
+        try
+        {
+            var details=await registrations.DetailsAsync(id,Actor);
+            if(details.UseDirectProposal && ModelState.IsValid) return Redirect($"/Student/ThesisAgreement/Group/{id}");
+            return Page("Preferences",details);
+        }
+        catch(ThesisWorkflowException error){return RuleError(error);}
+    }
     [HttpGet("Reports/{id:int}")]
     public Task<IActionResult> GroupReports([FromRoute] int id, int page = 1, int? milestoneId = null)
     {

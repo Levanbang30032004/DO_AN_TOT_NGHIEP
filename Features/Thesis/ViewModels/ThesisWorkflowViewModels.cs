@@ -59,6 +59,7 @@ public sealed record ThesisPreferenceDetails(ThesisWorkGroupRow Group, string Ve
     string Eligibility, string? BlockReason, IReadOnlyList<ThesisTopicOption> Topics, IReadOnlyList<ThesisPreferenceRow> Wishes)
 {
     public DoAnTotNghiep.Features.Shared.Services.CourseEligibilityAssessment? Academic { get; init; }
+    public bool UseDirectProposal { get; init; }
 }
 public sealed record ThesisAssignmentDetails(ThesisPreferenceDetails Preferences, IReadOnlyList<ThesisChoice> Lecturers, bool CanAssign, bool AlreadyApproved, string QuotaLabel, int? SupervisorId, int? ReviewerId);
 public sealed record ThesisMilestoneRow(int Id, string Name, string? Description, DateTime Due, int Order, bool IsFinal, string Version, bool HasSubmissions);

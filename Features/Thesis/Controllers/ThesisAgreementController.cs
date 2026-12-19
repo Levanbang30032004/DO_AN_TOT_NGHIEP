@@ -37,6 +37,13 @@ public sealed class ThesisAgreementController(ThesisAgreementService agreements,
     }
     [HttpPost("Group/{id:int}/Record")]
     public Task<IActionResult> Record(string role,int id,ThesisAgreementForm form){ViewData["AgreementForm"]=form;return Change(role,id,async()=>{await topics.SaveForGroupAsync(id,form,Actor(role));},"Đã ghi nhận nội dung và gửi Admin duyệt. GVHD chính thức được giữ nguyên.");}
+    [Authorize(Roles=AppRoles.Student),HttpPost("Group/{id:int}/Propose")]
+    public async Task<IActionResult> Propose(string role,int id,ThesisAgreementForm form)
+    {
+        if(role!=AppRoles.Student)return Forbid();
+        ViewData["AgreementForm"]=form;
+        return await Change(role,id,async()=>{await topics.ProposeForGroupAsync(id,form,Actor(role));},"Đã gửi đề xuất cho giảng viên hướng dẫn.");
+    }
     [HttpPost("Group/{id:int}/Review")]
     public Task<IActionResult> Review(string role,int id,ThesisTopicReviewForm form)=>Change(role,id,async()=>{
         var page=await agreements.DetailsAsync(id,Actor(role));ThesisWorkflowSupport.Require(page.CanReview&&page.TopicId!=null,"Không có đề tài chờ duyệt hợp lệ trong phạm vi này.",409);

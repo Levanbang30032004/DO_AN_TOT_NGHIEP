@@ -75,6 +75,7 @@ static async Task Run(string[] args)
     if(args.SequenceEqual(new[]{"--fixlab05-prepare-catalog","--allow-test-database-writes"})){await PreferencePrepareCatalog();return;}
     if(args.SequenceEqual(new[]{"--fixlab05-host","--allow-private-storage-writes","--keep-running"})){await PreferenceHost();return;}
     if(args.SequenceEqual(new[]{"--fixlab04-native","--allow-test-database-writes"})){await AgreementNative();return;}
+    if(args.SequenceEqual(new[]{"--fixlab04-student-topic","--allow-test-database-writes"})){await StudentTopicChecks();return;}
     if(args.SequenceEqual(new[]{"--fixlab04-host","--allow-test-database-writes","--keep-running"})){await AgreementHost();return;}
     if(args.SequenceEqual(new[]{"--fixlab04-advance","--allow-test-database-writes"})){await AgreementAdvance();return;}
     if(args.SequenceEqual(new[]{"--fixlab04-verify"})){await AgreementVerify();return;}

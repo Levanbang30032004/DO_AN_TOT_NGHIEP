@@ -24,13 +24,17 @@ public sealed record ThesisAgreementDetails(string Role,int GroupId,int RoundId,
     IReadOnlyList<ThesisAgreementStudent> Members,int? TopicId,string? Title,string? Description,string? Requirements,
     string? Technologies,string? TopicStatus,string? Note,bool Official,bool CanRecord,bool CanReview,bool CanFinalize,
     string? BlockReason,string NextStep,int? RegistrationId,string? TopicVersion,string? GroupVersion,
-    DateTime RegistrationStart,DateTime RegistrationEnd);
+    DateTime RegistrationStart,DateTime RegistrationEnd)
+{
+    public bool CanPropose { get; init; }
+    public bool AwaitingSupervisorReview { get; init; }
+}
 public static class ThesisAgreementText
 {
-    public static readonly string[] States=["AwaitingSupervisor","NoGroup","NoTopic","Pending","Approved","Rejected","RevisionRequired","Official","Conflict","LegacyPreferences"];
+    public static readonly string[] States=["AwaitingSupervisor","NoGroup","NoTopic","AwaitingSupervisorReview","Pending","Approved","Rejected","RevisionRequired","Official","Conflict","LegacyPreferences"];
     public static string State(string state)=>state switch{
         "AwaitingSupervisor"=>"Chờ phân công GVHD","NoGroup"=>"Chưa có nhóm / cá nhân","NoTopic"=>"Chưa ghi nhận đề tài",
-        "Pending"=>"Nội dung chờ Admin duyệt","Approved"=>"Nội dung đã duyệt · chờ chốt","Rejected"=>"Đề tài bị từ chối",
+        "AwaitingSupervisorReview"=>"Đề xuất chờ GVHD xem xét","Pending"=>"Nội dung chờ Admin duyệt","Approved"=>"Nội dung đã duyệt · chờ chốt","Rejected"=>"Đề tài bị từ chối",
         "RevisionRequired"=>"Nội dung cần chỉnh sửa","Official"=>"Đề tài chính thức","Conflict"=>"Cần đối chiếu liên kết",
         "LegacyPreferences"=>"Có đăng ký theo luồng hiện có",_=>state};
 }

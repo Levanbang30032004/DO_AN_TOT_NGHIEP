@@ -31,13 +31,15 @@ public sealed partial class ThesisAgreementService(DoAnDbContext db,TimeProvider
         var registrations=group.ThesisRegistrations.Where(r=>r.Status=="Pending").ToArray();
         if(registrations.Length==0)return "NoTopic";
         if(registrations.Length>1)return "LegacyPreferences";
+        if(IsStudentProposal(registrations[0].ThesisTopic))return "AwaitingSupervisorReview";
         return registrations[0].ThesisTopic.LecturerId==e.SupervisorLecturerId?registrations[0].ThesisTopic.ApprovalStatus:"Conflict";
     }
     private static string Next(string state)=>state switch{
         "Official"=>"Theo dõi mốc và nộp báo cáo theo quy trình hiện có.",
         "AwaitingSupervisor"=>"Chờ Admin phân công giảng viên hướng dẫn chính thức.",
         "NoGroup"=>"Lập nhóm hoặc đăng ký hình thức cá nhân trong thời gian cho phép; chỉ ghép thành viên cùng GVHD.",
-        "NoTopic"=>"Trao đổi qua thông tin liên hệ của GVHD; giảng viên ghi nhận nội dung đã thống nhất.",
+        "NoTopic"=>"Điền tên và nội dung đề xuất để GVHD xem xét và trao đổi.",
+        "AwaitingSupervisorReview"=>"GVHD xem xét đề xuất trước khi chuyển nội dung đã thống nhất cho Admin.",
         "Pending"=>"Chờ Admin xét duyệt nội dung đề tài.",
         "Approved"=>"Chờ Admin chốt đề tài sau thời gian đăng ký; không cần đăng ký lại nguyện vọng.",
         "Rejected" or "RevisionRequired"=>"Xem lý do của Admin và trao đổi với GVHD để điều chỉnh trong hạn.",
@@ -78,10 +80,12 @@ public sealed partial class ThesisAgreementService(DoAnDbContext db,TimeProvider
         var ids=group.ThesisGroupMembers.Where(m=>m.MemberStatus=="Active").Select(m=>m.StudentId).ToArray();
         var topicIds=group.ThesisRegistrations.Select(r=>r.TopicId.ToString()).ToArray();
         return ManagementSupport.Version(new{
-            Group=await GroupVersionAsync(db,group),Topics=group.ThesisRegistrations.OrderBy(r=>r.RegistrationId).Select(r=>new{r.ThesisTopic.TopicId,r.ThesisTopic.Title,r.ThesisTopic.Description,r.ThesisTopic.Requirements,r.ThesisTopic.Technologies,r.ThesisTopic.ApprovalStatus,r.ThesisTopic.DepartmentHeadNote}).ToArray(),
+            Group=await GroupVersionAsync(db,group),Topics=group.ThesisRegistrations.OrderBy(r=>r.RegistrationId).Select(r=>new{r.ThesisTopic.TopicId,r.ThesisTopic.LecturerId,r.ThesisTopic.ProposedByStudentId,r.ThesisTopic.Title,r.ThesisTopic.Description,r.ThesisTopic.Requirements,r.ThesisTopic.Technologies,r.ThesisTopic.ApprovalStatus,r.ThesisTopic.DepartmentHeadNote}).ToArray(),
             TopicRevision=await db.AuditLogs.Where(a=>a.EntityName=="ThesisTopic"&&topicIds.Contains(a.EntityId!)).MaxAsync(a=>(long?)a.LogId)??0,
             Enrollments=await db.CourseEnrollments.AsNoTracking().Where(e=>e.ThesisRoundId==group.ThesisRoundId&&ids.Contains(e.StudentId)).OrderBy(e=>e.StudentId).Select(e=>new{e.EnrollmentId,e.SupervisorLecturerId,e.RegistrationStatus,e.RowVersion}).ToArrayAsync()});
     }
+    internal static bool IsStudentProposal(ThesisTopic? topic) =>
+        topic is { LecturerId: null, ProposedByStudentId: not null, ApprovalStatus: "Pending" };
     internal async Task<ThesisGroup> GroupAsync(int id,ThesisActor actor)
     {
         var group=await ThesisWorkflowSupport.GroupAsync(db,id,actor);
